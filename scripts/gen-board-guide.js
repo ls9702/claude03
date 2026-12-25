@@ -72,7 +72,7 @@ export const BOARD_SHEETS = [
 ];
 
 /**
- * 토벌 (치이카와 mode): the nine yokai, all of them known from the comic (user: 「요기 요괴들 있자나」 + the contents list of the wiki page: these are its nine entries). The
+ * 토벌 (치이카와 mode): the nine yokai, all of them known from the comic (user: 「요기 요괴들 있자나」 + the contents list of the wiki page: the ones of that page the user drew). The
  * looks are our own short descriptions; the user attaches the pictures they want next to them. `like` = what to look for on that page.
  */
 export const YOKAI_SHEET = {
@@ -84,13 +84,13 @@ export const YOKAI_SHEET = {
   figures: true,
   rule: 'One figure per cell, whole body.',
   cells: [
-    { id: 'monster:insect', label: '곤충 요괴', wiki: '3.3 곤충 몬스터', like: '머리에 더듬이, 두 발로 걸음. 마음에 드는 것 하나', look: 'a small insect creature standing on two legs; two feelers on top of the head; simple round body' },
-    { id: 'monster:beetle', label: '풍뎅이', wiki: '3.5 풍뎅이', like: '작은 몸, 머리에 뿔, 등에 날개', look: 'a very small round beetle creature standing on two legs; one beetle horn on the head and small wings on the back' },
+    { id: 'monster:goblin', label: '고블린', wiki: '3.8 기타', like: '초록 몸, 머리 위 뿔 하나, 뾰족한 귀, 방망이', look: 'light green, a small round mochi body; one small pointed horn in the middle of the head, pointed ears, a ragged cloth, a small wooden club' },
     { id: 'monster:bug', label: '꿈 벌레', wiki: '3.7 벌레', like: '꿈을 보여 주는 벌레', look: 'a small flying bug with a pointed mouth and simple wings' },
     { id: 'monster:elephant', label: '꿈 코끼리', wiki: '3.6 코끼리', like: '두 발로 선 코끼리, 얼굴과 배만 흰색', look: 'an elephant creature standing on two legs; only the face and the belly are white; staring eyes' },
+    { id: 'monster:big_bird', label: '큰 새', wiki: '3.8 기타', like: '하얀 오리 같은 큰 새, 머리에 더듬이 둘', look: 'a big plump white bird with a wide yellow duck beak, two thin feelers with round tips on the head, simple wings and bird feet' },
     { id: 'monster:winged_chimera', label: '키메라', wiki: '3.1 키메라', like: '분홍 몸, 벌레 날개 네 장, 굵은 꼬리', look: 'a pink creature with four insect wings, a thick reptile tail and sharp claws' },
     { id: 'monster:anoko', label: '아노코', wiki: '3.4 아노코', like: '소용돌이 눈, 하얀 털, 이마에 뿔', look: 'a big fluffy white creature with large swirl eyes, a tiny mouth, one small horn on the forehead, reptile hands and feet and a thick tail' },
-    { id: 'monster:ode', label: '오데', wiki: '3.9.1 오데', like: '노란 큰 몸, 커다란 눈 하나, 두꺼운 입술', look: 'a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy' },
+    { id: 'monster:beetle', label: '풍뎅이', wiki: '3.5 풍뎅이', like: '작은 몸, 머리에 뿔, 등에 날개', look: 'a very small round beetle creature standing on two legs; one beetle horn on the head and small wings on the back' },
     { id: 'monster:siren', label: '세이렌', wiki: '3.9.2 세이렌', like: '강아지·고양이 같은 상반신, 물고기 꼬리', look: 'very large; the upper body is a soft white animal between a cat and a toy dog with short ears, worried eyebrows, big black eyes and a small cat mouth; the paws are fish fins; from the belly down it is a big fish tail with a few round scales' },
     { id: 'monster:dekatsuyo', label: '데카츠요', wiki: '3.2 데카츠요', like: '노란 털 몸, 가는 검은 다리 여럿, 뿔 둘, 긴 혀', look: 'the biggest one, fills the cell: a round shaggy yellow body with a zigzag outline; several long thin black legs like a spider; a face like a lion-dog mask with round staring eyes and square teeth; two horns; a long red tongue that hangs out of the mouth' },
   ],
@@ -148,6 +148,8 @@ export const yokaiFile = (cell) => `yokai-${String(cell.id).split(':')[1].replac
 export function buildYokaiMarkdown() {
   const s = YOKAI_SHEET;
   return `# 토벌 요괴 9마리 — 한 마리씩, 원작 그림을 보여 주고 뽑기 (Gemini / ChatGPT용)
+
+> ✅ **아홉 마리 모두 받았어요** (2026-12-25). 새 요괴를 더하거나 다시 뽑을 때 이 방법을 써요.
 
 치이카와와 우사기를 그릴 때 잘 됐던 방법이에요. **원작 그림을 첨부하고, 아래 프롬프트 하나를 그대로 붙여 넣어요.** 프롬프트는 아홉 마리 모두 같아요. 첨부하는 그림만 바꾸면 돼요.
 

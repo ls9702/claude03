@@ -185,6 +185,8 @@ const newsOf = (data, id) => (id ? (data?.news ?? getNews()).news?.find((n) => n
 const houseName = (data, id) => (id ? (data?.houses ?? getHouses()).houses?.find((h) => h.id === id)?.name ?? '' : '');
 /** 세계 설정: monster name (hunts.json) of a hunt prompt / result. */
 const monsterName = (data, id) => (id ? (data?.hunts?.monsters ?? []).find((m) => m.id === id)?.name ?? '' : '');
+/** Where a 요괴 is met: its own `scene` (세이렌 = the beach), else the 토벌 숲. */
+const huntScene = (data, id) => (data?.hunts?.monsters ?? []).find((m) => m.id === id)?.scene ?? 'hunt-forest';
 /** A drawn kuji prize brought something (money / card / treasure / stats). */
 const kujiWon = (pz) => !!(pz?.money || pz?.cardId || pz?.treasureId || Object.keys(pz?.stats ?? {}).length);
 /** Best entry of a lottoDraw: kuji = the best rank that won something; numbers = the biggest prize. */
@@ -529,6 +531,7 @@ export function presentationFor(ev, ctx) {
       tone ??= PROMPT_TONES[ev.kind] ?? 'neutral';
       emotion ??= PROMPT_EMOTIONS[ev.kind] ?? null;
       scene = PROMPT_SCENES[ev.kind] ?? null;
+      if (ev.kind === 'hunt' && room?.turn?.pending?.promptId === ev.promptId) scene = huntScene(ctx.data, room.turn.pending.context?.monsterId);
       if (ev.kind === 'wishPick' && room?.turn?.pending?.promptId === ev.promptId && room.turn.pending.context?.source === 'temple') scene = 'temple';
       break;
     }
@@ -608,7 +611,7 @@ export function presentationFor(ev, ctx) {
         tag = 'hunt_run';
         tone ??= 'neutral';
         emotion ??= 'sweat';
-        scene = 'hunt-forest';
+        scene = huntScene(ctx.data, ev.monsterId);
         cutin = false;
       } else if (ev.kind === 'island' || ev.kind === 'contest' || ev.kind === 'auction') {
         // 노년 역전: 한방역전섬 「욕심 버리기」 / 노년 대회 구경 / 경매 구경 — a banner (bets / entries / sales anchor on their result)
@@ -827,7 +830,7 @@ export function presentationFor(ev, ctx) {
       tag = ev.success ? 'hunt_win' : 'hunt_lose';
       tone = ev.success ? 'good' : 'bad';
       emotion ??= ev.success ? 'joy' : 'cry';
-      scene = 'hunt-forest';
+      scene = huntScene(ctx.data, ev.monsterId);
       if (ev.amount) vars.amount = wonText(ev.amount);
       route = null;
       break;

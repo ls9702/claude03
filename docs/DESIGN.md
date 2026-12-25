@@ -156,7 +156,7 @@
 |---|---|---|
 | `scenes-1`, `scenes-2` | 배경 18장 | `last-pictures.md` |
 | `icons-1`, `icons-2` | 카드·아이템·보물·직업 아이콘 | `last-pictures.md` |
-| `yokai-<이름>` (한 마리씩) | 토벌 요괴 9마리 | **`yokai.md` (남음)** |
+| `yokai-<이름>` (한 마리씩) | 토벌 요괴 9마리 | `yokai.md` |
 | `ch-<id>-faces` | 캐릭터 표정 9칸 | 받음 (`characters-faces.md`) |
 | `props-1`~`props-8` | 소품 70개 | 받음 |
 | `friends-1`, `friends-2`, `pets-1` | 단짝 친구 10, 반려동물 8 | 받음 |

@@ -11,7 +11,7 @@ import { createTx } from '../server/game/effects.js';
 import { addCharacter, addCpuCharacter, joinRoom } from '../server/game/lobby.js';
 import { openPrompt, resolvePrompt, ANCHOR_TYPES } from '../server/game/prompts.js';
 import { resolveTile } from '../server/game/spaces.js';
-import { WEED_MAX, huntChance, monsterPool, weedExamChance, weedExamFee, weedGrade, weedWorkAmount } from '../server/game/hunt.js';
+import { WEED_MAX, huntChance, huntText, monsterPool, weedExamChance, weedExamFee, weedGrade, weedWorkAmount } from '../server/game/hunt.js';
 import { jobDef, meetsRequirements, meritNeeded, regularJobs, salaryAmount, unlockMet } from '../server/game/jobs.js';
 import { kujiDraw, kujiExpectedValue, kujiPrizes, lottoDraw } from '../server/game/holidays.js';
 import { CUTIN_TYPES, EVENT_TYPES, SCENES, decorateEvents, presentationFor } from '../server/game/presentation.js';
@@ -105,7 +105,7 @@ test('worldData: real = the data itself; Chiikawa memoized + deep-frozen; merged
   assert.equal(worldData(real, 'chiikawa', null), real, 'no overlays → the data as is');
   // unchanged sections are shared with the real data (structural sharing)
   assert.equal(cw.roster, real.roster);
-  assert.equal(cw.partners, real.partners);
+  assert.equal(cw.npcs, real.npcs);
   // a room without config.world plays the real world; custom test data is respected (and merged for 치이카와)
   assert.equal(worldOf({ config: {} }), 'real');
   assert.equal(worldOf(null), 'real');
@@ -234,10 +234,60 @@ test('치이카와 모드 board: 토벌 (young / middle_age main, career ×2, mo
 
 // ---------- 토벌 ----------
 
-test('토벌: prompt (monster drawn, chance, reward range, run = default) → win: money, hunts +1, maybe 체력', () => {
+test('토벌: nine 요괴 with their own story; the pool weight per power, the rewards and the old ids of saved rooms stay', () => {
+  const all = cw.hunts.monsters;
+  const live = monsterPool(cw, 'middle_age');
+  assert.deepEqual(live.map((m) => m.id), ['goblin', 'bug', 'elephant', 'big_bird', 'winged_chimera', 'anoko', 'beetle', 'siren', 'dekatsuyo']);
+  // exactly the old totals (5 / 4 / 2 / 0.6) in the order of the power: the same roll meets the same power as before
+  const sum = (list, power) => list.filter((m) => m.power === power).reduce((a, m) => a + m.weight, 0);
+  assert.deepEqual([1, 2, 3, 4].map((p) => sum(live, p)), [5, 4, 2, 0.6]);
+  assert.deepEqual([1, 2, 3, 4].map((p) => sum(monsterPool(cw, 'young'), p)), [5, 4, 2, 0]);
+  assert.deepEqual(live.map((m) => m.power), live.map((m) => m.power).sort());
+  const rewards = { 1: [25, 55], 2: [55, 105], 3: [100, 190], 4: [260, 460] };
+  for (const m of all) assert.deepEqual([m.reward.min, m.reward.max], rewards[m.power], m.id);
+  // own texts: complete, different from each other, short enough for the cut-in, no leftover placeholder
+  const seen = new Set();
+  for (const m of live) {
+    for (const k of ['intro', 'fight', 'win', 'lose', 'run.label', 'run.text']) {
+      const t = huntText(cw, m, k, '지영');
+      assert.ok(t && !/[{}]/.test(t) && !seen.has(t), `${m.id} ${k}: ${t}`);
+      assert.ok(t.length <= (k === 'fight' || k === 'run.label' ? 18 : 62), `${m.id} ${k} is too long: ${t}`);
+      seen.add(t);
+    }
+    assert.match(m.intro, /\{name\}/, `${m.id}: the intro names the character`);
+  }
+  assert.match(huntText(cw, live.find((m) => m.id === 'elephant'), 'intro', '민수'), /민수를 불러/, 'the particle follows the name');
+  // saved rooms: the old three keep a name, a power and the shared texts, but never appear again
+  for (const [id, power] of [['small_chimera', 1], ['chimera', 2], ['big_chimera', 3]]) {
+    const m = all.find((x) => x.id === id);
+    assert.deepEqual([m.power, m.weight], [power, 0]);
+    assert.ok(!live.includes(m) && huntText(cw, m, 'intro', '민수').includes('민수') && huntText(cw, m, 'run.label') === '🏃 도망친다');
+  }
+  for (const def of cw.jobs.jobs.filter((j) => j.paydayPatrol)) assert.ok(live.some((m) => m.id === def.paydayPatrol && m.power === 1), def.id);
+});
+
+test('토벌: no 괴물 · 몬스터 in a text a player reads; 키메라 is only the name of that one 요괴', () => {
+  const walk = (v, path) => {
+    if (typeof v === 'string') assert.ok(!(path.startsWith(chimera) ? /괴물|몬스터/ : /키메라|괴물|몬스터/).test(v), `${path}: ${v}`);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!k.startsWith('_')) walk(x, `${path}.${k}`);
+  };
+  const chimera = `hunts.monsters.${cw.hunts.monsters.findIndex((m) => m.id === 'winged_chimera')}.`;
+  for (const k of ['hunts', 'jobs', 'cards', 'items', 'events', 'news', 'treasures', 'awards', 'titles', 'board', 'balance', 'lines', 'mc', 'tones']) walk(cw[k], k);
+});
+
+test('건물주 in the 🐹 world: own words (no 강남, the houses of this world), the same pay and unlock as the real one', () => {
+  const [a, b] = [real, cw].map((d) => d.jobs.jobs.find((j) => j.id === 'landlord'));
+  assert.deepEqual(b.ranks.map((r) => r.salary), a.ranks.map((r) => r.salary));
+  assert.deepEqual(b.unlock.anyOf, a.unlock.anyOf);
+  const name = (id) => cw.houses.houses.find((h) => h.id === id).name;
+  for (const id of b.unlock.anyOf[1].house) assert.ok(b.unlock.desc.includes(name(id)), id);
+  assert.ok(!/강남|펜트하우스|제주/.test(JSON.stringify(b)));
+});
+
+test('토벌: prompt (a yokai drawn, chance, reward range, run = default) → win: money, hunts +1, maybe 체력', () => {
   const sb = sandbox({ patch: { stats: { int: 3, str: 4, charm: 3, luck: 2 } } });
   const m = monsterPool(cw, 'young')[0];
-  assert.equal(m.id, 'small_chimera');
+  assert.equal(m.id, 'goblin');
   assert.ok(!monsterPool(cw, 'young').some((x) => x.id === 'dekatsuyo'), '데카츠요 only in middle_age');
   assert.ok(monsterPool(cw, 'middle_age').some((x) => x.id === 'dekatsuyo'));
   const H = cw.hunts.balance;
@@ -249,9 +299,13 @@ test('토벌: prompt (monster drawn, chance, reward range, run = default) → wi
   const fight = p.options.find((o) => o.id === 'fight');
   assert.equal(fight.chance, expected);
   assert.deepEqual(fight.reward, [m.reward.min, m.reward.max].map((v) => Math.max(5, Math.round(v / 5) * 5)));
-  assert.equal(p.context.monsterId, 'small_chimera');
+  assert.equal(p.context.monsterId, 'goblin');
+  assert.equal(p.text, huntText(cw, m, 'intro', sb.c.name));
+  assert.deepEqual(p.options.map((o) => o.label), [m.fight, m.run.label]);
   const r = ev(events, 'huntResult');
-  assert.deepEqual([r.success, r.monsterId, r.amount, r.injured], [true, 'small_chimera', fight.reward[0], 0]);
+  assert.deepEqual([r.success, r.monsterId, r.amount, r.injured], [true, 'goblin', fight.reward[0], 0]);
+  assert.equal(r.text, m.win);
+  assert.ok(events.some((e) => e.type === 'log' && e.text.includes(m.win)), 'the log tells the story');
   assert.equal(events.indexOf(r), 0, 'the result anchor comes before its follow-ups');
   assert.ok(events.some((e) => e.type === 'moneyChanged' && e.reason === 'hunt' && e.delta === fight.reward[0]));
   assert.ok(events.some((e) => e.type === 'statChanged' && e.stat === 'str' && e.reason === 'hunt'));
@@ -296,7 +350,7 @@ test('토벌: lose → loss × era scale (갑옷 halves, no injury); without arm
   assert.equal(pr.lineTag, 'hunt_run');
   // 사스마타 (+chance) and the 토벌대 rank bonus
   sb = sandbox({ patch: { items: ['gym_pass'], job: { id: 'hunter', rank: 3, exp: 0, injured: 0 } } });
-  const m = monsterPool(cw, 'young')[1];
+  const m = monsterPool(cw, 'young').find((x) => x.power === 2);
   const plain = Math.min(H.max, H.base[1] + 4 * H.perStr + 3 * H.perLuck);
   assert.ok(Math.abs(huntChance(sb.tx, sb.c, m) - Math.min(H.max, plain + H.sasumata + 3 * H.hunterRank)) < 1e-9);
 });
@@ -470,9 +524,14 @@ test('presentation: huntResult / weedResult registered (anchors, cut-ins, scenes
   const ctx = (e) => ({ events: [e], index: 0, room, tones: cw.tones, lines: cw.lines, data: cw, eraOf: () => 'young' });
   let e = { type: 'huntResult', charId: c.id, monsterId: 'chimera', success: true, amount: 80 };
   let p = presentationFor(e, ctx(e));
-  assert.deepEqual([p.tag, p.scene, p.tone, p.cutin, p.vars.monster], ['hunt_win', 'hunt-forest', 'good', true, '키메라']);
+  assert.deepEqual([p.tag, p.scene, p.tone, p.cutin, p.vars.monster], ['hunt_win', 'hunt-forest', 'good', true, '숲속 요괴']);
   e = { type: 'huntResult', charId: c.id, monsterId: 'chimera', success: false, amount: -30 };
   assert.equal(presentationFor(e, ctx(e)).tag, 'hunt_lose');
+  for (const m of cw.hunts.monsters) assert.ok(!m.scene || cw.tones.scenes[m.scene], `${m.id}: ${m.scene}`);
+  assert.equal(presentationFor({ ...e, monsterId: 'siren' }, ctx(e)).scene, 'island', '세이렌 sings at the beach');
+  room.turn.pending = { promptId: 'px', kind: 'hunt', context: { monsterId: 'siren' } };
+  const ask = { type: 'prompt', promptId: 'px', kind: 'hunt', charId: c.id, forCharacterIds: [c.id] };
+  assert.equal(presentationFor(ask, ctx(ask)).scene, 'island');
   e = { type: 'weedResult', charId: c.id, action: 'exam', success: false, level: 1, grade: '5급' };
   assert.deepEqual([presentationFor(e, ctx(e)).tag, presentationFor(e, ctx(e)).scene], ['weed_fail', 'weed-field']);
   e = { type: 'weedResult', charId: c.id, action: 'work', level: 0, grade: '무자격', amount: 20 };
@@ -635,7 +694,7 @@ test('HTTP: /api/meta has worlds + worldOverlays (+ hunts, balance.weed / kuji /
   assert.equal(meta.jobs.partTime.name, '알바', 'meta itself = the real world');
   assert.equal(meta.balance.lottoMode, 'numbers');
   assert.ok(meta.balance.weed?.exam);
-  assert.equal(meta.hunts.monsters.length, 4);
+  assert.equal(meta.hunts.monsters.filter((m) => m.weight > 0).length, 9);
   // the client resolves the room's world from the meta (same pure module)
   const cmeta = worldData(meta, 'chiikawa', meta.worldOverlays);
   assert.equal(cmeta.jobs.partTime.name, '갑옷씨네 노동');

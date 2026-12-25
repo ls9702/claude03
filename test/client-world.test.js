@@ -22,13 +22,15 @@ import {
   kujiRankInfo,
   kujiRows,
   kujiSummary,
+  monsterArt,
+  monsterArtIds,
   monsterInfo,
   weedGrade,
   weedOutcome,
   weedPrompt,
   worldTags,
 } from '../public/js/shared/worldPlay.js';
-import { gradeLadderHtml, huntOptionsHtml, kujiBoxSvg, kujiTicketHtml, monsterSvg, passStampHtml, weedOptionsHtml, worldOptionsHtml } from '../public/js/ui/worldArt.js';
+import { gradeLadderHtml, huntOptionsHtml, kujiBoxSvg, kujiTicketHtml, monsterArtHtml, passStampHtml, weedOptionsHtml, worldOptionsHtml } from '../public/js/ui/worldArt.js';
 import { DEFAULT_SCENE_FALLBACKS, SCENE_STAND_INS, WORLD_ANCHORS, fallbackText, planCutins, resolveSceneBg, tagLabel } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBannerGroup, isBigGroup, isWeedWorkGroup, mergeGroups } from '../public/js/ui/cutinPolicy.js';
 import { WORLD_JOB_FALLBACK, jobInfo, meritNeed, optionExtras, requirementList } from '../public/js/shared/growth.js';
@@ -100,17 +102,16 @@ test('fallbacks: chiikawa job / item / treasure names without the overlay, real 
 });
 
 test('토벌 view models: prompt card (monster, chance %, reward, badges), outcome, big = 데카츠요 win', () => {
-  assert.deepEqual(MONSTER_IDS, ['small_chimera', 'chimera', 'big_chimera', 'dekatsuyo']);
   assert.deepEqual(META.hunts.monsters.map((m) => m.id), MONSTER_IDS, 'fallback ids = hunts.json');
-  for (const m of DEFAULT_MONSTERS) assert.equal(monsterInfo(m.id, META).power, m.power);
+  for (const m of DEFAULT_MONSTERS) for (const k of ['name', 'icon', 'power', 'desc']) assert.equal(monsterInfo(m.id, META)[k], m[k], `${m.id} ${k}`);
   assert.equal(monsterInfo('nope').power, 2);
   const p = {
     promptId: 'p1', kind: 'hunt', charId: 'c1', forCharacterIds: ['c1'],
-    options: [{ id: 'fight', label: '⚔️ 싸운다', chance: 0.64, reward: [100, 190], monsterId: 'big_chimera', armor: true, sasumata: true }, { id: 'run', label: '🏃 도망친다' }],
-    context: { monsterId: 'big_chimera', monster: { id: 'big_chimera', name: '커다란 키메라', icon: '🦖', power: 3 } },
+    options: [{ id: 'fight', label: '⚔️ 술래잡기를 한다', chance: 0.64, reward: [100, 190], monsterId: 'anoko', armor: true, sasumata: true }, { id: 'run', label: '🏃 “내일 놀자!”' }],
+    context: { monsterId: 'anoko', monster: { id: 'anoko', name: '아노코', icon: '🌀', power: 3 } },
   };
   const v = huntPrompt(p, { meta: META });
-  assert.equal(v.monster.id, 'big_chimera');
+  assert.equal(v.monster.id, 'anoko');
   assert.equal(v.monster.power, 3);
   assert.equal(v.fight.chance, 64);
   assert.deepEqual(v.fight.reward, [100, 190]);
@@ -196,17 +197,17 @@ test('쿠지: kuji vs numbered lottoDraw, rows (best rank first, prize chips, no
   assert.equal(kujiRankInfo(2, { name: '2등 · 갑옷씨 상점 상품권', money: 60 }).title, '갑옷씨 상점 상품권');
 });
 
-test('art: four distinct chimeras (no NaN / ids), battle + field cards (data-choose, meter, badges, disabled), scenes, tickets', () => {
-  const svgs = MONSTER_IDS.map((id) => monsterSvg(id));
-  assert.equal(new Set(svgs).size, 4);
-  for (const [i, s] of svgs.entries()) {
-    noNaN(s, MONSTER_IDS[i]);
-    assert.ok(!/\sid="/.test(s), 'no SVG ids');
-    assert.match(s, /viewBox="0 0 200 180"/);
-  }
-  assert.match(monsterSvg('dekatsuyo', { mood: 'poof' }), /mon-puff/);
-  assert.match(monsterSvg('mystery'), /monster-svg/, 'unknown ids still draw');
-  const p = { promptId: 'p1', kind: 'hunt', charId: 'c1', forCharacterIds: ['c1'], options: [{ id: 'fight', chance: 0.64, reward: [100, 190], monsterId: 'big_chimera', sasumata: true }, { id: 'run' }], context: { monsterId: 'big_chimera' } };
+test('art: the 요괴 pictures (own, else the stand-in of the same power, else the emoji), battle + field cards (data-choose, meter, badges, disabled), scenes, tickets', () => {
+  assert.deepEqual(['goblin', 'elephant', 'winged_chimera', 'siren', 'dekatsuyo', 'chimera'].map((id) => monsterArtIds(id, META)), [
+    ['goblin', 'small_chimera'], ['elephant', 'chimera'], ['winged_chimera', 'big_chimera'], ['siren', 'dekatsuyo'], ['dekatsuyo'], ['chimera'],
+  ]);
+  const store = { small_chimera: '/m/old-1.webp', anoko: '/m/anoko.webp', big_chimera: '/m/old-3.webp' };
+  const find = ({ kind, monster }) => (kind === 'item' && store[monster] ? { url: store[monster] } : null);
+  assert.equal(monsterArt('goblin', find, { meta: META }), '/m/old-1.webp', 'no own picture yet → the delivered one of the same power');
+  assert.equal(monsterArt('anoko', find, { meta: META }), '/m/anoko.webp', 'its own picture wins as soon as it is there');
+  assert.equal(monsterArt('siren', find, { meta: META }), null);
+  assert.match(monsterArtHtml('siren', { name: '세이렌' }), /monster-art emo.*🐚/, 'no picture at all → its emoji');
+  const p = { promptId: 'p1', kind: 'hunt', charId: 'c1', forCharacterIds: ['c1'], options: [{ id: 'fight', chance: 0.64, reward: [100, 190], monsterId: 'winged_chimera', label: '⚔️ 끝까지 곁에서 버틴다', sasumata: true }, { id: 'run', label: '🏃 덤불 속에 숨기' }], context: { monsterId: 'winged_chimera' } };
   const who = { id: 'c1', name: '민수' };
   const hunt = huntOptionsHtml(p, who, { meta: META, won });
   noNaN(hunt, 'hunt card');
@@ -215,8 +216,10 @@ test('art: four distinct chimeras (no NaN / ids), battle + field cards (data-cho
   assert.match(hunt, /aria-valuenow="64"/);
   assert.match(hunt, /100만원~190만원/);
   assert.match(hunt, /🔱 사스마타/);
-  assert.match(hunt, /monster-svg mon-big_chimera/);
-  assert.ok(!/monster-svg/.test(huntOptionsHtml(p, who, { meta: META, art: false })), 'cut-in: the window shows the chimera');
+  assert.match(hunt, /<b>끝까지 곁에서 버틴다<\/b>/, 'the labels tell its own story');
+  assert.match(hunt, /<b>덤불 속에 숨기<\/b>/);
+  assert.match(hunt, /hw-foe-art/);
+  assert.ok(!/monster-art/.test(huntOptionsHtml(p, who, { meta: META, art: false })), 'cut-in: the window shows the 요괴');
   assert.match(huntOptionsHtml(p, who, { meta: META, artFor: () => '/a/monster.png' }), /<img src="\/a\/monster.png"/);
   const w = { promptId: 'p2', kind: 'weed', charId: 'c1', forCharacterIds: ['c1'], options: [{ id: 'work', amount: 30 }, { id: 'exam', chance: 0.7, fee: 5, level: 1, disabled: true, desc: '… · 돈이 부족해요' }], context: { level: 0 } };
   const weed = weedOptionsHtml(w, who, { won });
@@ -251,8 +254,8 @@ test('cut-ins: huntResult / weedResult anchors, 토벌 run = a lone banner group
   assert.deepEqual(g[0].money, [{ charId: 'c1', delta: 80, reason: 'hunt' }]);
   assert.equal(g[0].stats.length, 1);
   assert.deepEqual(g[2].texts, ['🏃 도망']);
-  assert.equal(tagLabel(g[0].anchor), '⚔️ 토벌 · 승리');
-  assert.equal(tagLabel({ type: 'huntResult', success: false }), '⚔️ 토벌 · 패배');
+  assert.equal(tagLabel(g[0].anchor), '⚔️ 토벌 · 성공');
+  assert.equal(tagLabel({ type: 'huntResult', success: false }), '⚔️ 토벌 · 실패');
   assert.equal(tagLabel({ type: 'weedResult', action: 'exam', success: true }), '🌿 풀뽑기 검정 · 합격');
   assert.equal(tagLabel({ type: 'weedResult', action: 'exam', success: false }), '🌿 풀뽑기 검정 · 불합격');
   assert.equal(tagLabel(g[1].anchor), '🌿 풀뽑기 일하기');

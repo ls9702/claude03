@@ -24885,12 +24885,12 @@
         "file": "monsters/dekatsuyo.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T04:28:31.910Z",
-        "acceptedAt": "2026-12-25T04:28:31.910Z",
+        "generatedAt": "2026-12-25T07:55:28.298Z",
+        "acceptedAt": "2026-12-25T07:55:28.298Z",
         "source": "import",
         "width": 512,
         "height": 512,
-        "from": "board-2.png (16번 칸)"
+        "from": "yokai-dekatsuyo.png (1번 칸)"
       }
     },
     {
@@ -29473,9 +29473,20 @@
         "trim",
         "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "siren"
+      },
+      "accepted": {
+        "file": "monsters/siren.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:36.813Z",
+        "acceptedAt": "2026-12-25T07:55:36.813Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-siren.png (1번 칸)"
       }
     },
     {
@@ -29514,30 +29525,6 @@
       }
     },
     {
-      "id": "monster-insect",
-      "kind": "item",
-      "label": "토벌 상대 · 곤충 요괴",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small insect creature standing on two legs; two feelers on top of the head; simple round body. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/insect.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "insect"
-      }
-    },
-    {
       "id": "monster-beetle",
       "kind": "item",
       "label": "토벌 상대 · 풍뎅이",
@@ -29556,9 +29543,20 @@
         "trim",
         "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "beetle"
+      },
+      "accepted": {
+        "file": "monsters/beetle.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:19.682Z",
+        "acceptedAt": "2026-12-25T07:55:19.682Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-beetle.png (1번 칸)"
       }
     },
     {
@@ -29580,9 +29578,20 @@
         "trim",
         "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "bug"
+      },
+      "accepted": {
+        "file": "monsters/bug.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:25.472Z",
+        "acceptedAt": "2026-12-25T07:55:25.472Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-bug.png (1번 칸)"
       }
     },
     {
@@ -29604,9 +29613,20 @@
         "trim",
         "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "elephant"
+      },
+      "accepted": {
+        "file": "monsters/elephant.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:31.318Z",
+        "acceptedAt": "2026-12-25T07:55:31.318Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-elephant.png (1번 칸)"
       }
     },
     {
@@ -29628,9 +29648,20 @@
         "trim",
         "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "winged_chimera"
+      },
+      "accepted": {
+        "file": "monsters/winged-chimera.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:39.444Z",
+        "acceptedAt": "2026-12-25T07:55:39.444Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-winged-chimera.png (1번 칸)"
       }
     },
     {
@@ -29652,33 +29683,90 @@
         "trim",
         "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "anoko"
+      },
+      "accepted": {
+        "file": "monsters/anoko.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:17.097Z",
+        "acceptedAt": "2026-12-25T07:55:17.097Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-anoko.png (1번 칸)"
       }
     },
     {
-      "id": "monster-ode",
+      "id": "monster-goblin",
       "kind": "item",
-      "label": "토벌 상대 · 오데",
+      "label": "토벌 상대 · 고블린",
       "aspect": "1:1",
       "size": {
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). light green, a small round mochi body; one small pointed horn in the middle of the head, pointed ears, a ragged cloth, a small wooden club. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "monsters/ode.webp",
+      "output": "monsters/goblin.webp",
       "postprocess": [
         "chromaKey",
         "trim",
         "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
-        "monster": "ode"
+        "monster": "goblin"
+      },
+      "accepted": {
+        "file": "monsters/goblin.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:33.889Z",
+        "acceptedAt": "2026-12-25T07:55:33.889Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-goblin.png (1번 칸)"
+      }
+    },
+    {
+      "id": "monster-big-bird",
+      "kind": "item",
+      "label": "토벌 상대 · 큰 새",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a big plump white bird with a wide yellow duck beak, two thin feelers with round tips on the head, simple wings and bird feet. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/big-bird.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "monster": "big_bird"
+      },
+      "accepted": {
+        "file": "monsters/big-bird.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:55:22.783Z",
+        "acceptedAt": "2026-12-25T07:55:22.783Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "yokai-big-bird.png (1번 칸)"
       }
     }
   ]

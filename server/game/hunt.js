@@ -1,11 +1,13 @@
 // 세계 설정 · 치이카와 모드 signature activities (pure helpers over a tx):
-//   토벌 (討伐)       — tile `hunt` → prompt `hunt` (⚔️ 싸운다 / 🏃 도망친다) → event `huntResult`
+//   토벌 (討伐)       — tile `hunt` → prompt `hunt` (a 요괴 of hunts.json; `fight` / `run`, named by its own story) → event
+//                       `huntResult {monsterId, success, text (the story), amount, injured …}`
 //   풀뽑기 검정        — tile `weed` → prompt `weed` (🌿 일하기 / 📝 검정 응시) → event `weedResult`
 // The tile types, prompts, events and rules are world-independent code; only the Chiikawa overlay puts the tiles into
 // the board pools (server/data/worlds/chiikawa.json `board`), so the real world never sees one.
 //
 // character.hunts = 토벌 wins (public, init 0) · character.weed = {level 0..5 (1 = 5급 … 5 = 1급), tries} (public)
 import { addLog, addStats, changeMoney, charById, emit, josa, round5, won } from './effects.js';
+import { fixParticle } from './korean.js';
 import { effectsFor } from './news.js';
 import { openPrompt, registerPrompts } from './prompts.js';
 import { INJURY_ID, applyLoss, cardDef, ensureCards, gainCard, injuryProof, itemDef, tryAmulet } from './cards.js';
@@ -31,7 +33,19 @@ export const huntCfg = (data) => data.hunts?.balance ?? {};
 export const monsterDefs = (data) => data.hunts?.monsters ?? [];
 export const monsterDef = (data, id) => monsterDefs(data).find((m) => m.id === id) ?? null;
 
-/** Monsters that may appear in an era (eras filter; weight > 0). */
+/**
+ * A text of a yokai's own story — hunts.json `intro | fight | win | lose` or `run.label | run.desc | run.text` — else the shared one
+ * (`hunts.texts`); {name} = the character (the particle after it is fixed).
+ */
+export function huntText(data, m, key, name = '') {
+  const [k, sub] = key.split('.');
+  const pick = (src) => (sub ? src?.[k]?.[sub] : src?.[k]);
+  const text = String(pick(m) ?? pick(data.hunts?.texts) ?? '');
+  const parts = text.split('{name}');
+  return parts.reduce((out, rest) => out + name + fixParticle(name, rest));
+}
+
+/** Yokai that may appear in an era (eras filter; weight > 0: weight 0 = only known from old saves). */
 export function monsterPool(data, eraId) {
   return monsterDefs(data).filter((m) => (!m.eras || m.eras.includes(eraId)) && (m.weight ?? 1) > 0);
 }
@@ -67,7 +81,7 @@ export function huntRewardRange(tx, c, m) {
 /** 토벌 tile → the hunt prompt (a monster is drawn when it opens). */
 export function resolveHuntTile(tx, c) {
   if (!monsterPool(tx.data, c.era).length) {
-    addLog(tx, `⚔️ ${c.name}: 토벌하러 왔는데 키메라가 한 마리도 안 보인다`, { charId: c.id });
+    addLog(tx, `⚔️ ${c.name}: 토벌하러 왔는데 요괴가 한 마리도 안 보인다`, { charId: c.id });
     return null;
   }
   return openPrompt(tx, 'hunt', c);
@@ -127,7 +141,7 @@ function paydayActivities(tx, c, def) {
     if (m) {
       if (tx.rng.next() < huntChance(tx, c, m)) {
         c.hunts = huntCount(c) + 1;
-        addLog(tx, `⚔️ ${c.name}: 순찰 중 ${m.icon} ${josa(m.name, '을/를')} 물리쳤다! (토벌 ${c.hunts}회)`, { tone: 'good', charId: c.id, emotion: 'joy' });
+        addLog(tx, `⚔️ ${c.name}: 순찰 중 ${m.icon} ${josa(m.name, '을/를')} 돌려보냈다! (토벌 ${c.hunts}회)`, { tone: 'good', charId: c.id, emotion: 'joy' });
       } else addLog(tx, `⚔️ ${c.name}: 순찰 중 ${m.icon} ${josa(m.name, '을/를')} 놓쳤다…`, { tone: 'info', charId: c.id, emotion: 'sweat' });
     }
   }
@@ -172,7 +186,7 @@ function huntInjury(tx, c) {
 // ---------- prompts ----------
 
 registerPrompts({
-  /** 토벌: a monster appears — fight (chance, reward range) or run away (default, nothing happens). */
+  /** 토벌: a yokai appears — face it (chance, reward range) or get away (default, nothing happens). */
   hunt: {
     resultCutin: 'auto', // a fight anchors on huntResult; running away gets promptResolved {result: 'run'} (a banner)
     build(tx, c) {
@@ -185,7 +199,7 @@ registerPrompts({
       const options = [
         {
           id: 'fight',
-          label: '⚔️ 싸운다',
+          label: huntText(tx.data, m, 'fight'),
           icon: '⚔️',
           desc: `이길 확률 약 ${pct(chance)}% · 보상 ${won(reward[0])}~${won(reward[1])}${extras.length ? ` · ${extras.join(' · ')}` : ''}`,
           chance,
@@ -194,12 +208,12 @@ registerPrompts({
           ...(armor ? { armor: true } : {}),
           ...(sasumata ? { sasumata: true } : {}),
         },
-        { id: 'run', label: '🏃 도망친다', icon: '🏃', desc: '아무 일 없이 도망쳐요 (부끄럽지 않아!)' },
+        { id: 'run', label: huntText(tx.data, m, 'run.label'), icon: '🏃', desc: huntText(tx.data, m, 'run.desc') },
       ];
       return {
         forCharacterIds: [c.id],
-        title: `⚔️ 토벌! ${m.icon} ${m.name} 등장`,
-        text: `${m.desc} — ${josa(c.name, '은/는')} 어떻게 할까?`,
+        title: `⚔️ 토벌! ${m.name}`,
+        text: huntText(tx.data, m, 'intro', c.name),
         options,
         defaultOptionId: 'run',
         context: { monsterId: m.id, monster: { id: m.id, name: m.name, icon: m.icon, power: m.power }, chance, reward, armor, sasumata, era: c.era },
@@ -208,10 +222,12 @@ registerPrompts({
     resolve(tx, p) {
       const c = charById(tx.room, p.charId);
       const ctx = p.context ?? {};
-      const m = monsterDef(tx.data, ctx.monsterId) ?? { id: ctx.monsterId, name: ctx.monster?.name ?? '키메라', icon: ctx.monster?.icon ?? '👾', power: 1 };
+      const m = monsterDef(tx.data, ctx.monsterId) ?? { id: ctx.monsterId, name: ctx.monster?.name ?? '요괴', icon: ctx.monster?.icon ?? '👾', power: 1 };
+      const story = (key) => huntText(tx.data, m, key, c.name);
       if (p.answers[c.id] !== 'fight') {
-        addLog(tx, `🏃 ${josa(c.name, '은/는')} ${m.icon} ${m.name}에게서 후다닥 도망쳤다!`, { tone: 'info', charId: c.id, emotion: 'sweat' });
-        return { result: 'run', monsterId: m.id };
+        const text = story('run.text');
+        addLog(tx, `🏃 ${c.name} · ${m.icon} ${m.name}: ${text}`, { tone: 'info', charId: c.id, emotion: 'sweat' });
+        return { result: 'run', monsterId: m.id, text };
       }
       const cfg = huntCfg(tx.data);
       const chance = Number.isFinite(ctx.chance) ? ctx.chance : huntChance(tx, c, m);
@@ -222,12 +238,13 @@ registerPrompts({
         const [lo, hi] = Array.isArray(ctx.reward) ? ctx.reward : huntRewardRange(tx, c, m);
         const amount = round5(tx.rng.int(lo, hi));
         c.hunts = huntCount(c) + 1;
-        emit(tx, 'huntResult', { ...base, success: true, amount, injured: 0, hunts: c.hunts, tone: 'good', emotion: 'joy' });
+        const text = story('win');
+        emit(tx, 'huntResult', { ...base, success: true, text, amount, injured: 0, hunts: c.hunts, tone: 'good', emotion: 'joy' });
         changeMoney(tx, c, amount, 'hunt', { emotion: 'joy', tone: 'good', monsterId: m.id });
-        addLog(tx, `⚔️ ${josa(c.name, '이/가')} ${m.icon} ${m.name} 토벌 성공! 보수 +${won(amount)} (토벌 ${c.hunts}회)`, { tone: 'good', charId: c.id, emotion: 'joy' });
+        addLog(tx, `⚔️ ${c.name} · ${m.icon} ${m.name} 토벌 성공! ${text} 보수 +${won(amount)} (토벌 ${c.hunts}회)`, { tone: 'good', charId: c.id, emotion: 'joy' });
         if (tx.rng.next() < (cfg.strChance ?? 0)) addStats(tx, c, { str: 1 }, 'hunt');
         const def = jobDef(tx.data, c.job?.id);
-        if (hunterJob(tx.data, c) && meritNeeded(def) > 0 && tx.rng.next() < (cfg.meritChance ?? 0)) grantMerit(tx, c, '키메라 토벌 공으로');
+        if (hunterJob(tx.data, c) && meritNeeded(def) > 0 && tx.rng.next() < (cfg.meritChance ?? 0)) grantMerit(tx, c, '요괴 토벌 공으로');
         return { result: 'win', monsterId: m.id };
       }
       // defeat: a money loss (갑옷 halves it; 실손 보험 / 액땜 apply) and maybe an injury (갑옷: never)
@@ -237,13 +254,14 @@ registerPrompts({
       if (armor) loss = round5(loss * 0.5);
       const hurtChance = armor ? 0 : (cfg.injuryOnFail ?? 0) * (eff.huntInjuryMult ?? 1);
       const hurtRoll = !!c.job && hurtChance > 0 ? tx.rng.next() < hurtChance : false; // the injury lives on the job
-      const ev = emit(tx, 'huntResult', { ...base, success: false, amount: -loss, injured: 0, hunts: huntCount(c), tone: 'bad', emotion: 'cry' });
+      const text = story('lose');
+      const ev = emit(tx, 'huntResult', { ...base, success: false, text, amount: -loss, injured: 0, hunts: huntCount(c), tone: 'bad', emotion: 'cry' });
       const lost = loss > 0 ? applyLoss(tx, c, loss, 'hunt', { emotion: 'cry', tone: 'bad', monsterId: m.id }).amount : 0;
       ev.amount = -lost;
       const turns = hurtRoll ? huntInjury(tx, c) : 0;
       ev.injured = turns;
       c.badEvents = (c.badEvents ?? 0) + 1;
-      addLog(tx, `💥 ${josa(c.name, '이/가')} ${m.icon} ${m.name}에게 졌다… ${lost ? `-${won(lost)}` : ''}${armor ? ' (🛡️ 갑옷 덕분에 덜 다쳤다)' : ''}${turns ? ` 🤕 부상 ${turns}턴` : ''}`.replace(/\s+/g, ' ').trim(), {
+      addLog(tx, `💥 ${c.name} · ${m.icon} ${m.name}: ${text} ${lost ? `-${won(lost)}` : ''}${armor ? ' (🛡️ 갑옷 덕분에 덜 다쳤다)' : ''}${turns ? ` 🤕 부상 ${turns}턴` : ''}`.replace(/\s+/g, ' ').trim(), {
         tone: 'bad',
         charId: c.id,
         emotion: 'cry',

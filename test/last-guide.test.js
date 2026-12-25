@@ -97,9 +97,9 @@ test('last pictures: an icon sheet fills all 42 items as WebP pictures', async (
 });
 
 test('yokai: one picture per creature (yokai-<slug>.png) fills its own item; the same prompt for all nine', async (t) => {
-  assert.doesNotMatch(yokaiPrompt(), /insect|elephant|siren/i);
+  assert.doesNotMatch(yokaiPrompt(), /goblin|elephant|siren/i);
   const files = YOKAI_SHEET.cells.map(yokaiFile);
-  assert.deepEqual(files.slice(0, 4), ['yokai-insect', 'yokai-beetle', 'yokai-bug', 'yokai-elephant']);
+  assert.deepEqual(files.slice(0, 4), ['yokai-goblin', 'yokai-bug', 'yokai-elephant', 'yokai-big-bird']);
   for (const f of files) assert.ok(buildYokaiMarkdown().includes(`${f}.png`), f);
   const { dir, cleanup } = await tempDir();
   t.after(cleanup);
@@ -108,9 +108,9 @@ test('yokai: one picture per creature (yokai-<slug>.png) fills its own item; the
   await mkdir(inbox);
   const art = { input: { create: { width: 300, height: 380, channels: 3, background: { r: 90, g: 190, b: 90 } } }, left: 150, top: 110 };
   await sharp({ create: { width: 600, height: 600, channels: 4, background: MAGENTA } }).composite([art]).png().toFile(path.join(inbox, 'yokai-winged-chimera.png'));
-  const manifestPath = await tempManifest(path.join(dir, 'm'), ['monster-winged-chimera', 'monster-insect']);
+  const manifestPath = await tempManifest(path.join(dir, 'm'), ['monster-winged-chimera', 'monster-goblin']);
   const res = await importAssets({ dir: inbox, manifestPath, outputDir, dataDir: path.join(dir, 'data'), log: () => {} });
   assert.deepEqual(res.results.map((r) => [r.ok, r.error, r.derived?.map((d) => d.id)]), [[true, undefined, ['monster-winged-chimera']]]);
   const m = await loadManifest(manifestPath);
-  assert.deepEqual(m.items.map((i) => [i.id, i.status]).sort(), [['monster-insect', 'todo'], ['monster-winged-chimera', 'accepted']]);
+  assert.deepEqual(m.items.map((i) => [i.id, i.status]).sort(), [['monster-goblin', 'todo'], ['monster-winged-chimera', 'accepted']]);
 });

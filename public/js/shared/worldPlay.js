@@ -17,26 +17,51 @@ export const WORLD_TILE_TYPES = Object.freeze({
 
 // ---------- 토벌 ----------
 
-/** Contract fallback of hunts.json `monsters` (ids fixed; power 1..4). */
+/** Contract fallback of hunts.json `monsters` = the 요괴 (ids fixed; power 1..4). */
 export const DEFAULT_MONSTERS = Object.freeze([
-  Object.freeze({ id: 'small_chimera', name: '꼬마 키메라', icon: '🐛', power: 1, desc: '풀숲에서 꼬물꼬물 기어 나온 작은 키메라' }),
-  Object.freeze({ id: 'chimera', name: '키메라', icon: '👾', power: 2, desc: '이빨을 드러내고 으르렁거리는 보통 키메라' }),
-  Object.freeze({ id: 'big_chimera', name: '커다란 키메라', icon: '🦖', power: 3, desc: '나무만큼 커다란 키메라!' }),
-  Object.freeze({ id: 'dekatsuyo', name: '데카츠요', icon: '👹', power: 4, desc: '숲의 주인이라 불리는 전설의 거대 키메라' }),
+  Object.freeze({ id: 'goblin', name: '고블린', icon: '👺', power: 1, desc: '뿔 하나에 뾰족한 귀, 손에는 방망이! 알고 보면 겁쟁이 장난꾸러기' }),
+  Object.freeze({ id: 'bug', name: '꿈 벌레', icon: '🐝', power: 1, desc: '콕 물고는 달콤한 꿈을 보여 주는 벌레. 깨어나면 꼭 뭔가 없다' }),
+  Object.freeze({ id: 'elephant', name: '꿈 코끼리', icon: '🐘', power: 2, desc: '눈싸움에서 지면 꿈속까지 따라와 노래하는 코끼리' }),
+  Object.freeze({ id: 'big_bird', name: '큰 새', icon: '🦆', power: 2, desc: '머리에 더듬이가 쏙! 멍한 얼굴로 남의 간식만 쳐다보는 커다란 새' }),
+  Object.freeze({ id: 'winged_chimera', name: '키메라', icon: '👾', power: 3, desc: '분홍 몸에 벌레 날개, 굵은 꼬리! 어쩐지 어디서 본 듯한 얼굴이다' }),
+  Object.freeze({ id: 'anoko', name: '아노코', icon: '🌀', power: 3, desc: '빙글빙글 소용돌이 눈에 하얀 털이 복슬복슬한 커다란 요괴' }),
+  Object.freeze({ id: 'beetle', name: '풍뎅이', icon: '🪲', power: 3, desc: '손바닥만 하고 귀여운데… 화나면 울퉁불퉁 커진다!' }),
+  Object.freeze({ id: 'siren', name: '세이렌', icon: '🐚', power: 4, desc: '노래로 지나가는 이를 홀리는 바다의 가수' }),
+  Object.freeze({ id: 'dekatsuyo', name: '데카츠요', icon: '😈', power: 4, desc: '노란 털에 가는 팔다리가 여럿! 숲의 주인이라 불리는 전설의 요괴' }),
+  /* old saves only (weight 0) */
+  Object.freeze({ id: 'small_chimera', name: '꼬마 요괴', icon: '🐛', power: 1, desc: '풀숲에서 꼬물꼬물 기어 나온 작은 요괴' }),
+  Object.freeze({ id: 'chimera', name: '숲속 요괴', icon: '👾', power: 2, desc: '이빨을 드러내고 으르렁거리는 요괴' }),
+  Object.freeze({ id: 'big_chimera', name: '커다란 요괴', icon: '🦖', power: 3, desc: '나무만큼 커다란 요괴! 토벌대도 긴장한다' }),
 ]);
 export const MONSTER_IDS = DEFAULT_MONSTERS.map((m) => m.id);
 
-/** Monsters of the meta (hunts.json), else the fallback list. */
+/** 요괴 of the meta (hunts.json), else the fallback list. */
 export function monsterList(meta) {
   const list = meta?.hunts?.monsters;
   return Array.isArray(list) && list.length ? list : DEFAULT_MONSTERS;
 }
 
-/** {id, name, icon, desc, power, reward?} of a monster id (unknown → a generic 키메라 of power 2). */
+/** {id, name, icon, desc, power, reward?} of a monster id (unknown → a nameless 요괴 of power 2). */
 export function monsterInfo(id, meta = null) {
   const m = monsterList(meta).find((x) => x?.id === id) ?? DEFAULT_MONSTERS.find((x) => x.id === id);
   if (m) return { ...m, power: Math.max(1, Math.min(4, num(m.power, 1))) };
-  return { id: id ?? 'chimera', name: '키메라', icon: '👾', desc: '', power: 2 };
+  return { id: id ?? 'chimera', name: '요괴', icon: '👾', desc: '', power: 2 };
+}
+
+/** The pictures delivered first, one per power: they stand in for a 요괴 whose own picture (monster-<id>) is not there yet. */
+const STAND_INS = ['small_chimera', 'chimera', 'big_chimera', 'dekatsuyo'];
+/** Picture ids of a 요괴, best first: its own, then the stand-in of the same power. */
+export function monsterArtIds(id, meta = null) {
+  const own = monsterInfo(id, meta);
+  return [...new Set([own.id, STAND_INS[own.power - 1]])];
+}
+/** Url of a 요괴's picture; `find` = assets.js `findAsset` (the accepted `{kind: 'item', monster}` pictures). null = none yet. */
+export function monsterArt(id, find, { meta = null, world = null } = {}) {
+  for (const monster of monsterArtIds(id, meta)) {
+    const url = find({ kind: 'item', monster, world })?.url;
+    if (url) return url;
+  }
+  return null;
 }
 
 /** 토벌 wins of a character (public `character.hunts`). */
@@ -46,8 +71,8 @@ export const huntsOf = (c) => Math.max(0, Math.floor(num(c?.hunts)));
 export const isHuntRun = (e) => e?.type === 'promptResolved' && e.kind === 'hunt' && String(e.result ?? '') === 'run';
 
 /**
- * Hunt prompt → view model of the battle card: the monster (context / option), 「⚔️ 싸운다」 with chance (%), reward range and
- * the 🔱 사스마타 / 🛡️ 갑옷 badges, 「🏃 도망친다」.
+ * Hunt prompt → view model of the battle card: the 요괴 (context / option), `fight` with chance (%), reward range and the
+ * 🔱 사스마타 / 🛡️ 갑옷 badges, `run`. Their labels are the 요괴's own story (「⚔️ 눈싸움 한판」, 「🏃 버섯 국물 작전」).
  */
 export function huntPrompt(p, { meta = null } = {}) {
   const opts = Array.isArray(p?.options) ? p.options : [];
@@ -72,13 +97,14 @@ export function huntPrompt(p, { meta = null } = {}) {
   return { monster, fight, run, others, danger: chance == null ? 'mid' : chance >= 70 ? 'easy' : chance >= 45 ? 'mid' : 'hard' };
 }
 
-/** huntResult → {monster, win, amount, injured, hunts, armor, sasumata, chance (%), big} */
+/** huntResult → {monster, win, text (its story), amount, injured, hunts, armor, sasumata, chance (%), big} */
 export function huntOutcome(e, { meta = null } = {}) {
   const monster = monsterInfo(e?.monsterId, meta);
   const win = !!e?.success;
   return {
     monster,
     win,
+    text: typeof e?.text === 'string' ? e.text : '',
     amount: num(e?.amount),
     injured: Math.max(0, num(e?.injured)),
     hunts: Number.isFinite(Number(e?.hunts)) ? Number(e.hunts) : null,
@@ -88,7 +114,7 @@ export function huntOutcome(e, { meta = null } = {}) {
     big: win && monster.power >= 4,
   };
 }
-/** A 데카츠요 (power 4) beaten = a big show (full even in 「간단히」). */
+/** A legendary 요괴 (power 4) beaten = a big show (full even in 「간단히」). */
 export const isHuntBig = (e, meta = null) => e?.type === 'huntResult' && !!e.success && monsterInfo(e.monsterId, meta).power >= 4;
 
 // ---------- 풀뽑기 검정 ----------
@@ -108,7 +134,7 @@ export function worldTags(c) {
   const lv = weedLevelOf(c);
   if (lv > 0) out.push({ key: 'weed', text: `🌿 ${weedGrade(lv)}`, title: `풀뽑기 검정 ${weedGrade(lv)}${lv >= WEED_MAX ? ' (최고 급수)' : ''}` });
   const h = huntsOf(c);
-  if (h > 0) out.push({ key: 'hunts', text: `⚔️ 토벌 ${h}회`, title: `키메라 토벌 성공 ${h}회` });
+  if (h > 0) out.push({ key: 'hunts', text: `⚔️ 토벌 ${h}회`, title: `요괴 토벌 성공 ${h}회` });
   return out;
 }
 
