@@ -35,8 +35,8 @@ const PLAN_SLICE_MS = 8;
 /** Triangle budgets of the merged town per quality (the frame budget minus pieces, wheel and mascots). */
 export const TOWN_TRIS = { high: 122_000, low: 46_000, tv: 18_000 };
 
-const tileText = (t) => (t.type === 'money' && t.amount ? `+${t.amount}만` : t.type === 'loss' && t.amount ? `-${t.amount}만` : '');
-const tileKey = (t) => `${t.type}|${tileText(t)}`;
+/** A tile shows only its picture, never an amount (like the original): how much it is comes out when a piece lands on it. */
+const tileKey = (t) => t.type;
 const tilesOf = (era) => [...(era?.tiles ?? []), ...Object.values(era?.routes ?? {}).flatMap((r) => r.tiles ?? [])];
 
 /** Grass: a light, almost white detail texture (the season colour comes from the ground's vertex colours). */
@@ -396,7 +396,7 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
     if (atlas?.board === board && atlas.world === world) return atlas;
     dropAtlas();
     const entries = new Map();
-    for (const era of board?.eras ?? []) for (const t of tilesOf(era)) entries.set(tileKey(t), { key: tileKey(t), type: t.type, text: tileText(t), glyph: t.icon ?? '' });
+    for (const era of board?.eras ?? []) for (const t of tilesOf(era)) entries.set(tileKey(t), { key: tileKey(t), type: t.type, glyph: t.icon ?? '' });
     let texture = null;
     const art = createTileAtlas({ entries: [...entries.values()], world, cell: mode === 'high' ? 256 : 128, pad: 4, onUpdate: () => texture && !dead && (texture.needsUpdate = true) });
     texture = new THREE.CanvasTexture(art.canvas);

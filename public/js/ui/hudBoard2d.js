@@ -101,9 +101,8 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
       const t = byTile.get(cell.id);
       if (!t) continue;
       const row = gridRow(cell.row, g.rows);
-      const text = t.type === 'money' ? `+${t.amount}` : t.type === 'loss' ? `−${t.amount}` : '';
       const stop = ['start', 'salary', 'stop', 'island', 'goal'].includes(t.type);
-      html += `<div class="tile t-${esc(t.type)}${t.route ? ` r-${esc(t.route)}` : ''}${stop ? ' stop' : ''}${cell.fork ? ' is-fork' : ''}${cell.rejoin ? ' is-rejoin' : ''} dir-${cell.dir}" data-tile="${esc(t.id)}" style="grid-column:${cell.col};grid-row:${row}${cell.rowSpan ? ` / span ${cell.rowSpan}` : ''}" title="${esc(t.label)}${text ? ` ${text}만원` : ''}">${tileHtml(t.type, { world: w, text })}</div>`;
+      html += `<div class="tile t-${esc(t.type)}${t.route ? ` r-${esc(t.route)}` : ''}${stop ? ' stop' : ''}${cell.fork ? ' is-fork' : ''}${cell.rejoin ? ' is-rejoin' : ''} dir-${cell.dir}" data-tile="${esc(t.id)}" style="grid-column:${cell.col};grid-row:${row}${cell.rowSpan ? ` / span ${cell.rowSpan}` : ''}" title="${esc(t.label)}">${tileHtml(t.type, { world: w })}</div>`;
     }
     track.innerHTML = html;
     track.append(pins);
