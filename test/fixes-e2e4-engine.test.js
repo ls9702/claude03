@@ -270,7 +270,7 @@ test('생일 파티: each giver may get the 답례 stat (balance.groupGift.thank
 
 // ---------- B9. 찬스 광장 wish prize per era ----------
 
-test('찬스 광장: wish.moneyByEra raises the prize in the kids eras only', async () => {
+test('찬스 광장: wish.moneyByEra sets the prize of the kids eras, wish.money the others', async () => {
   await import('../server/game/passTile.js');
   const { wishOptions } = await import('../server/game/wishes.js');
   const cfg = data.balance.passTile;
@@ -278,7 +278,7 @@ test('찬스 광장: wish.moneyByEra raises the prize in the kids eras only', as
   const room = young();
   const c = room.characters[0];
   const round5 = (x) => Math.round(x / 5) * 5;
-  for (const [era, base] of [['elem', 35], ['high', 35], ['young', 25], ['middle_age', 25]]) {
+  for (const [era, base] of [['elem', 35], ['high', 35], ['young', cfg.wish.money], ['middle_age', cfg.wish.money]]) {
     c.era = era;
     const wish = wishOptions(room, data, c, 'pass').find((o) => o.id === 'money');
     assert.equal(wish.money, round5(base * cfg.scale[era]), era);

@@ -60,7 +60,7 @@
   },
   "pace": {
     "_comment": "방 설정 pace(게임 속도): quick = 빠른 인생(시대 턴·노년 길이는 eras.json paces.quick). gain = 월급·돈 칸·좋은 사건·토벌/풀뽑기 보수·집 사건·한판·찬스 광장 1등 배율, loss = 지출 배율(물건값·학자금·시작 자금·노년 대회/경매/섬·로또·보물·특별상·서로 주고받는 돈은 그대로). habitBonus/clubBonus = 습관·동아리 능력치 덤, growTurns = 반려동물 성장 주기, militaryTurns/collegeTurns = 복무·대학 턴, expNeededMult = 승진 경험치 배율, birthPerSpinMult = 룰렛마다 입양 확률 배율, duelMax = 게임당 한판 승부.",
-    "quick": {"gain": 1.5, "loss": 1.3, "habitBonus": 1, "clubBonus": 1, "growTurns": 3, "militaryTurns": 2, "collegeTurns": 2, "expNeededMult": 2, "birthPerSpinMult": 2, "duelMax": 3}
+    "quick": {"gain": 1.4, "loss": 1.3, "habitBonus": 1, "clubBonus": 1, "growTurns": 3, "militaryTurns": 2, "collegeTurns": 2, "expNeededMult": 2, "birthPerSpinMult": 2, "duelMax": 3}
   },
   "charArt": {"perSession": 2, "perCharacter": 1, "perRoom": 8},
   "exam": {
@@ -248,8 +248,8 @@
   "passTile": {
     "_comment": "찬스 광장(지나가기만 해도 발동). 소원 빌기는 소원 메뉴(wishPick)로 이어진다: wish 나를 위한 소원 = 시주 offering × scale[시대], 확률 base + luck×운 ∈ [min,max] → 성공 시 운 +luckGain + (moneyByEra[시대] ?? money) × scale, 소원 횟수 +1(산신령). moneyByEra = 아이 시대(아기~고등) 상금 35: 아이 모드에서 「그냥 지나가기」(공짜 버프)만 고르는 게 늘 이기던 문제(E2E-4). wishAll 모두를 위한 소원 = 시주 offering × scale, 다른 캐릭터 모두에게 gift × scale, 내 운 +luckGain(반드시) — 소원 횟수에는 안 들어간다(이뤄진 소원만). 친구의 보물 소원은 treasures.json wish. scale 없으면 submaps.scale.",
     "scale": {"baby": 0.5, "elem": 1, "middle": 1.5, "high": 2, "young": 4, "middle_age": 5, "senior": 4},
-    "wish": {"offering": 10, "money": 25, "moneyByEra": {"baby": 35, "elem": 35, "middle": 35, "high": 35}, "base": 0.3, "luck": 0.04, "min": 0.1, "max": 0.7, "luckGain": 1},
-    "wishAll": {"offering": 8, "gift": 2, "luckGain": 1},
+    "wish": {"offering": 10, "money": 35, "moneyByEra": {"baby": 35, "elem": 35, "middle": 35, "high": 35}, "base": 0.3, "luck": 0.04, "min": 0.1, "max": 0.7, "luckGain": 1},
+    "wishAll": {"offering": 5, "gift": 2, "luckGain": 1},
     "_first": "1등 도착: 시대마다(순환 맵) 찬스 광장에 가장 먼저 닿은 캐릭터 상금(만원, 소득 배율 적용). texts = 소원 메뉴 문구(세계별). 보물 소원 숫자는 treasures.json wish.",
     "first": {"baby": 5, "elem": 5, "middle": 5, "high": 5, "young": 20, "middle_age": 20},
     "texts": {"title": "🌠 무슨 소원을 빌까?", "wish": "🙏 소원 빌기", "money": "🙏 나를 위한 소원", "all": "🙏 모두를 위한 소원"}
@@ -329,7 +329,7 @@
     },
     "levels": {
       "_comment": "방 설정 CPU 난이도(config cpuLevel): easy = 위 성향표 + 핸디캡(기본, 옛 저장도), normal = 핸디캡 없이 결정마다 hardShare 확률로 강한 휴리스틱·나머지는 성향표(룰렛 전 카드는 cardHardShare), 실력 룰렛은 aimRandom 확률로 그냥 좋아하는 숫자 — 평범한 사람과 비슷한 실력, hard = 예전의 강한 휴리스틱만(핸디캡 없음).",
-      "normal": {"hardShare": 0.1, "cardHardShare": 0.1, "aimRandom": 1}
+      "normal": {"hardShare": 0.05, "cardHardShare": 0.05, "aimRandom": 1}
     },
     "prefs": {
       "*": {"best": 3, "*": 1},

@@ -10,6 +10,7 @@ import { EDUCATIONS, examChances, examOutcome } from '../server/game/growth.js';
 import { NEWS_DEFAULTS, drawNews, newsPool } from '../server/game/news.js';
 import { addCharacter, joinRoom } from '../server/game/lobby.js';
 import { viewFor } from '../server/game/view.js';
+import { optionsFor } from '../server/game/prompts.js';
 import { makeRoom, plainEra, toEra } from './helpers.js';
 
 const data = gameData();
@@ -505,7 +506,7 @@ test('restore from a JSON snapshot mid-career continues identically (jobs, schoo
     for (let i = 0; i < steps && room.status === 'playing'; i++) {
       const p = room.turn.pending;
       const action = p
-        ? { type: 'choose', characterId: p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)), promptId: p.promptId, optionId: ((o) => o[(room.turn.turnNo + i) % o.length].id)(p.options.filter((x) => !x.disabled)) }
+        ? { type: 'choose', characterId: p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)), promptId: p.promptId, optionId: ((o) => o[(room.turn.turnNo + i) % o.length].id)(optionsFor(p, p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)))) }
         : { type: 'spin', characterId: cur(room) };
       room = applyAction(room, action, { now: i }).room;
     }

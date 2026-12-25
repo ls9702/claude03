@@ -454,7 +454,7 @@ test('/api/meta exposes roster, props, npcs, pets (+ legacy avatars)', async () 
 test('random games with roster looks: CPU-only lifetime games finish; partners / pets carry species looks', () => {
   let friends = 0;
   let pets = 0;
-  for (const seed of [3, 8]) {
+  for (const seed of [1, 4, 7, 10]) {
     let room = makeRoom({ seed, config: { ...makeRoom().config, eraTurns: { ...makeRoom().config.eraTurns, ...SHORT }, finalLength: 20, allowCpu: true, holidays: true } });
     for (let i = 0; i < 4; i++) room = addCpuCharacter(room, {}, 0).room;
     room = startGame(room, { now: 0 }).room;

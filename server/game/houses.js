@@ -475,17 +475,6 @@ addHook(ENSURE_HOOKS, 'houses', 20, ensureHouses);
 addHook(ERA_HOOKS, 'mid-market', 10, (tx, eraId) => void announceMidMarket(tx, eraId));
 addHook(LAND_HOOKS, 'house-event', 20, (tx, c, info) => void paydayHouseEvent(tx, c, info));
 
-/**
- * The recommended answer (preset like the best 새 친구 / the paying 노년 대회) for a character without a house: the dearest
- * home that costs at most `defaultBuy.cashShare` of its cash; owners and everybody else keep 「다음에 살게요」.
- */
-function firstHome(data, c, options) {
-  const share = cfgOf(data).defaultBuy?.cashShare ?? 0;
-  if (c.house || !share) return null;
-  const ok = options.filter((o) => o.houseId && !o.disabled && o.cost <= (c.money ?? 0) * share);
-  return ok.sort((a, b) => b.price - a.price)[0]?.id ?? null;
-}
-
 registerPrompts({
   /** 부동산 칸 / 찬스 광장 「집 보러 가기」: buy one listing (swap = trade in the current house), 리모델링 or pass. */
   house: {
@@ -501,7 +490,7 @@ registerPrompts({
         title: texts.title,
         text: fillLine(c.house ? texts.askSwap : texts.ask, vars),
         options,
-        defaultOptionId: firstHome(tx.data, c, options) ?? 'pass',
+        defaultOptionId: 'pass', // a timeout never spends a player's money
         context: { listings, from },
       };
     },
