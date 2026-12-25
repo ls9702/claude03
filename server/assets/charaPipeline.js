@@ -243,6 +243,14 @@ export function cleanRim(raw, { depth = 4, cast = 6 } = {}) {
         }
       }
       if (best < 0 || magenta(raw.data, p * 4) <= Math.max(0, magenta(raw.data, best * 4)) + cast) continue;
+      const luma = (i) => raw.data[i] * 0.3 + raw.data[i + 1] * 0.59 + raw.data[i + 2] * 0.11;
+      if (luma(best * 4) - luma(p * 4) > 70) {
+        // a pen line thinner than `depth` (a sweat drop): the inside is not its colour → only take the cast away
+        const extra = magenta(raw.data, p * 4);
+        data[p * 4] = Math.max(raw.data[p * 4 + 1], raw.data[p * 4] - extra);
+        data[p * 4 + 2] = Math.max(raw.data[p * 4 + 1], raw.data[p * 4 + 2] - extra);
+        continue;
+      }
       for (let c = 0; c < 3; c++) data[p * 4 + c] = raw.data[best * 4 + c];
     }
   }
