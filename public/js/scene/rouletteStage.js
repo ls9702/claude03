@@ -108,6 +108,8 @@ export function createRouletteStage({ onMode = () => {}, onPull = () => {}, anis
     get sheet() {
       return S.sheet;
     },
+    /** Where the wheel stands or is going to (`rouletteRegion` of the way it is shown now). */
+    place: target,
     async spin(value, opts) {
       audio.play('roulette_go');
       await wheel.spin(value, opts);
@@ -128,6 +130,7 @@ export function createRouletteStage({ onMode = () => {}, onPull = () => {}, anis
         S.v = 0;
         S.show *= Math.exp(-dt * 9);
       }
+      wheel.setPillScale(clamp(330 / S.box.size, 1, 1.9));
       if (S.show > 0.004 || want) wheel.update(dt);
     },
     /** Draw it into its box on top of the finished board frame. `ratio` = buffer px per canvas px. */

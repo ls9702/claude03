@@ -21,7 +21,7 @@ import {
   treasuresOf,
   wishUnlockAt,
 } from '../public/js/shared/submaps.js';
-import { raceHtml, submapOptionsHtml, treasureArtHtml, treasureChestSvg, treasureListHtml } from '../public/js/ui/submapArt.js';
+import { raceHtml, submapOptionsHtml, treasureArtHtml } from '../public/js/ui/submapArt.js';
 import { planCutins, resolveSceneBg, tagLabel, fallbackText } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBannerGroup, isBigGroup, mergeGroups } from '../public/js/ui/cutinPolicy.js';
 
@@ -178,13 +178,12 @@ test('treasures: info from /api/meta, per character list, value hidden until the
   assert.equal(treasureValueText({ uid: 'tr2', treasureId: 'old_coin', value: 0 }, { won }).fake, true); // no flag: 0 = fake
 });
 
-test('submap art: race / chest / option cards / treasure list markup', () => {
+test('submap art: race / option cards / treasure list markup', () => {
   const race = raceHtml(racePlan({ charId: 'c1', optionId: 'horse:2', result: 'horseWin', amount: 100 }));
   assert.equal((race.match(/class="sm-lane/g) ?? []).length, 3);
   assert.equal((race.match(/sm-lane chosen winner/g) ?? []).length, 1);
-  assert.match(race, /🏆 적중!/);
-  assert.match(raceHtml(racePlan({ charId: 'c1', optionId: 'horse:10', result: 'horseLose' })), /💸 꽝/);
-  assert.match(treasureChestSvg({ open: true }), /chest-svg open/);
+  assert.match(race, /×2 <b class="sm-mine">내 말<\/b>/); // beside the odds, never on the finish line
+  assert.doesNotMatch(race, /적중|꽝/); // the sign beside the track tells it, after the race
   assert.match(treasureArtHtml('celadon', { meta: META }), /🏺/);
   assert.match(treasureArtHtml('celadon', { meta: META, art: '/a/t.png' }), /<img src="\/a\/t.png"/);
   const who = { id: 'c1', name: '지영' };
@@ -197,12 +196,9 @@ test('submap art: race / chest / option cards / treasure list markup', () => {
   assert.equal((rh.match(/sm-opt horse/g) ?? []).length, 3);
   assert.match(rh, /×5/);
   assert.match(rh, /aria-valuenow="18.8"/);
-  assert.match(rh, /lotto-ball/);
+  assert.match(rh, /horse-art/);
+  assert.doesNotMatch(rh, /<svg/); // no drawn animals: 3D emoji pictures
   assert.match(rh, /data-choose="horse:10"[^>]*disabled/);
-  const list = treasuresOf({ treasures: [{ uid: 'tr1', id: 'celadon' }] }, META);
-  assert.match(treasureListHtml(list), /감정 전 \?\?\?/);
-  assert.match(treasureListHtml(list, { values: new Map([['tr1', { value: 500, fake: false }]]), won }), /500만원/);
-  assert.match(treasureListHtml(list, { values: new Map([['tr1', { value: 0, fake: true, text: '💥 가짜!' }]]), won }), /💥 가짜!/);
 });
 
 test('planCutins: submapEntered is never an anchor (the prompt follows); submapResult / treasureFound are, with follow-ups', () => {
@@ -226,7 +222,7 @@ test('planCutins: submapEntered is never an anchor (the prompt follows); submapR
   assert.deepEqual(g[0].texts, ['🏇 지영의 말이 1등!']);
   assert.deepEqual(g[1].texts, ['🏺 고려청자 발견']);
   assert.equal(tagLabel(g[0].anchor), '🎰 인생역전 · 경마');
-  assert.equal(tagLabel({ type: 'submapResult', submap: 'temple', optionId: 'wish' }), '🛕 산사 · 소원');
+  assert.equal(tagLabel({ type: 'submapResult', submap: 'temple', optionId: 'wish' }), '🛕 사찰 · 소원');
   assert.equal(tagLabel(g[1].anchor), '💎 보물 발견');
   assert.match(tagLabel({ type: 'promptResolved', kind: 'jeju', tone: 'love' }, { tones: { love: { icon: '💕', label: '연애' } } }), /제주도/);
   assert.match(fallbackText({ type: 'submapResult', optionId: 'horse:2', result: 'horseLose' }, '민수'), /민수의 말/);

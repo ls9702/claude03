@@ -11,6 +11,7 @@
 // road) or from the usual map angle — `sightLimits` gives the highest allowed roof for every spot.
 import { prng } from './math.js';
 import { DETOUR_TILES, LAYOUT_DEFAULTS } from './layout.js';
+import { LEAN, leanSide } from './chase.js';
 
 /** Cells of town around the course; the ring street runs at RING cells from it. */
 export const TOWN_MARGIN = 9;
@@ -128,16 +129,17 @@ export const PAD_MODELS = {
   },
   weed: { wide: [['weed-field', 0, 0, 1.25]], slim: [['weed-field', 0, 0, 0.62]], lite: [['crop-leaf', -0.4, -0.3, 1], ['crop-leaf', 0.35, 0.1, 1.1], ['wheelbarrow', 0.1, 0.6, 0.7, 60]], floor: '#b7d86a' },
   island: { wide: [['palm-bend', -0.3, -0.2, 0.9], ['beach-set', 0.35, 0.2, 0.75], ['chest', -0.1, 0.65, 0.8]], slim: [['palm', 0, 0, 0.62]], floor: '#ffe6a6' },
-  salary: { wide: [['money-pile', 0.1, 0.1, 1.6], ['coins-tall', -0.55, -0.4, 1.3], ['gold-bars', 0.5, -0.45, 1.1]], slim: [['money-pile', 0, 0.1, 1.1], ['coins-tall', -0.45, -0.45, 0.8]], floor: '#fff0b8' },
 };
 /** Pack models with a plain board to write on: {pos, size, yaw} of the board (model units). */
 const BOARDS = { signpost: { pos: [0, 0.665, 0.075], size: [0.52, 0.24], yaw: 0 }, 'sign-stop': { pos: [0, 1.29, 0.12], size: [0.36, 0.17], yaw: 0 } };
 /** Tiles that stop a move and get a little STOP sign at their entry; how near two pads of one kind may have their landmark (tiles). */
 const STOP_SIGNS = new Set(['salary', 'stop', 'island']);
 const PAD_GAP = 6;
-/** Small things beside ordinary tiles (one cell). */
+/** Small low things beside some ordinary tiles (one cell), by look (shared/tiles.js): the biggest of a family show it from far away, the plain
+ *  ones speak through their colour alone. */
 const TILE_PROPS = {
-  heart: [['heart', 1.9]], treasure: [['chest', 1.25]], money: [['coin', 1.75], ['money-pile', 0.95], ['coin', 1.75]], loss: [['cone', 1.2], ['sack', 1.3], ['trash', 1.1]], contest: [['star', 1.7], ['flag', 0.9]],
+  'star:3': [['star', 1.9]], 'heart:2': [['heart', 1.9]], 'heart:1': [['flowerbed', 0.6]], thrill: [['cone', 1.2]], unlucky: [['trash', 1], ['rock-c', 0.62]],
+  treasure: [['chest', 1.25]], contest: [['flag', 0.8]],
   auction: [['crate', 1.2], ['barrel', 1.2]], shop: [['cart', 0.9], ['gift-cube', 1.4]], house: [['house-h', 0.5], ['house-k', 0.42]], habit: [['bench', 1.0], ['planter', 0.9]], card: [['gems', 1.1]], job: [['signpost', 1.5], ['crate', 1.2]],
 };
 
@@ -173,9 +175,11 @@ export function sightLimits(layout, bounds, sight = SIGHT) {
     ids.forEach((id, i) => {
       const t = layout.tiles[id];
       if (!t) return;
+      const side = leanSide([1, 2, 3, 4, 5, 6].map((j) => layout.tiles[ids[i + j] ?? (layout.closed ? ids[(i + j) % ids.length] : null)]));
       for (const d of t.corner ? [t.dir, t.out] : [t.dir]) {
-        const cx = t.x - d[0] * sight.back;
-        const cz = t.z - d[1] * sight.back;
+        const yaw = Math.atan2(d[0], d[1]) + side * LEAN;
+        const cx = t.x - Math.sin(yaw) * sight.back;
+        const cz = t.z - Math.cos(yaw) * sight.back;
         for (const j of sight.ahead) {
           const q = layout.tiles[ids[i + j] ?? (layout.closed ? ids[(i + j) % ids.length] : null)];
           if (q) ray(q.x, 0.7, q.z, cx, sight.height, cz, sight.half);
@@ -650,7 +654,7 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
   yield;
   // --- small things beside ordinary tiles
   for (const t of Object.values(layout.tiles)) {
-    const list = TILE_PROPS[t.type];
+    const list = TILE_PROPS[t.look ?? t.type];
     if (!list || rng() > 0.42 * density + 0.08) continue;
     const [ti, tk] = nodeOf(t);
     for (const [sx, sz] of rng() < 0.5 ? sidesOf(t) : sidesOf(t).reverse()) {
@@ -753,9 +757,19 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
     if (!STOP_SIGNS.has(t.type)) continue;
     const [dx, dz] = t.dir;
     const near = (x, z) => Object.values(layout.tiles).some((q) => q !== t && Math.abs(q.x - x) < step / 2 + 0.22 && Math.abs(q.z - z) < step / 2 + 0.22) || plan.items.some((it) => !it.far && Math.hypot(it.x - x, it.z - z) < 0.3 + Math.min(...(info(it.id)?.size ?? [1, 1, 1]).filter((_, n) => n !== 1)) * 0.4);
-    const spots = [[-1, 1.42], [1, 1.42], [-1, 0.4], [1, 0.4]].map(([side, back]) => [t.x - dx * back - dz * side * (half + 0.16), t.z - dz * back + dx * side * (half + 0.16)]);
-    const at_ = spots.find(([x, z]) => !near(x, z));
-    if (at_) signFor(add('sign-stop', at_[0], at_[1], { yaw: yawTo(-dx, -dz), scale: 1.35, tile: t.id, snow: 0, text: 'STOP' }));
+    const lane = Object.values(layout.era.routes ?? {}).find((r) => r.tileIds.includes(t.id))?.tileIds ?? layout.era.tileIds;
+    const lean = leanSide(lane.slice(lane.indexOf(t.id) + 1, lane.indexOf(t.id) + 7).map((id) => layout.tiles[id])) * LEAN;
+    // beside the plate where neither the chase camera nor the map camera sees it in front of a tile
+    const views = [Math.atan2(dx, dz) + lean, Math.PI + SIGHT.map[0]].map((a) => [Math.sin(a), Math.cos(a)]);
+    const covers = (x, z) => views.reduce((n, [vx, vz], i) => n + [0.35, 0.75, 1.15].filter((q) => Object.values(layout.tiles).some((o) => Math.max(Math.abs(x + vx * q - o.x), Math.abs(z + vz * q - o.z)) < (o.big ? half : step / 2))).length * (i ? 1 : 2), 0);
+    let best = null;
+    for (const side of [-1, 1])
+      for (const back of [0.9, 0.2, -0.5]) {
+        const [x, z] = [t.x - dx * back - dz * side * (half + 0.2), t.z - dz * back + dx * side * (half + 0.2)];
+        const cost = near(x, z) ? Infinity : covers(x, z) + (0.9 - back) * 0.1;
+        if (cost < (best?.cost ?? 4)) best = { x, z, cost };
+      }
+    if (best) signFor(add('sign-stop', best.x, best.z, { yaw: yawTo(-dx, -dz), scale: 1.1, tile: t.id, snow: 0, text: 'STOP' }));
   }
   yield;
   // --- beyond the town

@@ -1515,7 +1515,7 @@ function mainRandom() {
     console.log(`\n--- 세계 설정: ${WORLD} (토벌·풀뽑기 검정·쿠지) ---`);
     const pol = (k) => `${k} ${pct(cw.huntFights[k], cw.huntPrompts[k])} (승 ${pct(cw.huntWins[k], cw.huntFights[k])})`;
     console.log(`토벌 ${tot(cw.huntPrompts)}회 (청년 이후 캐릭터당 ${(tot(cw.huntPrompts) / Math.max(1, cw.adultChars)).toFixed(2)}) · 싸움 비율 ${pol('random')} · ${pol('cpu')} · 부상 ${cw.huntInjured} · 방문당 손익 ${(cw.huntMoney / Math.max(1, tot(cw.huntPrompts))).toFixed(1)}만원 · 싸움당 ${(cw.huntMoney / Math.max(1, tot(cw.huntFights))).toFixed(1)}만원`);
-    console.log(`키메라별 [싸움, 승]: ${Object.entries(cw.huntByMonster).map(([k, [f, w]]) => `${k} ${f}·${pct(w, f)}`).join(' · ')} · 최종 토벌 수 분포 ${JSON.stringify(cw.finalHunts)}`);
+    console.log(`요괴별 [싸움, 승]: ${Object.entries(cw.huntByMonster).map(([k, [f, w]]) => `${k} ${f}·${pct(w, f)}`).join(' · ')} · 최종 토벌 수 분포 ${JSON.stringify(cw.finalHunts)}`);
     const wpol = (k) => `${k} ${pct(cw.weedExams[k], cw.weedPrompts[k])}`;
     console.log(`풀뽑기 ${tot(cw.weedPrompts)}회 (캐릭터당 ${(tot(cw.weedPrompts) / Math.max(1, cw.adultChars)).toFixed(2)}) · 검정 응시 비율 ${wpol('random')} · ${wpol('cpu')} · 방문당 손익 ${(cw.weedMoney / Math.max(1, tot(cw.weedPrompts))).toFixed(1)}만원`);
     console.log(`검정소 합격률(목표 단계 1 = 5급 … 5 = 1급): ${Object.entries(cw.weedByTarget).sort((a, b) => a[0] - b[0]).map(([k, [n, ok]]) => `${6 - k}급 ${pct(ok, n)} (${n})`).join(' · ')} · 풀뽑기 일꾼 월급날 검정 합격 ${cw.weedPaydayPasses}회 · 최종 단계 분포 ${JSON.stringify(cw.finalWeed)}`);

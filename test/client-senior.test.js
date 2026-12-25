@@ -206,6 +206,9 @@ test('골동품 경매 view model + lots from a real prompt; auctionResult outco
   assert.ok(v.junk && v.leave && v.hammer.length === 10);
   const html = auctionOptionsHtml(p, { id: p.charId }, { won, artFor: () => null });
   noNaN(html, 'auction');
+  // the prompt UI has already dropped the icon of a label: the name must not lose its first word then (「명품 가방」, not 「가방」)
+  const bare = auctionOptionsHtml({ ...p, options: p.options.map((o) => ({ ...o, label: String(o.label).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '') })) }, { id: p.charId }, { won, artFor: () => null });
+  for (const h of [html, bare]) for (const n of ['명품 가방', '잡동사니 내놓기']) assert.match(h, new RegExp(`au-name">${n}<`), n);
   assert.match(html, /💎 명품 프리미엄 ×1.5/);
   assert.equal((html.match(/data-choose=/g) ?? []).length, 4);
   const sold = choose(r.room, 'sell:item:designer_bag', { ints: [10] });
@@ -223,8 +226,8 @@ test('item 노년 활용: seniorItem chips fold into their anchor, alone a banne
   const r = senior({ type: 'loss', label: '병원비', amount: 60 }, { items: ['car'] });
   const it = r.events.find((e) => e.type === 'seniorItem');
   assert.equal(it.use, 'dodge');
-  assert.equal(seniorItemText(it, { meta: META, won }).text, '🚗 경차 덕분에 지출 칸 통과!');
-  assert.equal(seniorItemText(it, { meta: CW, won }).text, '🛴 씽씽 킥보드 덕분에 지출 칸 통과!');
+  assert.equal(seniorItemText(it, { meta: META, won }).text, '🚗 경차 덕분에 운없음 칸 통과!');
+  assert.equal(seniorItemText(it, { meta: CW, won }).text, '🛴 씽씽 킥보드 덕분에 운없음 칸 통과!');
   const g = planCutins(r.events).find((x) => x.anchor === it);
   assert.ok(g && isBannerGroup(g), 'alone: a banner');
   assert.equal(seniorItemText({ use: 'pension', itemId: 'massage_chair', amount: 40, healed: true }, { meta: META, won }).text, '💺 안마의자 건강 보너스 +40만원 · 부상 회복');

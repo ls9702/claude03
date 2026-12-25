@@ -288,6 +288,10 @@ const LANDING = {
   start: 'land',
   merge: 'land',
   money: 'land_good',
+  star: 'land_good', // 별 · 큰 별
+  'star:3': 'land_great', // 왕별
+  thrill: 'land_detour', // 아슬아슬: the roulette follows
+  unlucky: 'land_bad',
   habit: 'land_good',
   job: 'land_good',
   event: 'land_good',
@@ -307,9 +311,9 @@ const LANDING = {
   hunt: 'land_detour',
   weed: 'land_detour',
 };
-/** Landing sound of a tile type; `tone` 'bad' turns a neutral / good tile sour. */
+/** Landing sound of a tile (type or `tileKey`: 'star:3'); `tone` 'bad' turns a neutral / good tile sour. */
 export function landSound(tileType, tone = null) {
-  const n = LANDING[tileType] ?? 'land';
+  const n = LANDING[tileType] ?? LANDING[String(tileType ?? '').split(':')[0]] ?? 'land';
   return tone === 'bad' && ['land', 'land_good'].includes(n) ? 'land_bad' : n;
 }
 
@@ -381,5 +385,5 @@ export function soundForEvent(e, map = {}) {
   const key = eventKey(e);
   if (!key) return null;
   const name = map[key] ?? map[e.type] ?? null;
-  return key === 'landed' && name === 'land' ? landSound(e.tileType, e.tone) : name;
+  return key === 'landed' && name === 'land' ? landSound(e.grade ? `${e.tileType}:${e.grade}` : e.tileType, e.tone) : name;
 }

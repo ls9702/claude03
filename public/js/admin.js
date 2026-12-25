@@ -1,7 +1,9 @@
 // Admin page: login, create room (per-era turns), room list, lobby detail, start/end/delete.
+import { loadAssetIndex } from './assets.js';
 import { charaToken, setCharaMeta } from './ui/chara.js';
 import { cpuHandicapText, cpuLevelOf, cpuLevelOptions, cpuLevelText, cpuPersonalityHtml, cpuPersonalityOptions, ownerHtml } from './format.js';
-import { LONG_GAME_TURNS, SEC_PER_TURN, lapSize, loopConfig } from './shared/loop.js';
+import { lapSize, loopConfig } from './shared/loop.js';
+import { lengthEstimate, paceBadge, paceInfo, pacePlan } from './shared/pace.js';
 import { worldLabel, worldOf } from './shared/world.js';
 
 /** 세계 설정 line of the room detail (a room without `world` = an old save = 현실 모드). */
@@ -19,8 +21,6 @@ const FIXED_STOPS = {};
 /** ADDENDUM A2: the final era of lifetime / adult mode is a race to the goal of `finalLength` tiles (no turn limit). */
 const FINAL_ERA = 'senior';
 const FINAL_DEFAULTS = { min: 20, max: 80, default: 40 };
-/** Average roulette move (1–10) → turns to finish the final race (+ a few post-goal bonus spins for the last ones). */
-const TILES_PER_TURN = 5.5;
 const finalCfg = () => {
   const f = meta?.board?.finalLength ?? meta?.finalLength ?? meta?.limits?.finalLength ?? {};
   const d = meta?.defaults?.finalLength;
@@ -50,6 +50,8 @@ function minTurnsFor(eraId, mode) {
 }
 
 let meta = null;
+/** Speed of the room being made: normal | quick (⚡ 빠른 인생, meta.paces.quick). */
+let pace = 'normal';
 let selectedId = null;
 let pollTimer = null;
 
@@ -102,7 +104,7 @@ async function showAdmin() {
   if (!meta) {
     meta = await req('GET', '/admin/api/meta');
     try {
-      const pub = await (await fetch('/api/meta')).json();
+      const [pub] = await Promise.all([fetch('/api/meta').then((r) => r.json()), loadAssetIndex()]); // (the delivered pictures of the characters)
       setCharaMeta(pub); // roster / props for the character tokens
     } catch {
       /* fallback defs */
@@ -162,18 +164,51 @@ function buildCreateForm() {
   $('#era-rows').addEventListener('input', checkEraMins);
   $('#create-form [name=maxCharacters]')?.addEventListener('input', updateEstimate);
   syncMode();
-  $('#era-reset').addEventListener('click', () => {
-    for (const e of meta.eras.eras) $(`[name="era_${e.id}"]`).value = e.defaultTurns;
-    const fl = $('#create-form [name=finalLength]');
-    if (fl) fl.value = finalCfg().default;
-    checkEraMins();
-  });
+  $('#era-reset').addEventListener('click', fillPace);
+  buildPaceButtons();
   $('#create-form').addEventListener('submit', onCreate);
   // 턴 제한 시간 options from the server when it lists them (0 = 끄기)
   const tSel = $('#create-form [name=turnTimeoutSec]');
   if (Array.isArray(meta.turnTimeouts) && meta.turnTimeouts.length && tSel) {
     tSel.innerHTML = meta.turnTimeouts.map((v) => `<option value="${Number(v)}"${Number(v) === Number(meta.defaults?.turnTimeoutSec ?? 0) ? ' selected' : ''}>${Number(v) ? `${Number(v)}초` : '끄기'}</option>`).join('');
   }
+}
+
+/** 「🚶 보통 속도」 / 「⚡ 빠른 인생」: fills every turn count and the race length with that speed's defaults (each stays editable). */
+function buildPaceButtons() {
+  const host = $('#pace-btns');
+  if (!host || !meta.paces?.quick) return;
+  const btn = (id) => {
+    const p = paceInfo(id, meta);
+    return `<button type="button" class="btn small pace-btn" data-pace="${id}" aria-pressed="${id === pace}"><span aria-hidden="true">${esc(p.icon)}</span> ${esc(p.name)}</button>`;
+  };
+  host.innerHTML = btn('normal') + btn('quick');
+  host.hidden = false;
+  host.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-pace]');
+    if (!b) return;
+    pace = b.dataset.pace;
+    for (const x of host.children) x.setAttribute('aria-pressed', String(x === b));
+    fillPace();
+  });
+  fillPace();
+}
+function fillPace() {
+  const plan = pacePlan(pace, meta, { finalLength: finalCfg().default });
+  for (const e of meta.eras.eras) {
+    $(`[name="era_${e.id}"]`).value = plan.turnsOf(e.id);
+    const def = document.querySelector(`.era-row[data-era="${e.id}"] .def`);
+    if (def) def.textContent = `기본 ${plan.turnsOf(e.id)}턴`;
+  }
+  const fl = $('#create-form [name=finalLength]');
+  if (fl) {
+    fl.value = plan.finalLength;
+    const def = fl.closest('.era-row').querySelector('.def');
+    if (def) def.textContent = `기본 ${plan.finalLength}칸`;
+  }
+  const note = $('#pace-note');
+  if (note) note.textContent = pace === 'quick' ? `${paceInfo('quick', meta).icon} ${paceInfo('quick', meta).desc || '짧은 게임'}` : '';
+  checkEraMins();
 }
 
 /** Hints for the per-era minimums (청년·중년 ≥ 3: 갈림길·합류 칸 / kids 고등 ≥ 2: 수능 칸 + 골인 칸). → problems */
@@ -220,8 +255,7 @@ function checkEraMins() {
 
 /**
  * Loop maps: every era lasts its number of TURNS (each character spins once per round); the map of an era is
- * lap = clamp(round(turns × lapPerTurn), lapMin, lapMax) tiles (`meta.board.loop`, fallback 5.4 / 18 / 100). Estimate =
- * Σ turns × characters × ~15 s, plus the final race (노년 길이 ÷ 5.5 칸 per turn, +30 % for the post-goal bonus spins).
+ * lap = clamp(round(turns × lapPerTurn), lapMin, lapMax) tiles (`meta.board.loop`, fallback 5.4 / 18 / 100). The time: shared/pace.js.
  */
 function updateEstimate() {
   const out = $('#era-est');
@@ -236,25 +270,19 @@ function updateEstimate() {
     const row = document.querySelector(`.era-row[data-era="${id}"]`);
     if (race && id === FINAL_ERA) continue;
     const raw = $(`[name="era_${id}"]`)?.value;
-    const t = raw === '' || raw == null ? e?.defaultTurns ?? 0 : Number(raw) || 0;
+    const t = raw === '' || raw == null ? (e ? pacePlan(pace, meta).turnsOf(id) : 0) : Number(raw) || 0;
     turns += t;
     const map = row?.querySelector('[data-map]');
     if (map) map.textContent = `🗺️ ${lapSize(t, cfg)}칸 순환`;
   }
-  let raceTurns = 0;
-  if (race) {
-    const raw = $('#create-form [name=finalLength]')?.value;
-    const len = raw === '' || raw == null ? finalCfg().default : Number(raw) || 0;
-    raceTurns = Math.round((len / TILES_PER_TURN) * 1.3);
-  }
-  const chars = Math.min(8, Math.max(2, Number($('#create-form [name=maxCharacters]')?.value) || 8));
-  const all = turns + raceTurns;
-  const min = Math.max(1, Math.round((all * chars * SEC_PER_TURN) / 60));
-  const long = all >= LONG_GAME_TURNS;
-  out.classList.toggle('warn', long);
-  out.textContent = all
-    ? `캐릭터당 ${turns}턴${race ? ` + 노년 골인 경쟁 약 ${raceTurns}턴` : ''} · 예상 약 ${min}분 (캐릭터 ${chars}명, 턴당 약 ${SEC_PER_TURN}초 기준)${
-        long ? ' ⚠️ 꽤 긴 게임이에요 — 시간이 부족하면 청년·중년 턴이나 캐릭터 수를 줄여 보세요.' : ''
+  const raw = $('#create-form [name=finalLength]')?.value;
+  const est = lengthEstimate({ turns, raceTiles: race ? (raw === '' || raw == null ? pacePlan(pace, meta, { finalLength: finalCfg().default }).finalLength : Number(raw) || 0) : null });
+  const max = Math.min(8, Math.max(2, Number($('#create-form [name=maxCharacters]')?.value) || 8));
+  const people = [...new Set([Math.min(4, max), max])];
+  out.classList.toggle('warn', est.long);
+  out.innerHTML = est.all
+    ? `<b>⏱️ ${people.map((n) => `${n}명이면 약 ${est.minutes(n)}분`).join(' · ')}</b> <span>한 명당 ${turns}턴${race ? ` + 노년 골인 경쟁 약 ${est.raceTurns}턴` : ''}</span>${
+        est.long ? ` <span>⚠️ 꽤 긴 게임이에요${pace === 'quick' ? ' — 턴을 줄여 보세요.' : ' — 「⚡ 빠른 인생」이면 절반쯤 걸려요.'}</span>` : ''
       }`
     : '';
 }
@@ -271,7 +299,7 @@ async function onCreate(ev) {
   for (const e of meta.eras.eras) {
     if (!included.has(e.id)) continue;
     const raw = f[`era_${e.id}`].value;
-    eraTurns[e.id] = raw === '' ? e.defaultTurns : Number(raw);
+    eraTurns[e.id] = raw === '' ? pacePlan(pace, meta).turnsOf(e.id) : Number(raw);
   }
   const problems = checkEraMins();
   if (problems.length) {
@@ -288,7 +316,8 @@ async function onCreate(ev) {
   };
   // 세계 설정: always sent (🐹 치이카와 모드 = the default of new rooms; 🏙️ 현실 모드 = the realistic content)
   if (f.world?.value) body.world = f.world.value;
-  if (race && f.finalLength) body.finalLength = f.finalLength.value === '' ? finalCfg().default : Number(f.finalLength.value);
+  if (race && f.finalLength) body.finalLength = f.finalLength.value === '' ? pacePlan(pace, meta, { finalLength: finalCfg().default }).finalLength : Number(f.finalLength.value);
+  if (pace !== 'normal') body.pace = pace; // ⚡ 빠른 인생: money and growth are bigger too (server)
   const timeout = Number(f.turnTimeoutSec?.value ?? 0);
   if (timeout > 0) body.turnTimeoutSec = timeout;
   // Stage 6 「성장 소품」 (was 성장 의상; default on; only sent when turned off → older servers keep working)
@@ -322,7 +351,7 @@ async function refresh() {
       (r) => `
       <tr data-id="${esc(r.id)}" class="${r.id === selectedId ? 'sel' : ''}">
         <td class="code">${esc(r.code)}</td>
-        <td>${esc(modes[r.mode]?.name ?? r.mode)}</td>
+        <td>${esc(modes[r.mode]?.name ?? r.mode)}${paceBadge(r, meta) ? ` <span class="pace-chip">${esc(paceBadge(r, meta))}</span>` : ''}</td>
         <td><span class="status ${esc(r.status)}">${STATUS[r.status] ?? esc(r.status)}</span>${r.broken ? ` <span class="status broken" title="${esc(r.broken)}">⚠️ 손상</span>` : ''}</td>
         <td>${r.connected}/${r.players + (r.spectators ?? 0)}${r.spectators ? ` <small class="muted">👀${r.spectators}</small>` : ''}</td>
         <td>${r.characters}/${r.maxCharacters}</td>
@@ -394,6 +423,7 @@ async function renderDetail() {
     <dl class="kv">
       <dt>세계</dt><dd>${worldText(room)}</dd>
       <dt>모드</dt><dd>${esc(eras.modes[room.config.mode].name)}</dd>
+      <dt>속도</dt><dd>${paceBadge(room, meta) ? `${esc(paceBadge(room, meta))}${meta.paces?.quick?.desc ? ` <small class="muted">${esc(meta.paces.quick.desc)}</small>` : ''}` : '보통'}</dd>
       <dt>시대 길이(턴)</dt><dd>${esc(eraText)}</dd>
       <dt>최대 캐릭터</dt><dd>${room.config.maxCharacters}</dd>
       <dt>초기 자금</dt><dd>${room.config.startingMoney.toLocaleString()}만원</dd>

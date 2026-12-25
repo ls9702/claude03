@@ -6,7 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COLORS, FONT_DISPLAY, FONT_IMPACT, FONT_UI, ROULETTE_COLORS, TONES, fontsReady, mixHex, toneId, toneOf } from '../public/js/shared/theme.js';
 import { PLAYER_COLORS, playerColor, playerColorVars } from '../public/js/shared/playerColors.js';
-import { TILE_FAMILY, TILE_TYPES, createTileAtlas, tileFace, tileHtml, tileIntroHtml, tileTitle, userTileIcon } from '../public/js/ui/tileArt.js';
+import { PLACE_COLOR, TILE_FAMILY, TILE_TYPES, createTileAtlas, tileFace, tileHtml, tileIntroHtml, tileTitle, userTileIcon } from '../public/js/ui/tileArt.js';
+import { tileFamily } from '../public/js/shared/tiles.js';
+import { groundFiles } from '../scripts/ui-art/tile-grounds.mjs';
 import { emojiImg, emojiKey, emojiUrl, emojify, loadEmojiIndex } from '../public/js/ui/emojiArt.js';
 import { EMOJI_KEYS } from '../public/assets/emoji/index.js';
 import { confettiHtml, patternSvg, skySvg, starsSvg, svgUrl } from '../public/js/ui/patterns.js';
@@ -54,51 +56,83 @@ test('player colours: by character order, eight distinct ones', () => {
   assert.match(playerColorVars(PLAYER_COLORS[0]), /^--pc:#5236ff;--pc-d:#[0-9a-f]{6};--pc-l:#[0-9a-f]{6};--bar:#5236ff$/);
 });
 
-test('tile art: every tile type of the board has a family and existing pictures in both worlds', () => {
-  const types = Object.keys(JSON.parse(read('server/data/board.json')).tileTypes);
-  assert.ok(types.length > 20);
-  for (const type of types) {
+test('tile art: every tile type of the board has a look and existing pictures in both worlds', () => {
+  const types = JSON.parse(read('server/data/board.json')).tileTypes;
+  assert.ok(Object.keys(types).length > 20);
+  for (const [type, def] of Object.entries(types)) {
     assert.ok(TILE_TYPES.includes(type), type);
-    for (const world of ['chiikawa', 'real', null]) {
-      const f = tileFace(type, { world, find: none });
-      assert.ok(inPublic(f.url), f.url);
-      assert.ok(inPublic(f.faceUrl), f.faceUrl);
-      assert.match(f.color, /^#[0-9a-f]{6}$/);
-      assert.ok(TONES[f.family] && f.label, type);
-    }
+    for (const grade of def.grades ? Object.keys(def.grades) : [undefined])
+      for (const world of ['chiikawa', 'real', null]) {
+        const f = tileFace({ type, grade }, { world, find: none });
+        for (const u of [f.url, f.groundUrl, f.overUrl]) if (u) assert.ok(inPublic(u), u);
+        assert.ok(f.groundUrl && (f.url || type === 'merge'), type);
+        assert.match(f.color, /^#[0-9a-f]{6}$/);
+        assert.ok(TONES[f.family] && f.label && f.look !== 'unknown', type);
+      }
   }
-  for (const f of Object.values(TILE_FAMILY)) for (const u of [f.faceUrl, f.stopUrl, f.picUrl]) if (u) assert.ok(inPublic(u), u);
-  for (const type of ['salary', 'stop', 'island', 'goal', 'start']) assert.equal(TILE_FAMILY[type].kind, 'stop');
+  // names and colours of the families are the ones of board.json
+  for (const [type, def] of [['star', types.star], ['heart', types.heart]])
+    for (const [g, d] of Object.entries(def.grades)) assert.deepEqual([TILE_FAMILY[`${type}:${g}`].label, TILE_FAMILY[`${type}:${g}`].color], [d.name, d.color]);
+  for (const type of ['thrill', 'unlucky']) assert.deepEqual([TILE_FAMILY[type].label, TILE_FAMILY[type].color], [types[type].name, types[type].color]);
+  // every special place shares one turquoise, nothing else has it
+  const places = Object.keys(types).filter((t) => tileFamily(t) === 'place');
+  assert.ok(places.length >= 14);
+  for (const t of places) assert.deepEqual([TILE_FAMILY[t].color, TILE_FAMILY[t].groundUrl], [PLACE_COLOR, '/assets/tiles/ground-place.svg'], t);
+  for (const t of Object.keys(TILE_FAMILY)) if (tileFamily(t) !== 'place') assert.notEqual(TILE_FAMILY[t].color, PLACE_COLOR, t);
+  for (const type of ['salary', 'stop', 'island', 'goal', 'start']) assert.ok(TILE_FAMILY[type].kind === 'stop' && TILE_FAMILY[type].overUrl, type);
+  for (const type of ['salary', 'stop', 'island']) assert.equal(TILE_FAMILY[type].groundUrl, '/assets/tiles/ground-stop.svg');
   for (const type of ['hometown', 'temple', 'jeju', 'reversal', 'hunt', 'weed', 'pass']) assert.equal(TILE_FAMILY[type].kind, 'detour');
   assert.notEqual(tileFace('job', { world: 'chiikawa', find: none }).url, tileFace('job', { world: 'real', find: none }).url);
   assert.equal(tileFace('no-such-tile', { find: none }).family, 'neutral');
 });
 
-test('tile art: a user-made icon wins only when it is in the current style (accepted since 2026-10-16)', () => {
-  const find = (v) => (q) => (q.kind === 'icon' && q.tile === 'money' ? { url: `/assets/generated/icons/money.png?v=${v}` } : null);
-  assert.equal(userTileIcon('money', { find: find('20260926043331') }), null);
-  assert.equal(tileFace('money', { find: find('20260926043331') }).url, '/assets/tiles/money.webp');
-  const mine = tileFace('money', { find: find('20261101120000') });
-  assert.deepEqual([mine.user, mine.full, mine.url], [true, false, '/assets/generated/icons/money.png?v=20261101120000']);
-  assert.equal(tileFace('salary', { find: find('20261101120000') }).full, true, 'STOP tiles keep their frame and lettering');
+test('tile art: the family colours are told apart at a glance; the committed grounds and frames are current', () => {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const list = ['star:1', 'star:2', 'star:3', 'heart:1', 'heart:2', 'thrill', 'unlucky', 'pass'].map((k) => TILE_FAMILY[k]);
+  list.forEach((a, i) => list.slice(i + 1).forEach((b) => assert.ok(Math.hypot(...rgb(a.color).map((v, k) => v - rgb(b.color)[k])) > 65, `${a.look} / ${b.look}`)));
+  const files = groundFiles();
+  for (const [name, svg] of Object.entries(files)) {
+    assert.equal(read(`public/assets/tiles/${name}`), svg, `${name}: node scripts/build-ui-assets.mjs --grounds`);
+    assert.ok(!/NaN|undefined/.test(svg), name);
+  }
+  const drawn = Object.values(TILE_FAMILY).flatMap((f) => [f.groundUrl, f.overUrl]).filter(Boolean).map((u) => u.split('/').pop());
+  assert.deepEqual([...new Set(drawn)].sort(), Object.keys(files).sort());
+});
+
+test('tile art: the user\'s pictures (accepted since 2026-10-16) win, by grade; STOP plates put their frame over them', () => {
+  const find = (v) => (q) => (q.kind === 'icon' && ['shop', 'salary', 'star:3', 'star:2', 'heart', 'thrill', 'unlucky'].includes(q.tile) ? { url: `/assets/generated/icons/${q.tile}.webp?v=${v}` } : null);
+  const [old, now] = [find('20260926043331'), find('20261225042825')];
+  assert.equal(userTileIcon('shop', { find: old }), null);
+  assert.equal(tileFace('shop', { find: old }).url, '/assets/tiles/shop.webp');
+  const pic = (t) => tileFace(t, { find: now }).url.split('/').pop().split('?')[0];
+  assert.equal(tileFace('shop', { find: now }).user, true);
+  assert.deepEqual(['shop', { type: 'star', grade: 3 }, 'heart', { type: 'heart', grade: 2 }].map(pic), ['shop.webp', 'star:3.webp', 'heart.webp', 'heart.webp']);
+  // boards saved before the families
+  assert.deepEqual(['money', 'loss', 'event'].map(pic), ['star:2.webp', 'unlucky.webp', 'thrill.webp']);
+  const stop = tileFace('salary', { find: now });
+  assert.deepEqual([stop.user, stop.overUrl], [true, '/assets/tiles/over-salary.svg'], 'red frame and lettering stay');
 });
 
 test('tile html: escaped, tone on the intro card, names', () => {
-  const h = tileHtml('money', { text: '+30', size: 72, title: '"<b>', find: none });
-  assert.match(h, /class="gx-tile k-normal has-text" data-tile="money"/);
-  assert.ok(h.includes('--ts:72px') && h.includes('<b>+30</b>') && h.includes('title="&quot;&lt;b&gt;"'));
-  assert.match(tileIntroHtml('loss', { sub: '<i>', find: none }), /data-tone="bad".*지출 칸.*&lt;i&gt;/s);
+  const h = tileHtml({ type: 'star', grade: 2 }, { size: 72, title: '"<b>', find: none });
+  assert.match(h, /class="gx-tile k-normal f-star" data-tile="star:2"/);
+  assert.ok(h.includes('--ts:72px') && h.includes('ground-star-2.svg') && h.includes('title="&quot;&lt;b&gt;"'));
+  assert.match(tileHtml('salary', { find: none }), /k-stop f-stop.*gx-over.*over-salary\.svg/);
+  assert.match(tileIntroHtml('unlucky', { sub: '<i>', find: none }), /data-tone="bad".*>운없음<.*&lt;i&gt;/s);
+  assert.match(tileIntroHtml('star:3', { find: none }), /data-tile="star:3" data-tone="great".*>왕별 칸</s);
   assert.equal(tileTitle('salary'), '월급날');
-  assert.equal(tileTitle('event'), '이벤트 칸');
+  assert.equal(tileTitle('heart:2'), '왕하트');
+  assert.equal(tileTitle('job'), '직업 칸');
   assert.equal(tileTitle('auction', { world: 'chiikawa' }), '벼룩시장');
+  assert.equal(tileTitle('hunt', { meta: { board: { tileTypes: { hunt: { name: '요괴 토벌' } } } } }), '요괴 토벌', 'the room\'s own names win');
 });
 
 test('tile atlas: one cell per key, three.js uv (v up)', async () => {
   const calls = [];
   const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => calls.push([k, ...a])), set: (o, k, v) => ((o[k] = v), true) });
   const canvas = { width: 0, height: 0, getContext: () => ctx };
-  const atlas = createTileAtlas({ canvas, cell: 100, pad: 0, cols: 2, find: none, entries: [{ type: 'money', text: '+30' }, { type: 'money', text: '+30' }, { type: 'loss' }, { key: 'x', type: 'job' }] });
-  assert.deepEqual(atlas.keys, ['money|+30', 'loss', 'x']);
+  const atlas = createTileAtlas({ canvas, cell: 100, pad: 0, cols: 2, find: none, entries: [{ type: 'money', text: '+30' }, { type: 'money', text: '+30' }, { type: 'loss' }, { key: 'x', type: 'job' }, { type: 'star', grade: 3 }] });
+  assert.deepEqual(atlas.keys, ['money|+30', 'loss', 'x', 'star:3']);
   assert.deepEqual([canvas.width, canvas.height], [200, 200]);
   assert.deepEqual(atlas.cellOf('money|+30'), [0, 0.5, 0.5, 1]);
   assert.deepEqual(atlas.cellOf('x'), [0, 0, 0.5, 0.5]);

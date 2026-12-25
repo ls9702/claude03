@@ -7,6 +7,7 @@
 //
 // `color` = {main, dark, light} (shared/playerColors.js); missing → a neutral violet. `changed` = {int: +1, …, money: +30} (deltas);
 // `before` = the stat values before the change (bars / numbers animate from there, see `runStatusCard`).
+import { litEmoji } from './cutinChips.js';
 import { esc, nameHtml, won } from '../format.js';
 import { STAT_KEYS, STAT_INFO, educationLabel, jobBadge, statCap, statPct } from '../shared/growth.js';
 import { DEFAULT_HAND_LIMIT, handOf, heldCards, meritCount, statusCards } from '../shared/cards.js';
@@ -91,7 +92,7 @@ export function statusCardHtml(character, { room = null, meta = null, color = nu
   const dm = Number(changed?.money) || 0;
   return `<div class="scard" style="${styleOf(color)}">
     <span class="scard-fig" data-fig>${portraitHtml(character, { size: 150, crop: 'full' })}</span>
-    <span class="scard-head"><b>${nameHtml(character.name)}</b>${role.text ? `<small>${role.icon ? `${esc(role.icon)} ` : ''}${esc(role.text)}</small>` : ''}</span>
+    <span class="scard-head"><b>${nameHtml(character.name)}</b>${role.text ? `<small>${role.icon ? `${litEmoji(esc(role.icon))} ` : ''}${esc(role.text)}</small>` : ''}</span>
     <span class="scard-stats">${STAT_KEYS.map(cell).join('')}</span>
     <span class="scard-cash${dm ? ` lit ${dm > 0 ? 'up' : 'down'}` : ''}" data-from="${(Number(character.money) || 0) - dm}" data-to="${Number(character.money) || 0}"><i>가진 돈</i>${moneyHtml(dm ? (Number(character.money) || 0) - dm : character.money)}</span>
   </div>`;

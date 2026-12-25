@@ -32,6 +32,8 @@ export const ANIMATED_EVENTS = new Set([
   'huntResult', 'weedResult',
   // 노년 역전: 한방역전섬 / 노년 대회 / 경매 results + items' 노년 활용 (pops over the pawn; anchors open their cut-in after the step)
   'islandResult', 'contestResult', 'auctionResult', 'seniorItem',
+  // 원작 비교 추가분: 월급날 / 집 / 찬스 광장 extras, 아슬아슬, 리모델링, 보물 소원, 보물섬, 친구 사건, 한판 승부, 특별상 예고 (shared/contentNotes.js)
+  'paydayOver', 'passFirst', 'houseEvent', 'movingVoucher', 'thrillResult', 'remodelResult', 'treasureWish', 'expeditionStep', 'friendEvent', 'duelStarted', 'duelResult', 'awardsAnnounced',
 ]);
 
 /**

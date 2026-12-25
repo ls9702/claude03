@@ -10,8 +10,15 @@ import * as THREE from 'three';
 import { FONT_DISPLAY, fontsReady } from '../shared/theme.js';
 import { charaSvg, charaImage, rasterParts, FULL_VIEW } from '../ui/chara.js';
 import { clamp } from './math.js';
+import { packPins } from './pinPack.js';
 
 const MAX = 8;
+/** Narrower whole-map pictures name the acting piece only (the portraits are enough). */
+export const NAMES_FROM = 900;
+/** More pieces than this: only the acting one has its name on (the list of players has them all). */
+export const NAMES_UPTO = 5;
+/** Width of a balloon's string (px). */
+const STRING = 5;
 /** Atlas (px): pins in 4 columns × 2 rows, the name pills below in 2 columns × 4 rows. */
 const CELL = { w: 256, pin: 320 };
 const NAME = { w: 512, h: 72, y: 648 };
@@ -29,37 +36,8 @@ export function pinPixels(px, { current = false, canvasH = 720 } = {}) {
   return clamp(px * (current ? 1.25 : 1), lo, hi);
 }
 
-/** Largest tilt of a pin around its tail (radians): pins on one tile fan out like balloons on strings, the tails stay on the cars. */
-export const MAX_TILT = 0.62;
-/** Tilt that moves a pin's head (`r` px above the tail) sideways by dx px. */
-export const pinTilt = (dx, r) => clamp(Math.asin(clamp(dx / Math.max(1, r), -1, 1)), -MAX_TILT, MAX_TILT);
-
-/**
- * Push pin heads that would cover each other apart sideways: `xs` = wanted centre x (px), `ws` = widths, `ys` = tail y; pairs whose
- * tails are more than `near` px apart vertically don't collide. Returns the shifted centres (order kept, sum of shifts ≈ 0).
- */
-export function spreadPins(xs, ws, ys, { near = 60, overlap = 0.74, rounds = 6 } = {}) {
-  const x = [...xs];
-  const order = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b] || a - b);
-  for (let r = 0; r < rounds; r++) {
-    let moved = false;
-    for (let i = 0; i < order.length; i++)
-      for (let j = i + 1; j < order.length; j++) {
-        const [a, b] = [order[i], order[j]];
-        if (Math.abs(ys[a] - ys[b]) > near) continue;
-        const need = ((ws[a] + ws[b]) / 2) * overlap;
-        const gap = x[b] - x[a];
-        if (gap >= need - 0.5) continue;
-        const d = (need - gap) / 2;
-        x[a] -= d;
-        x[b] += d;
-        moved = true;
-      }
-    if (!moved) break;
-  }
-  return x;
-}
-
+/** How far a tail may turn from straight down towards its piece (radians); the face stays upright, a string bridges the rest. */
+export const MAX_TILT = 1.75;
 function svgImage(svg) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -115,7 +93,7 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = anisotropy;
   const geo = new THREE.BufferGeometry();
-  const quads = MAX * 2;
+  const quads = MAX * 4; // string, balloon with its tail, upright face, name
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(quads * 12), 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(quads * 8), 2).setUsage(THREE.DynamicDrawUsage));
   const idx = [];
@@ -128,9 +106,10 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
   mesh.renderOrder = 14;
   scene.add(mesh);
 
-  const cells = new Map(); // id → {slot, key, label, color, isMe, faces {mood: canvas}, mood, k (0 plain … 1 current), m (0 … 1 mood pop), x (shift px)}
+  const cells = new Map(); // id → {slot, key, label, color, isMe, faces {mood: canvas}, mood, k (0 plain … 1 current), m (0 … 1 mood pop), x / y (head from the piece, px)}
   let disposed = false;
   let t = 0;
+  let lead = null; // the acting piece on the canvas in the last frame {id, x, y (px), ppu}
 
   function paint(c) {
     // name pill
@@ -208,6 +187,11 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
     tex.needsUpdate = true;
   }
 
+  /** Size of a name pill (px) over a pin `h` px high. */
+  const pillOf = (h, c) => {
+    const nh = clamp(h * 0.3, 20, 36);
+    return { w: (nh * (c.nameW ?? 0)) / NAME.h, h: nh };
+  };
   const v = new THREE.Vector3();
   const right = new THREE.Vector3();
   const up = new THREE.Vector3();
@@ -247,8 +231,11 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
       });
       for (const id of [...cells.keys()]) if (!seen.has(id)) cells.delete(id);
     },
-    /** Lay the pins out for this frame (after the camera has moved). `items` y = where the tail points. */
-    update(dt, { camera, width, height, items, reduced = false, boost = 1 }) {
+    /** Lay the pins out for this frame (after the camera has moved). `items` y = where the tail points; `top` = px covered at the top edge,
+     *  `solid` = boxes {x, y, w, h} (px) of the HUD: with `dodge` the pins move out of their way (the whole map), else a pin that would hang
+     *  there is not shown (the close view: that piece stands under the HUD anyway); the acting piece always keeps its pin. `soft` = what the
+     *  pins rather leave in sight (pinPack.js: figures, tiles ahead). */
+    update(dt, { camera, width, height, items, reduced = false, boost = 1, top = 0, solid = [], soft = [], dodge = true }) {
       t += dt;
       camera.updateMatrixWorld();
       right.setFromMatrixColumn(camera.matrixWorld, 0);
@@ -258,6 +245,7 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
       const vis = [];
       for (const it of items) {
         const c = cells.get(it.id);
+        if (c) c.head = null;
         if (!c || it.hidden) continue;
         v.set(it.x, it.y, it.z);
         const depth = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
@@ -273,28 +261,54 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
         c.m += ((mood === 'neutral' ? 0 : 1) - c.m) * (1 - Math.exp(-dt * 12));
         const h = (pinPixels(1.5 * pxPerUnit, { canvasH: height }) * (1 - c.k) + pinPixels(1.5 * pxPerUnit, { current: true, canvasH: height }) * c.k) * (1 + bounce * 0.03) * (1 + c.m * MOOD_POP) * boost;
         const s = v.clone().project(camera);
-        Object.assign(c, { ppu: pxPerUnit, h, sx: ((s.x + 1) / 2) * width, width });
-        vis.push({ c, it, depth, pxPerUnit, h, w: (h * CELL.w) / CELL.pin, sx: ((s.x + 1) / 2) * width, sy: ((1 - s.y) / 2) * height - bounce * h * 0.12 });
+        const [sx, sy] = [((s.x + 1) / 2) * width, ((1 - s.y) / 2) * height];
+        Object.assign(c, { ppu: pxPerUnit, h, sx, width });
+        const r = h * 0.38;
+        const tag = !it.current && c.isMe && items.length <= NAMES_UPTO ? pillOf(h, c) : null; // (my other characters have their name on in the close view)
+        const half = Math.max(r, (tag?.w ?? 0) / 2);
+        const high = h + (tag?.h ?? 0);
+        const under = !it.current && !dodge && (sy < top || sx < 0 || sx > width || sy - h > height || sy - h < top - r || solid.some((b) => sx + half > b.x && sx - half < b.x + b.w && sy - h * 0.25 > b.y && sy - high < b.y + b.h));
+        if (c.ban && Math.hypot(sx - c.ban.x, sy - c.ban.y) > 26) c.ban = null; // (pushed under the HUD by its neighbours: away until the picture changes)
+        const off = under || (!it.current && !dodge && c.ban);
+        c.show = (c.show ?? (off ? 0 : 1)) + ((off ? 0 : 1) - (c.show ?? 1)) * (1 - Math.exp(-dt * 14));
+        if (c.show < 0.05) continue;
+        const k = h * c.show;
+        vis.push({ c, it, depth, pxPerUnit, h: k, w: (k * CELL.w) / CELL.pin, sx, sy: sy - bounce * h * 0.12 });
       }
-      const xs = spreadPins(vis.map((p) => p.sx), vis.map((p) => p.w), vis.map((p) => p.sy), { near: 56 });
-      // heads that would hide the acting piece's car lean to the side; nothing leaves the canvas
-      const me = vis.findIndex((p) => p.it.current);
-      if (me >= 0) {
-        const m = vis[me];
-        const car = { x: m.sx, y: m.sy + 0.75 * m.pxPerUnit, w: 1.25 * m.pxPerUnit, h: 1.5 * m.pxPerUnit };
-        vis.forEach((p, i) => {
-          if (i === me) return;
-          const y = p.sy - p.h * 0.6;
-          const need = (car.w + p.w * 0.9) / 2;
-          if (Math.abs(y - car.y) < (car.h + p.h * 0.7) / 2 && Math.abs(xs[i] - car.x) < need) xs[i] = car.x + (p.sx < car.x - 1 ? -need : need);
-        });
-      }
-      vis.forEach((p, i) => (xs[i] = clamp(xs[i], p.w * 0.5, Math.max(p.w * 0.5, width - p.w * 0.5))));
       const headAt = (DISC.r + 72) / CELL.pin; // height of the disc centre above the tail, in pin heights
+      const named = (p) => p.it.current || (p.c.isMe && items.length <= NAMES_UPTO && (width >= NAMES_FROM || !dodge));
+      const pill = (p) => {
+        // (a pin that goes away takes its name with it)
+        const q = pillOf(p.h / p.c.show, p.c);
+        return { w: q.w * p.c.show, h: q.h * p.c.show };
+      };
+      const roomy = (q) => ({ w: q.w + 6, h: q.h + 4 }); // (a little air between two names, the acting pin bounces)
+      // heads and names side by side; nothing covers the acting piece's car
+      const m = vis.find((p) => p.it.current);
+      lead = m ? { id: m.it.id, x: m.sx, y: m.sy, ppu: m.pxPerUnit } : null;
+      // (close up only the acting pin moves out of the HUD's way: the others are away there)
+      const boxes = solid.map((b) => ({ only: !dodge, x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h }));
+      if (m) boxes.push({ lead: true, x0: m.sx - 0.6 * m.pxPerUnit, x1: m.sx + 0.6 * m.pxPerUnit, y0: m.sy, y1: m.sy + 1.5 * m.pxPerUnit });
+      const pack = vis.map((p) => ({ id: p.it.id, moving: p.it.moving, x: p.sx, y: p.sy, r: (p.h * (DISC.r + 6)) / CELL.pin, up: p.h * headAt, name: named(p) ? roomy(pill(p)) : null, lead: !!p.it.current, was: p.c.off ?? null }));
+      const heads = packPins(pack, { width, height, top, solid: boxes, soft });
+      vis.forEach((p, i) => (p.c.off = pack[i].off));
       vis.forEach((p, i) => {
-        const want = xs[i] - p.sx;
-        p.c.x = p.c.x == null ? want : p.c.x + (want - p.c.x) * (1 - Math.exp(-dt * 12));
-        p.tilt = pinTilt(p.c.x, p.h * headAt);
+        const [x, y] = [heads[i].x - p.sx, p.sy - heads[i].y]; // from the piece, y up
+        if (!dodge && !p.it.current && !p.c.ban) {
+          const r = (p.h * (DISC.r + 6)) / CELL.pin;
+          const tag = named(p) ? pill(p) : { w: 0, h: 0 };
+          const [hw, y0] = [Math.max(r, tag.w / 2), heads[i].y - r - tag.h];
+          const sunk = heads[i].y > p.sy - p.h * headAt + r * 0.3; // (the HUD pushed it down onto its own figure)
+          if (sunk || y0 < 0 || solid.some((b) => heads[i].x + hw > b.x && heads[i].x - hw < b.x + b.w && heads[i].y + r > b.y && y0 < b.y + b.h)) p.c.ban = { x: p.sx, y: p.sy };
+        }
+        const k = p.c.x == null ? 1 : 1 - Math.exp(-dt * 12);
+        p.c.x = (p.c.x ?? 0) + (x - (p.c.x ?? 0)) * k;
+        p.c.y = (p.c.y ?? 0) + (y / p.h - (p.c.y ?? 0)) * k;
+        const hy = p.c.y * p.h;
+        p.tilt = clamp(Math.atan2(p.c.x, hy || 1), -MAX_TILT, MAX_TILT);
+        // the balloon's tip: on the piece, or on the end of its string when the head had to float away
+        p.tip = [p.c.x - Math.sin(p.tilt) * p.h * headAt, hy - Math.cos(p.tilt) * p.h * headAt];
+        p.c.head = { x: p.sx + p.c.x, y: p.sy - hy, r: (p.h * (DISC.r + 6)) / CELL.pin, name: named(p) ? pill(p) : null };
       });
       // far ones first; the current player's pin is always in front
       vis.sort((a, b) => (a.it.current ? 1 : 0) - (b.it.current ? 1 : 0) || b.depth - a.depth);
@@ -312,17 +326,39 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
         });
         q++;
       };
+      const baseOf = (p) => (p.it.current && !p.it.moving && !reduced ? Math.abs(Math.sin(t * 3.4)) * p.h * 0.12 : 0);
+      const cellOf = (p) => [(p.c.slot % COLS) * CELL.w, Math.floor(p.c.slot / COLS) * CELL.pin];
+      // all the strings first: they run behind every head, like a bunch of balloons
       for (const p of vis) {
-        const base = p.it.current && !p.it.moving && !reduced ? Math.abs(Math.sin(t * 3.4)) * p.h * 0.12 : 0;
+        const base = baseOf(p);
+        const [u, w0] = cellOf(p);
+        const away = Math.hypot(...p.tip);
+        if (away > 3) {
+          // the string: a strip in the player's colour (a spot of the ring in the atlas)
+          const [nx, ny] = [(-p.tip[1] / away) * STRING / 2, (p.tip[0] / away) * STRING / 2];
+          const [tx, ty] = [p.tip[0], base + p.tip[1] + p.h * 0.02];
+          const [cx, cy] = [u + DISC.x, w0 + DISC.y + (DISC.r + FACE_R) / 2 + 3];
+          quad(p, [[nx, ny], [-nx, -ny], [tx - nx, ty - ny], [tx + nx, ty + ny]], cx - 2, cx + 2, cy - 2, cy + 2);
+        }
+      }
+      for (const p of vis) {
+        const base = baseOf(p);
         const [sn, cs] = [Math.sin(p.tilt), Math.cos(p.tilt)];
-        const turn = (x, y) => [x * cs + y * sn, base + y * cs - x * sn];
+        const turn = (x, y) => [p.tip[0] + x * cs + y * sn, base + p.tip[1] + y * cs - x * sn];
         const w = p.w / 2;
-        const [u, w0] = [(p.c.slot % COLS) * CELL.w, Math.floor(p.c.slot / COLS) * CELL.pin];
+        const [u, w0] = cellOf(p);
         quad(p, [turn(-w, 0), turn(w, 0), turn(w, p.h), turn(-w, p.h)], u + 1, u + CELL.w - 1, w0 + 1, w0 + CELL.pin - 1);
-        if (p.it.current || p.c.isMe) {
-          const nh = clamp(p.h * 0.3, 20, 36);
-          const nw = (nh * p.c.nameW) / NAME.h / 2;
-          const [hx, cy] = turn(0, p.h);
+        if (Math.abs(p.tilt) > 0.04) {
+          // the tail points at the piece, the face looks straight ahead: the round part once more, upright
+          const e = p.h / CELL.pin;
+          const [R, low] = [DISC.r + 6, (DISC.r + 6) * 0.93]; // (without the root of the tail)
+          const [x, y] = [p.c.x, base + p.c.y * p.h];
+          quad(p, [[x - R * e, y - low * e], [x + R * e, y - low * e], [x + R * e, y + R * e], [x - R * e, y + R * e]], u + DISC.x - R, u + DISC.x + R, w0 + DISC.y - R, w0 + DISC.y + low);
+        }
+        if (named(p)) {
+          const nh = pill(p).h;
+          const nw = pill(p).w / 2;
+          const [hx, cy] = [p.c.x, base + p.c.y * p.h + (p.h * (DISC.r + 6)) / CELL.pin];
           const cx = nw * 2 < width - 12 ? clamp(hx, nw + 6 - p.sx, width - nw - 6 - p.sx) : hx; // the name never leaves the canvas
           const mid = (p.c.slot % 2) * NAME.w + NAME.w / 2;
           const top = NAME.y + Math.floor(p.c.slot / 2) * NAME.h;
@@ -334,10 +370,22 @@ export function createPins(scene, { meta = null, anisotropy = 1 } = {}) {
       U.needsUpdate = true;
       mesh.visible = q > 0;
     },
-    /** Size of a pin in the last frame: {ppu (px per world unit there), pin (its height in px), sx (px from the left), width (of the canvas)}; null = not drawn yet. */
+    /** A pin in the last frame: {ppu (px per world unit there), pin (its height in px), sx (px from the left), width (of the canvas), head
+     *  ({x, y, r, name: {w, h}|null} on the canvas; null = not shown)}; null = not drawn yet. */
     sizeOf(id) {
       const c = cells.get(id);
-      return c?.ppu ? { ppu: c.ppu, pin: c.h, sx: c.sx, width: c.width } : null;
+      return c?.ppu ? { ppu: c.ppu, pin: c.h, sx: c.sx, width: c.width, head: c.head ?? null } : null;
+    },
+    /** Canvas boxes {x, y (centre), w, h, id} of every head and name pill of the last frame and of the acting piece: nothing else may be
+     *  written there. */
+    boxes() {
+      const car = lead ? [{ id: lead.id, x: lead.x, y: lead.y + 0.75 * lead.ppu, w: 1.2 * lead.ppu, h: 1.5 * lead.ppu }] : [];
+      return [...cells].flatMap(([id, { head: a }]) => (a ? [{ id, x: a.x, y: a.y, w: a.r * 2, h: a.r * 2 }, ...(a.name ? [{ id, x: a.x, y: a.y - a.r - a.name.h / 2, w: a.name.w, h: a.name.h }] : [])] : [])).concat(car);
+    },
+    /** The round face of a pin (its picture in the atlas): {image, x, y, r}, or null. */
+    faceOf(id) {
+      const c = cells.get(id);
+      return c ? { image: canvas, x: (c.slot % COLS) * CELL.w + DISC.x, y: Math.floor(c.slot / COLS) * CELL.pin + DISC.y, r: DISC.r } : null;
     },
     /** Width : height of a character's name pill. */
     nameOf: (id) => (cells.get(id)?.nameW ?? 0) / NAME.h,

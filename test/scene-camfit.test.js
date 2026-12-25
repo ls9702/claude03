@@ -186,12 +186,12 @@ test('camfit: the whole-map view shows every era (81-tile loops with lanes, the 
   }
 });
 
-test('camfit: the whole map keeps clear of the idle roulette (top-right) by sliding, or a camera ≤ 20 % farther', () => {
+test('camfit: the whole map keeps clear of the small roulette dial (all the wheel there is in the map view) by sliding, or a camera ≤ 20 % farther', () => {
   const board = makeLoopBoard({ seed: 4 });
   for (const [w, h, cover] of [[778, 418, 0.3], [778, 418, 0], [390, 439, 0.05]]) {
     const o = (({ azimuth, polar }) => ({ azimuth, polar }))(defaultOrbit(w, h));
     const aspect = w / h;
-    const r = rouletteRegion('idle', w, h);
+    const r = rouletteRegion('mini', w, h);
     const avoid = [ndcBox({ x: r.x, y: r.y, w: r.size, h: r.size }, w, h)];
     const inset = coverInset({ bottom: cover });
     for (let i = 0; i < board.eras.length; i++) {
@@ -347,4 +347,15 @@ test('overview: the acting piece (its pin and name, sized in px) is never under 
         for (const b of avoid) assert.ok(!(c.x > b.x0 && c.x < b.x1 && c.y > b.y0 && c.y < b.y1), `${tag}: out from under the HUD`);
       }
     }
+});
+
+test('camfit: panels in three corners: the map takes the biggest free rectangle, not the strip above all of them', () => {
+  const L = layoutBoard(makeLoopBoard({ seed: 4 }), { eraIndex: 5 });
+  const [w, h] = [1920, 1080];
+  const boxes = [{ x: 30, y: 24, w: 840, h: 190 }, { x: 30, y: 616, w: 550, h: 433 }, { x: 1584, y: 621, w: 332, h: 332 }, { x: 1615, y: 245, w: 277, h: 239 }]; // plate, commands, dial, players
+  const o = { azimuth: 0, polar: 0.75, aspect: w / h, inset: { top: 0.2, bottom: 0.12, left: 0.05, right: 0.17 } };
+  const v = overviewView(L, { ...o, avoid: boxes.map((b) => ndcBox(b, w, h)), maxGrow: 1.9 });
+  assert.equal(v.hidden + v.hiddenKey, 0);
+  const b = ndcBounds(viewPoints(L), v, { azimuth: o.azimuth, polar: o.polar, aspect: o.aspect });
+  assert.ok((b.maxX - b.minX) / 2 > 0.42, `${((b.maxX - b.minX) / 2).toFixed(2)} of the width`);
 });

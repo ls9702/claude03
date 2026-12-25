@@ -57,7 +57,7 @@ export function cardHtml(card, { art = null, meta = null, attrs = '', cls = '', 
   const stack = n > 1 ? `<span class="cf-stack" aria-hidden="true">×${n}</span>` : '';
   const label = `${info?.name ?? card.id}${n > 1 ? ` ${n}장` : ''} (${tagText} 카드)${note ? ` — ${note}` : ''}`;
   const el = tag === 'button' ? `button type="button"${disabled ? ' aria-disabled="true"' : ''}` : tag;
-  return `<${el} class="cardf k-${esc(kind)} c-${esc(color)}${n > 1 ? ' stacked' : ''}${cls ? ` ${cls}` : ''}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${cardFrameSvg(kind, color)}<span class="cf-art">${pic}</span><span class="cf-name">${esc(info?.name ?? card.id)}</span>${tagEl}${stack}</${tag}>`;
+  return `<${el} class="cardf k-${esc(kind)} c-${esc(color)}${n > 1 ? ' stacked' : ''}${cls ? ` ${cls}` : ''}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${cardFrameSvg(kind, color)}<span class="cf-art">${pic}</span><span class="cf-name${[...String(info?.name ?? card.id)].length > 7 ? ' long' : ''}">${esc(info?.name ?? card.id)}</span>${tagEl}${stack}</${tag}>`;
 }
 
 /** Tiny inline card chip (detail card / requirement badges): 「🔬 연구열심」 with the colour class. */

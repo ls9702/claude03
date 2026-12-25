@@ -259,11 +259,11 @@ export function screenBoxPoints(p, px, fit, { azimuth, polar, fov = CAMERA_FOV, 
 
 /**
  * Whole-map view of the shown era for a canvas aspect and orbit angle. `actor` = the piece whose turn it is ({x, y, z, tile?, px: {l, r, t,
- * b}} = the px around its pin's tail that pin and name take): when the plain fit would leave it under an overlay (`avoid`) or outside the
+ * b}} = the px around its pin's tail that pin and name take), `others` = the other pieces in the same form: when the plain fit would leave it under an overlay (`avoid`) or outside the
  * canvas (`inset`), the map moves (or gets a little smaller) so that it is seen; `height` = canvas height in px.
  * @returns {{target, radius, camera, axis, extent}}
  */
-export function overviewView(layout, { azimuth, polar, aspect = 1.6, fov = CAMERA_FOV, inset = OVERVIEW_INSET, minRadius = 12, maxRadius = 400, align = OVERVIEW_ALIGN, avoid = null, maxGrow = 1.2, keyGrow = 1.5, points = null, actor = null, height = 720 } = {}) {
+export function overviewView(layout, { azimuth, polar, aspect = 1.6, fov = CAMERA_FOV, inset = OVERVIEW_INSET, minRadius = 12, maxRadius = 400, align = OVERVIEW_ALIGN, avoid = null, maxGrow = 1.2, keyGrow = 1.5, points = null, actor = null, others = [], height = 720 } = {}) {
   const pts = points ?? viewPoints(layout);
   const o = { azimuth, polar, aspect, fov, minRadius, maxRadius, align, avoid };
   const score = (f) => f.hiddenKey * 1000 + f.hidden;
@@ -273,34 +273,53 @@ export function overviewView(layout, { azimuth, polar, aspect = 1.6, fov = CAMER
     // (≤ maxGrow; ≤ keyGrow while the goal / the acting piece would be hidden)
     if (!(fit.hidden + fit.hiddenKey) || !avoid?.length || maxGrow <= 1) return fit;
     const base = fit;
-    const grow = base.hiddenKey ? Math.max(maxGrow, keyGrow) : maxGrow;
-    for (const r of avoid) {
-      const alts = [];
-      if (r.y1 > 0.9) alts.push({ ...inset, top: Math.max(inset.top, (1 - r.y0) / 2 + 0.01) }); // below a top box
-      if (r.y0 < -0.9) alts.push({ ...inset, bottom: Math.max(inset.bottom, (r.y1 + 1) / 2 + 0.01) }); // above a bottom box
-      if (r.x1 > 0.9) alts.push({ ...inset, right: Math.max(inset.right, (1 - r.x0) / 2 + 0.01) }); // left of a right box
-      if (r.x0 < -0.9) alts.push({ ...inset, left: Math.max(inset.left, (r.x1 + 1) / 2 + 0.01) }); // right of a left box
-      for (const ins of alts) {
-        if (ins.top + ins.bottom >= 0.9 || ins.left + ins.right >= 0.9) continue;
-        const f = fitPoints(list, { ...o, inset: ins });
-        if (f.depth <= base.depth * grow && (score(f) < score(fit) || (score(f) === score(fit) && f.depth < fit.depth))) fit = f;
-      }
+    const limit = base.depth * (base.hiddenKey ? Math.max(maxGrow, keyGrow) : maxGrow);
+    const ways = (from) => avoid.flatMap((r) => [
+      r.y1 > 0.9 && { ...from, top: Math.max(from.top, (1 - r.y0) / 2 + 0.01) }, // below a top box
+      r.y0 < -0.9 && { ...from, bottom: Math.max(from.bottom, (r.y1 + 1) / 2 + 0.01) }, // above a bottom box
+      r.x1 > 0.9 && { ...from, right: Math.max(from.right, (1 - r.x0) / 2 + 0.01) }, // left of a right box
+      r.x0 < -0.9 && { ...from, left: Math.max(from.left, (r.x1 + 1) / 2 + 0.01) }, // right of a left box
+    ]).filter((q) => q && q.top + q.bottom < 0.9 && q.left + q.right < 0.9);
+    // a few boxes may have to be cleared one after the other (beside the list at the right AND below a strip at the top AND beside the
+    // command column): the best few of every round go on, the nearest camera that hides nothing wins
+    const seen = new Set();
+    let open = [inset];
+    for (let round = 0; round < 3 && open.length; round++) {
+      const next = [];
+      for (const from of open)
+        for (const ins of ways(from)) {
+          const key = [ins.top, ins.bottom, ins.left, ins.right].map((v) => v.toFixed(3)).join();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const f = fitPoints(list, { ...o, inset: ins });
+          if (f.depth > limit || (!score(fit) && f.depth >= fit.depth)) continue;
+          if (score(f) < score(fit) || (score(f) === score(fit) && f.depth < fit.depth)) fit = f;
+          if (score(f)) next.push({ ins, n: score(f), d: f.depth });
+        }
+      open = next.sort((p, q) => p.n - q.n || p.d - q.d).slice(0, 3).map((q) => q.ins);
     }
     return fit;
   };
   let fit = best(pts);
-  if (actor) {
-    const box = (f) => screenBoxPoints(actor, actor.px, f, { azimuth, polar, fov, height });
-    const clear = (f) => {
-      const s = box(f).map((p) => projectPoint(p, { target: f.target, radius: f.radius, azimuth, polar, fov, aspect }));
+  // all the pins in the free part of the picture; when that makes the map much smaller (a small phone) only the acting one
+  const plain = fit;
+  for (const pieces of [[...(actor ? [actor] : []), ...others], actor ? [actor] : []]) {
+    if (!pieces.length) continue;
+    fit = plain;
+    const boxOf = (a, f) => screenBoxPoints(a, a.px, f, { azimuth, polar, fov, height, key: a === actor });
+    const box = (f) => pieces.flatMap((a) => boxOf(a, f));
+    const clear = (f) => pieces.every((a) => free(a, f));
+    const free = (a, f) => {
+      const s = boxOf(a, f).map((p) => projectPoint(p, { target: f.target, radius: f.radius, azimuth, polar, fov, aspect }));
       const [x0, x1, y0, y1] = [Math.min(...s.map((p) => p.x)), Math.max(...s.map((p) => p.x)), Math.min(...s.map((p) => p.y)), Math.max(...s.map((p) => p.y))];
       const edge = (v = 0) => 1 - 2 * Math.max(0, v - 0.01);
       if (x0 < -edge(inset.left) || x1 > edge(inset.right) || y0 < -edge(inset.bottom) || y1 > edge(inset.top)) return false;
       return !(avoid ?? []).some((r) => r && x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1);
     };
-    const road = (actor.tile ? [actor.tile] : []).flatMap((t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x: t.x + (x * (t.w ?? 1.9)) / 2, y: 0.3, z: t.z + (z * (t.d ?? 1.9)) / 2, key: true })));
+    const road = (actor?.tile ? [actor.tile] : []).flatMap((t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x: t.x + (x * (t.w ?? 1.9)) / 2, y: 0.3, z: t.z + (z * (t.d ?? 1.9)) / 2, key: true })));
     // (the box is measured in the last fit: a farther camera makes it cover more of the world)
-    for (let i = 0; i < 2 && !clear(fit); i++) fit = best([...pts, ...road, ...box(fit)]);
+    for (let i = 0; i < 3 && !clear(fit); i++) fit = best([...pts, ...road, ...box(fit)]);
+    if (fit.depth <= plain.depth * 1.35) break;
   }
   return { ...fit, extent: viewExtent(layout, pts) };
 }

@@ -519,6 +519,10 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
         scene.add(pill.mesh);
       }
     },
+    /** The speech pill of a small dial is drawn bigger: its two words stay readable. */
+    setPillScale(k) {
+      pill.big = k;
+    },
     /** 0..1 while the player pulls the ball. */
     setPull(k) {
       S.pull = clamp(k, 0, 1);
@@ -560,7 +564,7 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
       let speed = 0;
       if (an) {
         an.t += dt;
-        if (an.t < an.pull) pullWanted = Math.max(S.pullShown, an.t / an.pull);
+        if (an.t < an.pull) pullWanted = Math.max(S.pullShown, (an.t / an.pull) * 0.45); // (a short tug: under the big wheel stands the acting pin with its name)
         else {
           pullWanted = 0;
           const k = clamp((an.t - an.pull) / an.dur, 0, 1);
@@ -588,11 +592,16 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
       // stick: damped spring; before it is flicked the next post pushes it along
       const frac = S.angle / SEG - Math.floor(S.angle / SEG);
       const push = an && an.t > an.pull && speed < 5 ? smoothstep(0.72, 1, frac) * 0.9 : 0;
-      S.bendV += (-(S.bend - push) * 420 - S.bendV * 16) * dt;
-      S.bend = clamp(S.bend + S.bendV * dt, -1.2, 1.2);
-      // ball pull follows with a snappy spring
-      S.pullV += ((pullWanted - S.pullShown) * 380 - S.pullV * 22) * dt;
-      S.pullShown = clamp(S.pullShown + S.pullV * dt, -0.6, 1.15);
+      // (both springs in small steps: with the long frames of a slow device they would swing up and throw the ball over the pin below)
+      const steps = Math.max(1, Math.ceil(dt / 0.012));
+      const h = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        S.bendV += (-(S.bend - push) * 420 - S.bendV * 16) * h;
+        S.bend = clamp(S.bend + S.bendV * h, -1.2, 1.2);
+        // ball pull follows with a snappy spring
+        S.pullV += ((pullWanted - S.pullShown) * 380 - S.pullV * 22) * h;
+        S.pullShown = clamp(S.pullShown + S.pullV * h, -0.6, 1.15);
+      }
       const idle = !an && S.waiting && !S.aiming;
       const nudge = idle && !still ? Math.max(0, Math.sin(S.t * 2.6)) : 0;
       if (idle && S.pull < 0.02) S.pullShown = lerp(S.pullShown, nudge * 0.42, 1 - Math.exp(-dt * 14));
@@ -608,7 +617,7 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
       if (pill.mesh) {
         pill.k += ((S.waiting && !S.aiming ? 1 : 0) - pill.k) * (1 - Math.exp(-dt * 14));
         pill.mesh.visible = pill.k > 0.02;
-        const s = 0.62 * pill.k * (still ? 1 : 1 + 0.05 * Math.sin(S.t * 5.2));
+        const s = 0.62 * (pill.big ?? 1) * pill.k * (still ? 1 : 1 + 0.05 * Math.sin(S.t * 5.2));
         pill.mesh.scale.set(s, (s * 200) / 512, 1);
       }
     },

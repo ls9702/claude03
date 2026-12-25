@@ -1,25 +1,31 @@
 // Set pieces inside the cut-in window (DOM): job / card badge, 명절 정산 cards, lotto machine, houses, race, tickets, treasure chest, chimera,
 // stamps, 쿠지 box, trophy, hammer board. Mounted when the illustration starts (cutin2d.js `play`), so their timers run from there.
-// `$.panels` = a 16:9 box inside the window (every size in cqw of that box), `$.fx` = the whole window (confetti, bursts), `$.extra` =
-// rows inside the dialogue box, `$.say` = the column of sign + speech bubble.
+// `$.panels` = a 16:9 box inside the window (every size in cqw of that box), `$.rain` = the whole window BEHIND the figures and
+// panels (confetti, hearts, coins: never over a face or a text), `$.extra` = rows inside the dialogue box, `$.say` = the column of sign + speech bubble.
 import { won, esc } from '../format.js';
+import { playerColorVars } from '../shared/playerColors.js';
 import { portraitHtml, hydratePortraits } from './chara.js';
 import { emojiImg } from './emojiArt.js';
 import { screenShake } from './rig.js';
 import { holidayTitle } from '../shared/cards.js';
 import { hwatuFlipHtml, hwatuSvg, lottoBallHtml } from './cardArt.js';
 import { houseInfo } from '../shared/family.js';
-import { houseArtHtml, marketChartSvg } from './houseArt.js';
-import { raceHtml, treasureArtHtml, treasureChestSvg } from './submapArt.js';
-import { monsterInfo, weedGrade, weedPrompt } from '../shared/worldPlay.js';
-import { gradeBadgeHtml, kujiBoxSvg, kujiPlushHtml, kujiTicketHtml, monsterArtHtml, passStampHtml, powerStars } from './worldArt.js';
+import { houseArtHtml, marketBoardHtml } from './houseArt.js';
+import { raceHtml } from './submapArt.js';
+import { monsterInfo, weedGrade } from '../shared/worldPlay.js';
+import { kujiBoxSvg, kujiPlushHtml, kujiTicketHtml, monsterArtHtml, passStampHtml, powerStars } from './worldArt.js';
 import { hammerBoardHtml, trophyHtml } from './seniorArt.js';
+import { renderWishPanels } from './wishShow.js';
+import { renderFriendPanels } from './friendShow.js';
+
+/** The colours of one character as a style attribute ('' without a colour). */
+const pcVars = (c) => (c ? ` style="${playerColorVars(c)}"` : '');
 
 /**
  * @param {{$: object, overlay: HTMLElement, getMeta: () => object, artFor: (kind: string, id: string) => string|null, audio: object|null,
- *   isReduced: () => boolean, isCur: (item: object) => boolean}} deps
+ *   isReduced: () => boolean, isCur: (item: object) => boolean, colorOf?: (spec: object, charId: string) => object|null}} deps
  */
-export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, isCur }) {
+export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, isCur, colorOf = () => null }) {
   // ---------- Stage 6: job badge, gold sparkle, news strip ----------
   function renderStage6(spec) {
     overlay.classList.toggle('gold', spec.fx === 'gold');
@@ -29,14 +35,14 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       el.className = `ci-badge ${b.kind ?? ''}`;
       el.innerHTML = `<span class="ci-badge-ic">${b.img ? `<img src="${esc(b.img)}" alt="" decoding="async">` : esc(b.icon)}</span><span class="ci-badge-body"><b class="ci-badge-t">${esc(b.title)}</b>${
         b.stars ? `<span class="ci-badge-stars" aria-label="랭크">${esc(b.stars)}</span>` : ''
-      }${b.sub ? `<small class="ci-badge-sub">${esc(b.sub)}</small>` : ''}</span>`;
+      }${b.sub ? `<small class="ci-badge-sub">${esc(b.sub).replace(/(\S)·/g, '$1\u2060·')}</small>` : ''}</span>`;
       $.say.appendChild(el);
     }
     if (spec.fx === 'gold') {
       const g = document.createElement('div');
       g.className = 'ci-goldfx';
       g.innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="--i:${i};--y:${12 + ((i * 37) % 70)}%">${i % 3 ? '✨' : '🌟'}</i>`).join('');
-      $.fx.appendChild(g);
+      $.rain.appendChild(g);
     }
     if (spec.news?.title) {
       const n = document.createElement('div');
@@ -69,9 +75,9 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
     let k = 0;
     board.innerHTML = `<div class="ci-hw-title">${esc(holidayTitle(kind))} · 🎴 고스톱</div><div class="ci-hcols">${rows
       .map(
-        (r) => `<div class="ci-hcol${r.winner ? ' win' : ''}${r.char?.isMe ? ' me' : ''}"><b class="ci-hw-name">${r.winner ? '👑 ' : ''}${esc(r.name)}</b><span class="ci-hface">${r.char ? portraitHtml(r.char, { size: 84, crop: 'face' }) : ''}</span>${
+        (r) => `<div class="ci-hcol${r.winner ? ' win' : ''}"${pcVars(colorOf(item.spec, r.char?.id))}><b class="ci-hw-name">${r.winner ? '👑 ' : ''}${esc(r.name)}</b><span class="ci-hface">${r.char ? portraitHtml(r.char, { size: 84, crop: 'face' }) : ''}</span>${
           r.card != null ? `<span class="ci-hw-slot${r.winner ? ' win' : ''}">${hwatuFlipHtml(r.card, { delay: 500 + k++ * 420, win: r.winner })}<small class="ci-hw-k">${r.card}끗</small></span>` : '<span class="ci-hw-slot out">구경만</span>'
-        }<span class="ci-chip ${r.winner ? 'plus' : r.net < 0 ? 'minus' : ''}">🎴 ${esc(r.stakeText)}${r.winText ? ` · ${esc(r.winText)}` : ''}</span>${r.sebae ? `<span class="ci-chip ${r.sebae.kind}">${esc(r.sebae.text)}</span>` : ''}${
+        }${r.card != null ? `<span class="ci-chip ${r.winner ? 'plus' : r.net < 0 ? 'minus' : ''}"><span>🎴 ${esc(r.winText ? '고스톱' : r.stakeText)}</span>${r.winText ? ` <b>${esc(r.winText.replace('🏆 ', ''))}</b>` : ''}</span>` : ''}${r.sebae ? `<span class="ci-chip ${r.sebae.kind}">${esc(r.sebae.text)}</span>` : ''}${
           r.nagging ? `<span class="ci-chip stat stat-${esc(r.nagging.stat)} ${r.nagging.kind}">${esc(r.nagging.text)}</span>` : ''
         }${r.nagging?.line ? `<small class="ci-hres-q">“${esc(r.nagging.line)}”</small>` : ''}</div>`,
       )
@@ -128,26 +134,22 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       fx.className = `ci-famfx ${spec.fx8}`;
       const glyphs = spec.fx8 === 'wedding' ? ['🎊', '💐', '🎉', '💖', '✨', '🎊', '🌸'] : spec.fx8 === 'hearts' ? ['💗', '💕', '💖', '❤️', '💞'] : ['💔', '💧', '💔'];
       const n = spec.fx8 === 'heartbreak' ? 5 : 16;
-      fx.innerHTML = `${spec.fx8 === 'wedding' ? '<span class="ci-wedframe" aria-hidden="true">🏡</span>' : ''}${Array.from(
+      fx.innerHTML = `${Array.from(
         { length: n },
         (_, i) => `<i style="--i:${i};--x:${(i * 61) % 100}%;--d:${((i * 37) % 17) / 10}s">${glyphs[i % glyphs.length]}</i>`,
       ).join('')}`;
-      $.fx.appendChild(fx);
+      $.rain.appendChild(fx);
     }
     if (spec.house) {
       const h = spec.house;
       const panel = document.createElement('div');
       panel.className = 'ci-house';
-      panel.innerHTML = `${houseArtHtml(h.id, { art: h.art, label: h.name, cls: 'ci-house-art' })}<div class="ci-house-cap"><b>${esc(h.icon)} ${esc(h.name)}</b>${h.price ? `<small>${esc(won(h.price))}</small>` : ''}${
-        h.tradeIn ? `<small class="trade">🔁 보상판매 +${esc(won(h.tradeIn))}</small>` : ''
-      }${h.discount ? `<small class="disc">🎫 청약 -${esc(won(h.discount))}</small>` : ''}${h.value && h.value !== h.price ? `<small class="disc">💎 자산가치 ${esc(won(h.value))}</small>` : ''}</div>`;
+      panel.innerHTML = `${houseArtHtml(h.id, { art: h.art, label: h.name, cls: 'ci-house-art' })}<div class="ci-house-cap"><b>${h.art ? '' : `${esc(h.icon)} `}${esc(h.name)}</b>${h.price ? `<small>${esc(won(h.price))}</small>` : ''}${h.value && h.value !== h.price ? `<small class="disc">💎 자산가치 ${esc(won(h.value))}</small>` : ''}</div>`;
       $.panels.appendChild(panel);
     }
     if (spec.market) {
-      const panel = document.createElement('div');
-      panel.className = `ci-market ${spec.market.dir}`;
-      panel.innerHTML = `<div class="ci-market-t">🏠 부동산 시세</div>${marketChartSvg(spec.market.mult)}`;
-      $.panels.appendChild(panel);
+      $.panels.insertAdjacentHTML('beforeend', marketBoardHtml(spec.market));
+      hydratePortraits($.panels);
       if (spec.marketText?.length) {
         const p = document.createElement('p');
         p.className = 'ci-lotto-sum';
@@ -195,7 +197,7 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       fx.className = `ci-wishfx ${kind}`;
       const glyphs = kind === 'wish' ? (spec.fx9 === 'wish' ? ['✨', '🌟', '✨', '💫'] : ['💰', '✨', '🎉', '💵']) : ['🍂', '💧'];
       fx.innerHTML = Array.from({ length: kind === 'wish' ? 14 : 5 }, (_, i) => `<i style="--i:${i};--x:${(i * 53) % 100}%">${glyphs[i % glyphs.length]}</i>`).join('');
-      $.fx.appendChild(fx);
+      $.rain.appendChild(fx);
     }
     if (spec.lottoNums?.length) {
       const panel = document.createElement('div');
@@ -212,54 +214,41 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       $.panels.appendChild(panel);
       item.timers.push(setTimeout(() => isCur(item) && panel.classList.add('scratched'), isReduced() ? 0 : 900));
     }
-    if (spec.treasure) {
-      const t = spec.treasure;
-      const panel = document.createElement('div');
-      panel.className = 'ci-treasure';
-      panel.innerHTML = `<span class="ci-chest">${treasureChestSvg()}</span><span class="ci-chest open">${treasureChestSvg({ open: true })}</span>${treasureArtHtml(t.id, { art: t.art, meta: getMeta(), cls: 'ci-tr-item' })}<b class="ci-tr-name">${esc(t.name)}</b>`;
-      $.panels.appendChild(panel);
-      item.timers.push(setTimeout(() => isCur(item) && panel.classList.add('opened'), isReduced() ? 0 : 900));
-    }
   }
 
-  // ---------- 세계 설정 (🐹 치이카와 모드): 토벌 chimera, 풀뽑기 stamp / badge, 쿠지 box ----------
+  // ---------- 세계 설정 (🐹 치이카와 모드): 토벌 요괴, 풀뽑기 stamp / badge, 쿠지 box ----------
   function renderWorld(item) {
     const { spec } = item;
     overlay.dataset.world = spec.hunt ? (spec.hunt.win ? 'hunt-win' : 'hunt-lose') : spec.weed ? `weed-${spec.weed.action === 'exam' ? (spec.weed.pass ? 'pass' : 'fail') : 'work'}` : spec.kuji ? 'kuji' : spec.prompt?.kind === 'hunt' || spec.prompt?.kind === 'weed' ? `${spec.prompt.kind}-prompt` : '';
     const later = (fn, ms) => item.timers.push(setTimeout(() => isCur(item) && fn(), isReduced() ? 0 : ms));
-    // the hunt prompt: the chimera faces the character from the right side of the window
+    // the hunt prompt: the 요괴 faces the character from the right side of the window
     if (spec.prompt?.kind === 'hunt') {
       const m = monsterInfo(spec.prompt.context?.monsterId ?? spec.prompt.options?.find((o) => o.id === 'fight')?.monsterId, getMeta());
       const foe = document.createElement('div');
       foe.className = `ci-foe p-${m.power}`;
-      foe.innerHTML = `${monsterArtHtml(m.id, { art: artFor('monster', m.id), mood: 'idle', name: m.name })}<b class="ci-foe-name">${esc(m.icon)} ${esc(m.name)}</b><small class="ci-foe-stars">${powerStars(m.power)}</small>`;
+      foe.dataset.floor = '1'; // it stands on the floor like the character (cutinZones.js fitPanels)
+      foe.innerHTML = `${monsterArtHtml(m.id, { art: artFor('monster', m.id), mood: 'idle', name: m.name, icon: m.icon })}<b class="ci-foe-name">${artFor('monster', m.id) ? '' : `${esc(m.icon)} `}${esc(m.name)}</b><small class="ci-foe-stars">${powerStars(m.power)}</small>`;
       $.panels.appendChild(foe);
-    }
-    if (spec.prompt?.kind === 'weed') {
-      const v = weedPrompt(spec.prompt);
-      const panel = document.createElement('div');
-      panel.className = 'ci-weedpanel';
-      panel.innerHTML = gradeBadgeHtml(v.level);
-      $.panels.appendChild(panel);
     }
     if (spec.hunt) {
       const h = spec.hunt;
       const foe = document.createElement('div');
       foe.className = `ci-foe p-${h.power} ${h.win ? 'win' : 'lose'}`;
-      foe.innerHTML = monsterArtHtml(h.monsterId, { art: h.art, mood: 'idle', name: h.name });
+      foe.dataset.floor = '1';
+      foe.innerHTML = monsterArtHtml(h.monsterId, { art: h.art, mood: 'idle', name: h.name, icon: h.icon });
       $.panels.appendChild(foe);
-      // the fight: a clash star, then the chimera poofs away (+ coins) or gloats over the tumbled character
+      // the meeting: a clash star, then the 요괴 hops for joy (friends now, + coins) or gloats over the tumbled character
       const clash = document.createElement('div');
       clash.className = 'ci-clash';
-      clash.textContent = '💥';
-      $.panels.appendChild(clash);
+      clash.textContent = h.win ? '✨' : '💥';
+      foe.appendChild(clash); // behind the 요괴: never over a face
       later(() => {
-        foe.classList.add('after'); // CSS: .win.after → the chimera poofs away, .lose.after → it gloats
+        foe.classList.add('after'); // CSS: .win.after → it hops with a heart, .lose.after → it gloats
         if (h.win) {
           const coins = document.createElement('div');
           coins.className = 'ci-coins';
           coins.innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="--i:${i};--x:${(i * 47) % 100}%">${i % 3 ? '💰' : '✨'}</i>`).join('');
-          $.fx.appendChild(coins);
+          $.rain.appendChild(coins);
         } else {
           const main = item.els?.find((e) => e.m.char.id === spec.currentId) ?? item.els?.[0];
           main?.slot?.classList.add('tumble');
@@ -271,20 +260,20 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       if (w.action === 'exam') {
         const panel = document.createElement('div');
         panel.className = `ci-weedpanel exam ${w.pass ? 'pass' : 'fail'}`;
-        panel.innerHTML = `${passStampHtml(w.pass, { grade: w.pass ? w.grade : weedGrade(w.target) })}${w.pass ? gradeBadgeHtml(w.level) : ''}`;
+        panel.innerHTML = passStampHtml(w.pass, { grade: w.pass ? w.grade : weedGrade(w.target) });
         $.panels.appendChild(panel);
         later(() => panel.classList.add('stamped'), 700);
         if (w.pass && w.level >= 5) {
           const fx = document.createElement('div');
           fx.className = 'ci-wishfx wish';
           fx.innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="--i:${i};--x:${(i * 53) % 100}%">${['🌿', '✨', '🌾', '🎉'][i % 4]}</i>`).join('');
-          $.fx.appendChild(fx);
+          $.rain.appendChild(fx);
         }
       } else {
         const fx = document.createElement('div');
         fx.className = 'ci-weedwork';
         fx.innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="--i:${i};--x:${12 + ((i * 41) % 70)}%">🌿</i>`).join('');
-        $.fx.appendChild(fx);
+        $.rain.appendChild(fx);
       }
     }
     if (spec.kuji) renderKuji(item);
@@ -308,7 +297,7 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       const fx = document.createElement('div');
       fx.className = `ci-wishfx ${cls}`;
       fx.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--i:${i};--x:${(i * 53) % 100}%">${glyphs[i % glyphs.length]}</i>`).join('');
-      $.fx.appendChild(fx);
+      $.rain.appendChild(fx);
     };
     // the number wheel has stopped already (cutin2d playWheel): the outcome bursts out with the sign
     if (spec.island && !spec.island.retire) {
@@ -368,7 +357,7 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
           const fx = document.createElement('div');
           fx.className = 'ci-famfx wedding kuji';
           fx.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--i:${i};--x:${(i * 61) % 100}%;--d:${((i * 37) % 17) / 10}s">${['🎊', '🎉', '✨', '🧸', '🎊'][i % 5]}</i>`).join('');
-          $.fx.appendChild(fx);
+          $.rain.appendChild(fx);
           audio?.play('fanfare');
         }, isReduced() ? 0 : revealAt),
       );
@@ -402,6 +391,8 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       renderStage9(item);
       renderWorld(item);
       renderSenior(item);
+      renderWishPanels({ $, overlay, isReduced }, item.spec);
+      renderFriendPanels({ $, overlay, getMeta, artFor, audio, isReduced }, item); // 친구 사건 · 한판 승부 · 리모델링 boards, 특별상 cards
     },
   };
 }

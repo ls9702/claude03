@@ -16,6 +16,8 @@ test('introTile: the tile of a landing / decision; nothing for prompts without a
   assert.equal(introTile({ anchor: { type: 'landed', tileType: 'stop' } }), null);
   assert.equal(introTile({ anchor: { type: 'treasureFound' } }), 'treasure');
   assert.equal(introTile({ prompt: { kind: 'propose' } }), 'heart');
+  assert.equal(introTile({ prompt: { kind: 'date', context: { king: true } } }), 'heart:2', '왕하트');
+  assert.equal(introTile({ anchor: { type: 'landed', tileType: 'star', grade: 3 } }), 'star:3', '왕별');
   assert.equal(introTile({ prompt: { kind: 'islandPick' } }), null, 'the second half of one decision');
   assert.equal(introTile({ prompt: { kind: 'military' } }), null);
   assert.equal(introTile({}), null);

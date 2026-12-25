@@ -18,9 +18,11 @@
 // 세계 설정 (🐹 치이카와 모드): a 데카츠요 토벌 win / a 1급 검정 pass / a 쿠지 1등 are big; other 토벌 / 검정 results are normal
 // anchors (banners for others in 「간단히」); plain 풀뽑기 work and running away from a 토벌 are banners for other players (any
 // mode; running away also for mine); a kuji draw with one of my tickets counts as mine.
-import { isCardAnchor, isHuntRunEvent } from './cutinMap.js';
+import { isCardAnchor, isHuntRunEvent, isPetSchool } from './cutinMap.js';
 import { isSubmapBig, isSubmapPass } from '../shared/submaps.js';
 import { isHuntBig, isKujiBig, isKujiDraw, isWeedBig, isWeedWork } from '../shared/worldPlay.js';
+import { FRIEND_RANK, friendInvolves, isFriendBig, isFriendLone } from './friendCutins.js';
+import { WISH_ANCHORS, WISH_RANK, isWishBig, isWishLone, wishTarget } from './wishCutins.js';
 import { isAuctionBig, isContestBig, isIslandBig, isSeniorPass } from '../shared/seniorPlay.js';
 
 /** 「관전 컷인」 setting: full cut-ins for everything / small banners for other players' minor events / none. */
@@ -60,7 +62,7 @@ export function promptLead(leftMs = null) {
   return left < LEAD_MIN_MS ? 'none' : left < LEAD_RESERVE_MS ? 'short' : 'full';
 }
 
-/** Tiles that will become marriage / job events (Stage 6) — always full cut-ins. */
+/** Tiles whose outcomes (a friend, a date, a promotion) take over the group's anchor when groups are merged. */
 export const BIG_TILE_TYPES = ['heart', 'job'];
 const BIG_TYPES = new Set(['finished', 'eraChanged', 'eraTransition', 'gameOver', 'jobChanged', 'rankUp', 'hiddenJobUnlocked', 'newsFlash', 'holidayStarted', 'holidayResult',
   // Stage 8: 집들이 파티, 반려동물 입양, 고교 첫 친구, 부동산 시세 (full even in 「간단히」)
@@ -96,6 +98,9 @@ export function isBannerGroup(g) {
   if (isHuntRunEvent(a)) return true; // 세계 설정: ran away from a 토벌
   if (isSubmapPass(a)) return true; // Stage 9: 지나가기 / 그냥 나가기 at a submap
   if (isPassSkip(a)) return true; // loop maps: 찬스 광장 그냥 지나가기
+  if (isWishLone(a)) return true; // 찬스 광장 1등 도착
+  if (isFriendLone(a)) return true; // 집 사건 · 이사 지원권
+  if (isPetSchool(a)) return true; // 펫 훈련 학교 of another player's pet
   if (isSeniorPass(a)) return true; // 노년 역전: 한방역전섬 「욕심 버리기」, 노년 대회 / 경매 구경
   if (a.type === 'cardUsed') return !isCardAnchor(a);
   return BANNER_TYPES.includes(a.type);
@@ -114,6 +119,8 @@ export function isBigGroup(g) {
   // the numbered lotto draw is always a show; a 쿠지 draw only with a 1등 (a draw with my ticket is mine, see isOwnGroup)
   if (a.type === 'lottoDraw') return isKujiDraw(a) ? isKujiBig(a) : true;
   if (BIG_TYPES.has(a.type)) return true;
+  if (isFriendBig(a)) return true; // 한판 승부 결과, 올해의 특별상
+  if (isWishBig(a)) return true; // 왕별, a wish that came true, the last place of 보물섬
   if (MINOR_TYPES.includes(a.type)) return false;
   if (a.type === 'submapResult') return isSubmapBig(a);
   // 세계 설정: 데카츠요 토벌 / 풀뽑기 1급 / 쿠지 1등
@@ -123,7 +130,7 @@ export function isBigGroup(g) {
   if (a.type === 'islandResult') return isIslandBig(a);
   if (a.type === 'contestResult') return isContestBig(a);
   if (a.type === 'auctionResult') return isAuctionBig(a);
-  if (a.type === 'landed' && BIG_TILE_TYPES.includes(a.tileType)) return true;
+  if (a.type === 'landed' && BIG_TILE_TYPES.includes(a.tileType)) return false; // a bare landing: nothing came of it (every outcome is its own anchor)
   if (a.type === 'landed' && MINOR_TILE_TYPES.includes(a.tileType)) return false;
   if (BIG_TAG.test(String(a.mcKey ?? '')) || BIG_TAG.test(String(a.lineTag ?? ''))) return true;
   return false;
@@ -141,6 +148,8 @@ export function isOwnGroup(g, mine) {
   if (t === 'schoolMeet' && (g.anchor.pairs ?? []).some((p) => set.has(p?.charId))) return true;
   // 세계 설정: a 쿠지 draw with one of my tickets
   if (t === 'lottoDraw' && isKujiDraw(g.anchor) && (g.anchor.entries ?? []).some((e) => set.has(e?.charId))) return true;
+  if (friendInvolves(g?.anchor, set)) return true; // a friend event / duel with a character of mine in it
+  if (set.has(wishTarget(g?.anchor))) return true; // a wish for a treasure of mine
   const target = g?.targetId ?? g?.anchor?.targetId ?? g?.anchor?.toId ?? null;
   return !!target && ['cardUsed', 'cardBlocked', 'gift', 'tradeResolved'].includes(t) && set.has(target);
 }
@@ -173,6 +182,7 @@ export function classifyGroup(g, { mine = [], mode = DEFAULT_CUTIN_MODE, promptF
     if (DEFER_TYPES.includes(g.anchor.type)) return 'defer';
     return own || mode !== 'off' ? 'banner' : 'skip';
   }
+  if (own && isWishLone(g.anchor)) return 'skip'; // my own 1등 도착 is a stamp on the decision that opens now
   if (isBannerGroup(g) && !g.studio?.length) return own || normalizeCutinMode(mode) !== 'off' ? 'banner' : 'skip';
   // 💵 월급날: the board shows the pay (float / banner); only a big payday of mine takes the screen
   if (isPaydayGroup(g) && !(own && Number(g.delta) >= PAYDAY_BIG)) return own || normalizeCutinMode(mode) !== 'off' ? 'banner' : 'skip';
@@ -196,7 +206,7 @@ export function involvesMe(g, mine) {
   const set = toSet(mine);
   const a = g?.anchor;
   if (!a) return false;
-  if (a.type === 'holidayStarted' || a.type === 'eraTransition') return true; // everyone's holiday / the shared new era
+  if (a.type === 'holidayStarted' || a.type === 'eraTransition' || a.type === 'awardsAnnounced') return true; // everyone's holiday / the shared new era
   const ids = [g.charId, g.targetId, a.charId, a.targetId, a.toId, ...(a.results ?? []), ...(a.entries ?? []), ...(a.winners ?? []), ...(a.pairs ?? []), ...(a.gifts ?? [])]
     .map((x) => (x && typeof x === 'object' ? x.charId ?? x.fromId ?? null : x))
     .filter(Boolean);
@@ -266,6 +276,8 @@ const ANCHOR_RANK = {
   huntResult: 6, weedResult: 4,
   // 노년 역전
   islandResult: 8, contestResult: 5, auctionResult: 4, seniorItem: 0,
+  ...WISH_RANK,
+  ...FRIEND_RANK,
 };
 const rankOf = (a) => (a?.type === 'landed' && BIG_TILE_TYPES.includes(a.tileType) ? 4 : ANCHOR_RANK[a?.type] ?? 0);
 
@@ -282,7 +294,8 @@ export function mergeGroups(groups = [], { mine = [] } = {}) {
     const prev = out.at(-1);
     const mergeable =
       prev && g.charId && prev.charId === g.charId && !own.has(g.charId) && !g.studio?.length && g.anchor?.type !== 'gameOver' && prev.anchor?.type !== 'gameOver' &&
-      !isOwnGroup(g, own) && !isOwnGroup(prev, own) && !isBannerGroup(g) && !isBannerGroup(prev);
+      !isOwnGroup(g, own) && !isOwnGroup(prev, own) && !isBannerGroup(g) && !isBannerGroup(prev) &&
+      !WISH_ANCHORS.has(g.anchor?.type) && !WISH_ANCHORS.has(prev.anchor?.type); // (a wish / an expedition / 아슬아슬 tells its own story)
     if (!mergeable) {
       out.push({ ...g, anchors: [g.anchor] });
       continue;

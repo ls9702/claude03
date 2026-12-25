@@ -11,7 +11,10 @@
 //   nextOption(rects, i, k)  → keyboard selection of the option pills / cards
 import { josa, won } from '../format.js';
 import { STAT_INFO, STAT_KEYS, jobInfo } from '../shared/growth.js';
-import { submapOf, submapSuccess, parseOptionId } from '../shared/submaps.js';
+import { newCardOf } from './cutinChips.js';
+import { submapSuccess, parseOptionId } from '../shared/submaps.js';
+import { tileKey } from '../shared/tiles.js';
+import { THRILL, thrillPlan, wishSign } from './wishCutins.js';
 
 // ---------- tile intro ----------
 
@@ -24,10 +27,10 @@ const PROMPT_TILE = Object.freeze({
 /** Outcomes without a prompt before them (their landing gave up its own cut-in). */
 const ANCHOR_TILE = Object.freeze({ treasureFound: 'treasure', childBorn: 'heart' });
 
-/** Tile type of the intro card, or null (no card). `spec` = {anchor?, prompt?}. */
+/** Tile (key: 'shop', 'star:3', 'heart:2' …) of the intro card, or null (no card). `spec` = {anchor?, prompt?}. */
 export function introTile({ anchor = null, prompt = null } = {}) {
-  if (prompt) return PROMPT_TILE[prompt.kind] ?? null;
-  if (anchor?.type === 'landed') return anchor.tileType && anchor.tileType !== 'stop' ? anchor.tileType : null;
+  if (prompt) return PROMPT_TILE[prompt.kind] === 'heart' && prompt.context?.king ? 'heart:2' : PROMPT_TILE[prompt.kind] ?? null;
+  if (anchor?.type === 'landed') return anchor.tileType && anchor.tileType !== 'stop' ? tileKey(anchor) : null;
   return ANCHOR_TILE[anchor?.type] ?? null;
 }
 
@@ -41,19 +44,24 @@ const TILE_SIGN = { salary: '월급날!', treasure: '보물 발견!' };
  * soft (small board, minor good news).
  * @returns {{text: string, sub?: string, kind: string}|null}
  */
-export function signFor(a, { meta = null, eraName = '', delta = 0 } = {}) {
+export function signFor(a, { meta = null, eraName = '', delta = 0, group = null } = {}) {
+  const wish = wishSign(a, group); // 아슬아슬 · 보물 소원 · 보물섬 · 왕별 · 운없음
+  if (wish !== undefined) return wish;
+  if (newCardOf(group)) return { text: 'GET!', kind: 'soft' }; // its picture and name stand beside it
   switch (a?.type) {
     case 'eraTransition':
     case 'eraChanged': {
       const name = eraName || a.eraName || '';
       return name ? { text: /시대$/.test(name) ? name : `${name} 시대`, kind: 'era' } : null;
     }
+    case 'routeChosen':
+      return { text: '출발!', kind: { love: 'love', career: 'career' }[a.route] ?? 'gold' };
     case 'rankUp':
       return { text: '승진!', kind: 'gold', sub: a.rankName ?? '' };
     case 'jobChanged':
       return { text: MEET[a.reason] ?? '취업!', kind: a.reason === 'hidden' ? 'gold' : 'career', sub: jobInfo(a.jobId, meta?.jobs)?.name ?? '' };
     case 'hiddenJobUnlocked':
-      return { text: '숨은 직업 해금!', kind: 'gold', sub: jobInfo(a.jobId, meta?.jobs)?.name ?? '' };
+      return { text: '숨은 직업 해금!', kind: 'gold' }; // (its card with the name stands below)
     case 'educationChanged':
       return { text: '졸업!', kind: 'gold' };
     case 'injured':
@@ -63,10 +71,8 @@ export function signFor(a, { meta = null, eraName = '', delta = 0 } = {}) {
     case 'militaryEnd':
       return { text: '전역!', kind: 'gold' };
     case 'finished':
-      if (a.retired === 'early') return { text: '조기 은퇴', kind: 'goal' };
       if (a.retired === 'bust') return { text: '쪽박…', kind: 'sad' };
-      if (a.retired === 'late') return { text: '노년 마감', kind: 'soft' };
-      return { text: 'GOAL!', kind: 'goal', sub: a.place ? `${a.place}등` : '' };
+      return { text: a.retired === 'early' ? '조기 은퇴' : a.retired === 'late' ? '노년 마감' : 'GOAL!', kind: a.retired === 'late' ? 'soft' : 'goal', sub: a.place ? `${a.place}등` : '' };
     case 'gameOver':
       return { text: 'FINISH!', kind: 'goal' };
     case 'proposed':
@@ -85,7 +91,7 @@ export function signFor(a, { meta = null, eraName = '', delta = 0 } = {}) {
     case 'schoolMeet':
       return { text: '첫 친구!', kind: 'love' };
     case 'houseBought':
-      return { text: a.lucky ? '골드 매물!' : '내 집 마련!', kind: 'gold' };
+      return { text: a.lucky ? '골드 매물!' : Number(a.tradeIn) > 0 ? '새 집으로!' : '내 집 마련!', kind: 'gold' }; // (집 갈아타기)
     case 'houseValueChanged':
       return Number(a.mult) >= 1 ? { text: '집값 급등!', kind: 'gold' } : { text: '집값 폭락…', kind: 'sad' };
     case 'itemBought':
@@ -101,12 +107,12 @@ export function signFor(a, { meta = null, eraName = '', delta = 0 } = {}) {
     case 'cardBlocked':
       return { text: '방어 성공!', kind: 'gold' };
     case 'cardUsed':
-      return a.cardId === 'pledge' ? { text: '공약 발표!', kind: 'career' } : a.targetId ? { text: '뒤통수!', kind: 'sad' } : null;
+      return a.cardId === 'pledge' ? { text: '모금!', kind: 'career' } : a.targetId ? { text: '뒤통수!', kind: 'sad' } : null;
     case 'huntResult':
-      return a.success ? { text: '토벌 성공!', kind: 'gold' } : { text: '패배…', kind: 'sad' };
+      return a.success ? { text: '토벌 성공!', kind: 'gold' } : { text: '토벌 실패…', kind: 'sad' };
     case 'weedResult':
       if (a.action !== 'exam') return null;
-      return a.success ? { text: '합격!', kind: 'gold', sub: a.grade ? `풀뽑기 ${a.grade}` : '' } : { text: '불합격…', kind: 'sad' };
+      return a.success ? { text: '합격!', kind: 'gold' } : { text: '불합격…', kind: 'sad' };
     case 'islandResult':
       return (
         {
@@ -114,21 +120,20 @@ export function signFor(a, { meta = null, eraName = '', delta = 0 } = {}) {
           win: { text: '적중!', kind: 'gold', sub: a.mult ? `×${a.mult}` : '' },
           lose: { text: '꽝…', kind: 'sad' },
           bust: { text: '쪽박…', kind: 'sad' },
-          retire: { text: '조기 은퇴', kind: 'goal' },
+          retire: { text: '조기 은퇴', kind: 'goal', sub: a.place ? `${a.place}등` : '' },
         }[a.result] ?? null
       );
     case 'contestResult':
       return a.place === 1 ? { text: '우승!', kind: 'gold' } : a.place === 2 ? { text: '입상!', kind: 'soft' } : { text: '탈락…', kind: 'sad' };
     case 'auctionResult':
-      return a.fake ? { text: '가짜!', kind: 'sad' } : { text: '낙찰!', kind: Number(a.mult) >= 2 ? 'gold' : 'soft', sub: a.mult ? `×${a.mult}` : '' };
+      return a.fake ? { text: '가짜!', kind: 'sad' } : { text: '낙찰!', kind: Number(a.mult) >= 2 ? 'gold' : 'soft' };
     case 'submapResult': {
       const ok = submapSuccess(a);
       const { kind } = parseOptionId(a.optionId);
       if (kind === 'wish') return ok ? { text: '소원 성취!', kind: 'gold' } : { text: '다음 기회에…', kind: 'sad' };
       if (a.result === 'jackpot') return { text: '1등 대박!!', kind: 'gold' };
       if (kind === 'horse' || kind === 'lotto') return ok ? { text: kind === 'horse' ? '적중!' : '당첨!', kind: 'gold' } : { text: '꽝…', kind: 'sad' };
-      if (submapOf(a) === 'jeju' && a.result === 'trip') return { text: '제주 여행!', kind: 'soft' };
-      return null;
+      return { trip: { text: '제주 여행!', kind: 'soft' }, rest: { text: '푹 쉬었다!', kind: 'soft' }, visit: { text: '다녀왔어!', kind: 'love' }, train: { text: '수련 완료!', kind: 'gold' }, retire: { text: '조기 은퇴', kind: 'goal' } }[a.result] ?? null;
     }
     case 'promptResolved':
       if (a.kind === 'exam') return a.result === 'elite' ? { text: '명문대 합격!', kind: 'gold' } : a.result === 'college' ? { text: '합격!', kind: 'gold' } : a.result === 'fail' ? { text: '불합격…', kind: 'sad' } : null;
@@ -139,6 +144,8 @@ export function signFor(a, { meta = null, eraName = '', delta = 0 } = {}) {
     case 'landed':
       if (a.tileType === 'salary') return { text: TILE_SIGN.salary, kind: 'gold' };
       if (a.tileType === 'event' && delta >= 100) return { text: '럭키!', kind: 'gold' };
+      if (a.tileType === 'heart' && Number(a.grade) === 2 && !group?.homes?.length) return { text: '왕하트!', kind: 'love' };
+      if (group?.homes?.some((f) => f.type === 'movingVoucher' && f.action !== 'used')) return { text: 'GET!', kind: 'soft' }; // its chip names it
       return null;
     default:
       return null;
@@ -214,6 +221,7 @@ const pct = (p) => (p > 0 && p < 0.01 ? '1% 미만' : `${Math.round(p * 100)}%`)
  */
 export function chancePlan(a, { choice = null, seed = '' } = {}) {
   if (a?.type === 'islandResult') return numberPlan(a);
+  if (a?.type === 'thrillResult') return thrillPlan(a, hash(seed, a.charId, a.eventId));
   const spec = chanceSpec(a, choice);
   if (!spec || !(spec.chance > 0)) return null;
   const { title, icon, chance, best = null, labels, outcome, chanceText } = spec;
@@ -266,7 +274,7 @@ function chanceSpec(a, choice) {
     case 'proposed':
       return bin('「같이 살자!」 제안', '🏡', a.chance, a.success, '좋아!', '아직은…');
     case 'huntResult':
-      return bin('토벌', '⚔️', a.chance, a.success, '승리!', '패배…', '이길 확률');
+      return bin('토벌', '⚔️', a.chance, a.success, '성공!', '실패…', '성공 확률');
     case 'weedResult':
       return a.action === 'exam' && !a.payday ? bin('풀뽑기 검정', '📝', a.chance, a.success, '합격!', '불합격…', '합격 확률') : null;
     case 'contestResult': {
@@ -374,7 +382,8 @@ export function phasePlan({ autoMs = 0, prompt = false, own = false, intro = nul
   const calm = still || !own;
   const late = prompt && deadlineLeft != null && deadlineLeft < SHOW.introDeadlineMs;
   const introMs = intro && !calm && !late ? (intro === 'fork' ? SHOW.forkMs : SHOW.introMs) : 0;
-  const wheelMs = chance && !prompt && !(chance.all ? still : calm) ? SHOW.wheelSpinMs + SHOW.wheelHoldMs : 0;
+  const spin = chance?.meter ? THRILL.spinMs + THRILL.holdMs : SHOW.wheelSpinMs + SHOW.wheelHoldMs; // 아슬아슬: the trembling needle
+  const wheelMs = chance && !prompt && !(chance.all ? still : calm) ? spin : 0;
   const cardAt = card && !prompt && autoMs > 0 ? Math.round(Math.max(SHOW.cardAtMin, panelMs, autoMs * SHOW.cardShare)) : null;
   // a card that would only flash (< 0.9 s before the auto-close) stays a tap away
   return { introMs, wheelMs, cardAt: cardAt != null && autoMs - cardAt >= 900 ? cardAt : null };

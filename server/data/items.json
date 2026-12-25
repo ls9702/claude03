@@ -6,6 +6,6 @@
     { "id": "gym_pass", "name": "헬스 회원권", "icon": "🏋️", "desc": "체력 +1", "seniorDesc": "운없음 칸 손해 절반 · 🏑 게이트볼 대회 유리", "price": 150, "resale": 0.2, "stats": { "str": 1 }, "effect": {}, "senior": { "use": "health", "lossMult": 0.5, "theme": "gateball" } },
     { "id": "designer_bag", "name": "명품 가방", "icon": "👜", "desc": "매력 +1 · 되팔 때 값이 거의 그대로", "seniorDesc": "골동품 경매에 내놓으면 명품 프리미엄 ×1.5 · 🎤 노래자랑 유리", "price": 400, "resale": 0.9, "stats": { "charm": 1 }, "effect": {}, "senior": { "use": "premium", "auctionMult": 1.5, "theme": "sing" } },
     { "id": "lucky_cat", "name": "복고양이", "icon": "🐱", "desc": "운 +1", "seniorDesc": "한방역전섬에서 행운의 숫자 +1개 · 🎁 경품 추첨 유리", "price": 150, "resale": 0.6, "stats": { "luck": 1 }, "effect": {}, "senior": { "use": "lucky", "numbers": 1, "theme": "raffle" } },
-    { "id": "massage_chair", "name": "안마의자", "icon": "💺", "desc": "노년 이벤트에서 체력이 줄지 않는다", "seniorDesc": "노년 월급날마다 건강 보너스 +40만원 · 부상 회복 · 🏑 게이트볼 대회 유리", "price": 350, "resale": 0.5, "effect": { "noSeniorStrLoss": true }, "senior": { "use": "pension", "amount": 40, "heal": true, "theme": "gateball" } }
+    { "id": "massage_chair", "name": "안마의자", "icon": "💺", "desc": "노년에 삐끗해도 체력이 줄지 않는다", "seniorDesc": "노년 월급날마다 건강 보너스 +40만원 · 부상 회복 · 🏑 게이트볼 대회 유리", "price": 350, "resale": 0.5, "effect": { "noSeniorStrLoss": true }, "senior": { "use": "pension", "amount": 40, "heal": true, "theme": "gateball" } }
   ]
 }

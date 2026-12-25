@@ -124,9 +124,10 @@ export function appraisalRows(result, characters = [], { meta = null, won = (n) 
   const rankOf = new Map(rankRows(result, characters).map((r) => [r.charId, r.rank]));
   return list
     .map((t) => {
-      const info = treasureInfo(t.treasureId ?? t.id, meta);
+      const def = treasureInfo(t.treasureId ?? t.id, meta);
+      const info = { ...def, name: t.name || def.name, icon: t.icon || def.icon }; // a ✍️ friend's 기념품 has its own name and icon
       const v = treasureValueText(t, { won, meta });
-      return { charId: t.charId, name: cmap.get(t.charId)?.name ?? '', char: cmap.get(t.charId) ?? null, uid: t.uid ?? '', treasureId: t.treasureId ?? t.id, info, value: v.value ?? 0, fake: v.fake, text: v.text, line: typeof t.line === 'string' ? t.line : '' };
+      return { charId: t.charId, name: cmap.get(t.charId)?.name ?? '', char: cmap.get(t.charId) ?? null, uid: t.uid ?? '', treasureId: t.treasureId ?? t.id, info, souvenir: !!t.about, moved: !!t.moved, value: v.value ?? 0, fake: v.fake, text: v.text, line: typeof t.line === 'string' ? t.line : '' };
     })
     .sort((a, b) => a.value - b.value || (rankOf.get(b.charId) ?? 0) - (rankOf.get(a.charId) ?? 0) || String(a.uid).localeCompare(String(b.uid)));
 }
@@ -140,7 +141,14 @@ export function appraisalTotals(rows = []) {
 
 const defsOf = (x, key) => (Array.isArray(x?.[key]) ? x[key] : Array.isArray(x) ? x : []);
 
-/** 특별상 cards: `result.awards [{id, name, charIds, bonus}]` + `/api/meta.awards` (icon, desc). */
+/** `kind` of an award of 올해의 특별상 (absent in games without a plan). */
+export const AWARD_KINDS = Object.freeze({
+  fixed: { id: 'fixed', label: '매번 있는 상', icon: '🏆' },
+  announced: { id: 'announced', label: '예고했던 상', icon: '📢' },
+  secret: { id: 'secret', label: '비밀 상', icon: '🔒' },
+});
+
+/** 특별상 cards: `result.awards [{id, name, kind?, charIds, bonus}]` + `/api/meta.awards` (icon, desc). */
 export function awardCards(result, characters = [], { meta = null, won = (n) => `${n}만원` } = {}) {
   const defs = defsOf(meta?.awards, 'awards');
   const cmap = new Map((characters ?? []).map((c) => [c.id, c]));
@@ -153,6 +161,7 @@ export function awardCards(result, characters = [], { meta = null, won = (n) => 
       name: a.name ?? d.name ?? a.id,
       icon: a.icon ?? d.icon ?? '🏅',
       desc: a.desc ?? d.desc ?? '',
+      kind: AWARD_KINDS[a.kind]?.id ?? null,
       winners: ids.map((id) => ({ charId: id, name: cmap.get(id)?.name ?? '', char: cmap.get(id) ?? null })),
       bonus,
       bonusText: bonus > 0 ? `+${won(bonus)}` : '',
@@ -263,26 +272,36 @@ export function starTreasure(rows = []) {
   const byValue = [...rows].sort((a, b) => b.value - a.value);
   return byValue.find((t) => !t.fake) ?? byValue[0] ?? null;
 }
-/** 특별상 in show order: small prizes first, the biggest one (= the one the MC lines talk about: the first of a tie) last. */
+/** The award the server's MC lines talk about (presentation.js resultMc): the biggest prize, the first of a tie. */
+export const starAward = (cards = []) => [...cards].sort((a, b) => b.bonus - a.bonus)[0] ?? null;
+/**
+ * 특별상 in show order: the ones everybody knew first (매번 있는 상 → 예고했던 상), the 비밀 상 last; inside each, small prizes first. The
+ * finale is the biggest secret one (a game without a plan: the biggest prize, the one the MC lines talk about).
+ */
 export function awardShowOrder(cards = []) {
-  const star = [...cards].sort((a, b) => b.bonus - a.bonus)[0];
-  return cards.filter((c) => c !== star).sort((a, b) => a.bonus - b.bonus).concat(star ?? []);
+  const last = starAward(cards.some((c) => c.kind === 'secret') ? cards.filter((c) => c.kind === 'secret') : cards);
+  const step = { fixed: 0, announced: 1, secret: 2 };
+  return cards.filter((c) => c !== last).sort((a, b) => (step[a.kind] ?? 0) - (step[b.kind] ?? 0) || a.bonus - b.bonus).concat(last ?? []);
 }
 
 /**
- * 특별상 in shows of up to three at once (≤ ~10 s for all of them); the biggest prize gets the stage alone, last. `cards` in
- * awardShowOrder.
+ * 특별상 in shows of up to three at once (≤ ~10 s for all of them), a known and a secret award never together; the finale gets the
+ * stage alone, last. `cards` in awardShowOrder.
  */
 export function awardGroups(cards = []) {
-  const small = cards.slice(0, -1);
-  const n = Math.ceil(small.length / 3);
   const out = [];
-  // 4 → 2 + 2, 5 → 3 + 2, 7 → 3 + 2 + 2: never one left over
-  for (let k = 0, at = 0; k < n; k++) {
-    const take = Math.ceil((small.length - at) / (n - k));
-    out.push(small.slice(at, at + take));
-    at += take;
-  }
+  const split = (small) => {
+    const n = Math.ceil(small.length / 3);
+    // 4 → 2 + 2, 5 → 3 + 2, 7 → 3 + 2 + 2: never one left over
+    for (let k = 0, at = 0; k < n; k++) {
+      const take = Math.ceil((small.length - at) / (n - k));
+      out.push(small.slice(at, at + take));
+      at += take;
+    }
+  };
+  const small = cards.slice(0, -1);
+  split(small.filter((c) => c.kind !== 'secret'));
+  split(small.filter((c) => c.kind === 'secret'));
   if (cards.length) out.push(cards.slice(-1));
   return out;
 }
@@ -301,14 +320,30 @@ export function awardAdds(group = []) {
   }
   return [...m.values()];
 }
+/** 「치이카와 · 우사기」 on a small card; many → 「치이카와 외 2명」, everybody → 「모두!」. */
+export function winnersText(a, total = 0) {
+  const names = a.winners.map((w) => w.name);
+  const cut = (name, max) => {
+    const g = graphemes(name);
+    return g.length > max ? `${g.slice(0, max - 1).join('')}…` : name;
+  };
+  if (names.length > 2) return names.length >= total && total > 0 ? '모두!' : `${cut(names[0], 8)} 외 ${names.length - 1}명`;
+  return names.length === 2 && graphemes(names.join('')).length > 14 ? names.map((n) => cut(n, 7)).join(' · ') : names.join(' · ');
+}
 /** The MC's line for a group (호야 and 봄이 in turns; the server's own lines are for the biggest prize). */
 export function awardLine(group = [], k = 0) {
-  const names = group.map((a) => `「${a.name}」`).join(', ');
-  const who = [...new Set(group.flatMap((a) => a.winners.map((w) => w.name)))];
-  const people = who.length > 2 ? `${who.slice(0, 2).join(' · ')} 외 ${who.length - 2}명` : who.join(' · ');
+  if (group.length === 1) {
+    const [a] = group;
+    const who = a.winners.length > 2 ? `${a.winners[0].name} 외 ${a.winners.length - 1}명` : a.winners.map((w) => w.name).join(' · ');
+    return k % 2
+      ? { speaker: 'hoya', line: `「${a.name}」은 ${who}! 축하한다멍!`, expression: 'joy', pose: 'clap' }
+      : { speaker: 'bomi', line: `「${a.name}」 수상자는 ${who}입니다.`, expression: 'proud', pose: 'mic' };
+  }
+  // the cards name the awards and the winners: the MCs only cheer (a long list would grow over the stage)
+  const secret = group[0]?.kind === 'secret';
   return k % 2
-    ? { speaker: 'hoya', line: `이번엔 ${names}! ${people}, 축하한다멍!`, expression: 'joy', pose: 'clap' }
-    : { speaker: 'bomi', line: `${names} 수상자는 ${people}입니다.`, expression: 'proud', pose: 'mic' };
+    ? { speaker: 'hoya', line: `${secret ? '비밀 상이' : '상이'} ${group.length}개나 더 있다멍! 모두 축하한다멍!`, expression: 'joy', pose: 'clap' }
+    : { speaker: 'bomi', line: `${secret ? '아무도 몰랐던 비밀 상' : '이번 상'} ${group.length}개입니다. 수상자 여러분, 축하드립니다.`, expression: 'proud', pose: 'mic' };
 }
 
 /** MC lines of the result by part (`result.mc` = [{speaker, line, …, part}]). */

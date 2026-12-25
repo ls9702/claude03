@@ -151,10 +151,11 @@ test('특별상 groups: up to three at once, never one left over, the biggest pr
   }
   // two prizes of one character in a group are one addition with both icons
   assert.deepEqual(awardAdds(cards(3)), [{ charId: 'c1', bonus: 40, icons: ['🏅', '🏅'] }, { charId: 'c2', bonus: 20, icons: ['🏅'] }]);
-  assert.match(awardLine(cards(2), 1).line, /「상0」, 「상1」.*캐릭1 · 캐릭2.*멍/);
+  assert.match(awardLine(cards(2), 1).line, /상이 2개.*멍/); // (the cards name them)
+  assert.match(awardLine(cards(1), 1).line, /「상0」.*캐릭1.*멍/);
   assert.equal(awardLine(cards(2), 0).speaker, 'bomi');
   const many = [{ name: '상', winners: ['가', '나', '다', '라'].map((name) => ({ name })) }];
-  assert.match(awardLine(many, 0).line, /가 · 나 외 2명/);
+  assert.match(awardLine(many, 0).line, /가 외 3명/);
 });
 
 test('appraisal rows: cheapest first (biggest reveal last), fakes 💥, totals per owner; awards + titles from meta', () => {

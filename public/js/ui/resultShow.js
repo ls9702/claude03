@@ -28,12 +28,14 @@ import {
   MEDALS,
   appraisalRows,
   appraisalTotals,
+  AWARD_KINDS,
   awardCards,
   awardAdds,
   awardGroupMs,
   awardGroups,
   awardLine,
   awardShowOrder,
+  starAward,
   starTreasure,
   breakdownBars,
   countdownText,
@@ -50,6 +52,7 @@ import {
   tallyPhases,
   titleBadges,
   voteButtons,
+  winnersText,
 } from '../shared/result.js';
 import { treasureArtHtml } from './submapArt.js';
 import { openPhotoDialog } from './groupPhoto.js';
@@ -315,7 +318,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   function awardsHtml(cards, titles, rows) {
     const names = new Map(rows.map((r) => [r.charId, r]));
     const tRows = Object.entries(titles).filter(([, t]) => t.length);
-    return `${cards.length ? `<div class="rs-awards">${cards.map((a) => awardCardHtml(a)).join('')}</div>` : ''}${
+    return `${cards.length ? `<div class="rs-awards">${[...cards].sort((a, b) => Object.keys(AWARD_KINDS).indexOf(a.kind) - Object.keys(AWARD_KINDS).indexOf(b.kind)).map(awardCardHtml).join('')}</div>` : ''}${
       tRows.length
         ? `<div class="rs-title-list">${tRows
             .map(([id, ts]) => {
@@ -328,17 +331,18 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
         : ''
     }`;
   }
-  function awardCardHtml(a, { big = false } = {}) {
-    return `<div class="rs-award${big ? ' big' : ''}"><span class="rs-aw-ic" aria-hidden="true">${esc(a.icon)}</span><b class="rs-aw-name">${esc(a.name)}</b>${a.desc ? `<small class="rs-aw-desc">${esc(a.desc)}</small>` : ''}<span class="rs-aw-win">${a.winners
-      .map((w) => `<span class="rs-aw-who">${w.char ? portraitHtml(w.char, { size: big ? 56 : 32 }) : ''}<b>${esc(w.name)}</b></span>`)
-      .join('')}</span>${a.bonusText ? `<span class="rs-aw-bonus">${esc(a.bonusText)}</span>` : ''}${big && a.line ? `<q class="rs-aw-line">${esc(a.line)}</q>` : ''}</div>`;
+  function awardCardHtml(a) {
+    const kind = AWARD_KINDS[a.kind];
+    return `<div class="rs-award${kind ? ` k-${kind.id}` : ''}"><span class="rs-aw-ic" aria-hidden="true">${esc(a.icon)}</span>${kind ? `<span class="rs-aw-kind">${kind.icon} ${esc(kind.label)}</span>` : ''}<b class="rs-aw-name">${esc(a.name)}</b>${a.desc ? `<small class="rs-aw-desc">${esc(a.desc)}</small>` : ''}<span class="rs-aw-win">${a.winners
+      .map((w) => `<span class="rs-aw-who">${w.char ? portraitHtml(w.char, { size: 32 }) : ''}<b>${esc(w.name)}</b></span>`)
+      .join('')}</span>${a.bonusText ? `<span class="rs-aw-bonus">${esc(a.bonusText)}</span>` : ''}</div>`;
   }
 
   function treasuresHtml(appr) {
     const totals = appraisalTotals(appr);
     return `<ul class="rs-tr">${appr
       .map(
-        (t) => `<li class="rs-tr-item${t.fake ? ' fake' : ''}">${treasureArtHtml(t.treasureId, { art: artFor('treasure', t.treasureId), meta: meta(), cls: 'rs-tr-art' })}<span class="rs-tr-body"><b>${esc(t.info.name)}</b><small>${esc(t.name)}</small></span><span class="rs-tr-v">${esc(t.text)}</span></li>`,
+        (t) => `<li class="rs-tr-item${t.fake ? ' fake' : ''}">${treasureArtHtml(t.treasureId, { art: artFor('treasure', t.treasureId), meta: meta(), icon: t.info.icon, name: t.info.name, cls: 'rs-tr-art' })}<span class="rs-tr-body"><b>${t.souvenir ? '✍️ ' : ''}${esc(t.info.name)}</b><small>${esc(t.name)}${t.moved ? ' · 🙏 소원으로 받음' : ''}</small></span><span class="rs-tr-v">${esc(t.text)}</span></li>`,
       )
       .join('')}</ul><p class="small muted rs-tr-sum">${Object.entries(totals)
       .map(([id, v]) => `${esc(appr.find((x) => x.charId === id)?.name ?? '')} ${esc(won(v))}`)
@@ -525,7 +529,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     voteBtn.hidden = !showVote;
     overlay.classList.toggle('has-vote', showVote); // phones: the pill sits at the bottom → the MC booth moves above it
     if (showVote) {
-      voteBtn.innerHTML = `👑 <span class="rv-long">MVP </span>투표<span class="rv-long">하기</span>${st.closesAt ? ` · ${countdownText(st.closesAt - t)}` : ''}`;
+      voteBtn.innerHTML = `👑 <span class="rv-long">MVP </span><span class="rv-mid">투표</span><span class="rv-long">하기</span>${st.closesAt ? `<span class="rv-mid"> · </span>${countdownText(st.closesAt - t)}` : ''}`;
       voteBtn.classList.toggle('urgent', !!st.closesAt && st.closesAt - t < 20000);
     }
   }
@@ -548,7 +552,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
       for (const b of box.querySelectorAll('[data-vote]')) b.disabled = true;
       try {
         await act({ type: 'vote', targetId: v.dataset.vote });
-        toast(`🗳️ ${S.room?.characters?.find((c) => c.id === v.dataset.vote)?.name ?? ''}에게 투표했어요!`);
+// (no toast: the card itself turns into 「✅ 내 한 표」 and counts it)
       } catch (err) {
         toast(err?.message || '투표하지 못했어요.', 'error');
       } finally {
@@ -799,6 +803,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
           autoMs: sl.ms,
           ref: sl.ref,
           amount,
+          room,
           characters: chars,
         },
         { onClose: (r) => (auto = r === 'auto') },
@@ -814,7 +819,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     // the server's lines name the best treasure → said when that card turns, not before
     const star = starTreasure(step.rows);
     sayMc([{ speaker: 'hoya', line: '두근두근! 진짜 보물은 얼마일까멍?', expression: 'surprise' }], 'appraisal-open');
-    const art = (t) => treasureArtHtml(t.treasureId, { art: artFor('treasure', t.treasureId), meta: meta(), cls: 'rs-tc-art' });
+    const art = (t) => treasureArtHtml(t.treasureId, { art: artFor('treasure', t.treasureId), meta: meta(), icon: t.info.icon, name: t.info.name, cls: 'rs-tc-art' });
     const done = new Set();
     await tk.wait(700);
     for (const t of step.rows) {
@@ -849,21 +854,36 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   async function stepAwards(room, step, steps, i, tk) {
     const line = ensureLine();
     setStage('특별상!', steps, i, { sign: 'gold' });
-    const groups = awardGroups(awardShowOrder(step.cards)); // up to three at once, the biggest prize alone at the end
+    const groups = awardGroups(awardShowOrder(step.cards)); // up to three at once, the finale alone at the end
     const ms = awardGroupMs(groups.length);
+    const star = starAward(step.cards); // the server's MC lines are about this one
     const done = new Set();
+    let secret = false;
     for (const [k, g] of groups.entries()) {
       if (tk.cancelled || tk.skipStep) break;
-      const star = k === groups.length - 1;
+      const last = k === groups.length - 1;
       const adds = awardAdds(g);
-      $o.body.innerHTML = `<div class="aw-row${g.length > 1 ? ' many' : ''}">${g
+      const hidden = g[0].kind === 'secret';
+      if (hidden && !secret) {
+        secret = true;
+        setStage('비밀 상 공개!', steps, i, { sign: 'blue' });
+      }
+      $o.body.innerHTML = `<div class="aw-row${g.length > 1 ? ' many' : ''}${hidden ? ' secret' : ''}">${g
         .map(
-          (a, i) => `<div class="aw-card" style="--i:${i}"><span class="aw-ic" aria-hidden="true">${esc(a.icon)}</span><span class="aw-txt"><b>${esc(a.name)}</b>${a.desc ? `<small>${esc(a.desc)}</small>` : ''}${star && a.line ? `<q>${esc(a.line)}</q>` : ''}</span><span class="aw-who">${esc(a.winners.map((w) => w.name).join(' · '))}</span></div>`,
+          (a, i) => `<div class="aw-card" style="--i:${i}"><span class="aw-ic" aria-hidden="true">${esc(a.icon)}</span><span class="aw-txt"><b>${esc(a.name)}</b>${a.desc ? `<small>${esc(a.desc)}</small>` : ''}${last && a.line ? `<q>${esc(a.line)}</q>` : ''}</span><span class="aw-who">${esc(winnersText(a, S.rows.length))}</span>${hidden ? '<span class="aw-cover" aria-hidden="true"><i>🔒</i><b>비밀 상</b></span>' : ''}</div>`,
         )
         .join('')}</div>`;
-      line.hot(adds.map((x) => x.charId));
+      line.hot(hidden ? [] : adds.map((x) => x.charId));
+      if (hidden) {
+        // face down first: nobody knew these awards existed; then every card turns
+        sfx('tick');
+        await tk.wait(last ? 1150 : 850);
+        if (tk.cancelled) return;
+        $o.body.querySelector('.aw-row')?.classList.add('open');
+        line.hot(adds.map((x) => x.charId));
+      }
       sfx('stamp');
-      const server = star ? linesFor(room, 'awards') : [];
+      const server = g.includes(star) ? linesFor(room, 'awards') : [];
       sayMc(server.length ? server : [awardLine(g, k)], `awards-${k}`);
       await tk.wait(480);
       if (tk.cancelled) return;

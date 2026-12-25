@@ -24,7 +24,7 @@
 
 /* ---------- left: team panels ---------- */
 .lb-left { grid-area: left; container-type: inline-size; min-height: 0; overflow: auto; padding: 0.4em 0.3em 1.6em 1.1em; scrollbar-width: none; -webkit-mask: linear-gradient(#000 calc(100% - 1.8em), transparent); mask: linear-gradient(#000 calc(100% - 1.8em), transparent); }
-.teams { list-style: none; display: grid; gap: 0.55em; margin: 0; padding: 0; }
+.teams { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55em; margin: 0; padding: 0; }
 .team {
   --pc: #7c86b8; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.35em 0.5em; padding: 0.42em 0.6em 0.5em 0.5em; background: var(--g-panel); border-radius: 0.9em; overflow: hidden;
   box-shadow: inset 0.42em 0 0 var(--pc), 0 0.18em 0 rgba(10, 24, 92, 0.4);
@@ -42,8 +42,8 @@
 .tm-f { width: 2.1em; height: 2.1em; overflow: hidden; background: #fff; border: 0.17em solid var(--pc); border-radius: 0.62em; }
 .tm-f svg { width: 100%; height: 100%; }
 .team.off { opacity: 0.6; }
-.team.seat { display: flex; padding: 0.55em 0.7em; background: rgba(255, 255, 255, 0.08); box-shadow: none; border: 0.15em dashed rgba(255, 255, 255, 0.42); }
-.team.seat .tm-no { background: rgba(255, 255, 255, 0.2); } .team.seat .tm-n { font-weight: 700; font-size: 0.88em; opacity: 0.75; }
+.seats { display: flex; gap: 0.35em; } .seat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.4em; padding: 0.5em 0.35em; background: rgba(255, 255, 255, 0.08); border: 0.15em dashed rgba(255, 255, 255, 0.42); border-radius: 0.9em; }
+.seat .tm-no { margin: 0; background: rgba(255, 255, 255, 0.2); } .seat .tm-n { font-weight: 700; font-size: 0.88em; opacity: 0.75; }
 .team.watch { display: flex; padding-block: 0.4em; box-shadow: none; background: rgba(30, 22, 34, 0.45); font-size: 0.86em; }
 .team.watch .tm-no { background: none; } .team.watch .tm-n { white-space: normal; }
 
@@ -72,7 +72,7 @@
 .spot-row.back { --k: 0.86; margin-bottom: -0.35em; }
 .spot-row.front { --k: 1; }
 .spot {
-  --own: 2.15em; --pc: #8d9cd6; --f: calc(var(--fh) * var(--k)); position: relative; flex: 0 0 auto; width: calc(var(--f) * 0.8); display: grid; justify-items: center; color: #fff; cursor: pointer; text-align: center;
+  --own: 2.15em; --pc: #8d9cd6; --f: calc(var(--fh) * var(--k)); position: relative; flex: 0 0 auto; width: calc(var(--f) * 0.8); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; color: #fff; cursor: pointer; text-align: center;
 }
 .spot-beam { position: absolute; left: 50%; bottom: calc(2.15em + var(--own)); width: 96%; height: calc(var(--f) * 1.12); margin-left: -48%; background: linear-gradient(transparent, color-mix(in srgb, var(--pc) 40%, #fff) 130%); opacity: 0.5; clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%); pointer-events: none; }
 .spot-disc {
@@ -83,17 +83,14 @@
 .spot-fig .chara, .spot-fig svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .spot:hover .spot-fig { transform: scale(1.05); }
 .spot-tag {
-  position: relative; z-index: 2; max-width: 108%; margin-top: -0.15em; padding: 0.2em 0.95em 0.28em; overflow: hidden; background: var(--pc); border: 0.16em solid #fff; border-radius: 99px; box-shadow: 0 0.16em 0 rgba(10, 24, 92, 0.45);
-  font: 400 1.06em/1.2 var(--font-display); white-space: nowrap; text-overflow: ellipsis;
+  position: relative; z-index: 2; display: flex; align-items: center; gap: 0.28em; box-sizing: border-box; max-width: 98%; margin-top: -0.15em; padding: 0.2em 0.7em 0.28em; background: var(--pc); border: 0.16em solid #fff; border-radius: 99px; box-shadow: 0 0.16em 0 rgba(10, 24, 92, 0.45);
+  font: 400 1.06em/1.2 var(--font-display); white-space: nowrap;
 }
-.spot-tag b { font-weight: 400; unicode-bidi: isolate; }
+.spot-tag b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; unicode-bidi: isolate; }
 .spot-own { z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; height: 2.5em; max-width: 116%; font-size: 0.86em; font-weight: 800; white-space: nowrap; text-shadow: 0 0.1em 0 rgba(10, 24, 92, 0.6); }
-.spot-ok {
-  position: absolute; z-index: 3; right: 1%; top: calc(var(--f) * 0.12); padding: 0.16em 0.62em 0.24em; color: #0b4a22; background: #6cf09b; border: 0.16em solid #fff; border-radius: 0.7em; box-shadow: 0 0.16em 0 rgba(8, 60, 26, 0.55); font: 400 0.95em/1.2 var(--font-display);
-  transform: rotate(9deg) scale(0); transition: transform 0.24s var(--ease-pop);
-}
-.spot-ok i { font-style: normal; } .ok-cpu { display: none; }
-.spot.ready .spot-ok { transform: rotate(9deg); }
+.spot-ok, .spot-cpu { flex: none; font-style: normal; } .spot-cpu { display: none; } /* (wide screens: the CPU chip stands below the plate) */
+.spot-ok { display: grid; place-items: center; width: 0; height: 1.3em; margin-left: -0.28em; overflow: hidden; color: #0b4a22; background: #6cf09b; border-radius: 50%; font: 800 0.86em/1 var(--font-ui); transform: scale(0); transition: transform 0.24s var(--ease-pop), width 0.24s; }
+.spot.ready .spot-ok { width: 1.3em; margin-left: -0.2em; transform: none; } .spot.ready:not(.cpu) .spot-tag { border-color: #6cf09b; }
 .spot.off .spot-fig { filter: grayscale(0.8) opacity(0.7); }
 .spot-act { z-index: 4; display: flex; align-items: center; gap: 0.5em; height: 2.15em; }
 .sa { appearance: none; display: grid; place-items: center; width: 2.6em; height: 1.95em; padding: 0; background: #fff; border: 0.14em solid var(--pc); border-radius: 99px; font-size: 1em; line-height: 1; cursor: pointer; box-shadow: 0 0.15em 0 rgba(10, 24, 92, 0.4); transition: transform 0.12s var(--ease-pop); }
@@ -126,6 +123,7 @@
 .cart-world span { display: block; margin-top: 0.15em; color: #6a6480; font-size: 0.78em; line-height: 1.35; word-break: keep-all; }
 .cart-mode { padding: 0.35em 0.65em 0.75em; background: #fff; border-radius: 0 0 0.6em 0.6em; }
 .cm-t { display: block; padding: 0.22em 0.6em 0.3em; color: #fff; background: var(--g-menu-blue); border-radius: 0.5em; font: 400 1.08em/1.2 var(--font-display); text-align: center; }
+.cm-pace { display: block; width: max-content; max-width: 100%; margin: 0.4em auto 0; padding: 0.08em 0.8em 0.16em; color: #2a2226; background: #ffe11a; border-radius: 99px; font: 400 1em/1.25 var(--font-display); }
 .cm-x { list-style: none; display: grid; gap: 0.12em; margin: 0.45em 0 0; padding: 0; font-size: 0.84em; font-weight: 800; text-align: center; }
 .cm-eras { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.26em; margin: 0.5em 0 0; padding: 0; }
 .cm-eras li { padding: 0.12em 0.55em 0.16em; background: #e6ecff; border-radius: 99px; font-size: 0.74em; font-weight: 800; white-space: nowrap; }
@@ -181,9 +179,10 @@
 .react.wiggle { animation: react-wiggle 0.3s; }
 @keyframes react-wiggle { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
 .float-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
-.floating { position: absolute; bottom: 70px; display: grid; justify-items: center; gap: 2px; animation: float-up 2.4s ease-out forwards; }
+.floating { position: absolute; width: max-content; white-space: nowrap; bottom: 70px; display: grid; justify-items: center; gap: 2px; animation: float-up 2.4s ease-out forwards; }
 .f-emoji { font: 400 3.2rem/1.1 var(--font-impact); color: #fff; -webkit-text-stroke: 0.14em #2a2226; paint-order: stroke fill; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.25)); }
 .f-name { padding: 1px 10px 2px; color: #fff; background: var(--g-panel); border-radius: 999px; font-size: 0.8rem; }
+.floating.still { animation-name: stamp-in; } @keyframes stamp-in { 0% { transform: scale(0.3); opacity: 0; } 12% { transform: scale(1.12); opacity: 1; } 20%, 84% { transform: none; opacity: 1; } 100% { opacity: 0; } } /* over the board: it pops up and stays */
 @keyframes float-up { 0% { transform: translateY(40px) scale(0.3); opacity: 0; } 14% { transform: translateY(0) scale(1.25); opacity: 1; } 24% { transform: translateY(-14px) scale(1); } 80% { opacity: 1; } 100% { transform: translateY(-46vh) scale(0.95); opacity: 0; } }
 body[data-screen='lobby'] .reaction-bar { left: auto; right: calc(8px + env(safe-area-inset-right)); bottom: env(safe-area-inset-bottom); transform: none; height: calc(clamp(11px, calc(var(--u) * 16), 40px) * 2.7); align-items: center; padding: 0 4px; background: none; border-radius: 0; font-size: clamp(11px, calc(var(--u) * 16), 40px); max-width: 52vw; }
 body[data-screen='lobby'] .react { min-width: 2.1em; height: 2.2em; font-size: 1.18em; }
@@ -211,11 +210,11 @@ body.spectator .lb-act { display: none; }
   .lb-stage { --fh: min(calc(97vw / var(--cols, 1) * 1.24), 46vw); height: calc(var(--fh) * 1.04 + 7.2em); margin: 0.6em 0 0; }
   .lb-stage[data-rows='2'] { --fh: min(calc(97vw / var(--cols, 1) * 1.24), 40vw); height: calc(var(--fh) * 1.94 + 8.6em); }
   .lb-beams { inset: -3em 0 0; } .lb-floor { height: calc(100% - 7em); }
-  .team.seat { display: none; }
+  .seats { display: none; }
   .spots { inset: 0 0.3em 0.9em; } .spots, .spots[data-rows='2'] { --fh: inherit; }
   .spot-row.back { --k: 0.9; margin-bottom: 0.1em; }
   .lb-talk { padding: 1em 0.5em 0; } .lb-talk .talk { --dog: 5.6em; }
-  .lb-talk .talk-box { margin: 0 calc(var(--dog) * 0.72); padding: 1.2em 1.3em 0.7em 1em; min-height: 5.3em; font-size: 0.98em; }
+  .lb-talk .talk-box { margin: 0 calc(var(--dog) * 0.86); padding: 1.2em 1.7em 0.7em 0.8em; min-height: 5.3em; font-size: 0.98em; }
   .lb-left { padding: 0.7em 0.9em 0; overflow: visible; -webkit-mask: none; mask: none; }
   .team { grid-template-columns: auto minmax(4em, 1fr) auto auto; padding-block: 0.32em 0.4em; } .tm-fs { grid-column: auto; order: 1; flex-wrap: nowrap; gap: 0.15em; padding: 0; } .tm-s { order: 2; } .team.cpu .tm-fs { grid-column: 3 / -1; } .tm-f { width: 1.75em; height: 1.75em; border-width: 0.14em; border-radius: 0.5em; }
   .lb-right { padding: 1.1em 0.9em 0.4em; overflow: visible; }
@@ -232,20 +231,22 @@ body.spectator .lb-act { display: none; }
 }
 /* every portrait screen: the owner is the plate's colour (+ the team panel); my ✏️ / 🗑️ stand in the strip above the figures */
 @media (max-aspect-ratio: 4/5) {
-  .spot { --own: 0px; } .spot-own, .spot-act { display: none; } .spot-tag { padding-inline: 0.65em; } .spot-ok { right: -2%; font-size: 0.84em; }
+  .spot { --own: 0px; } .spot-own, .spot-act { display: none; } .spot-tag { padding-inline: 0.5em; }
   .own-bar:not([hidden]) { position: absolute; left: 0.8em; top: 0; z-index: 4; display: flex; align-items: center; gap: 0.4em; max-width: calc(100% - 9.4em); padding: 0.15em 0.2em 0.15em 0.9em; background: var(--g-panel); border-radius: 99px; } .own-bar .sa { border-color: transparent; box-shadow: none; }
   .lb-cnt { top: 0.6em; right: 0.8em; }
 }
 @media (max-aspect-ratio: 4/5), (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  .ok-cpu { display: inline; } .ok-cpu + .ok-t { display: none; }
+  .spot-cpu { display: inline; font-size: 0.86em; }
   .spot.sel .spot-tag { border-color: var(--sel); box-shadow: 0 0 0 0.14em var(--sel), 0 0.2em 0 0.1em rgba(10, 24, 92, 0.45); }
 }
+/* a small upright phone with two rows of characters: the figures are worth more than the MCs' line */
+@media (max-aspect-ratio: 4/5) and (max-height: 640px) { .lb:has(.lb-stage[data-rows='2']) .lb-talk { display: none; } .lb-stage[data-rows='2'] { --fh: min(calc(97vw / var(--cols, 1) * 1.24), 32vw); } .spot-tag { max-width: calc(100% + 1.4em); padding-inline: 0.4em; } } /* … and every name stands above the buttons */
 /* tablets, portrait: the whole stage on one page, the two panels side by side under it */
 @media (max-aspect-ratio: 4/5) and (min-width: 700px) {
-  .lb, body.spectator .lb { font-size: clamp(14px, min(calc(100vw / 820 * 19), calc(100vh / 1180 * 19)), 40px); grid-template: 5em minmax(0, 1fr) 17em 8.2em 4.6em var(--bar) / minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'head head' 'stage stage' 'left right' 'talk talk' 'act act' 'bar bar'; }
-  body.spectator .lb { grid-template-rows: 5em minmax(0, 1fr) 17em 8.2em 0 var(--bar); }
+  .lb, body.spectator .lb { font-size: clamp(14px, min(calc(100vw / 820 * 19), calc(100vh / 1180 * 19)), 40px); grid-template: 5em minmax(0, 1fr) 19.6em 8.2em 4.6em var(--bar) / minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'head head' 'stage stage' 'left right' 'talk talk' 'act act' 'bar bar'; }
+  body.spectator .lb { grid-template-rows: 5em minmax(0, 1fr) 19.6em 8.2em 0 var(--bar); }
   .ticket { height: 3.2em; } .lb-beams { inset: -5em 0 0; } .lb-stage { margin: 0 0.6em 0.7em; }
-  .lb-left { padding: 0.4em 0.4em 1.6em 1em; } .lb-right { padding: 0.4em 1em 0.6em 0.4em; } .team.seat { display: none; }
+  .lb-left { padding: 0.4em 0.4em 1.6em 1em; } .lb-right { padding: 0.4em 1em 0.6em 0.4em; } .seats { display: none; }
   .lb-act { grid-template-columns: 1fr 1.3fr; align-items: stretch; padding: 0 1em 0.95em; } .lb-ready { font-size: 1.5em; } .lb-bar { padding-right: 500px; }
   .cart-pic { display: none; } .cart-world { border-radius: 0.6em 0.6em 0 0; }
   .spots[data-rows='2'] { --fh: min(calc((100cqh - 8.6em) / 1.86), calc(98cqw / var(--cols) * 1.24)); }
@@ -263,12 +264,13 @@ body.spectator .lb-act { display: none; }
   .lb-talk .talk { --dog: 6.6em; } .lb-talk .talk-box { min-height: 4.9em; padding-top: 1.1em; }
   .lb-act { gap: 0.6em; } .lb-act .btn { min-height: 34px; } .lb-ready { min-height: 38px !important; font-size: 1.5em; }
   .ticket { height: 3.2em; }
-  .lb-right { padding-bottom: 0; } .cart { padding: 1.1em 0.7em 0.7em; } .cart-pic { height: 4.4em; } .cart-pic .gx-tile { --ts: 3.1em; } .cart-pic .gx-tile:nth-child(2) { --ts: 3.5em; } .cart-world span { display: none; } .cart-mode { padding-bottom: 0.5em; }
+  .lb-right { padding-bottom: 0; } .cart { padding: 1.1em 0.7em 0.7em; } .cart-pic { height: 4.4em; } .cart-pic .gx-tile { --ts: 3.1em; } .cart-pic .gx-tile:nth-child(2) { --ts: 3.5em; } .cart-world span { display: none; } .cart-mode { padding-bottom: 0.5em; } .cart:has(.cm-pace) .cart-pic { height: 2.9em; } .cart:has(.cm-pace) .gx-tile, .cart:has(.cm-pace) .gx-tile:nth-child(2) { --ts: 2.3em; } .cart:has(.cm-pace) :is(.cm-x, .cm-eras, .cm-pace) { margin-top: 0.25em; }
   /* my ✏️ / 🗑️ stand in the stage's corner, the owner is the plate's colour (+ the team panel): twice the height for the figures */
   .spots[data-rows='2'] { --fh: min(calc((100cqh - 4.6em) / 1.86), calc(98cqw / var(--cols) * 1.24)); }
   .spot { --own: 0px; } .spot-row { gap: 1.6em; }
   .spot-own, .spot-act { display: none; }
-  .own-bar:not([hidden]) { position: absolute; left: 0.6em; top: -0.4em; z-index: 4; display: grid; grid-auto-flow: column; gap: 0.3em; padding: 0.35em; background: var(--g-panel); border-radius: 1.1em; } .ob-n { display: none; } .own-bar .sa { border-color: transparent; box-shadow: none; border-radius: 0.8em; } .own-bar .sa span { display: none; }
-  .cpu-tools { margin-top: 0.5em; font-size: 1em; } .team.seat { display: none; }
+  .own-bar:not([hidden]) { position: absolute; left: 0.2em; top: 0; z-index: 4; display: grid; gap: 0.3em; padding: 0.35em; background: var(--g-panel); border-radius: 1.1em; } .ob-n { display: none; } .own-bar .sa { border-color: transparent; box-shadow: none; border-radius: 0.8em; } .own-bar .sa span { display: none; }
+  .lb-stage:not([data-rows='2']) .own-bar:not([hidden]) { grid-auto-flow: column; } /* side by side: below them stands the first figure with its ears */
+  .cpu-tools { margin-top: 0.5em; font-size: 1em; } .seats { display: none; }
   body[data-screen='lobby'] .reaction-bar { height: 44px; font-size: 12px; }
 }

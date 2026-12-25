@@ -7,6 +7,8 @@
 //   resolveCharacterArt(char, want) → AI art (Stage 5.5-D) > paper-doll layers (Stage 5.5-C) for a character
 
 import { isSeniorPass } from '../shared/seniorPlay.js';
+import { FRIEND_ANCHORS, friendTag, friendText, isFriendLone, isFriendQuiet, marketWord } from './friendCutins.js';
+import { WISH_ANCHORS, foldWishes, isWishLone, isWishQuiet, landedPlace, wishTag, wishText } from './wishCutins.js';
 
 export const TONES = ['love', 'career', 'treasure', 'good', 'bad', 'holiday', 'result', 'neutral'];
 export const POSES = ['idle', 'wave', 'jump', 'cheer', 'cry', 'shock'];
@@ -103,6 +105,14 @@ export const isCardAnchor = (e) => e?.type === 'cardUsed' && !e.auto && (e.cardK
 export const STAGE8_ANCHORS = new Set(['met', 'dated', 'proposed', 'married', 'schoolMeet', 'childBorn', 'houseBought', 'houseValueChanged']);
 /** childGrew kinds that open a cut-in. */
 export const CHILD_GROW_ANCHORS = new Set(['dol', 'exam', 'job']);
+/** 펫 훈련 학교: a chip of its owner's own cut-in, a small banner of its own after somebody else's (never a line in the wrong window). */
+export const isPetSchool = (e) => e?.type === 'childGrew' && e.kind === 'school';
+/**
+ * Era entries come one character after the other: somebody else's 펫 훈련 학교, 광고 수입, stat bonus … is no part of this character's 입양 /
+ * 입양 파티 / 경연대회 window (it still floats over the board).
+ */
+const isStray = (a, e) =>
+  !!a.charId && !!e.charId && e.charId !== a.charId && (isPetSchool(e) || (['childGrew', 'childBorn'].includes(a.type) && ['allowance', 'statChanged', 'salary', 'chanceBuff'].includes(e.type)));
 export const isFamilyAnchor = (e) => STAGE8_ANCHORS.has(e?.type) || (e?.type === 'childGrew' && CHILD_GROW_ANCHORS.has(e.kind));
 /**
  * Stage 9 cut-in anchors (always anchors): 서브맵 결과 (경마 / 로또 / 소원 / 수련 / 여행…), 보물 발견. `submapEntered` is never an
@@ -124,18 +134,21 @@ const NEVER_ANCHOR = new Set(['prompt', 'submapEntered', 'mvpDecided']);
 /** Loop maps: the shared era transition is always an anchor (the batch's per-character eraChanged fold into it). */
 export const TRANSITION = 'eraTransition';
 const isAnchor = (e) =>
-  !!e && !NEVER_ANCHOR.has(e.type) && (e.cutin || e.type === TRANSITION || STAGE6_ANCHORS.has(e.type) || STAGE7_ANCHORS.has(e.type) || STAGE9_ANCHORS.has(e.type) || WORLD_ANCHORS.has(e.type) || SENIOR_ANCHORS.has(e.type) || isCardAnchor(e) || isFamilyAnchor(e)) && !(e.type === 'childGrew' && !CHILD_GROW_ANCHORS.has(e.kind)) && !isHuntRunEvent(e);
+  !!e && !NEVER_ANCHOR.has(e.type) && (e.cutin || e.type === TRANSITION || STAGE6_ANCHORS.has(e.type) || STAGE7_ANCHORS.has(e.type) || STAGE9_ANCHORS.has(e.type) || WORLD_ANCHORS.has(e.type) || SENIOR_ANCHORS.has(e.type) || WISH_ANCHORS.has(e.type) || FRIEND_ANCHORS.has(e.type) || isCardAnchor(e) || isFamilyAnchor(e)) && !(e.type === 'childGrew' && !CHILD_GROW_ANCHORS.has(e.kind)) && !isHuntRunEvent(e) && !isWishQuiet(e) && !isFriendQuiet(e);
 
 /** Follow-ups stop at these (they start their own step / group). */
 const BOUNDARY = new Set([
   'turnStarted', 'spun', 'moved', 'landed', 'eraChanged', 'eraTransition', 'routeChosen', 'finished', 'bonusSpin', 'prompt', 'chose',
   'promptResolved', 'gameOver', 'betPlaced', ...STAGE6_ANCHORS, ...STAGE7_ANCHORS, 'tradeOffered', 'tradeResolved',
-  ...STAGE8_ANCHORS, ...STAGE9_ANCHORS, 'submapEntered', ...WORLD_ANCHORS, ...SENIOR_ANCHORS,
+  ...STAGE8_ANCHORS, ...STAGE9_ANCHORS, 'submapEntered', ...WORLD_ANCHORS, ...SENIOR_ANCHORS, ...WISH_ANCHORS, ...FRIEND_ANCHORS, 'passFirst', 'duelStarted',
 ]);
 /** Stage 8: childGrew dol / exam / job are boundaries (their own cut-in); 입학 is a chip of the anchor before it. */
-const isBoundary = (e) => BOUNDARY.has(e?.type) || (e?.type === 'childGrew' && CHILD_GROW_ANCHORS.has(e.kind));
+const isBoundary = (e) => (BOUNDARY.has(e?.type) && !isWishQuiet(e)) || (e?.type === 'childGrew' && CHILD_GROW_ANCHORS.has(e.kind));
 
 const newsOf = (e) => ({ eraId: e.eraId, newsId: e.newsId, title: e.title, text: e.text, tone: e.tone });
+
+/** 「…는 재수 중… 이번 턴은 쉬어요」: the NEXT characters' turns, already passed over when this one ended → the log only, no line of this cut-in. */
+const SKIPPED_TURN = /이번 턴은 쉬어요$/;
 
 /**
  * Group an engine batch into cut-ins. Every event with `cutin: true` except `prompt` (prompts are driven
@@ -154,11 +167,12 @@ export function planCutins(events = []) {
   const build = (i, a) => {
     const follow = [];
     for (let j = i + 1; j < events.length && !isBoundary(events[j]); j++) {
+      if (isStray(a, events[j])) break;
       follow.push(events[j]);
       covered.add(j);
     }
     const charId = a.charId ?? (a.type === 'gift' || a.type === 'tradeResolved' ? a.fromId ?? null : null);
-    const texts = follow.filter((e) => e.type === 'log' && e.text).map((e) => e.text);
+    const texts = follow.filter((e) => e.type === 'log' && e.text && !SKIPPED_TURN.test(e.text)).map((e) => e.text);
     const money = follow.filter((e) => e.type === 'moneyChanged' && e.delta).map((e) => ({ charId: e.charId, delta: e.delta, reason: e.reason }));
     const delta = money.filter((m) => m.charId === charId).reduce((s, m) => s + m.delta, 0);
     // Stage 6 follow-ups → effect chips: stat changes ("지력 +1"), pay days ("월급 +320만원"), 전역
@@ -169,7 +183,7 @@ export function planCutins(events = []) {
     // blue / red cards: cardLost (💞 단짝운 소멸 · 🩹 부상 회복 · 🗑️ 버림 · 🏅 공적 사용) → chips too
     const cards = follow
       .filter((e) => e.type === 'cardGained' || e.type === 'cardLost' || (e.type === 'cardUsed' && !isCardAnchor(e)))
-      .map((e) => ({ type: e.type, charId: e.charId, cardId: e.cardId, source: e.source ?? null, reason: e.reason ?? null }));
+      .map((e) => ({ type: e.type, charId: e.charId, cardId: e.cardId, source: e.source ?? null, reason: e.reason ?? null, ...(e.cancelled ? { cancelled: e.cancelled } : null) }));
     // loop maps (ADDENDUM A1): 찬스 광장 buffs gained / expired → chips
     const buffs = follow.filter((e) => e.type === 'chanceBuff').map((e) => ({ charId: e.charId, buff: e.buff ?? null, action: e.action ?? 'gained' }));
     const gifts = follow.filter((e) => e.type === 'gift').map((e) => ({ fromId: e.fromId, toId: e.toId, money: e.money ?? null, cardId: e.cardId ?? null }));
@@ -179,6 +193,7 @@ export function planCutins(events = []) {
     const family = follow
       .filter((e) => e.type === 'allowance' || e.type === 'houseSold' || e.type === 'childGrew')
       .map((e) => ({ type: e.type, charId: e.charId, childId: e.childId ?? null, kind: e.kind ?? null, stage: e.stage ?? null, amount: e.amount ?? e.price ?? e.value ?? null, houseId: e.houseId ?? null }));
+    const homes = follow.filter(isFriendLone); // 집 사건 · 이사 지원권 → chips
     const involved = [];
     const add = (id) => id && !involved.includes(id) && involved.push(id);
     add(charId);
@@ -199,7 +214,7 @@ export function planCutins(events = []) {
     const mcEvents = [a.mc?.length ? a : null, mcFollow ?? null].filter(Boolean);
     const studio = a.mcStudio && a.mc?.length ? a.mc : null;
     const targetId = a.targetId ?? a.toId ?? null;
-    return { anchor: a, charId, targetId, texts, money, delta, involved: involved.slice(0, 3), mc, studio, mcEvents, stats, salary, discharged, cards, gifts, family, buffs, senior, _i: i };
+    return { anchor: a, charId, targetId, texts, money, delta, involved: involved.slice(0, 3), mc, studio, mcEvents, stats, salary, discharged, cards, gifts, family, buffs, senior, homes, _i: i };
   };
   for (let i = 0; i < events.length; i++) {
     const a = events[i];
@@ -211,10 +226,11 @@ export function planCutins(events = []) {
     if (covered.has(i) || isAnchor(e)) return;
     // a 로또 복권 / 쿠지 응모권 spent in a draw (cardLost used) belongs to its lottoDraw → never a lone banner
     if (e?.type === 'cardLost' && e.reason === 'used') return;
-    if (e?.type === 'militaryEnd' || STAGE7_LONE.has(e?.type) || isHuntRunEvent(e) || e?.type === 'seniorItem' || isSeniorPass(e)) groups.push(build(i, e));
+    if (e?.type === 'militaryEnd' || STAGE7_LONE.has(e?.type) || isHuntRunEvent(e) || e?.type === 'seniorItem' || isSeniorPass(e) || isWishLone(e) || isFriendLone(e) || isPetSchool(e)) groups.push(build(i, e));
   });
   groups.sort((x, y) => x._i - y._i);
   foldEraEntries(groups, events);
+  foldWishes(groups); // 보물 소원 · 보물섬 · 기념품
   // Stage 6 news: fold into the era studio group of the batch (one MC studio cut-in with the 📰 strip)
   const studioGroup = groups.find((g) => g.studio && g.anchor.type !== 'newsFlash');
   for (const g of [...groups]) {
@@ -322,6 +338,10 @@ function foldEraEntries(groups, events = []) {
 
 /** Fallback dialogue text when a group has no log line. */
 export function fallbackText(anchor, name = '') {
+  const wish = wishText(anchor, name); // 아슬아슬 · 보물 소원 · 보물섬
+  if (wish != null) return wish;
+  const friend = friendText(anchor, name); // 친구 사건 · 한판 승부 · 리모델링 · 특별상
+  if (friend != null) return friend;
   switch (anchor?.type) {
     case 'eraChanged':
       return `${name} — ${anchor.eraName ?? ''} 시대 시작!`;
@@ -352,7 +372,7 @@ export function fallbackText(anchor, name = '') {
     case 'cardUsed':
       return anchor.targetId ? `${name}의 뒤통수 카드 발동!` : `${name} 카드 사용!`;
     case 'cardBlocked':
-      return '변호사가 막아 냈다! 뒤통수 실패!';
+      return '뒤통수를 막아 냈다!';
     case 'itemBought':
       return `${name} 쇼핑 성공!`;
     case 'holidayStarted':
@@ -390,7 +410,7 @@ export function fallbackText(anchor, name = '') {
       return Number(anchor.tradeIn) > 0 ? `${name} 집 갈아타기 성공! 🏠` : `${name} 내 집 마련 성공! 🏠`;
     case 'houseValueChanged': {
       const m = Number(anchor.mult) || 1;
-      return m >= 1 ? `부동산 시세 급등! 집값이 ${Math.round((m - 1) * 100)}% 올랐어요 📈` : `부동산 시세 폭락… 집값이 ${Math.round((1 - m) * 100)}% 내렸어요 📉`;
+      return marketWord(m) === '그대로' ? '집값이 그대로예요 🏠' : m >= 1 ? `집값이 ${Math.round((m - 1) * 100)}% 올랐어요! 📈` : `집값이 ${Math.round((1 - m) * 100)}% 내렸어요… 📉`;
     }
     // Stage 9
     case 'treasureFound':
@@ -399,7 +419,7 @@ export function fallbackText(anchor, name = '') {
       return submapResultText(anchor, name);
     // 세계 설정 (🐹 치이카와 모드)
     case 'huntResult':
-      return anchor.success ? `${name}, 키메라 토벌 성공! ⚔️` : `${name}, 키메라에게 졌어요… 💥`;
+      return anchor.text || (anchor.success ? `${name}, 요괴 토벌 성공! ⚔️` : `${name}, 요괴에게 졌어요… 💥`);
     case 'weedResult':
       return anchor.action === 'exam' ? (anchor.success ? `${name}, 풀뽑기 ${anchor.grade ?? ''} 검정 합격! 📝` : `${name}, 풀뽑기 검정 불합격… 다음엔 꼭!`) : `${name}, 풀을 쏙쏙 뽑았어요! 🌿`;
     // 노년 역전
@@ -420,7 +440,7 @@ export function fallbackText(anchor, name = '') {
     case 'seniorItem':
       return `${name}, 젊을 때 사 둔 아이템 덕을 봤어요! 👴`;
     case 'promptResolved':
-      if (isHuntRunEvent(anchor)) return `${name}, 키메라에게서 후다닥 도망쳤어요! 🏃`;
+      if (isHuntRunEvent(anchor)) return `${name}, 요괴에게서 후다닥 도망쳤어요! 🏃`;
       if (anchor.kind === 'island') return `${name}, 욕심을 버리고 한방역전섬을 지나갔어요 🍵`;
       if (anchor.kind === 'contest') return `${name}, 노년 대회를 구경했어요 👀`;
       if (anchor.kind === 'auction') return `${name}, 경매장을 구경만 했어요 🚶`;
@@ -433,8 +453,12 @@ export function fallbackText(anchor, name = '') {
 /** Tag chip text for the illustration window ("💕 단짝·반려 · 하트 칸"). */
 export function tagLabel(anchor, { tones = {}, tileTypes = {}, routes = {} } = {}) {
   const tone = tones[anchor?.tone] ?? tones.neutral ?? { icon: '', label: '' };
+  const wish = wishTag(anchor, { tileTypes });
+  const friend = friendTag(anchor);
+  if (friend) return friend; // 친구 사건 · 한판 승부 · 리모델링 · 특별상
+  if (wish) return wish; // 별 · 하트 · 운없음 칸, 아슬아슬, 보물 소원, 보물섬: their own name
   let place = '';
-  if (anchor?.type === 'landed') place = `${tileTypes[anchor.tileType]?.name ?? ''} 칸`;
+  if (anchor?.type === 'landed') place = landedPlace(anchor, tileTypes);
   else if (anchor?.type === 'eraChanged') place = `${anchor.eraName ?? ''} 시대`;
   else if (anchor?.type === 'eraTransition') return `🗺️ ${anchor.toEraName ?? anchor.eraName ?? '새'} 시대 개막`;
   else if (anchor?.type === 'routeChosen') place = `${routes[anchor.route]?.name ?? anchor.route} 루트`;
@@ -443,7 +467,7 @@ export function tagLabel(anchor, { tones = {}, tileTypes = {}, routes = {} } = {
   else if (anchor?.type === 'prompt') return promptTag(anchor, tone);
   else if (isHuntRunEvent(anchor)) return '🏃 토벌 · 도망';
   else if (isSeniorPass(anchor)) return { island: '🍵 한방역전섬 · 지나가기', contest: '👀 노년 대회 · 구경', auction: '🚶 경매 · 구경' }[anchor.kind];
-  else if (anchor?.type === 'promptResolved') place = { hunt: '토벌', weed: '풀뽑기 검정소', exam: '수능 결과', groupGift: '생일 파티', habit: '습관', jobTile: '직업 칸', career: '진로', military: '군 복무', shop: '상점', holiday: '명절', meet: '새 친구', date: '같이 놀기', propose: '「같이 살자!」', house: '부동산', hometown: '고향 시골집', temple: '산사', jeju: '제주도', reversal: '인생역전', passTile: '찬스 광장' }[anchor.kind] ?? '결과';
+  else if (anchor?.type === 'promptResolved') place = { hunt: '토벌', weed: '풀뽑기 검정소', exam: '수능 결과', groupGift: '생일 파티', habit: '습관', jobTile: '직업 칸', career: '진로', military: '군 복무', shop: '상점', holiday: '명절', meet: '새 친구', date: '같이 놀기', propose: '「같이 살자!」', house: '부동산', hometown: '고향 시골집', temple: '사찰', jeju: '제주도', reversal: '인생역전', passTile: '찬스 광장' }[anchor.kind] ?? '결과';
   else if (STAGE6_TAGS[anchor?.type]) return STAGE6_TAGS[anchor.type](anchor);
   else if (STAGE7_TAGS[anchor?.type]) return STAGE7_TAGS[anchor.type](anchor);
   else if (STAGE8_TAGS[anchor?.type]) return STAGE8_TAGS[anchor.type](anchor);
@@ -470,7 +494,7 @@ const STAGE6_TAGS = {
 
 /** Stage 7 anchors / lone groups: own tag. */
 const STAGE7_TAGS = {
-  cardUsed: (a) => (a.cardId === 'pledge' ? '🗳️ 공약 카드' : a.targetId ? '💢 뒤통수 카드' : '🃏 카드 사용'),
+  cardUsed: (a) => (a.cardId === 'pledge' ? '🗳️ 후원금 카드' : a.targetId ? '💢 뒤통수 카드' : '🃏 카드 사용'),
   cardBlocked: () => '🛡️ 방어 성공',
   itemBought: () => '🛍️ 쇼핑',
   holidayStarted: (a) => (a.kind === 'chuseok' ? '🌕 추석 대잔치' : a.kind === 'seol' ? '🧧 설날 대잔치' : '🎉 명절 대잔치'),
@@ -493,11 +517,11 @@ const STAGE8_TAGS = {
   childBorn: () => '🐣 반려동물 입양',
   childGrew: (a) => ({ dol: '🎂 입양 파티', school: '🎒 펫 훈련 학교', exam: '🏆 펫 경연대회', job: '⭐ 펫 스타 데뷔' })[a.kind] ?? '🐾 반려동물 성장',
   houseBought: (a) => (Number(a.tradeIn) > 0 ? '🏠 집 갈아타기' : '🏠 내 집 마련'),
-  houseValueChanged: (a) => ((Number(a.mult) || 1) >= 1 ? '📈 부동산 시세 급등' : '📉 부동산 시세 폭락'),
+  houseValueChanged: (a) => `${(Number(a.mult) || 1) >= 1 ? '📈' : '📉'} 집값 ${marketWord(a.mult)}`,
 };
 
 /** Stage 9 anchors: own tag. */
-const SUBMAP_TAG = { hometown: '🏡 고향 시골집', temple: '🛕 산사', jeju: '🌴 제주도', reversal: '🎰 인생역전', casino: '🎰 인생역전' };
+const SUBMAP_TAG = { hometown: '🏡 고향 시골집', temple: '🛕 사찰', jeju: '🌴 제주도', reversal: '🎰 인생역전', casino: '🎰 인생역전' };
 const STAGE9_TAGS = {
   submapResult: (a) => {
     const kind = String(a.optionId ?? '').split(':')[0];
@@ -510,7 +534,7 @@ const STAGE9_TAGS = {
 
 /** 세계 설정 (🐹 치이카와 모드) anchors: own tag. */
 const WORLD_TAGS = {
-  huntResult: (a) => `⚔️ 토벌 · ${a.success ? '승리' : '패배'}`,
+  huntResult: (a) => `⚔️ 토벌 · ${a.success ? '성공' : '실패'}`,
   weedResult: (a) => (a.action === 'exam' ? `🌿 풀뽑기 검정 · ${a.success ? '합격' : '불합격'}` : '🌿 풀뽑기 일하기'),
 };
 
@@ -536,7 +560,7 @@ function submapResultText(a, name) {
     case 'wish':
       return ok ? `${name}의 소원이 하늘에 닿았다! ✨` : `${name}의 소원… 다음 기회에 🙏`;
     case 'train':
-      return `${name} 산사에서 수련 완료! 🧘`;
+      return `${name} 사찰에서 수련 완료! 🧘`;
     case 'rest':
       return `${name} 고향에서 푹 쉬었어요 😴`;
     case 'visit':

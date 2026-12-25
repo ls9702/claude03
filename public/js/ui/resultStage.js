@@ -116,7 +116,7 @@ export function createLineup({ rows, chars, room, meta }) {
       sl.el.querySelector('.ct-stamp').title = medal(rank);
     },
     titles(map = {}) {
-      for (const [k, sl] of slots) sl.el.querySelector('.ct-titles').innerHTML = (map[k] ?? []).map((t) => `<span title="${esc(t.desc)}">${esc(t.icon)} ${esc(t.name)}</span>`).join('');
+      for (const [k, sl] of slots) sl.el.querySelector('.ct-titles').innerHTML = (map[k] ?? []).map((t) => `<span title="${esc(t.desc)}"><i>${esc(t.icon)} </i>${esc(t.name)}</span>`).join('');
     },
     destroy() {
       for (const sl of slots.values()) {

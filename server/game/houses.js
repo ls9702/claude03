@@ -301,7 +301,7 @@ function announceMult(tx, eraId, mult, reason, head) {
   const up = mult >= 1;
   emit(tx, 'houseValueChanged', { eraId, mult, changes, reason, tone: up ? 'treasure' : 'bad', emotion: up ? 'joy' : 'shock' });
   const pct = Math.round((mult - 1) * 100);
-  addLog(tx, `${head} 집값 ${pct >= 0 ? '+' : ''}${pct}% (×${mult})${changes.length ? ` · 집주인 ${changes.length}명` : ''}`, { tone: up ? 'money' : 'bad' });
+  addLog(tx, `${head} 집값 ${pct ? `${pct > 0 ? '+' : ''}${pct}% (×${mult})` : '그대로'}${changes.length ? ` · 집주인 ${changes.length}명` : ''}`, { tone: up ? 'money' : 'bad' });
   return changes;
 }
 

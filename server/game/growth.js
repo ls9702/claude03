@@ -105,10 +105,11 @@ const EXAM_LABEL = { elite: '명문대 합격', college: '대학 합격', fail: 
 // ---------- military / school lifecycle ----------
 
 export function startMilitary(tx, c) {
-  const turns = paceValue(tx.room, tx.data, 'militaryTurns', tx.data.balance.military.turns ?? 2);
+  const m = tx.data.balance.military;
+  const turns = paceValue(tx.room, tx.data, 'militaryTurns', m.turns ?? 2);
   c.military = { status: 'serving', turnsLeft: turns };
   emit(tx, 'militaryStart', { charId: c.id, turns, tone: 'neutral', emotion: 'sweat' });
-  addLog(tx, `🪖 ${c.name} 입대! 룰렛 ${turns}번은 절반만 이동하고 군 월급을 받는다`, { tone: 'info', charId: c.id, emotion: 'sweat' });
+  addLog(tx, `🪖 ${c.name} 입대! 룰렛 ${turns}번은 절반만 이동하고 ${m.pay ? '군 월급을 받는다' : `전역하면 체력 +${m.strGain}`}`, { tone: 'info', charId: c.id, emotion: 'sweat' });
 }
 
 export function endMilitary(tx, c) {

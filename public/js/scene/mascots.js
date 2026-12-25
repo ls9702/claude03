@@ -69,6 +69,8 @@ export function buildMascotGeometry(id) {
 export const BOOTH_LIFT = 1.15;
 /** Size of booth + dogs at scale 1 (world units). */
 export const BOOTH_SIZE = { w: 2.95, h: 2.9 };
+/** Cost of standing in or behind a building: no place at all. */
+const HIDDEN = 1000;
 /**
  * Where the booth waits in the whole-map view (pure): on free ground as near to the acting piece as possible, where neither the booth nor
  * the dogs come into the picture of a tile or a piece on it. `seen(x, z)` = is that place inside the canvas and clear of the HUD; null =
@@ -91,10 +93,10 @@ export function boothMapSpot(layout, { tile, yaw, scale = 1, seen = () => true, 
         const [dx, dz] = [it.x - x, it.z - z];
         const near = -(dx * fx + dz * fz); // > 0 = between the camera and the booth
         const r = it.r + 1.4 * scale;
-        if (Math.hypot(dx, dz) < r) cost += 7;
-        else if (near > 0 && near < it.h * 0.9 + r && Math.abs(dx * fz - dz * fx) < r) cost += 4;
+        if (Math.hypot(dx, dz) < r) cost += it.h > 1.2 ? HIDDEN : 7;
+        else if (near > 0 && near < it.h * 0.9 + r && Math.abs(dx * fz - dz * fx) < r) cost += it.h > 1.2 ? HIDDEN : 4;
       }
-      if (best && cost >= best.cost) continue;
+      if (cost >= HIDDEN || (best && cost >= best.cost)) continue;
       const hit = tiles.some((t) => {
         const [dx, dz] = [t.x - x, t.z - z];
         const f = dx * fx + dz * fz;
@@ -106,16 +108,19 @@ export function boothMapSpot(layout, { tile, yaw, scale = 1, seen = () => true, 
   return best;
 }
 /** Roadside places for the booth: [cells to the side (+ = left of the view), cells ahead]. */
-const BOOTH_PLACES = [[1.75, 1.9], [1.75, 0.9], [2.4, 2.4], [2.4, 1.2], [-1.75, 1.9], [-1.75, 0.9], [-2.4, 2.4], [-2.4, 1.2], [2.6, 3.4], [-2.6, 3.4]];
+const BOOTH_PLACES = [1.75, 2.4, 3.1, 3.9].flatMap((side) => [-1.4, -0.6, 0.2, 0.9, 1.5, 2.2, 3.2, 4.4].flatMap((on) => [[side, on], [-side, on]]));
+/** Above this cost there is no good place: the booth stays away for a moment instead of standing on a tile, a pin or the HUD. */
+export const BOOTH_FULL = 2.9;
 /**
  * Where the booth hovers for a piece on `tile`, seen along `yaw` (pure): beside the road, over as few tiles as possible — above all
  * not over the piece or the road ahead of it (`ahead` tile ids) — clear of tall things, rather on the left (the wheel and the list of
  * players use the right).
  * @param {object} layout  layoutBoard() result
  * @param {{tile: {x, z}, yaw: number, ahead?: string[], items?: {x, z, r, h}[], narrow?: boolean}} o  items = things standing around
- *   (radius, height); narrow = a tall phone picture: closer to the road
+ *   (radius, height); narrow = a tall phone picture: closer to the road; `price(x, z)` = extra cost of a place (pins, HUD, screen edge)
+ * @returns {{x, z, cost, side, on}}  cost > BOOTH_FULL = no good place
  */
-export function boothSpot(layout, { tile, yaw, ahead = [], items = [], narrow = false }) {
+export function boothSpot(layout, { tile, yaw, ahead = [], items = [], narrow = false, price = null }) {
   const step = layout.spacing || 1.95;
   const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
   const tiles = Object.values(layout.tiles);
@@ -126,21 +131,23 @@ export function boothSpot(layout, { tile, yaw, ahead = [], items = [], narrow = 
     const x = tile.x + (fz * side + fx * on) * step;
     const z = tile.z + (-fx * side + fz * on) * step;
     let cost = (side < 0 ? 1.1 : 0) + Math.abs(on - 1.9) * 0.25 + (Math.abs(wide) - 1.75) * (narrow ? 1.5 : 0.5);
+    if (best && cost >= best.cost) continue;
+    cost += price?.(x, z) ?? 0;
     // on the screen the booth covers what lies under and up to two cells behind it
     for (const t of tiles) {
       const [dx, dz] = [t.x - x, t.z - z];
       const f = dx * fx + dz * fz;
       const s = dx * fz - dz * fx;
       if (f < -0.9 || f > 2.6 * step || Math.abs(s) > 1.7) continue;
-      cost += t === tile || road.has(t.id) ? 4 : 0.55;
+      cost += t === tile || road.has(t.id) || t.big ? 4 : 1.3;
     }
     for (const it of items) {
       if (it.h <= 0.9) continue;
       const [dx, dz] = [it.x - x, it.z - z];
-      if (Math.hypot(dx, dz) < it.r + 1.15) cost += it.h > 2.2 ? 3 : 0.8;
+      if (Math.hypot(dx, dz) < it.r + 1.15) cost += it.h > 2.2 || (it.h > BOOTH_LIFT + 0.3 && it.r > 1) ? 3 : 0.8; // (in a house, a low shop too)
       // a roof between the camera and the booth would hide it
       const f = -(dx * fx + dz * fz);
-      if (f > 0 && f < it.r + 4 && it.h > BOOTH_LIFT + f * 0.8 && Math.abs(dx * fz - dz * fx) < it.r + 0.9) cost += 3;
+      if (f > 0 && f < it.r + 4 && it.h > BOOTH_LIFT + Math.max(0, f - it.r * 0.6) * 0.8 && Math.abs(dx * fz - dz * fx) < it.r + (it.h > 3 ? 1.5 : 0.9)) cost += 3;
     }
     if (!best || cost < best.cost - 1e-9) best = { x, z, cost, side, on };
   }
@@ -260,6 +267,9 @@ export function createMascots(scene, { material = new THREE.MeshLambertMaterial(
     },
     setScale(k) {
       group.scale.setScalar(k);
+    },
+    get scale() {
+      return group.scale.x;
     },
     /** Turn to `yaw` (the booth keeps facing the camera). */
     face(yaw) {

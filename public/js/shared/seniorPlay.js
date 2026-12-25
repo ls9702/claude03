@@ -53,13 +53,13 @@ export const SENIOR_USES = Object.freeze({
 });
 /** items.json `senior` fallback (both worlds' ids). */
 export const DEFAULT_ITEM_SENIOR = Object.freeze({
-  car: Object.freeze({ use: 'dodge', theme: 'rally', desc: '지출 칸에 멈추면 한 칸 더 달려서 피해요' }),
+  car: Object.freeze({ use: 'dodge', theme: 'rally', desc: '운없음 칸에 멈추면 한 칸 더 달려서 피해요' }),
   laptop: Object.freeze({ use: 'royalty', theme: 'baduk', desc: '골인하면 자서전 인세 (지력 × 15만원)' }),
-  gym_pass: Object.freeze({ use: 'health', theme: 'gateball', desc: '지출 칸 손해 절반' }),
+  gym_pass: Object.freeze({ use: 'health', theme: 'gateball', desc: '운없음 칸 손해 절반' }),
   designer_bag: Object.freeze({ use: 'premium', theme: 'sing', desc: '골동품 경매에 내놓으면 명품 프리미엄 ×1.5' }),
   lucky_cat: Object.freeze({ use: 'lucky', theme: 'raffle', desc: '한방역전섬에서 행운의 숫자 +1개' }),
   massage_chair: Object.freeze({ use: 'pension', theme: 'gateball', desc: '노년 월급날마다 건강 보너스 · 부상 회복' }),
-  armor: Object.freeze({ use: 'guard', theme: 'gateball', desc: '노년 경주 지출 칸 손해를 한 번 막아요' }),
+  armor: Object.freeze({ use: 'guard', theme: 'gateball', desc: '노년 경주 운없음 칸 손해를 한 번 막아요' }),
   guitar: Object.freeze({ use: 'busking', theme: 'sing', desc: '노년 월급날마다 버스킹 수입 (매력 × 6만원)' }),
 });
 
@@ -319,7 +319,7 @@ export const isAuctionBig = (e) => e?.type === 'auctionResult' && auctionOutcome
 
 // ---------- item 노년 활용 chips ----------
 
-/** seniorItem → {text, kind, icon} for a chip / float / toast (「🚗 경차 덕분에 지출 칸 통과!」). */
+/** seniorItem → {text, kind, icon} for a chip / float / toast (「🚗 경차 덕분에 운없음 칸 통과!」). */
 export function seniorItemText(e, { meta = null, won = (n) => `${n}만원` } = {}) {
   const d = itemDefOf(e?.itemId, meta);
   const name = d?.name ?? (e?.itemId ? String(e.itemId) : '아이템');
@@ -328,7 +328,7 @@ export function seniorItemText(e, { meta = null, won = (n) => `${n}만원` } = {
   const amt = num(e?.amount);
   switch (e?.use) {
     case 'dodge':
-      return { icon, kind: 'plus', text: `${icon} ${name} 덕분에 지출 칸 통과!` };
+      return { icon, kind: 'plus', text: `${icon} ${name} 덕분에 운없음 칸 통과!` };
     case 'health':
       return { icon, kind: 'plus', text: `${icon} ${name} · 지출 ${won(num(e?.saved))} 절약` };
     case 'guard':

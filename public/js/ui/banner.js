@@ -3,13 +3,28 @@
 //
 //   const banner = createBanner(document.body);
 //   banner.show(spec, { ms });   // spec = cutin.specFromGroup(...) or {tag, who, text[], chips[], cast[], tone, colors}
+//                                // or {cast, slip} = a payday (shared/paydaySlip.js)
 //   banner.clear(); banner.busy(); banner.destroy();
-import { esc, nameHtml } from '../format.js';
+import { esc, nameHtml, won } from '../format.js';
 import { hydratePortraits, portraitHtml } from './chara.js';
 import { BANNER_MS } from './cutinPolicy.js';
 import { toneId } from '../shared/theme.js';
 
 const MAX_QUEUE = 2;
+const signed = (n) => `${n > 0 ? '+' : ''}${won(n)}`;
+
+/** 월급날 (`spec.slip` of shared/paydaySlip.js): what came in, one word and one amount each, the 집 사건 below, the sum at the end. */
+export function slipHtml(slip, name = '') {
+  const rows = slip.rows.length > 1 || slip.house ? slip.rows : [];
+  const h = slip.house;
+  const effects = h ? [h.amount ? signed(h.amount) : '', ...h.stats.map((s) => `${s.icon} ${s.label} ${s.delta > 0 ? '+' : ''}${s.delta}`)].filter(Boolean) : [];
+  return `<span class="eb-body">
+    <span class="eb-tag">💵 <span class="eb-lbl">${esc(slip.title)}${name ? ' · ' : ''}</span>${name ? `<b>${nameHtml(name)}</b>` : ''}</span>
+    ${rows.length ? `<span class="eb-rows">${rows.map((r) => `<span class="eb-row"><i>${esc(r.icon)} ${esc(r.label)}</i> <b>${esc(signed(r.amount))}</b></span>`).join('')}</span>` : slip.rows.length ? `<span class="eb-line">${esc(slip.rows[0].icon)} ${esc(slip.rows[0].label)}</span>` : ''}
+    ${h ? `<span class="eb-house${h.good ? '' : ' bad'}">🏠 ${esc(h.text)}${effects.length ? ` <b>${esc(effects.join(' · '))}</b>` : ''}</span>` : ''}
+  </span>
+  ${slip.total ? `<span class="eb-total${slip.total < 0 ? ' minus' : ''}">${esc(signed(slip.total))}</span>` : ''}`;
+}
 
 /** @param {{colorOf?: (charId: string) => {main: string}|null, blocked?: () => boolean}} deps  `colorOf` = player colour of the subject */
 export function createBanner(root, { colorOf = () => null, blocked = () => !!globalThis.document?.body?.classList.contains('cutin-open') } = {}) {
@@ -26,20 +41,22 @@ export function createBanner(root, { colorOf = () => null, blocked = () => !!glo
 
   function paint(item) {
     const { spec } = item;
-    const main = spec.cast?.find((m) => m.char.id === spec.speaker)?.char ?? spec.cast?.[0]?.char ?? null;
-    const line = (spec.text ?? []).find(Boolean) ?? (spec.lottoText ?? spec.marketText ?? []).find(Boolean) ?? spec.line ?? '';
-    const chips = (spec.chips ?? []).slice(0, 3);
+    const main = spec.cast?.find((m) => m.char.id === spec.speaker)?.char ?? spec.cast?.[0]?.char ?? spec.face ?? null; // `face`: a cut-in whose figures stand on its board (friendCutins.js)
+    const strip = spec.strip ?? null; // the outcome in one line, when the cut-in's own words are too long (wishCutins.js wishStrip)
+    const line = strip?.line ?? (spec.text ?? []).find(Boolean) ?? (spec.lottoText ?? spec.marketText ?? []).find(Boolean) ?? spec.line ?? '';
+    const chips = strip?.chips === false ? [] : (spec.chips ?? []).slice(0, 3);
     const pc = main ? colorOf(main.id) : null;
+    host.classList.toggle('slip', !!spec.slip);
     host.style.cssText = pc ? `--ebc:${pc.main}` : '';
     host.dataset.tone = toneId(spec.tone);
     host.dataset.key = spec.key ?? '';
     host.innerHTML = `
       ${main ? `<span class="eb-pt">${portraitHtml(main, { size: 48 })}</span>` : ''}
-      <span class="eb-body">
-        <span class="eb-tag">${esc(spec.tag ?? '')}${main && !spec.names ? ` · <b>${nameHtml(main.name)}</b>` : ''}</span>
+      ${spec.slip ? slipHtml(spec.slip, main?.name) : `<span class="eb-body">
+        <span class="eb-tag">${esc(strip?.tag ?? spec.tag ?? '')}${main && !spec.names ? ` · <b>${nameHtml(main.name)}</b>` : ''}</span>
         <span class="eb-line">${esc(line)}</span>
       </span>
-      ${chips.length ? `<span class="eb-chips">${chips.map((c) => `<span class="eb-chip ${esc(c.kind ?? '')}">${esc(c.text)}</span>`).join('')}</span>` : ''}`;
+      ${chips.length ? `<span class="eb-chips">${chips.map((c) => `<span class="eb-chip ${esc(c.kind ?? '')}">${esc(c.text)}</span>`).join('')}</span>` : ''}`}`;
     hydratePortraits(host);
     host.hidden = false;
     host.classList.remove('leaving');

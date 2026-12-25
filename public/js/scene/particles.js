@@ -2,9 +2,6 @@
 // one instanced draw call per burst — plus the grumpy rain cloud for bad news and the confetti cannons.
 import * as THREE from 'three';
 
-/** Particle kind for a landed tile type. */
-export const BURST_FOR_TILE = { money: 'coin', heart: 'heart', loss: 'drop', event: 'star', card: 'star', job: 'star', treasure: 'coin', house: 'coin', shop: 'star', stop: 'star', goal: 'confetti', merge: 'star', hunt: 'star', weed: 'leaf', salary: 'coin', contest: 'star', auction: 'coin', habit: 'star', pass: 'star' };
-
 /** Coins of a money burst: a handful for small change, a shower for a fortune (만원). */
 export const coinCount = (amount) => Math.round(Math.min(46, 5 + Math.sqrt(Math.abs(Number(amount) || 0)) * 1.9));
 
@@ -17,6 +14,7 @@ const COLORS = {
   puff: ['#ffffff', '#f3ead8'],
   leaf: ['#5cc13b', '#8bdc4f', '#3a9d35'],
   spark: ['#ffffff', '#9fe3ff', '#fff6a8'],
+  gloom: ['#6a3fa0', '#9b6fd6', '#4b2a63'],
 };
 /** Physics per kind: gravity, drag, spin (rad / s), bounce, base size. */
 const KIND = {
@@ -28,6 +26,7 @@ const KIND = {
   puff: { g: -0.7, drag: 3.4, spin: 1, bounce: 0, size: 0.42, grow: true },
   leaf: { g: 3, drag: 1.7, spin: 6, bounce: 0, size: 0.3 },
   spark: { g: 0.5, drag: 1.4, spin: 3, bounce: 0, size: 0.24 },
+  gloom: { g: -0.9, drag: 2.6, spin: 1, bounce: 0, size: 0.34, grow: true }, // dark puffs that rise from a bad tile
 };
 
 const geoCache = new Map();
@@ -56,7 +55,7 @@ function geometryOf(kind) {
       return [Math.cos(a) * r, Math.sin(a) * r];
     }), n === 5 ? 0.18 : 0.06);
   } else if (kind === 'drop') g = new THREE.ConeGeometry(0.34, 1, 7).translate(0, 0.1, 0);
-  else if (kind === 'puff') g = new THREE.IcosahedronGeometry(0.5, 1);
+  else if (kind === 'puff' || kind === 'gloom') g = new THREE.IcosahedronGeometry(0.5, 1);
   else if (kind === 'leaf') g = shape([[0, 0.5], [0.22, 0.12], [0.16, -0.3], [0, -0.5], [-0.16, -0.3], [-0.22, 0.12]], 0.04);
   else g = new THREE.PlaneGeometry(1, 0.62);
   geoCache.set(kind, g);
@@ -65,7 +64,7 @@ function geometryOf(kind) {
 const lit = new THREE.MeshLambertMaterial({ emissive: 0x3a2f20 });
 const flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
 const soft = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.85, depthWrite: false, emissive: 0x555555 });
-const materialOf = (kind) => (kind === 'confetti' || kind === 'spark' || kind === 'leaf' ? flat : kind === 'puff' ? soft : lit);
+const materialOf = (kind) => (kind === 'confetti' || kind === 'spark' || kind === 'leaf' ? flat : kind === 'puff' || kind === 'gloom' ? soft : lit);
 
 const m4 = new THREE.Matrix4();
 const q = new THREE.Quaternion();
@@ -86,9 +85,10 @@ export function createParticles(scene) {
   };
   const api = {
     /**
-     * Burst of `count` things of `kind` from world position p. `dir` {x, y, z} aims it (cannon), else all around upwards.
+     * Burst of `count` things of `kind` from world position p. `dir` {x, y, z} aims it (cannon), else all around upwards; `colors` = other
+     * colours than the kind's own.
      */
-    burst(kind, p, count = 18, { up = 3.6, spread = 1.8, life = 1.1, size = null, dir = null, floor = 0.34, delay = 0 } = {}) {
+    burst(kind, p, count = 18, { up = 3.6, spread = 1.8, life = 1.1, size = null, dir = null, floor = 0.34, delay = 0, colors = COLORS[kind] ?? COLORS.star } = {}) {
       if (!(count > 0)) return;
       const K = KIND[kind] ?? KIND.star;
       const n = Math.min(120, Math.round(count));
@@ -96,7 +96,6 @@ export function createParticles(scene) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.renderOrder = 12;
-      const colors = COLORS[kind] ?? COLORS.star;
       const parts = Array.from({ length: n }, (_, i) => {
         const a = Math.random() * Math.PI * 2;
         const r = Math.sqrt(Math.random()) * spread;

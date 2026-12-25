@@ -102,8 +102,8 @@ function drawFrame(g, W, H, title, logo) {
   g.fill('evenodd');
   const y = H - FRAME.bottom / 2 + 2;
   if (logo) {
-    const h = FRAME.bottom * 1.28;
-    g.drawImage(logo, FRAME.side + 2, H - h - 4, (h * logo.width) / Math.max(1, logo.height), h);
+    const h = FRAME.bottom * 0.96; // (inside the white strip: 호야 stands right above it)
+    g.drawImage(logo, FRAME.side + 2, H - h - FRAME.bottom * 0.02, (h * logo.width) / Math.max(1, logo.height), h);
   }
   g.fillStyle = '#2a2226';
   g.textAlign = 'right';
@@ -186,7 +186,7 @@ export async function renderGroupPhoto({ entries = [], poseId = 'v', title = '',
   const pose = photoPose(poseId);
   const list = entries.slice(0, 8);
   const dogs = hoya || bomi ? Math.round(ih * 0.44) : 0; // the MCs keep the two corners
-  const inset = Math.round(dogs * 0.62);
+  const inset = Math.round(dogs * 0.84); // … and nobody stands behind them
   const slots = photoLayout(list.length, { width: iw - inset * 2, height: ih }).map((s) => ({ ...s, x: s.x + inset }));
   const figs = await Promise.all(list.map((e, i) => figureFor(e.char, pose, slots[i].h)));
   const order = list.map((e, i) => i).sort((a, b) => slots[a].z - slots[b].z);
@@ -226,7 +226,7 @@ export async function renderGroupPhoto({ entries = [], poseId = 'v', title = '',
     } else if (pose.id === 'jump') {
       g.fillText('✨', -s.w * 0.4, -s.h * 0.35);
     } else {
-      g.fillText('✌️', s.w * 0.4, -s.h * 0.62);
+      g.fillText('✌️', -s.w * 0.46, -s.h * 0.36); // (the free paw: what they hold is on the other side)
     }
     g.restore();
   }

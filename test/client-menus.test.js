@@ -62,7 +62,7 @@ test('pickLines: character → 호야 introduces, 봄이 explains; props alterna
 });
 
 test('title: floating tiles are real tile faces; the town picture ships with the game', () => {
-  for (const [type] of FLOAT_TILES) assert.ok(TILE_TYPES.includes(type), type);
+  for (const [key] of FLOAT_TILES) assert.ok(TILE_TYPES.includes(key.split(':')[0]), key); // (「star:3」 = 왕별)
   const size = fs.statSync(new URL(`../public${TOWN_PICTURE}`, import.meta.url)).size;
   assert.ok(size > 50_000 && size < 400_000, `${size} bytes`);
 });

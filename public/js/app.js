@@ -22,6 +22,7 @@ import { answersInvite, inviteCode, scrollCue, withoutInvite } from './ui/lobbyT
 import { createLobbyView } from './ui/lobbyView.js';
 import { createTitle } from './ui/title.js';
 import { stageBackHtml } from './ui/resultStage.js';
+import { placeStamp, placeToast } from './ui/hudSpace.js';
 import { sfx, soundScene } from './ui/menuKit.js';
 import { playerColor, playerColorVars } from './shared/playerColors.js';
 import { audio } from './audio.js';
@@ -66,13 +67,22 @@ function acceptRoom(r) {
 
 // ---------- toast / screens ----------
 let toastTimer;
+let toastWatch;
 function toast(msg, kind = 'info', ms = 2600) {
   const el = $('#toast');
   el.textContent = msg;
   el.dataset.kind = kind;
+  el.style.bottom = '';
+  placeToast(el); // on the board: where nothing else is written
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  clearInterval(toastWatch);
+  toastWatch = setInterval(() => placeToast(el), 150); // commands and cards come and go meanwhile
+  toastTimer = setTimeout(() => {
+    clearInterval(toastWatch);
+    el.classList.remove('show');
+    document.body.classList.remove('toast-top');
+  }, ms);
 }
 
 /** 👀 관전 (spectator seat, Stage fix): no characters / spin / bet / choose — board, cut-ins, log, reactions. */
@@ -437,13 +447,14 @@ function renderCpuTools(room) {
   const pick = box.querySelector('[data-cpu-new]')?.value ?? 'random';
   const level = cpuLevelOf(room);
   const handicap = level === 'easy' ? cpuHandicapText(state.meta) : ''; // the handicap exists only at 쉬움
+  // 「CPU 추가」 stands above the list: the column scrolls on low screens and the button must not slide away with every new CPU
   const html = `
     <label class="cpu-level"><span>CPU 난이도 <small>${esc(cpuLevelInfo(level, state.meta).desc)}</small></span><select data-cpu-level aria-label="CPU 난이도">${CPU_LEVEL_IDS.map((id) => cpuLevelInfo(id, state.meta)).map((x) => `<option value="${esc(x.id)}"${x.id === level ? ' selected' : ''}>${x.icon} ${esc(x.name)}</option>`).join('')}</select></label>
-    ${cpus.length ? `<div class="cpu-list">${cpus.map(cpuChipHtml).join('')}</div>` : ''}
     <div class="cpu-add">
       <select data-cpu-new aria-label="새 CPU 성향" title="새 CPU의 성향">${cpuPersonalityOptions(pick)}</select>
       <button class="btn tiny primary" type="button" data-cpu="add" ${full ? 'disabled' : ''}>🤖 CPU 추가</button>
     </div>
+    ${cpus.length ? `<div class="cpu-list">${cpus.map(cpuChipHtml).join('')}</div>` : ''}
     <small class="cpu-hint">🐢 돈을 아끼고 모험을 피해요 · 🔥 도박·투자를 좋아해요${handicap ? `<br>${esc(handicap)}` : ''}</small>`;
   // re-render only when something changed (an open picker would close on every lobby update)
   if (box.cpuHtml !== html) {
@@ -587,9 +598,9 @@ function buildReactionBar() {
 }
 
 function floatReaction(r) {
-  state.game?.onReaction?.(r); // 3D: emoji above that player's pawns
+  const shown = state.game?.onReaction?.(r); // 3D: a bubble at that player's pins
   // a cut-in is open → its reaction chip row shows it; no floating emoji over the dialogue / options
-  if (document.body.classList.contains('cutin-open')) return;
+  if (shown || document.body.classList.contains('cutin-open')) return;
   const { emoji, name } = r;
   const layer = $('#float-layer');
   const el = document.createElement('div');
@@ -598,6 +609,7 @@ function floatReaction(r) {
   el.innerHTML = `<span class="f-emoji">${esc(emoji)}</span><span class="f-name">${esc(name)}</span>`;
   layer.appendChild(el);
   el.addEventListener('animationend', () => el.remove());
+  if (document.body.dataset.screen === 'game' && !placeStamp(el, { crowd: state.game?.crowd?.() })) return void el.remove(); // no free place: the board is full of things to read
   if (layer.childElementCount > 30) layer.firstElementChild.remove();
 }
 

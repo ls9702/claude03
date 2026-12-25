@@ -225,8 +225,8 @@ async function main() {
   out.push(`# duration_ms ${wall.toFixed(1)}`);
   out.push(`# shards ${shards.length} (one shared process per shard; npm run test:isolated = one process per file)`);
   if (failed.length) out.push('# failed:', ...failed.map((f) => `#   ${f}`));
-  process.stdout.write(`${out.join('\n')}\n`);
-  process.exit(exitCode || (totals.fail ? 1 : 0));
+  // exit only when everything is written: a pipe (`npm test | tail`) would lose the summary otherwise
+  process.stdout.write(`${out.join('\n')}\n`, () => process.exit(exitCode || (totals.fail ? 1 : 0)));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

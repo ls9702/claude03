@@ -9,7 +9,8 @@ import { esc } from '../format.js';
 import { racetrack, tileIdForPosition } from '../shared/loop.js';
 import { modRange, spinNote } from '../shared/cards.js';
 import { emojiUrl } from './emojiArt.js';
-import { tileHtml } from './tileArt.js';
+import { createLandChip, createTileLegend, tileHtml } from './tileArt.js';
+import { landChip, landShow, tileFamily, tileInfo } from '../shared/tiles.js';
 import { portraitHtml, hydratePortraits } from './chara.js';
 import { spinWheel, wheelSvg } from './hudWheel.js';
 import { aimText } from './rouletteSkill.js';
@@ -28,6 +29,8 @@ const TOWN = {
 };
 /** Smallest tile of the map view (px). */
 const MAP_TILE_MIN = 27;
+/** Width of the menu column of my turn on a phone on its side (px). */
+const LAND_CMDS = 206;
 const pick = (s) => [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(s)].map((x) => x.segment);
 /** Deterministic 0..1 noise. */
 const rnd = (i, k) => {
@@ -38,16 +41,24 @@ const rnd = (i, k) => {
 /** Grid row of a racetrack row: the bottom run sits below an empty strip (the town inside the loop). */
 export const gridRow = (row, rows) => (row >= rows ? row + 1 : row);
 
-/** Offsets (−1..1 units of a slot) of `n` pins on one tile: a row up to 3, then two rows. */
+/**
+ * Where the heads of `n` pins on one tile stand (in tiles, from the tile's middle; the first = the acting one, up in front so that its name
+ * covers nobody): side by side in a small grid, never over each other's face. `size` = the diameter of a head.
+ */
 export function pinSlots(n) {
-  if (n <= 1) return [[0, 0]];
-  const perRow = n <= 3 ? n : Math.ceil(n / 2);
-  return Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / perRow);
-    const count = Math.min(perRow, n - row * perRow);
-    const k = (i % perRow) - (count - 1) / 2;
-    return [Math.round(k * 100) / 100, row];
-  });
+  if (n <= 1) return { size: 0.6, at: [[0, 0]] };
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  const size = Math.min(0.46, 0.94 / cols);
+  const step = size + 0.02;
+  return {
+    size,
+    at: Array.from({ length: n }, (_, i) => {
+      const row = Math.floor(i / cols);
+      const count = Math.min(cols, n - row * cols);
+      return [((i % cols) - (count - 1) / 2) * step, (row - (rows - 1) / 2) * step];
+    }),
+  };
 }
 
 export function createBoard2D({ scroll, track, scene, pop, getMeta, world, colorOf, hooks = {} }) {
@@ -56,6 +67,11 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
   const wait = (ms) => new Promise((r) => setTimeout(r, S.rushing ? 0 : ms / S.speed));
   const pins = document.createElement('div');
   pins.className = 'pins';
+  // the scaled strip of the map view still counts with its full width for scrolling: this frame has the width that is seen
+  const strip = document.createElement('div');
+  strip.className = 'track-strip';
+  track.replaceWith(strip);
+  strip.append(track);
 
   /** Tile size for the free height: 2 rows (plain loop) or 4 (three lanes + the way back). */
   function resize() {
@@ -64,14 +80,22 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
     const w = scroll.clientWidth || innerWidth;
     const rows = S.track.rows;
     const port = document.body.dataset.hud === 'port';
-    const free = port ? h * 0.56 : h * 0.74;
-    const ts = Math.max(56, Math.min(port ? 104 : 150, Math.floor(free / (rows + (rows > 2 ? 0.95 : 1.15)))));
+    const land = document.body.dataset.hud === 'land';
+    const low = port && h < 640; // a small phone: the names over the first lane must stay under the badges
+    const free = low ? h - 386 : port ? Math.min(h * 0.47, h - 346) : h * (land ? 0.58 : 0.7); // what the HUD's top and bottom parts leave
+    const ts = Math.max(low ? 44 : land ? 48 : 56, Math.min(port ? 104 : 150, Math.floor(free / (rows + (rows > 2 ? 0.95 : 1.15) - (low ? 0.3 : 0)))));
     S.ts = ts;
     track.style.setProperty('--ts', `${ts}px`);
     // map view: the whole strip scaled into the screen (tiles never under MAP_TILE_MIN: a phone scrolls it)
     scroll.classList.toggle('map', S.map);
-    S.zoom = S.map ? Math.max(MAP_TILE_MIN / ts, Math.min(1, (w - 8) / track.scrollWidth)) : 1;
+    legend.set(S.map ? S.room?.board.eras[S.era] : null, { world: world(), meta: getMeta() });
+    const side = S.map && land && scroll.closest('.my-turn') ? LAND_CMDS : 0; // a phone on its side: the map begins beside the menu
+    track.style.marginLeft = '';
+    S.zoom = S.map ? Math.max(MAP_TILE_MIN / ts, Math.min(1, (w - side - 8) / track.offsetWidth)) : 1;
     track.style.setProperty('--mz', String(S.zoom));
+    const seen = track.offsetWidth * S.zoom;
+    strip.style.width = S.map ? `${Math.max(w, side + seen)}px` : '';
+    if (S.map) track.style.marginLeft = `${Math.round(side + Math.max(0, (w - side - seen) / 2))}px`;
     drawScene();
     placePins(true);
     follow(false);
@@ -101,8 +125,9 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
       const t = byTile.get(cell.id);
       if (!t) continue;
       const row = gridRow(cell.row, g.rows);
-      const stop = ['start', 'salary', 'stop', 'island', 'goal'].includes(t.type);
-      html += `<div class="tile t-${esc(t.type)}${t.route ? ` r-${esc(t.route)}` : ''}${stop ? ' stop' : ''}${cell.fork ? ' is-fork' : ''}${cell.rejoin ? ' is-rejoin' : ''} dir-${cell.dir}" data-tile="${esc(t.id)}" style="grid-column:${cell.col};grid-row:${row}${cell.rowSpan ? ` / span ${cell.rowSpan}` : ''}" title="${esc(t.label)}">${tileHtml(t.type, { world: w })}</div>`;
+      const stop = ['stop', 'start', 'goal'].includes(tileFamily(t));
+      const info = tileInfo(t, meta);
+      html += `<div class="tile t-${esc(t.type)}${t.route ? ` r-${esc(t.route)}` : ''}${stop ? ' stop' : ''}${cell.fork ? ' is-fork' : ''}${cell.rejoin ? ' is-rejoin' : ''} dir-${cell.dir}" data-tile="${esc(t.id)}" style="grid-column:${cell.col};grid-row:${row}${cell.rowSpan ? ` / span ${cell.rowSpan}` : ''}" title="${esc(info.name)}">${tileHtml(t, { world: w })}</div>`;
     }
     track.innerHTML = html;
     track.append(pins);
@@ -112,7 +137,7 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
   /** Grass, streets and a few buildings around the strip (deterministic per map). */
   function drawScene() {
     if (!S.track || !S.eraId) return;
-    const W = Math.max(track.offsetWidth * S.zoom, scroll.clientWidth);
+    const W = Math.max(S.map ? strip.offsetWidth : track.offsetWidth, scroll.clientWidth);
     const H = scroll.clientHeight;
     const key = `${S.eraId}|${world()}|${Math.round(W)}|${H}|${S.ts}|${S.zoom}`;
     if (scene.dataset.key === key) return;
@@ -177,8 +202,10 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
       if (!node) continue;
       const cx = node.offsetLeft + node.offsetWidth / 2;
       const cy = node.offsetTop + node.offsetHeight * 0.56;
-      const sorted = [...cs].sort((a, b) => (a.id === S.curId) - (b.id === S.curId));
+      const mid = node.offsetTop + node.offsetHeight / 2;
+      const sorted = [...cs].sort((a, b) => (b.id === S.curId) - (a.id === S.curId));
       const slots = pinSlots(sorted.length);
+      const many = sorted.length > 1;
       sorted.forEach((c, i) => {
         keep.add(c.id);
         let p = pins.querySelector(`[data-char="${CSS.escape(c.id)}"]`);
@@ -196,8 +223,10 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
           p.innerHTML = html;
           hydratePortraits(p);
         }
-        const [dx, dy] = slots[i];
-        p.style.cssText = `--pc:${col.main};--pc-d:${col.dark};left:${cx + dx * S.ts * 0.34}px;top:${cy + dy * S.ts * 0.3}px;z-index:${(c.id === S.curId ? 60 : 10) + i}${jump ? ';transition:none' : ''}`;
+        const [dx, dy] = slots.at[i];
+        // (a pin's own point is the tip of its needle; heads that share a tile stand on their slots, without needles)
+        const top = many ? mid + (dy + slots.size / 2) * S.ts : cy;
+        p.style.cssText = `--pc:${col.main};--pc-d:${col.dark};--hs:${slots.size};--nx:${Math.round(-dx * S.ts)}px;left:${cx + dx * S.ts}px;top:${top}px;z-index:${(c.id === S.curId ? 60 : 10) - i}${jump ? ';transition:none' : ''}`;
       });
     }
     for (const p of [...pins.children]) if (!keep.has(p.dataset.char)) p.remove();
@@ -209,7 +238,10 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
     const c = S.room.characters?.find((x) => x.id === S.curId);
     const node = tileNode(tileId ?? S.shown.get(S.curId) ?? (c ? realTile(c) : ''));
     if (!node) return;
-    const left = track.offsetLeft + (node.offsetLeft + node.offsetWidth / 2) * S.zoom - scroll.clientWidth * (document.body.dataset.hud === 'port' ? 0.5 : 0.52);
+    // the way ahead gets the larger part of the screen: forward lanes run to the right, the way back to the left
+    const ahead = document.body.dataset.hud === 'port' || !scroll.closest('.my-turn') ? 0.2 : 0.14; // (another player's turn: the list stands at the right)
+    const back = node.classList.contains('dir-l') ? 1 : node.classList.contains('dir-r') ? -1 : 0;
+    const left = track.offsetLeft + (node.offsetLeft + node.offsetWidth / 2) * S.zoom - scroll.clientWidth * (0.5 + back * ahead);
     scroll.scrollTo({ left: Math.max(0, left), behavior: smooth && !reduced() && !S.rushing ? 'smooth' : 'auto' });
   }
 
@@ -281,7 +313,7 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
     hooks.onRoulette?.('active');
     pop.hidden = false;
     pop.classList.remove('done', 'out');
-    pop.innerHTML = `<div class="rp-name"><span class="rp-who">${esc(c?.name ?? '')}</span>의 룰렛${aim ? ` <span class="rp-aim">🎯 ${e.target}</span>` : ''}${range ? ` <span class="rp-aim">${esc(range.icon)} ${esc(range.text)}</span>` : ''}</div><div class="rp-wheel">${wheelSvg(limit)}<i class="rp-ball"></i></div><div class="rp-num${n?.rush ? ' txt' : ''}">${n?.rush ? '월급날!' : Number(e.value)}</div>${note ? `<div class="rp-res">${esc(note)}</div>` : ''}`;
+    pop.innerHTML = `<div class="rp-name"><span class="rp-who">${esc(c?.name ?? '')}</span><span>의 룰렛</span>${aim ? ` <span class="rp-aim">🎯 ${e.target}</span>` : ''}${range ? ` <span class="rp-aim">${esc(range.icon)} ${esc(range.text)}</span>` : ''}</div><div class="rp-wheel">${wheelSvg(limit)}<i class="rp-ball"></i></div><div class="rp-num${n?.rush ? ' txt' : ''}">${n?.rush ? '월급날!' : Number(e.value)}</div>${note ? `<div class="rp-res">${esc(note)}</div>` : ''}`;
     void pop.offsetWidth;
     if (!S.rushing && !reduced()) await Promise.race([spinWheel(pop, e.value, { ms: SPIN_MS / S.speed, limit }), rushed()]);
     else spinWheel(pop, e.value, { ms: 0, limit });
@@ -313,9 +345,29 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
     S.shown.set(e.charId, path.at(-1));
     hooks.onSteps?.(0, { charId: e.charId, total });
     p.classList.remove('hop');
-    const node = tileNode(path.at(-1));
-    node?.classList.add('lit');
-    setTimeout(() => node?.classList.remove('lit'), 900);
+  }
+  /** The landing: the tile flashes in the colour of its family (a 왕별 / 왕하트 longer and bigger) and says its name. */
+  const chip = createLandChip(pop);
+  const legend = createTileLegend(scroll.parentElement); // the families, in the map view
+  // 「여기는 무슨 칸?」: a click on a tile says its name and what happens there
+  track.addEventListener('click', (ev) => {
+    const id = ev.target.closest?.('.tile')?.dataset.tile;
+    const era = S.room?.board.eras[S.era];
+    const t = id && [...(era?.tiles ?? []), ...Object.values(era?.routes ?? {}).flatMap((r) => r.tiles ?? [])].find((x) => x.id === id);
+    if (t) chip.show(t, { world: world(), meta: getMeta(), what: true });
+  });
+  function land(e) {
+    const node = tileNode(e.tileId);
+    const show = landShow(e);
+    if (node) {
+      node.style.setProperty('--land', show.tone);
+      node.dataset.power = show.power;
+      node.classList.remove('lit');
+      void node.offsetWidth;
+      node.classList.add('lit');
+      setTimeout(() => node.classList.remove('lit'), 1100);
+    }
+    if (landChip(e, { stops: true })) chip.show(e, { world: world(), meta: getMeta() });
   }
   const rushed = () => new Promise((r) => (S.rushing ? r() : S.rushers.push(r)));
   S.rushers = [];
@@ -333,6 +385,7 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
           await spin(e).catch(() => {});
         } else {
           if (e.type === 'moved' && !instant && !reduced()) await move(e).catch(() => {});
+          if (e.type === 'landed' && !instant) land(e);
           await hooks.onStep?.(e); // a promise: the HUD wants a moment (the plate's count-up)
         }
       }
@@ -379,6 +432,8 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
       S.key = '';
       this.rush();
       pop.hidden = true;
+      chip.hide();
+      legend.set(null);
     },
   };
 }

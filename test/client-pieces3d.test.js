@@ -7,9 +7,9 @@ import { makeLoopBoard } from './client-loopFixture.js';
 import { spinProgress } from '../public/js/scene/roulette3d.js';
 import { wheelFaces, wheelSegment } from '../public/js/shared/roulette.js';
 import { rouletteRegion } from '../public/js/scene/math.js';
-import { SIDE_STEP, chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, isTall, lensOffset, lookYaw, overlapShare, reachable, roadAhead, sideStep, turnTo } from '../public/js/scene/chase.js';
+import { LEAN, behind, chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, isTall, leanFlip, leanSide, leanYaw, lensOffset, lookYaw, overlapShare, reachable, roadAhead, turnTo } from '../public/js/scene/chase.js';
 import { colorHex, createPiece, passengersOf, pieceSlots, PIECE_SCALE, SEAT } from '../public/js/scene/vehicle.js';
-import { MAX_TILT, pinPixels, pinTilt, spreadPins } from '../public/js/scene/pins.js';
+import { pinPixels } from '../public/js/scene/pins.js';
 import { atlasGrid, cellPlan, FOOT, hasArt, MOODS, STANDEE_CELL } from '../public/js/scene/standees.js';
 import { boothMapSpot, boothSpot } from '../public/js/scene/mascots.js';
 import { AMOUNT, countAt, spreadFloats } from '../public/js/scene/emotion.js';
@@ -180,18 +180,10 @@ test('standees: equal looks share cells, big figures have every mood, atlas cell
   assert.ok(FOOT > 0.9 && FOOT < 1);
 });
 
-test('pins: readable far away, never huge close up, the current one bigger; crowded ones lean apart on their strings', () => {
+test('pins: readable far away, never huge close up, the current one bigger', () => {
   assert.ok(pinPixels(5) >= 46 && pinPixels(5000) <= 70);
   assert.ok(pinPixels(5, { current: true }) > pinPixels(5) && pinPixels(5000, { current: true }) <= 104);
   assert.ok(pinPixels(5, { canvasH: 1080 }) > pinPixels(5, { canvasH: 720 }));
-  const xs = [100, 100, 104, 400];
-  const out = spreadPins(xs, [50, 50, 50, 50], [10, 10, 10, 10]);
-  assert.ok(Math.abs(out[1] - out[0]) >= 50 * 0.74 - 1);
-  assert.equal(out[3], 400);
-  near(out.slice(0, 3).reduce((s, v) => s + v, 0), 304, 1e-6);
-  assert.deepEqual(spreadPins([100, 100], [50, 50], [0, 300]), [100, 100], 'different rows do not push each other');
-  assert.equal(pinTilt(0, 50), 0);
-  assert.ok(pinTilt(30, 50) > 0 && pinTilt(900, 50) === MAX_TILT);
 });
 
 test('road glow and coins: stop plates are higher, the wave runs forward, bigger sums throw more coins', () => {
@@ -220,19 +212,27 @@ test('MC booth: beside the road, never over the acting piece or the tiles right 
   assert.ok(Math.hypot(free.x - blocked.x, free.z - blocked.z) > 0.5, 'a building there → somewhere else');
 });
 
-test('the acting piece: the view swings aside when somebody stands in front of it, the share a box covers', () => {
+test('the chase camera stands a little beside the road: the tiles ahead are clear of the pin, no piece stands in front', () => {
   const at = { x: 0, z: 0 };
-  // looking along +z the camera stands at −z
-  assert.equal(sideStep(at, [], 0), 0);
-  assert.equal(sideStep(at, [{ x: 0, z: 3 }, { x: 3, z: -2 }], 0), 0, 'ahead or well beside: nothing in the way');
-  assert.equal(Math.abs(sideStep(at, [{ x: 0, z: -2 }], 0)), SIDE_STEP);
-  assert.ok(SIDE_STEP >= 0.43 && SIDE_STEP <= 0.53, '25–30°');
-  // more pieces to one side of the line → the other side
-  const crowd = (s) => [{ x: 0, z: -2 }, { x: s * 1.4, z: -2.2 }, { x: s * 1.9, z: -2.6 }];
-  const [a, b] = [sideStep(at, crowd(1), 0), sideStep(at, crowd(-1), 0)];
-  assert.equal(a, -b);
-  const inWay = (yaw, list) => list.filter((o) => { const back = -(o.x * Math.sin(yaw) + o.z * Math.cos(yaw)); return back > 0.8 && back < 4.4 && Math.abs(o.x * Math.cos(yaw) - o.z * Math.sin(yaw)) < 1.25; }).length;
-  assert.ok(inWay(a, crowd(1)) < inWay(-a, crowd(1)));
+  // straight on along +z: off the road by LEAN, the road leans to the right of the screen (no bend, or one to the left)
+  const cell = (dir, out) => ({ dir, out, corner: dir[0] !== out[0] || dir[1] !== out[1] });
+  const ahead = cell([0, 1], [0, 1]);
+  assert.equal(leanSide([]), 1);
+  assert.equal(leanSide([ahead, cell([0, 1], [1, 0])]), 1, 'driving along +z, +x is on the left');
+  assert.equal(leanSide([ahead, cell([0, 1], [-1, 0])]), -1);
+  assert.equal(leanYaw(0, 0), LEAN);
+  assert.equal(leanYaw(0, 0.05, { side: -1 }), -LEAN);
+  assert.equal(leanYaw(1, 1.9), 1.9, 'round a bend the look ahead is enough');
+  assert.ok(LEAN > 0.35 && LEAN < 0.55, '20–30°');
+  // the second tile ahead lies beside the pin on the screen (a pin is about 1.4 tiles wide there)
+  assert.ok(Math.sin(LEAN) * 2 * 1.95 > 1.4);
+  // somebody right behind the piece: look from the other side of the road
+  assert.equal(behind(at, [{ x: 0, z: 3 }, { x: 3, z: -2 }], 0), 0, 'ahead or well beside: nothing in the way');
+  assert.equal(behind(at, [{ x: 0, z: -2 }], 0), 1);
+  const on = (yaw) => ({ x: -Math.sin(yaw) * 2.2, z: -Math.cos(yaw) * 2.2 });
+  assert.equal(leanFlip(at, [on(LEAN)], 0, 0), true);
+  assert.equal(leanFlip(at, [on(-LEAN)], 0, 0), false);
+  assert.equal(leanYaw(0, 0, { side: 1, flip: true }), -LEAN);
   assert.equal(overlapShare({ x: 0, y: 0, w: 10, h: 10 }, { x: 5, y: 0, w: 10, h: 10 }), 0.5);
   assert.equal(overlapShare({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }), 0);
 });
@@ -267,9 +267,16 @@ test('amounts of several characters on one tile: apart from each other, inside t
     }
   }
   const [a, b] = spreadFloats([box(100, 170, 80, 40), box(100, 170, 80, 40)], { width: 390, top: 150 });
-  assert.ok(a.y - 20 >= 150 && b.y > a.y, 'no room above → under the first one');
+  assert.ok(a.y - 20 >= 150 && (b.y - a.y >= 40 || Math.abs(b.x - a.x) >= 80), 'no room above → beside or under the first one');
   const [c] = spreadFloats([box(400, 60, 200, 60)], { width: 844, top: 0, blocks: [box(180, 40, 340, 64)] });
-  assert.ok(c.y - 30 >= 72, 'under the plate, never behind it');
+  assert.ok(c.y - 30 >= 72 || c.x - 100 >= 350, 'beside or under the plate, never behind it');
+  // between the badges and the bubble there is no room for the full size, below the piece the waiting card may come up: it gets smaller
+  const [d] = spreadFloats([box(195, 300, 240, 60)], { width: 390, top: 190, bottom: 420, blocks: [box(195, 270, 390, 60), box(195, 380, 390, 60)] });
+  assert.ok(d.s < 1 && d.y - (60 * d.s) / 2 >= 190 && d.y + (60 * d.s) / 2 <= 420, JSON.stringify(d));
+  // a place once taken is kept while nothing is in its way, also when a better one gets free
+  const was = { x: 250, y: 220, s: 1 };
+  assert.deepEqual(spreadFloats([{ ...box(195, 300, 100, 40), was }], { width: 390, top: 150 }), [was]);
+  assert.notDeepEqual(spreadFloats([{ ...box(195, 300, 100, 40), was }], { width: 390, top: 150, blocks: [box(250, 230, 60, 60)] }), [was]);
 });
 
 test('the MC booth on the whole map: free ground near the acting piece, off the tiles and out from under the HUD', () => {

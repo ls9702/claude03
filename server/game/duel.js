@@ -234,7 +234,7 @@ registerPrompts({
         const changes = addStats(tx, loser, cfg.loserStats ?? {}, 'duel');
         addLog(tx, `🏆 ${def.name} 한판, ${winner.name} 승리! +${won(amounts[winner.id])} (${score})`, { tone: 'good', charId: winner.id, emotion: 'joy' });
         addLog(tx, `🍀 ${josa(loser.name, '은/는')} 위로금 +${won(amounts[loser.id])}${changes.length ? ` · ${statText(data, changes)}` : ''}`, { tone: 'info', charId: loser.id, emotion: 'sweat' });
-      } else addLog(tx, `🤝 ${def.name} 한판은 무승부! 상금을 반씩 나눴다 (${score})`, { tone: 'good', charId: a.id, emotion: 'joy' });
+      } else addLog(tx, `🤝 ${def.name} 한판은 무승부! 상금을 나눠 가졌다 (${score})`, { tone: 'good', charId: a.id, emotion: 'joy' });
       const right = cheers.filter((x) => x.amount > 0);
       for (const x of right) changeMoney(tx, charById(room, x.charId), x.amount, 'cheer', { emotion: 'joy', tone: 'good' });
       if (right.length) addLog(tx, `📣 응원 적중! ${right.map((x) => `${charById(room, x.charId).name} +${won(x.amount)}`).join(', ')}`, { tone: 'good', charId: right[0].charId, emotion: 'joy' });

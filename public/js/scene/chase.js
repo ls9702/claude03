@@ -35,21 +35,38 @@ export function dampAngle(a, b, dt, { rate = CHASE.rate, maxTurn = CHASE.maxTurn
   return a + clamp(step, -maxTurn * dt, maxTurn * dt);
 }
 
-/** How far the view swings aside when pieces stand between the camera and the acting one (≈ 27°). */
-export const SIDE_STEP = 0.47;
-/**
- * Pieces right behind the acting one (within ~2 tiles on the line to the camera) would cover it: swing the view aside, to the side
- * where fewer stand in the way (0 = nobody does). `at` / `others` = {x, z}, yaw = the view along the road.
- */
-export function sideStep(at, others, yaw, { near = 0.8, far = 4.4, half = 1.25 } = {}) {
-  const inWay = (a) => others.filter((o) => {
+/** How many of `others` stand between a camera looking along `yaw` and the piece `at` (within ~2 tiles). */
+export function behind(at, others, yaw, { near = 0.8, far = 4.4, half = 1.25 } = {}) {
+  return others.filter((o) => {
     const [dx, dz] = [o.x - at.x, o.z - at.z];
-    const back = -(dx * Math.sin(a) + dz * Math.cos(a));
-    return back > near && back < far && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < half;
+    const back = -(dx * Math.sin(yaw) + dz * Math.cos(yaw));
+    return back > near && back < far && Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) < half;
   }).length;
-  if (!inWay(yaw)) return 0;
-  return inWay(yaw - SIDE_STEP) < inWay(yaw + SIDE_STEP) ? -SIDE_STEP : SIDE_STEP;
 }
+/** The view stands a little beside the road (≈ 24°): the tiles ahead run up next to the acting piece's balloon pin, not behind it. */
+export const LEAN = 0.42;
+/** Side the road ahead leans to on the screen: +1 right (the next bend turns left, or there is none), −1 left (it turns right).
+ *  `cells` = layout tiles from the piece on ({dir, out, corner}). */
+export function leanSide(cells) {
+  for (const c of cells ?? []) {
+    if (!c?.corner) continue;
+    const right = c.out[1] * c.dir[0] - c.out[0] * c.dir[1];
+    if (Math.abs(right) > 0.5) return right > 0 ? -1 : 1;
+  }
+  return 1;
+}
+/**
+ * View yaw of the chase camera: at least LEAN off the driving direction `heading`, as much as the look ahead round a bend (`look`) asks
+ * for. `flip` = from the other side of the road (`leanFlip`).
+ */
+export function leanYaw(heading, look, { side = 1, flip = false } = {}) {
+  const d = turnTo(heading, look);
+  const s = Math.abs(d) > 0.12 ? Math.sign(d) : side;
+  return flip ? heading - s * LEAN : heading + s * Math.max(LEAN, Math.abs(d));
+}
+/** True when fewer pieces (`others`, {x, z}) stand between the camera and the piece `at` from the other side of the road. */
+export const leanFlip = (at, others, heading, look, side = 1) => behind(at, others, leanYaw(heading, look, { side, flip: true })) < behind(at, others, leanYaw(heading, look, { side }));
+
 /** Share of box `a` that box `b` covers ({x, y, w, h}). */
 export function overlapShare(a, b) {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);

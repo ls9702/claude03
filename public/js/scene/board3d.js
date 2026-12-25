@@ -26,22 +26,23 @@
 // Throws when WebGL is unavailable (the caller falls back to the 2D board).
 import * as THREE from 'three';
 import { layoutBoard, roadPath, TILE_TOP, ROUTE_ORDER, ROUTE_COLORS, themeFor } from './layout.js';
-import { overviewView, zoneView, viewPoints, viewExtent, quantizeAngle, fogRange, defaultOrbit as orbitDefaults, isPortrait, TV_ORBIT, LOOK_Y, CAMERA_FOV, coverInset, ndcBox, projectPoint } from './camfit.js';
+import { overviewView, fitPoints, screenBoxPoints, zoneView, viewPoints, viewExtent, quantizeAngle, fogRange, defaultOrbit as orbitDefaults, isPortrait, TV_ORBIT, LOOK_Y, CAMERA_FOV, coverInset, ndcBox, projectPoint } from './camfit.js';
 import { runSteps, stepStats } from './chunks.js';
 import { haltNote, tileIdForPosition as loopTileId } from '../shared/loop.js';
 import { QUALITY_PRESETS, renderSize, particleCount, createGovernor } from './quality.js';
-import { boothMapSpot, boothSpot, createMascots, BOOTH_SIZE } from './mascots.js';
+import { boothMapSpot, boothSpot, createMascots, BOOTH_FULL, BOOTH_SIZE } from './mascots.js';
 import { createAnimator } from './animator.js';
 import { loadPawnTemplate } from './pawn.js';
 import { ACTING_SCALE, createBlobShadows, createPiece, pieceSlots, PIECE_SCALE } from './vehicle.js';
 import { createStandees } from './standees.js';
-import { createPins, pinPixels } from './pins.js';
+import { NAMES_FROM, NAMES_UPTO, createPins, pinPixels } from './pins.js';
 import { createRouletteStage } from './rouletteStage.js';
 import { createTileGlow, tileTop } from './tileGlow.js';
+import { STOP_PLATE } from './trackMesh.js';
 import { createForkLanes } from './forkLanes.js';
-import { chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, lensOffset, lookYaw, overlapShare, reachable, roadAhead, sideStep, turnTo } from './chase.js';
+import { chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, lensOffset, lookYaw, overlapShare, reachable, leanFlip, leanSide, leanYaw, roadAhead, turnTo } from './chase.js';
 import { createEmotionLayer, createThrottle, FLOAT_COLORS } from './emotion.js';
-import { createParticles, BURST_FOR_TILE, coinCount } from './particles.js';
+import { createParticles, coinCount } from './particles.js';
 import { createOrbitControls, ORBIT_LIMITS } from './controls.js';
 import { createEraWorld } from './eraWorld.js';
 import { kitInfo } from './kit.js';
@@ -50,8 +51,12 @@ import { clamp, lerp, easeInOutCubic, rouletteRegion, landPose, bobPose, breathe
 import { audio } from '../audio.js';
 import { won } from '../format.js';
 import { playerColor } from '../shared/playerColors.js';
-import { FONT_DISPLAY, mixHex, toneOf } from '../shared/theme.js';
+import { FONT_DISPLAY, mixHex } from '../shared/theme.js';
+import { landChip, landShow, tileInfo } from '../shared/tiles.js';
+import { createLandChip, createTileLegend } from '../ui/tileArt.js';
+import { boxHitsPoly, placeSigns } from './labelSpots.js';
 import { cardLostInfo, modRange, spinNote } from '../shared/cards.js';
+import { CONTENT_STEPS, contentPops } from '../shared/contentNotes.js';
 import { dataWorld } from '../shared/world.js';
 import { aimShort, aimText } from '../ui/rouletteSkill.js';
 
@@ -67,9 +72,6 @@ const SUBMAP_POP = { hometown: '🏡', temple: '🛕', jeju: '🌴', reversal: '
 /** Stage 6 board reactions over the pawn (the cut-in follows). */
 const STAGE6_POP = { jobChanged: '💼', rankUp: '⭐', hiddenJobUnlocked: '🌟', injured: '🤕', militaryStart: '🪖', militaryEnd: '🎖️', educationChanged: '🎓' };
 const STAT_FLOAT = { int: ['🧠', '#8fd3ff'], str: ['💪', '#ffb36b'], charm: ['✨', '#ff9be8'], luck: ['🍀', '#9cf08a'] };
-/** Colour of the landing light per tile type (family tones). */
-const LAND_TONE = { money: 'good', salary: 'great', treasure: 'treasure', house: 'treasure', loss: 'bad', heart: 'love', job: 'career', habit: 'career', event: 'good', card: 'neutral', shop: 'neutral', pass: 'neutral', stop: 'holiday', goal: 'great', island: 'great' };
-
 /** Stage 7 board reactions over the pawn (sabotage / block pop over the target). */
 const STAGE7_POP = { cardGained: '🃏', itemBought: '🛍️', gift: '🎁', lottoDraw: '🎱' };
 /** 세계 설정: 쿠지 ranks over the holders' pawns. */
@@ -147,6 +149,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   const elSub = overlay.querySelector('.b3-sub');
   const elBanner = overlay.querySelector('.b3-banner');
   const elNum = overlay.querySelector('.b3-num');
+  const chip = createLandChip(overlay); // the name of the tile a piece has landed on / somebody has tapped
+  const legend = createTileLegend(overlay); // the families of tiles, in the whole-map view
   const elFade = overlay.querySelector('.b3-fade');
 
   const scene = new THREE.Scene();
@@ -192,6 +196,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     subtitle: '',
     animSubtitle: '',
     rouletteIdleWanted: false,
+    wheelAway: false, // a tray / side sheet lies where the waiting wheel stands
     limit: null, // roulette cards of the current player: {min, max} | {exact} | {rush}
     syncTimer: null,
     template: null,
@@ -210,6 +215,10 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   const orbit = defaultOrbit();
   orbit.maxRadius = ORBIT_LIMITS.maxRadius; // raised to the whole-map radius (controls clamp the zoom with it)
   const rig = {
+    hud: [], // boxes of the HUD over the canvas (setViewInsets)
+    hudCover: { top: 0, bottom: 0, left: 0, right: 0 }, // … and the fractions of the canvas under it
+    legend: null, // … and of the legend of the map view
+    legendKey: '',
     target: new THREE.Vector3(),
     goal: new THREE.Vector3(),
     follow: null, // charId
@@ -219,10 +228,11 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     ovCache: new Map(), // fit key → whole-map fit (a few angles: the transition swing, a drag)
     lens: { x: 0.5, y: 0.5 }, // where the looked-at point stands on the canvas (fractions; the lens is shifted)
     push: 0, // 0..1 landing push-in (held while the acting piece keeps the stage)
-    side: { key: '', yaw: 0 }, // looking past pieces that stand behind the acting one
+    side: { key: '' }, // on which side of the road the chase camera stands (leanAt)
     swing: null, // big-event orbit around the followed piece: { t, sec, amp }
     actor: null, // the character the free (user-turned) camera belongs to
     cover: { top: 0, bottom: 0 }, // canvas fractions hidden under page overlays (sticky spin dock, reaction bar, top bar)
+    over: [], // … and of strips that come and go (event strip, steps left, toast): pins and letterings dodge them, the camera does not
     avoid: [], // canvas CSS-px rects of buttons over the board (🗺️ view toggle) the whole map should stay clear of
     userZoom: false,
     userPan: false,
@@ -237,17 +247,42 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       if (kind === 'rotate') rig.userRotate = true;
     },
     onGrab: (x, y) => stage.grab(x, y),
+    onTap: (x, y) => tellTile(x, y),
   });
   controls.enabled = preset.controls;
+
+  /** 「여기는 무슨 칸?」: a tap on a tile says its name and what happens there. */
+  function tellTile(px, py) {
+    if (!S.layout || !(cssW > 0)) return;
+    tmpRay.setFromCamera({ x: (px / cssW) * 2 - 1, y: 1 - (py / cssH) * 2 }, camera);
+    const { origin: o, direction: d } = tmpRay.ray;
+    if (d.y > -0.05) return;
+    let best = null;
+    for (const t of Object.values(S.layout.tiles)) {
+      const k = (tileTop(t) - o.y) / d.y;
+      const [dx, dz] = [Math.abs(o.x + d.x * k - t.x), Math.abs(o.z + d.z * k - t.z)];
+      const half = (t.big ? STOP_PLATE.size : 1) / 2;
+      if (k > 0 && dx <= t.w * half && dz <= t.d * half && (!best || dx + dz < best.d)) best = { t, d: dx + dz };
+    }
+    if (!best) return chip.hide();
+    chip.show(best.t, { world: S.world, meta, what: true });
+    glow.light(best.t, landShow(best.t).tone, { power: 1 });
+  }
+  const tmpRay = new THREE.Raycaster();
 
   const particles = createParticles(scene);
   const glow = createTileGlow(scene); // reachable tiles + arrow, landing light
   const shadows = createBlobShadows(scene);
   const pins = createPins(scene, { meta, anisotropy: 4 });
-  const pinBoost = () => (preset.fixedCamera ? 1.25 : 1); // read from the sofa
+  const pinBoost = () => (preset.fixedCamera && S.pawns.size <= 5 ? 1.25 : 1); // read from the sofa
   // Stage 5.6: the MC dogs (호야 & 봄이) comment from the flying 「인생 방송국」 booth at the roadside (8 draw calls)
   const mascots = createMascots(scene, { material: vcMat, booth: preset.name === 'high' ? 'high' : 'lite' });
-  const mascotState = { on: false, key: null, things: null, layout: null };
+  /** Beside the course (the outer rows of houses belong to it too, the skyline does not). */
+  const nearRoad = (it) => {
+    const b = (S.layout.area ??= Object.values(S.layout.tiles).reduce((a, t) => [Math.min(a[0], t.x), Math.max(a[1], t.x), Math.min(a[2], t.z), Math.max(a[3], t.z)], [Infinity, -Infinity, Infinity, -Infinity]));
+    return it.x > b[0] - 12 && it.x < b[1] + 12 && it.z > b[2] - 12 && it.z < b[3] + 12;
+  };
+  const mascotState = { on: false, key: null, things: null, layout: null, spot: null, showAt: 0 };
 
   /** Fly to the roadside ahead of the acting piece (while it drives: to where it will stop) and keep facing the camera. */
   function updateMascots(dt, t) {
@@ -257,13 +292,15 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const tileId = P?.goalTile ?? P?.tileId ?? S.layout.startId;
     const narrow = cssH > cssW;
     const map = preset.fixedCamera || rig.view === 'overview';
-    const key = `${S.layoutSeq}|${tileId}|${!!S.shown?.plan}|${narrow}|${map}${map ? `|${rig.avoidKey}|${rig.userRotate ? quantizeAngle(orbit.azimuth, 0.2) : ''}` : ''}`;
+    const where = map ? '' : `|${[...S.pawns.values()].map((q) => q.goalTile ?? q.tileId).join()}|${stage.mode}|${rig.avoidKey}`;
+    const key = `${S.layoutSeq}|${tileId}|${!!S.shown?.plan}|${narrow}|${map}${where}${map ? `|${rig.avoidKey}|${rig.userRotate ? quantizeAngle(orbit.azimuth, 0.2) : ''}` : ''}`;
     if (key !== mascotState.key) {
       const tile = S.layout.tiles[tileId] ?? S.layout.tiles[S.layout.startId];
       const c = S.chars.find((x) => x.id === id);
-      const ahead = roadAhead(S.board?.eras?.[S.eraIndex], tile.id, 5, { route: c?.route ?? null });
-      const yaw = map ? viewAngles().azimuth + Math.PI : lookYaw(roadPath(S.layout, [tile.id, ...ahead]), 0, 3.4 * (S.layout.spacing || 1.95), tile.heading ?? tile.yaw ?? 0);
-      if (S.shown?.plan) S.shown.things ??= S.shown.plan.items.filter((it) => !it.far).map((it) => {
+      const ahead = roadAhead(S.board?.eras?.[S.eraIndex], tile.id, map ? 5 : 10, { route: c?.route ?? null });
+      const lean = map ? null : leanAt(tile.id, P);
+      const yaw = map ? viewAngles().azimuth + Math.PI : leanYaw(lean.heading, lean.look, lean);
+      if (S.shown?.plan) S.shown.things ??= S.shown.plan.items.filter((it) => !it.far || nearRoad(it)).map((it) => {
         const [w, h, d] = kitInfo(it.id)?.size ?? [1, 1, 1];
         const k = typeof it.scale === 'number' ? it.scale : it.scale?.[0] ?? 1;
         return { x: it.x, z: it.z, r: (Math.max(w, d) * k) / 2, h: h * k + (it.y ?? 0) };
@@ -277,19 +314,42 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
         const k = clamp(px / (BOOTH_SIZE.h * ppu), 0.5, 1.7);
         const busy = new Set([...S.pawns.values()].map((q) => q.goalTile ?? q.tileId));
         const tall = (pinPixels(0, { current: true, canvasH: cssH }) * pinBoost() * 1.2) / ppu / Math.cos(viewAngles().polar) + 1.5;
-        spot = boothMapSpot(S.layout, { tile, yaw, scale: k, busy, tall, items: S.shown?.things ?? [], seen: (x, z) => onScreen({ x, y: BOOTH_SIZE.h * 0.6 * k, z }, v, { x: BOOTH_SIZE.w * 0.5 * k * ppu, y: BOOTH_SIZE.h * 0.62 * k * ppu }) });
+        // clear of the HUD, of every tile and of the pieces with their pins in the settled picture
+        const V = v && settled({ target: v.target, radius: v.radius, azimuth: viewAngles().azimuth, polar: viewAngles().polar });
+        const [polys, pieces] = V ? [tilePolys(V), pieceBoxes(V)] : [[], []];
+        const free = (x, z) => {
+          const half = { x: BOOTH_SIZE.w * 0.5 * k * ppu, y: BOOTH_SIZE.h * 0.62 * k * ppu };
+          if (!onScreen({ x, y: BOOTH_SIZE.h * 0.6 * k, z }, v, half) || !V) return !V;
+          const q = V.at({ x, y: 0.6 + BOOTH_SIZE.h * 0.5 * k, z });
+          const b = { x: q.x - half.x - 4, y: q.y - half.y - 2, w: half.x * 2 + 8, h: half.y * 2 + 4 };
+          return !polys.some((t) => boxHitsPoly(b, t)) && !pieces.some((c) => overlapShare(b, c) > 0);
+        };
+        spot = narrow ? null : boothMapSpot(S.layout, { tile, yaw, scale: k, busy, tall, items: S.shown?.things ?? [], seen: free });
         // (nearer than the middle of the map: smaller, so that it takes the same room on the screen)
         const depth = spot && v ? onView({ x: spot.x, y: 1, z: spot.z }, v).depth : 0;
         mascots.setScale(k * clamp(depth / Math.max(1, v?.depth ?? 1) || 1, 0.5, 1.3));
       } else {
         mascots.setScale(narrow ? 0.66 : 0.8); // (not taller than the acting piece)
-        spot = boothSpot(S.layout, { tile, yaw, ahead, items: S.shown?.things ?? [], narrow });
+        spot = boothSpot(S.layout, { tile, yaw, ahead, items: S.shown?.things ?? [], narrow, price: followPrice(tile, yaw, narrow ? 0.66 : 0.8) });
+        if (spot.cost > BOOTH_FULL) spot = null;
       }
-      const first = mascotState.key == null || mascotState.layout !== S.layoutSeq;
+      // (another place for the same tile — the HUD or the camera changed —: at once, no flight across the pieces)
+      const first = mascotState.key == null || mascotState.layout !== S.layoutSeq || mascotState.tile === tileId;
+      mascotState.tile = tileId;
       mascotState.key = key;
       mascotState.layout = S.layoutSeq;
-      if (spot) mascots.setTarget(spot.x, spot.z, orbit.azimuth, first);
-      mascots.setVisible(!!spot);
+      if (spot) mascots.setTarget(spot.x, spot.z, orbit.azimuth, true);
+      mascotState.spot = spot && { x: spot.x, z: spot.z, scale: mascots.scale ?? 1 };
+      mascotState.showAt = first ? 0 : performance.now() + 650;
+    }
+    // away while the camera travels and a piece walks (its place is chosen for the settled picture), then back with a hop
+    // … and while a strip (event, notice) lies over the dogs
+    const [b] = mascotState.spot ? boothNow() : [];
+    const under = !!b && rig.over.some((o) => overlapShare({ x: b.x - b.w / 2, y: b.y - b.h / 2, w: b.w, h: b.h }, o) > (mascots.group.visible ? 0.12 : 0.02));
+    const show = !!mascotState.spot && !mascotState.away && !under && !P?.goalTile && performance.now() >= mascotState.showAt;
+    if (show !== mascots.group.visible) {
+      mascots.setVisible(show);
+      if (show && !S.reduced) mascots.react('hop');
     }
     mascots.face(orbit.azimuth);
     mascots.update(dt, t, camera);
@@ -298,6 +358,63 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const a = viewAngles();
     return projectPoint(p, { target: view.target, radius: view.radius, azimuth: a.azimuth, polar: a.polar, fov: camera.fov, aspect: camera.aspect || 1.6 });
   };
+  /** The follow camera once it has settled on `tile` looking along `yaw`: {at(p) → canvas px, ppu (px per world unit there), boxes (HUD px)}. */
+  function settledFollow(tile, yaw) {
+    const [w, h] = [cssW || 1, cssH || 1];
+    const o = chaseOrbit(w, h, { mine: S.mine || !S.spectating });
+    const view = { target: { x: tile.x + Math.sin(yaw) * 0.9, y: 0, z: tile.z + Math.cos(yaw) * 0.9 }, radius: o.radius, azimuth: yaw + Math.PI, polar: o.polar };
+    const wheel = stage.mode === 'hidden' ? null : rouletteRegion(stage.mode, w, h, { sheet: stage.sheet });
+    const left = rig.cover.left || (wheel && stage.mode === 'idle' && w > h && w > 700 ? 0.2 : 0);
+    const V = settled(view, lensOffset(focusPoint(w, h, { ...rig.cover, left, box: wheel }), w, h));
+    if (wheel) V.boxes.push({ x: wheel.x, y: wheel.y, w: wheel.size, h: wheel.size });
+    if (left) V.boxes.push({ x: 0, y: h * 0.4, w: w * left, h: h * 0.6 });
+    return V;
+  }
+  function settled(view, off = { x: 0, y: 0 }) {
+    const [w, h] = [cssW || 1, cssH || 1];
+    const V = { ...view, fov: camera.fov, aspect: w / h };
+    return {
+      at: (p) => {
+        const q = projectPoint(p, V);
+        return { x: ((q.x + 1) / 2) * w - off.x, y: ((1 - q.y) / 2) * h - off.y, depth: q.depth };
+      },
+      ppu: h / (2 * Math.tan((camera.fov * Math.PI) / 360) * view.radius),
+      boxes: [...rig.avoid],
+    };
+  }
+  /** Corners of the tiles on the canvas in a settled view. */
+  const tilePolys = (V) => Object.values(S.layout.tiles).map((t) => {
+    const k = t.big ? STOP_PLATE.size : 1;
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => V.at({ x: t.x + (x * t.w * k) / 2, y: tileTop(t), z: t.z + (z * t.d * k) / 2 }));
+  }).filter((q) => q.every((p) => p.depth > 1));
+  /** Canvas boxes of the pieces with their pins in a settled view. */
+  function pieceBoxes(V) {
+    return [...S.pawns].flatMap(([pid, P]) => {
+      const t = S.layout.tiles[P.goalTile ?? P.tileId];
+      if (!t) return [];
+      const q = V.at({ x: t.x, y: tileTop(t) + P.pawn.height, z: t.z });
+      const ppu = cssH / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(1, q.depth));
+      const pin = pinPixels(1.5 * ppu, { current: pid === S.shownCurrent, canvasH: cssH }) * pinBoost();
+      const mine = pid === S.shownCurrent || (S.chars.find((x) => x.id === pid)?.isMe && (cssW >= NAMES_FROM || rig.view === 'follow'));
+      const w = Math.max(pin * 1.5, mine ? clamp(pin * 0.3, 20, 36) * pins.nameOf(pid) + 12 : 0);
+      return [{ x: q.x - w / 2, y: q.y - pin * 1.4, w, h: pin * 1.4 + P.pawn.height * ppu }];
+    });
+  }
+  /** What a booth place costs in the follow view: the screen edge, the HUD, the wheel and the pins are no place for it (boothSpot `price`). */
+  function followPrice(tile, yaw, scale) {
+    const [w, h] = [cssW || 1, cssH || 1];
+    const V = settledFollow(tile, yaw);
+    const boxes = [...V.boxes, ...pieceBoxes(V)];
+    const [bw, bh] = [BOOTH_SIZE.w * scale * V.ppu, BOOTH_SIZE.h * scale * V.ppu];
+    const polys = tilePolys(V);
+    return (x, z) => {
+      const q = V.at({ x, y: 0.25 + (BOOTH_SIZE.h / 2) * scale + 0.6, z });
+      const b = { x: q.x - bw / 2, y: q.y - bh / 2, w: bw, h: bh };
+      if (b.x < 0 || b.y < rig.cover.top * h || b.x + b.w > w || b.y + b.h > h * (1 - rig.cover.bottom)) return 6;
+      const core = { x: b.x + bw * 0.08, y: b.y + bh * 0.1, w: bw * 0.84, h: bh * 0.84 }; // (the corners of its box are empty)
+      return boxes.reduce((n, c) => n + (overlapShare(b, c) > 0 ? 5 : 0), 0) + polys.reduce((n, t) => n + (boxHitsPoly(core, t) ? 1.6 : 0), 0);
+    };
+  }
   /** Is a world point of the whole-map view inside the canvas and clear of the HUD boxes, with `half` px around it? */
   function onScreen(p, view, half) {
     if (!view) return true;
@@ -316,10 +433,25 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const g = P.pawn.group.position;
     const at = { x: g.x, y: g.y + pinAt(P), z: g.z };
     const q = tmpTail.copy(at).project(camera);
-    return { ...at, ...pins.sizeOf(charId), ...pins.axes, sx: ((q.x + 1) / 2) * cssW, sy: ((1 - q.y) / 2) * cssH, width: cssW, top: rig.cover.top * cssH };
+    return { ...at, ...pins.sizeOf(charId), ...pins.axes, sx: ((q.x + 1) / 2) * cssW, sy: ((1 - q.y) / 2) * cssH, width: cssW, top: Math.max(8, rig.cover.top * cssH, cssW > cssH ? cssH * 0.13 : 0), bottom: cssH > cssW ? cssH - 132 : cssH }; // (top: a wide picture has its steps and notices up there; an upright phone: a waiting card may come up over the keys)
   };
   const tmpTail = new THREE.Vector3();
-  const emotion = createEmotionLayer(scene, { anchor: pawnAnchor, lead: () => S.shownCurrent, blocks: () => rig.avoid });
+  /** The wheel's box while it stands on the screen (px, top left corner). */
+  const wheelNow = () => {
+    if (stage.mode === 'hidden') return [];
+    const r = stage.place();
+    return [{ x: r.x, y: r.y, w: r.size, h: r.size }];
+  };
+  /** The 호야·봄이 booth as it is on the screen now (px, centre): no amount or bubble over the dogs. */
+  const boothNow = () => {
+    const m = mascotState.on && !mascotState.away && mascotState.spot;
+    if (!m) return [];
+    const q = tmpTail.set(m.x, 0.85 + (BOOTH_SIZE.h / 2) * m.scale, m.z);
+    const k = cssH / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(1, q.distanceTo(camera.position)));
+    q.project(camera);
+    return q.z > 1 ? [] : [{ x: ((q.x + 1) / 2) * cssW, y: ((1 - q.y) / 2) * cssH, w: BOOTH_SIZE.w * 0.8 * m.scale * k, h: BOOTH_SIZE.h * 0.9 * m.scale * k }];
+  };
+  const emotion = createEmotionLayer(scene, { anchor: pawnAnchor, lead: () => S.shownCurrent, blocks: () => [...rig.avoid, ...rig.over, ...wheelNow()], pins: () => [...pins.boxes(), ...boothNow(), ...signBoxes()], face: (id) => pins.faceOf(id), figures: () => figureBoxes(0.62, 0.72).map((b) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, w: b.x1 - b.x0, h: b.y1 - b.y0 })) });
   // the characters, their friends and pets and the MC dogs: the delivered 2D art as cut-out standees
   const standees = createStandees(scene, { res: preset.name === 'high' ? 1 : 0.75 });
   const syncCast = () => standees.set([...[...S.pawns.values()].flatMap((P) => P.pawn.cast()), ...mascots.cast()]);
@@ -656,28 +788,58 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     return P.aheadYaw;
   }
 
-  /** Pieces on the road right behind the acting one stand between it and the camera: look from a little to the side then. */
-  function sideYaw(P, yaw) {
-    const at = P.goalTile ?? P.tileId;
-    const others = [...S.pawns.values()].filter((q) => q !== P && !q.moving && q.tileId !== at);
-    const key = `${S.layoutSeq}|${at}|${Math.round(yaw * 4)}|${others.map((q) => q.tileId).join()}`;
+  /** Which side of the road the camera stands on for a tile (the bends ahead decide; the other one when pieces would be in the way). */
+  function leanAt(tileId, P = null) {
+    const others = [...S.pawns.values()].filter((q) => q !== P && !q.moving && q.tileId !== tileId);
+    const key = `${S.layoutSeq}|${tileId}|${others.map((q) => q.tileId).join()}`;
     if (key !== rig.side.key) {
-      const t = S.layout.tiles[at];
-      rig.side = { key, yaw: t ? sideStep(t, others.map((q) => q.target), yaw) : 0 };
+      const t = S.layout.tiles[tileId];
+      const route = S.chars.find((x) => x.id === rig.follow)?.route ?? null;
+      const ids = [tileId, ...roadAhead(S.board?.eras?.[S.eraIndex], tileId, 6, { route })];
+      const side = leanSide(ids.slice(1).map((id) => S.layout.tiles[id]));
+      const heading = t ? Math.atan2(t.out[0], t.out[1]) : 0; // (on a bend: where the road goes on)
+      const look = t ? lookYaw(roadPath(S.layout, ids), 0, 3.4 * (S.layout.spacing || 1.95), heading) : heading;
+      rig.side = { key, side, heading, look, flip: t ? leanFlip(t, others.map((q) => q.target), heading, look, side) : false };
     }
-    return rig.side.yaw;
+    return rig.side;
   }
+  /** The chase camera's yaw: along the road from a little beside it, so that the tiles ahead stand clear of the pin. */
+  const viewYaw = (P, road) => {
+    const q = leanAt(P.goalTile ?? P.tileId, P);
+    return leanYaw(P.moving ? P.yaw ?? road : q.heading, road, q);
+  };
 
   /** The acting piece for the whole-map fit: its pin and name must be seen beside the HUD. */
-  function mapActor(h) {
+  function mapActor(h, ppu) {
     const id = S.shownCurrent;
     const P = S.pawns.get(id);
     const tile = P && S.layout.tiles[P.goalTile ?? P.tileId];
     if (!tile) return null;
-    const pin = pinPixels(0, { current: true, canvasH: h }) * pinBoost();
+    const pin = pinPixels(1.5 * ppu, { current: true, canvasH: h }) * pinBoost();
     const name = (clamp(pin * 0.3, 20, 36) * pins.nameOf(id)) / 2;
     const side = Math.ceil(Math.max(pin * 0.4, name)) + 6;
-    return { key: `${tile.id}|${Math.round(side)}`, x: tile.x, y: P.pawn.height + TILE_TOP, z: tile.z, tile, px: { l: side, r: side, t: Math.ceil(pin * 1.3) + 4, b: 6 } };
+    return { key: `${tile.id}|${Math.round(side)}`, x: tile.x, y: P.pawn.height + TILE_TOP, z: tile.z, tile, px: { l: side, r: side, t: Math.ceil(pin * 1.38) + 8, b: 6 } }; // (it bounces a little)
+  }
+  /** … and the others, tile by tile (pins on one tile stand side by side: pinPack.js). */
+  function mapOthers(h, ppu) {
+    const at = new Map();
+    for (const [id, P] of S.pawns) {
+      const tileId = P.goalTile ?? P.tileId;
+      if (id === S.shownCurrent || !S.layout.tiles[tileId]) continue;
+      if (!at.has(tileId)) at.set(tileId, []);
+      at.get(tileId).push({ P, name: cssW >= NAMES_FROM && S.pawns.size <= NAMES_UPTO && S.chars.find((c) => c.id === id)?.isMe ? pins.nameOf(id) : 0 });
+    }
+    const pin = pinPixels(1.5 * ppu, { canvasH: h }) * pinBoost();
+    const nh = clamp(pin * 0.3, 20, 36);
+    const here = S.layout.tiles[S.pawns.get(S.shownCurrent)?.goalTile ?? S.pawns.get(S.shownCurrent)?.tileId];
+    return [...at].map(([tileId, list]) => {
+      const tile = S.layout.tiles[tileId];
+      const names = list.some((q) => q.name);
+      const side = Math.ceil(list.reduce((w, q) => w + Math.max(pin * 0.8, q.name * nh), 0) / 2) + 4;
+      // (right behind or before the acting piece its pin stands higher: they stack)
+      const near = here && Math.hypot(here.x - tile.x, here.z - tile.z) < 2.6 * (S.layout.spacing || 1.95) ? pin * 0.5 : 0;
+      return { key: `${tileId}*${list.length}${names ? 'n' : ''}`, x: tile.x, y: Math.max(...list.map((q) => q.P.pawn.height)) + TILE_TOP, z: tile.z, px: { l: side, r: side, t: Math.ceil(pin * 1.05 + (names ? nh : 0) + near) + 4, b: 0 } };
+    });
   }
 
   /**
@@ -692,8 +854,13 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const cv = rig.cover;
     const w = cssW || canvas.clientWidth || 1;
     const h = cssH || canvas.clientHeight || 1;
-    const actor = mapActor(h);
-    const key = `${az.toFixed(2)}|${pol.toFixed(2)}|${aspect.toFixed(4)}|${camera.fov}|${cv.top}|${cv.bottom}|${w}x${h}|${rig.avoidKey ?? ''}|${actor?.key ?? ''}`;
+    // px per world unit on the plain map: the pins of a small, near map are bigger
+    const plain = `${aspect.toFixed(3)}|${cv.top}|${cv.bottom}`;
+    if (S.layout.plain?.key !== plain) S.layout.plain = { key: plain, depth: fitPoints(S.viewPts, { azimuth: az, polar: pol, aspect, fov: camera.fov, inset: coverInset(cv) }).depth };
+    const ppu = h / (2 * Math.max(4, S.layout.plain.depth) * Math.tan((camera.fov * Math.PI) / 360));
+    const actor = mapActor(h, ppu);
+    const others = mapOthers(h, ppu);
+    const key = `${az.toFixed(2)}|${pol.toFixed(2)}|${aspect.toFixed(4)}|${camera.fov}|${cv.top}|${cv.bottom}|${w}x${h}|${rig.avoidKey ?? ''}|${actor?.key ?? ''}|${others.map((o) => o.key).join()}`;
     // the list of players leaves the right edge during a spin: the map doesn't move for that
     const size = `${w}x${h}|${S.layoutSeq}`;
     if (stage.mode === 'active' && rig.ov && rig.ovSize === size) return rig.ov;
@@ -718,8 +885,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       }
       // stay clear of the small roulette dial (always, so the view doesn't move when it shows / hides) and buttons
       const r = rouletteRegion('mini', w, h, { beside: dialBeside(w, h) });
-      const avoid = [ndcBox({ x: r.x, y: r.y, w: r.size, h: r.size }, w, h), ...rig.avoid.map((b) => ndcBox(b, w, h))].filter(Boolean);
-      ov = overviewView(S.layout, { azimuth: az, polar: pol, aspect, fov: camera.fov, inset, avoid, points: S.viewPts, actor, height: h });
+      const avoid = [ndcBox({ x: r.x, y: r.y, w: r.size, h: r.size }, w, h), ...rig.avoid.map((b) => ndcBox(b.x < w * 0.05 && b.h > h * 0.35 ? { ...b, w: b.w + 0.04 * w } : b, w, h))].filter(Boolean); // (the menu's hand points a little beyond it)
+      ov = overviewView(S.layout, { azimuth: az, polar: pol, aspect, fov: camera.fov, inset, avoid, points: S.viewPts, actor, others, height: h, maxGrow: 1.9, keyGrow: 1.9 });
       if (rig.ovCache.size >= 8) rig.ovCache.delete(rig.ovCache.keys().next().value);
       rig.ovCache.set(key, ov);
     }
@@ -742,6 +909,25 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   }
 
   /** 'follow' | 'overview' — a fresh framing (zoom / pan reset); hooks.onViewChange reports changes. */
+  /** HUD boxes + the legend: what the map, the pins and the signs stay clear of. */
+  function joinAvoid() {
+    rig.avoid = rig.legend ? [...rig.hud, rig.legend] : rig.hud;
+    // (upright phones: the legend hangs under the timeline, the map starts below it)
+    const low = rig.legend && rig.legend.y < cssH / 2 ? (rig.legend.y + rig.legend.h + 6) / cssH : 0;
+    rig.cover = low > rig.hudCover.top ? { ...rig.hudCover, top: low } : rig.hudCover;
+    rig.avoidKey = rig.avoid.map((b) => `${b.x},${b.y},${b.w},${b.h}`).join(';');
+  }
+  function updateLegend() {
+    const on = (preset.fixedCamera || rig.view === 'overview') && !!S.layout;
+    const key = `${on}|${S.layoutSeq}|${cssW}x${cssH}|${rig.hud.map((b) => `${b.x},${b.y},${b.w}`).join(';')}`;
+    if (key === rig.legendKey) return;
+    rig.legendKey = key;
+    const c = canvas.getBoundingClientRect();
+    const keys = rig.hud.filter((b) => b.y + b.h > cssH * 0.85 && b.x > cssW * 0.35).map((b) => b.x);
+    const r = legend.set(on ? S.board?.eras?.[S.eraIndex] : null, { world: S.world, meta, limit: c.left + Math.min(cssW, ...keys) - 10 });
+    rig.legend = r && { x: Math.round(r.left - c.left), y: Math.round(r.top - c.top), w: Math.round(r.width), h: Math.round(r.height) };
+    joinAvoid();
+  }
   function setView(mode) {
     const next = mode === 'overview' ? 'overview' : 'follow';
     const changed = next !== rig.view;
@@ -782,7 +968,23 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     };
     let inset = {};
     const hold = { kind: 'fork', t: 0, sec: Infinity, resolve() {} };
-    const aim = () => (hold.view = zoneView(pts, { ...viewAngles(), aspect: camera.aspect || 1.6, fov: camera.fov, inset }));
+    const aim = () => {
+      const cam = { ...viewAngles(), aspect: camera.aspect || 1.6, fov: camera.fov };
+      // (a low screen with high cards leaves a slit: the lanes keep a quarter of the height, or the pin alone would send the camera to the moon)
+      const top = inset.top ?? 0.12;
+      const free = { ...inset, bottom: Math.min(inset.bottom ?? 0.14, 0.74 - top) };
+      let v = zoneView(pts, { ...cam, inset: free });
+      const far = v.radius * 2.2;
+      // the piece that chooses stands in the picture with its pin and name
+      const actor = mapActor(cssH || 720, 0);
+      for (let i = 0; actor && i < 2; i++) {
+        const w = zoneView([...pts, ...screenBoxPoints(actor, actor.px, v, { ...cam, height: cssH || 720 })], { ...cam, inset: free });
+        if (w.radius > far) break;
+        v = w;
+      }
+      hold.view = v;
+      hold.inset = inset;
+    };
     aim();
     rig.hold?.resolve();
     rig.hold = hold;
@@ -879,7 +1081,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       let far = 0;
       if (P) {
         const road = chaseYaw(P);
-        const yaw = road + (rig.userRotate ? 0 : sideYaw(P, road));
+        const yaw = rig.userRotate ? road : viewYaw(P, road);
         const g = P.pawn.group.position;
         // look a little ahead of the piece; pans move the looked-at point
         rig.goal.set(g.x + Math.sin(yaw) * 0.9 + orbit.panX, 0, g.z + Math.cos(yaw) * 0.9 + orbit.panZ);
@@ -961,6 +1163,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     elSub.hidden = !text;
     elSub.textContent = text;
     elSub.classList.toggle('mine', S.mine && !S.animSubtitle);
+    elSub.classList.toggle('plain', !!S.animSubtitle && !/목표|·/.test(text)); // (only names the player and the wheel / the steps: an upright phone shows both already)
   }
   function showNumber(v) {
     const r = rouletteRegion('active', canvas.clientWidth, canvas.clientHeight);
@@ -972,7 +1175,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     elNum.classList.remove('show');
     void elNum.offsetWidth;
     elNum.classList.add('show');
-    setTimeout(() => (elNum.hidden = true), 1100);
+    setTimeout(() => (elNum.hidden = true), 800);
   }
 
   /** The waiting wheel (or none) for the shown character + the shimmering tiles of my coming roll. */
@@ -981,7 +1184,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     stage.setSmall(preset.fixedCamera || rig.view === 'overview');
     stage.setLimit(S.limit);
     // it waits only for somebody who can pull it here; other players' wheels slide in for their spin
-    const waits = S.rouletteIdleWanted && S.rouletteIdleTappable;
+    const waits = S.rouletteIdleWanted && S.rouletteIdleTappable && !S.wheelAway;
     stage.setMode(waits ? 'idle' : 'hidden');
     stage.setTappable(waits);
     syncGlow();
@@ -1000,11 +1203,11 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   }
   function syncGlow() {
     const P = S.pawns.get(S.shownCurrent);
-    if (!P || !S.mine || stage.mode !== 'idle' || !S.rouletteIdleTappable || P.moving || !S.layout) return glow.setPath(null);
+    if (!P || !S.mine || (stage.mode !== 'idle' && !(S.wheelAway && stage.mode === 'hidden')) || !S.rouletteIdleTappable || P.moving || !S.layout) return glow.setPath(null);
     const c = S.chars.find((x) => x.id === S.shownCurrent);
     const list = reachable(S.board?.eras?.[S.eraIndex], P.tileId, { route: c?.route ?? null, limit: S.limit }).map((o) => ({ ...o, tile: S.layout.tiles[o.id] })).filter((o) => o.tile);
     const t = S.layout.tiles[P.tileId];
-    glow.setPath(list, t ? { x: P.target.x, z: P.target.z, yaw: list.length ? Math.atan2(S.layout.tiles[list[0].id].x - t.x, S.layout.tiles[list[0].id].z - t.z) : t.heading ?? t.yaw, view: chaseYaw(P) } : null);
+    glow.setPath(list, t ? { x: P.target.x, z: P.target.z, yaw: list.length ? Math.atan2(S.layout.tiles[list[0].id].x - t.x, S.layout.tiles[list[0].id].z - t.z) : t.heading ?? t.yaw, view: viewYaw(P, chaseYaw(P)), side: rig.userRotate ? 1 : turnTo(leanAt(P.tileId, P).heading, viewYaw(P, chaseYaw(P))) < 0 ? -1 : 1, big: t.big } : null);
   }
 
   // ---------- current / sync ----------
@@ -1145,14 +1348,17 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   function landedFx(e) {
     const t = S.layout?.tiles[e.tileId];
     if (!t) return;
-    const tone = toneOf(LAND_TONE[e.tileType] ?? 'neutral');
-    glow.light(t, tone.main, { strong: preset.name !== 'tv' });
+    // light, particles and face by family and grade of the tile (shared/tiles.js): a 왕별 is a bigger show than a 별
+    const show = landShow(e);
+    glow.light(t, show.tone, { strong: preset.name !== 'tv' && show.power > 1, power: show.power });
     linger(LINGER.landed);
-    const kind = BURST_FOR_TILE[e.tileType];
-    const n = particleCount(preset.name, 14);
-    if (e.tileType === 'loss' && n) moodOf(e.charId, 'cry') || particles.rain(() => overHead(e.charId), { sec: 1.5, drops: n });
-    else if (kind === 'confetti') cheer(e.charId, 40);
-    else if (kind && n) particles.burst(kind, { x: t.x, y: TILE_TOP, z: t.z }, n);
+    const n = particleCount(preset.name, 10 + 26 * show.n);
+    if (show.mood) moodOf(e.charId, show.mood);
+    if (show.mood === 'cry' && n) particles.rain(() => overHead(e.charId), { sec: 1.5, drops: n });
+    if (show.burst === 'confetti') cheer(e.charId, 40);
+    else if (show.burst && n) particles.burst(show.burst, { x: t.x, y: TILE_TOP, z: t.z }, n, show.burst === 'gloom' ? { up: 1.2, spread: 1.3, life: 1.2 } : { up: 2.8 + show.power * 0.6, colors: ['star', 'heart', 'spark'].includes(show.burst) ? [show.tone, '#fffbe0', show.tone] : undefined });
+    if (show.confetti) cheer(e.charId, 26);
+    if (landChip(e)) chip.show(e, { world: S.world, meta });
   }
   /** The board stays with the acting piece for at least `ms` more (the camera close, no turn change: the `beat` step waits for it). */
   function linger(ms) {
@@ -1565,6 +1771,19 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     ),
   };
 
+  // 원작 비교 추가분 (shared/contentNotes.js): a glyph over every piece it concerns; amounts pop with their own moneyChanged
+  for (const type of CONTENT_STEPS) {
+    handlers[type] ??= async (e, ctx) => {
+      hooks.onStep?.(e);
+      const pops = ctx.instant ? [] : contentPops(e);
+      for (const p of pops) {
+        emotion.pop(p.charId, p.glyph, { dur: 1.5 });
+        if (p.good) burstAt(p.charId, 'spark', 10, { up: 3, spread: 1.2, life: 0.9 });
+      }
+      if (pops.length) await ctx.sleep(280);
+    };
+  }
+
   const animator = createAnimator({
     handlers,
     isHidden: () => typeof document !== 'undefined' && document.hidden,
@@ -1637,17 +1856,99 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   ro?.observe(canvas);
 
   /** The three lane names keep a readable size on the screen in every view (never a wall of letters in front of the road). */
-  function sizeLabels() {
+  /** Height of a route sign on the screen (px) at a depth. */
+  const signPx = (sp, depth) => {
+    const perPx = (2 * depth * Math.tan((camera.fov * Math.PI) / 360)) / (cssH || 1); // world units per px
+    const side = Math.min(cssH, cssW * 1.4);
+    return { perPx, px: clamp(sp.userData.baseHeight / perPx, clamp(side * 0.034, 23, 40), clamp(side * 0.052, 24, 52)) * (sp.userData.pulse ?? 1) };
+  };
+  function sizeLabels(dt) {
+    placeLabels();
     for (const sp of Object.values(S.labels.routes[S.eraIndex] ?? {})) {
+      const to = sp.userData.to;
+      if (to) sp.position.lerp(to, sp.userData.fresh ? 1 : 1 - Math.exp(-dt * 6));
+      sp.userData.fresh = false;
       const depth = Math.max(1, tmpLabel.copy(sp.position).applyMatrix4(camera.matrixWorldInverse).z * -1);
-      const perPx = (2 * depth * Math.tan((camera.fov * Math.PI) / 360)) / (cssH || 1); // world units per px
-      const h = clamp(sp.userData.baseHeight, perPx * 20, perPx * clamp(cssH * 0.052, 26, 52)) * (sp.userData.pulse ?? 1);
-      sp.scale.set(h * sp.userData.aspect, h, 1);
+      const q = signPx(sp, depth);
+      const [perPx, px] = [q.perPx, q.px * (sp.userData.size ?? 1)];
+      sp.scale.set(px * perPx * sp.userData.aspect, px * perPx, 1);
+      // half under a strip that comes and goes (steps left, event, notice) it steps back
+      // (also under a panel or cut by the edge of the picture while the camera is still on its way; at 「인생 갈림길」 the panels are away)
+      const b = sp.visible ? boxOnScreen(sp.position.x, sp.position.y, sp.position.z, sp.scale.x, sp.scale.y) : null;
+      const box = b && { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+      const cut = b && (b.x0 < -box.w * 0.06 || b.x1 > cssW + box.w * 0.06);
+      sp.material.opacity = b && (cut || [...rig.over, ...(rig.hold?.kind === 'fork' ? [] : rig.avoid)].some((o) => overlapShare(box, o) > 0.02)) ? 0 : 1;
+    }
+  }
+  const SIGN_Y = 0.9;
+  /** Every route sign stands on free ground beside its lane, off the tiles, the pins, the booth and the HUD (labelSpots.js), for the view the
+   *  camera settles in. In the close view a sign without such a place stays away. */
+  function placeLabels() {
+    const signs = Object.entries(S.labels.routes[S.eraIndex] ?? {});
+    if (!signs.length || !S.layout) return;
+    const H = rig.hold?.view && rig.hold.kind !== 'flyover' ? rig.hold : null;
+    const map = !H && (rig.hold || preset.fixedCamera || rig.view === 'overview');
+    const P = S.pawns.get(rig.follow);
+    const tile = P && S.layout.tiles[P.goalTile ?? P.tileId];
+    if (!H && !map && !tile) return;
+    const pawns = [...S.pawns.values()].map((q) => q.goalTile ?? q.tileId).join();
+    const a = viewAngles();
+    const where = H ? `h${H.view.radius.toFixed(1)},${H.view.target.x.toFixed(1)},${H.view.target.z.toFixed(1)}` : map ? `m${quantizeAngle(a.azimuth, 0.1)}` : `f${tile.id}|${stage.mode}`;
+    const key = `${S.layoutSeq}|${where}|${cssW}x${cssH}|${rig.avoidKey}|${rig.cover.top},${rig.cover.bottom},${rig.cover.left}|${H?.inset ? `${H.inset.top},${H.inset.bottom}` : ''}|${pawns}|${signs.map(([, sp]) => (sp.userData.pulse ?? 1).toFixed(1)).join()}|${mascotState.spot ? `${mascotState.spot.x.toFixed(1)},${mascotState.spot.z.toFixed(1)}` : ''}`;
+    if (key === S.signKey) return;
+    const fresh = S.signSeq !== S.layoutSeq;
+    S.signKey = key;
+    S.signSeq = S.layoutSeq;
+    let V;
+    if (H || map) {
+      const v = H ? H.view : overviewFor(a.azimuth, a.polar);
+      if (!v) return;
+      V = settled({ target: v.target, radius: v.radius, azimuth: a.azimuth, polar: a.polar });
+      if (map) {
+        const r = rouletteRegion('mini', cssW, cssH, { beside: dialBeside(cssW, cssH) });
+        V.boxes.push({ x: r.x, y: r.y, w: r.size, h: r.size });
+      }
+    } else V = settledFollow(tile, leanAt(tile.id, P) && leanYaw(rig.side.heading, rig.side.look, rig.side));
+    const polys = tilePolys(V);
+    const boxes = [...V.boxes, ...pieceBoxes(V)];
+    if (mascotState.on && mascotState.spot) {
+      const m = mascotState.spot;
+      const q = V.at({ x: m.x, y: 0.85 + (BOOTH_SIZE.h / 2) * m.scale, z: m.z });
+      const k = cssH / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(1, q.depth));
+      boxes.push({ x: q.x - (BOOTH_SIZE.w * m.scale * k) / 2, y: q.y - (BOOTH_SIZE.h * m.scale * k) / 2, w: BOOTH_SIZE.w * m.scale * k, h: BOOTH_SIZE.h * m.scale * k });
+    }
+    for (const [i, b] of boxes.entries()) boxes[i] = { x: b.x - 7, y: b.y - 7, w: b.w + 14, h: b.h + 14 }; // (a sign never sticks to a panel or a pin)
+    const list = signs.map(([id, sp]) => {
+      const lane = S.layout.era.routes[id].tileIds.map((t) => S.layout.tiles[t]).filter(Boolean);
+      const [xs, zs] = [lane.map((t) => t.x), lane.map((t) => t.z)];
+      const spots = [];
+      for (let x = Math.min(...xs) - 5; x <= Math.max(...xs) + 5; x += 1.2)
+        for (let z = Math.min(...zs) - 5; z <= Math.max(...zs) + 5; z += 1.2) {
+          const q = V.at({ x, y: SIGN_Y, z });
+          if (q.depth > 1) spots.push({ x: q.x, y: q.y, depth: q.depth, ref: [x, z] });
+        }
+      const at = lane.map((t) => V.at({ x: t.x, y: 0.3, z: t.z }));
+      const seen = at.filter((q) => q.depth > 1 && q.x > 0 && q.x < cssW && q.y > rig.cover.top * cssH && q.y < cssH * (1 - rig.cover.bottom));
+      const depth = (seen.length ? seen : at).reduce((n, q) => n + q.depth, 0) / Math.max(1, (seen.length ? seen : at).length);
+      const { px } = signPx(sp, Math.max(1, depth));
+      return { id, w: px * sp.userData.aspect, h: px, lane: seen, spots: seen.length ? spots : [] };
+    });
+    // (인생 갈림길: the page's cards lie below, the usual HUD is away; a sign without a free place stays away: the cards name the lanes)
+    const page = H?.kind === 'fork' ? H.inset ?? {} : null;
+    if (page) boxes.splice(0, V.boxes.length, { x: 0, y: 0, w: cssW, h: cssH * (page.top ?? 0) });
+    const out = placeSigns(list, { polys, boxes, width: cssW, height: cssH * (1 - (page ? page.bottom ?? 0 : rig.cover.bottom)), sizes: page ? [1, 0.75, 0.55] : undefined });
+    for (const [id, sp] of signs) {
+      const o = out[id];
+      const show = !!o && !o.hits && (!!H || map || (cssW >= 700 && o.near < 40));
+      if (o) sp.userData.size = o.size;
+      sp.userData.fresh = fresh || (show && !sp.visible);
+      sp.visible = show;
+      if (o) (sp.userData.to ??= new THREE.Vector3()).set(o.ref[0], SIGN_Y, o.ref[1]);
     }
   }
   const tmpLabel = new THREE.Vector3();
 
-  /** Pieces that stand in front of the acting one on the screen turn see-through and smaller (and lose their pin). */
+  /** Pieces that stand in front of the acting one on the screen, or under the HUD, turn see-through and smaller (and lose their pin). */
   function ghostPieces(dt) {
     const me = S.pawns.get(S.shownCurrent);
     const f = cssH / (2 * Math.tan((camera.fov * Math.PI) / 360));
@@ -1664,11 +1965,52 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     for (const P of S.pawns.values()) {
       const b = mine && P !== me && !P.moving ? boxOf(P) : null;
       const over = b && b.depth < mine.depth - 0.25 ? overlapShare(mine, b) : 0;
-      const to = over > (P.ghost > 0.5 ? 0.06 : 0.12) ? 1 : 0; // (a little sticky)
+      const under = b && rig.view === 'follow' && !preset.fixedCamera ? Math.max(0, ...rig.avoid.map((h) => overlapShare({ ...b, h: b.h * 0.6 }, h))) : 0; // its head lies under a panel or the turn counter
+      const to = over > (P.ghost > 0.5 ? 0.06 : 0.12) || under > (P.ghost > 0.5 ? 0.18 : 0.3) ? 1 : 0; // (a little sticky)
       P.ghost = (P.ghost ?? 0) + (to - (P.ghost ?? 0)) * (1 - Math.exp(-dt * 8));
       if (P.ghost < 0.01) P.ghost = 0;
       P.pawn.wear(P.ghost > 0.4 ? ghostMat : undefined);
     }
+  }
+
+  /** The box of something round in the world on the canvas (px), or null behind the camera. */
+  function boxOnScreen(x, y, z, w, h) {
+    const q = tmpLabel.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    if (q.z > -0.5) return null;
+    const k = cssH / (2 * Math.tan((camera.fov * Math.PI) / 360)) / -q.z;
+    q.applyMatrix4(camera.projectionMatrix);
+    const [cx, cy] = [((q.x + 1) / 2) * cssW, ((1 - q.y) / 2) * cssH];
+    return { x0: cx - (w * k) / 2, x1: cx + (w * k) / 2, y0: cy - (h * k) / 2, y1: cy + (h * k) / 2 };
+  }
+  /** The route signs in sight ({x, y} = middle, canvas px). */
+  function signBoxes() {
+    return Object.values(S.labels.routes[S.eraIndex] ?? {}).filter((sp) => sp.visible && sp.material.opacity).flatMap((sp) => {
+      const b = boxOnScreen(sp.position.x, sp.position.y, sp.position.z, sp.scale.x, sp.scale.y);
+      return b ? [{ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, w: b.x1 - b.x0, h: b.y1 - b.y0 }] : [];
+    });
+  }
+  /** The heads of the standing figures (`mid`, `tall` = middle and height, shares of the figure): [{id, x0, x1, y0, y1}] (canvas px). */
+  function figureBoxes(mid = 0.66, tall = 0.62) {
+    const out = [];
+    for (const [id, P] of S.pawns) {
+      if (!P.pawn.group.visible || P.moving || P.ghost > 0.25) continue;
+      const [g, h, s] = [P.pawn.group.position, P.pawn.height, P.scale ?? 1];
+      const b = boxOnScreen(g.x, g.y + h * s * mid, g.z, 0.95 * s, h * s * tall);
+      if (b) out.push({ id, ...b });
+    }
+    return out;
+  }
+  /** What the pins leave in sight (canvas px, pinPack.js `soft`): the heads of the figures, the step numbers of the coming roll, the route signs, the booth. */
+  function softBoxes() {
+    const out = figureBoxes().map((b) => ({ ...b, cost: 3.4 }));
+    if (S.mine && stage.mode === 'idle')
+      for (const b of glow.badges) {
+        const q = boxOnScreen(b.x, b.y, b.z, b.r * 1.7, b.r * 1.3);
+        if (q) out.push({ ...q, cost: 1.6 });
+      }
+    for (const b of signBoxes()) out.push({ cost: 3, x0: b.x - b.w / 2 - 6, x1: b.x + b.w / 2 + 6, y0: b.y - b.h / 2 - 4, y1: b.y + b.h / 2 + 4 });
+    for (const b of boothNow()) out.push({ cost: 6, x0: b.x - b.w / 2, x1: b.x + b.w / 2, y0: b.y - b.h / 2, y1: b.y + b.h / 2 });
+    return out;
   }
 
   function frame(now) {
@@ -1714,25 +2056,31 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       } else P.pawn.driver.rotation.y = lerp(P.pawn.driver.rotation.y, 0, 1 - Math.exp(-dt * 12));
     }
     syncFork(S.pawns.get(S.shownCurrent));
+    updateLegend();
     updateCamera(dt);
     camera.updateMatrixWorld();
     ghostPieces(dt);
     const figures = [...S.pawns.values()].flatMap((P) => (P.pawn.group.visible ? P.pawn.figures(camera, P.mood?.until > now ? P.mood.kind : 'neutral', 1 - (1 - GHOST.alpha) * P.ghost) : []));
     standees.update(dt, camera, mascots.group.visible ? [...figures, ...mascots.figures(camera)] : figures);
-    sizeLabels();
+    sizeLabels(dt);
     world.update(dt, t, camera);
     const shade = [];
     const tags = [];
     const onTile = new Map();
     for (const P of S.pawns.values()) if (!P.moving) onTile.set(P.tileId, (onTile.get(P.tileId) ?? 0) + 1);
-    const near = !preset.fixedCamera && rig.view === 'follow'; // close up a crowd is readable by its figures: only the acting one keeps its pin
+    const zone = !!rig.hold?.view; // a look over the lanes: a map without the usual HUD
+    const near = !preset.fixedCamera && rig.view === 'follow' && !zone; // close up a crowd is readable by its figures: only the acting one keeps its pin
     for (const [id, P] of S.pawns) {
       const g = P.pawn.group;
       shade.push({ x: g.position.x, y: g.position.y + 0.015, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x * PIECE_SCALE, lift: P.pawn.holder.position.y });
       tags.push({ id, x: g.position.x, y: g.position.y + pinAt(P), z: g.position.z, current: id === S.shownCurrent, moving: P.moving, mood: P.mood?.until > now ? P.mood.kind : null, hidden: near && !P.moving && id !== S.shownCurrent && (onTile.get(P.tileId) > 2 || P.ghost > 0.25) });
     }
     shadows.update(shade);
-    pins.update(dt, { camera, width: cssW, height: cssH, items: tags, reduced: S.reduced || preset.name === 'tv', boost: pinBoost() });
+    const hudBoxes = () => {
+      if (zone) return [];
+      return [...rig.avoid, ...rig.over, ...wheelNow()];
+    };
+    pins.update(dt, { camera, width: cssW, height: cssH, items: tags, reduced: S.reduced || preset.name === 'tv', boost: pinBoost(), top: rig.cover.top * cssH, solid: hudBoxes(), soft: zone ? [] : softBoxes(), dodge: !near });
     emotion.update(dt, { k: clamp(cssH / 720, 0.7, 1.5) });
 
     // a prebuilt era waiting for its upload: drawn once into a 1×1 scissor before this frame's clear (idle frames only)
@@ -1882,6 +2230,13 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       }
     },
 
+    /** The waiting wheel slides out while a tray or a side sheet needs its place. */
+    setWheelAway(away) {
+      if (!!S.wheelAway === !!away) return;
+      S.wheelAway = !!away;
+      if (!animator.busy()) syncRoulette();
+    },
+
     focus(charId) {
       rig.userPan = rig.userRotate = false;
       orbit.panX = orbit.panZ = 0;
@@ -1918,13 +2273,25 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
      * Parts of the canvas hidden under page overlays (fractions: the sticky spin dock / reaction bar below, the top bar
      * above) — the whole-map view keeps the loop in the visible part.
      */
-    setViewInsets({ top = 0, bottom = 0, left = 0, right = 0, avoid = [] } = {}) {
+    setViewInsets({ top = 0, bottom = 0, left = 0, right = 0, avoid = [], topPx = 0 } = {}) {
       const f = (v) => clamp(Math.round((Number(v) || 0) * 100) / 100, 0, 0.6);
-      rig.cover = { top: f(top), bottom: f(bottom), left: f(left), right: f(right) };
-      rig.avoid = (Array.isArray(avoid) ? avoid : []).filter((b) => b && Number.isFinite(b.x) && Number.isFinite(b.y) && b.w > 0 && b.h > 0).map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) }));
-      rig.avoidKey = rig.avoid.map((b) => `${b.x},${b.y},${b.w},${b.h}`).join(';');
+      // (upright phones: to the pixel — the pin's name stands right under the badges)
+      const h = canvas.clientHeight || cssH || 1;
+      rig.hudCover = { top: f(topPx && h > canvas.clientWidth ? (topPx + 4) / h : top), bottom: f(bottom), left: f(left), right: f(right) };
+      rig.hud = (Array.isArray(avoid) ? avoid : []).filter((b) => b && Number.isFinite(b.x) && Number.isFinite(b.y) && b.w > 0 && b.h > 0).map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) }));
+      joinAvoid();
       stage.setBeside(dialBeside(canvas.clientWidth, canvas.clientHeight));
     },
+    /** Boxes [{x, y, w, h}] (canvas px) of strips lying over the board for a moment. */
+    setOverlays(boxes) {
+      rig.over = Array.isArray(boxes) ? boxes : [];
+    },
+    /** The heads of the standing figures on the canvas (px): what a strip of the HUD should not lie on. */
+    figures: () => figureBoxes(),
+    /** The route signs in sight (px, top left corner). */
+    signs: () => signBoxes().map((b) => ({ x: b.x - b.w / 2, y: b.y - b.h / 2, w: b.w, h: b.h })),
+    /** Every whole piece with its car, the pins and the booth on the canvas (px): no stamp or note may lie on them. */
+    crowd: () => [...figureBoxes(0.42, 1.25).map((b) => ({ x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 })), ...[...pins.boxes(), ...(mascots.group.visible ? boothNow() : [])].map((b) => ({ x: b.x - b.w / 2, y: b.y - b.h / 2, w: b.w, h: b.h }))],
     /** Whole-map fit for the current canvas + orbit angle: {target, radius, extent, axis} (debug / tests). */
     overview() {
       const a = viewAngles();
@@ -1950,17 +2317,26 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     isBusy: () => animator.busy(),
     whenIdle: () => animator.whenIdle(),
 
-    /** Floating emoji above characters (SSE reactions). */
+    /** A stamp beside the pins of its sender (SSE reactions). @returns {boolean} one of them is in sight */
     reaction(charIds, emoji) {
-      for (const id of charIds) emotion.pop(id, emoji, { dur: 2.2 });
+      const blocks = [...rig.avoid, ...rig.over, ...wheelNow()];
+      const inSight = charIds.filter((id) => {
+        const h = pawnAnchor(id)?.head;
+        return h && h.x > 0 && h.x < cssW && h.y > h.r && h.y < cssH && !blocks.some((b) => h.x > b.x && h.x < b.x + b.w && h.y > b.y && h.y < b.y + b.h);
+      });
+      for (const id of inSight) emotion.pop(id, emoji, { dur: 2.2 });
       mascots.look(2400); // the MCs look at the camera
+      return inSight.length > 0;
     },
 
     /** Stage 5.6: show/hide the MC dog mascots (room config mcFrequency !== 'off'). */
     setMascots(on) {
       mascotState.on = !!on;
       if (!on) mascots.setVisible(false);
-      else if (mascotState.key != null) mascots.setVisible(true);
+    },
+    /** The dogs speak on the page (MC corner): meanwhile their booth is empty, so it is away. */
+    setMascotsAway(away) {
+      mascotState.away = !!away;
     },
     /** MC mascots react to a big event: 'hop' | 'spin'. */
     mascotReact(kind = 'hop') {
@@ -2037,6 +2413,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       shadows.dispose();
       glow.dispose();
       mascots.dispose();
+      chip.remove();
+      legend.remove();
       renderer.dispose();
       overlay.remove();
     },

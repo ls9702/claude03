@@ -137,12 +137,14 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
   scene.add(rays);
   const disposables = [lambert, setGeo, rays.geometry, rays.material.map, rays.material];
   // step numbers on the fronts
+  let firstNumber = null;
   Object.entries(STEP).forEach(([place, s]) => {
     const tex = canvasTexture(outlinedCanvas(place, { size: 120, color: '#ffffff', rim: null, strokeWidth: 0.2 }));
-    const h = Math.min(0.95, s.h * 0.82);
+    const h = Math.min(0.66, s.h * 0.74); // high on the front: below it the show's own 「우승!」 card stands
     const m = new THREE.Mesh(new THREE.PlaneGeometry((h * tex.image.width) / tex.image.height, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-    m.position.set(s.x, s.h * 0.47, 1.05);
+    m.position.set(s.x, s.h - 0.1 - h / 2, 1.05);
     scene.add(m);
+    if (place === '1') firstNumber = m;
     disposables.push(m.geometry, m.material, tex);
     fontsReady({ text: '123' }).then((ok) => {
       if (!ok || S.disposed) return;
@@ -243,6 +245,15 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       const half = Math.max(...list.map((p) => Math.abs(p.slot.x))) + 0.75;
       const r = Math.max(h / (0.44 * 2 * tV), half / (0.8 * tV * camera.aspect));
       out = { r, y: (list[0]?.y ?? 0) + h / 2 - 0.05 * tV * r, el: 0.1, swing: 0.12 };
+      if (camera.aspect > 1.15) {
+        // wide screens: the neighbours are in the picture too, so all of them (never half a figure at the edge or behind the hosts)
+        const party = pawns.flatMap((p) => [
+          { x: p.slot.x, y: p.y - 0.05, z: p.slot.z, w: 0.75 },
+          { x: p.slot.x, y: p.slot.step === 1 ? p.y + p.height + 0.3 : p.y + p.tagY + 0.26, z: p.slot.z, w: p.slot.step === 1 ? 0.7 : Math.max(0.7, p.tag.scale.x / 2 + 0.06) },
+        ]);
+        const fit = podiumFit(party, { aspect: camera.aspect, fov: FOV, el: 0.1, swing: 0.1, inset: { top: 0.17, bottom: 0.29, side: 0.03 } });
+        if (fit.r > out.r) out = { ...fit, el: 0.1, swing: 0.1 };
+      }
     } else out = { ...podiumFit(guests(), { aspect: camera.aspect, fov: FOV, el: 0.24, swing, inset: INSET[kind] }), el: 0.24, swing };
     fits.set(key, out);
     return out;
@@ -264,6 +275,8 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
     S.close = close;
     // the winner's name stands on the show's own plate
     for (const p of pawns) if (p.slot.step === 1) p.tag.material.opacity = 1 - Math.min(1, close * 2);
+    // tall phones: the winner's close-up puts the 「1」 behind the plate and the hosts' box
+    if (firstNumber) firstNumber.material.opacity = camera.aspect > 1.15 ? 1 : 1 - Math.min(1, close * 2);
   }
 
   function frame(now) {

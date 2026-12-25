@@ -138,7 +138,7 @@ export function openCharaPicker(host, { title = '캐릭터 고르기', titleName
             ${PREVIEW_ACTIONS.map((a) => `<button type="button" class="cp-act" data-action="${a.id}" data-sfx="pop" title="${esc(a.label)}" aria-label="${esc(a.label)}"><i>${a.icon}</i><span>${esc(a.label)}</span></button>`).join('')}
           </div>
           <div class="cp-view" role="group" aria-label="미리보기 방식"${can3d ? '' : ' hidden'}>
-            <button type="button" data-view="2d" aria-pressed="true">그림</button><button type="button" data-view="3d" aria-pressed="false">말판 모습</button>
+            <button type="button" data-view="2d" aria-pressed="true">그림</button><button type="button" data-view="3d" aria-pressed="false">말판<span> 모습</span></button>
           </div>
           <label class="cp-name">
             <span>이름 <span class="name-count" data-name-count aria-live="polite"></span></span>

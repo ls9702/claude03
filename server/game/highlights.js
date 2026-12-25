@@ -368,13 +368,13 @@ export function highlightsOf(ev, { room, data, events, index }) {
       break;
     }
     case 'huntResult': {
-      // 세계 설정: 토벌 — a 데카츠요 win (7), a big win, a painful defeat
+      // 세계 설정: 토벌 — a win over a legendary yokai (power 4; 7), a big win, a painful defeat
       const m = monsterDefOf(data, ev.monsterId);
       const amt = ev.amount ?? 0;
-      if (ev.success && (m?.power ?? 1) >= 4) add(ev.charId, 7 + amt / 300, `⚔️ 전설의 ${m?.name ?? '키메라'} 토벌! +${won(amt)}`, amt);
-      else if (ev.success && amt >= big / 2) add(ev.charId, 3 + amt / 300, `⚔️ ${m?.name ?? '키메라'} 토벌 대성공 +${won(amt)}`, amt);
-      else if (ev.success && (m?.power ?? 1) >= 3) add(ev.charId, 3, `⚔️ ${m?.name ?? '키메라'} 토벌 성공`, amt);
-      else if (!ev.success && ev.injured) add(ev.charId, 3, `💥 ${m?.name ?? '키메라'}에게 지고 다쳤다`, amt);
+      if (ev.success && (m?.power ?? 1) >= 4) add(ev.charId, 7 + amt / 300, `⚔️ 전설의 ${m?.name ?? '요괴'} 토벌! +${won(amt)}`, amt);
+      else if (ev.success && amt >= big / 2) add(ev.charId, 3 + amt / 300, `⚔️ ${m?.name ?? '요괴'} 토벌 대성공 +${won(amt)}`, amt);
+      else if (ev.success && (m?.power ?? 1) >= 3) add(ev.charId, 3, `⚔️ ${m?.name ?? '요괴'} 토벌 성공`, amt);
+      else if (!ev.success && ev.injured) add(ev.charId, 3, `💥 ${m?.name ?? '요괴'}에게 지고 다쳤다`, amt);
       break;
     }
     case 'weedResult':

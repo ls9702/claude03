@@ -249,11 +249,15 @@ export function openHoliday(tx, eraId) {
   room.holidays[eraId] = kind;
   const name = cfg.names?.[kind] ?? kind;
   emit(tx, 'holidayStarted', { eraId, kind, name, tone: 'holiday', emotion: 'joy' });
-  addLog(tx, `${cfg.icons?.[kind] ?? '🎉'} ${name} 대잔치! 세배 룰렛·잔소리 룰렛에 고스톱 한 판`, { tone: 'holiday' });
+  addLog(tx, `${cfg.icons?.[kind] ?? '🎉'} ${name} 대잔치! ${giftRoulette(kind)}·잔소리 룰렛에 고스톱 한 판`, { tone: 'holiday' });
   const current = charById(room, room.turn.order[room.turn.currentIndex]) ?? players[0];
   openPrompt(tx, 'holiday', current, { eraId, kind, players: players.map((c) => c.id) });
   return true;
 }
+
+/** 세뱃돈 belongs to 설날; at 추석 the grown-ups simply give 용돈. */
+const giftWord = (kind) => (kind === 'chuseok' ? '명절 용돈' : '세뱃돈');
+const giftRoulette = (kind) => (kind === 'chuseok' ? '용돈 룰렛' : '세배 룰렛');
 
 registerPrompts({
   /** 명절 대잔치: everyone picks a 고스톱 stake (pass / small / big); 세배·잔소리 roulettes are automatic. */
@@ -265,9 +269,9 @@ registerPrompts({
       return {
         forCharacterIds: players,
         title: `${cfg.icons?.[kind] ?? '🎉'} ${name} 대잔치`,
-        text: `온 가족이 모였다! 세배 룰렛과 잔소리 룰렛을 돌리고, 고스톱 한 판 칠까요? (가장 높은 끗수가 판돈을 가져가요)`,
+        text: `온 가족이 모였다! ${giftRoulette(kind)}과 잔소리 룰렛을 돌리고, 고스톱 한 판 칠까요? (가장 높은 끗수가 판돈을 가져가요)`,
         options: [
-          { id: 'pass', label: '🙅 구경만 하기', icon: '🙅', desc: '고스톱은 안 쳐요 (세뱃돈·잔소리만)', stake: 0 },
+          { id: 'pass', label: '🙅 구경만 하기', icon: '🙅', desc: `고스톱은 안 쳐요 (${giftWord(kind)}·잔소리만)`, stake: 0 },
           { id: 'small', label: `🎴 소소하게 (${won(st.small)})`, icon: '🎴', desc: `판돈 ${won(st.small)} · 화투 한 장 끗수 승부`, stake: st.small },
           { id: 'big', label: `🔥 크게 (${won(st.big)})`, icon: '🔥', desc: `판돈 ${won(st.big)} · 이기면 크게, 지면 아프게`, stake: st.big },
         ],
@@ -346,7 +350,7 @@ registerPrompts({
       const summary = results.map((r) => {
         const c = charById(room, r.charId);
         const parts = [];
-        if (r.sebae) parts.push(`세뱃돈 ${r.sebae > 0 ? '+' : ''}${won(r.sebae)}`);
+        if (r.sebae) parts.push(`${giftWord(kind)} ${r.sebae > 0 ? '+' : ''}${won(r.sebae)}`);
         if (r.nagging?.delta) parts.push(`${statName(tx.data, r.nagging.stat)} ${r.nagging.delta > 0 ? '+1' : '−1'}`);
         return `${c.name}${parts.length ? ` (${parts.join(', ')})` : ''}`;
       });

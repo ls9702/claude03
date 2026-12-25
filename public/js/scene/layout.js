@@ -12,6 +12,7 @@
 // 0 = +z, atan2(dx, dz). The town is planned on the same lattice (`layout.grid`, see town.js).
 import { arcLengths, pointAt, yawOf } from './math.js';
 import { ROUTE_COLORS as THEME_ROUTES } from '../shared/theme.js';
+import { tileLook } from '../shared/tiles.js';
 import { TILE_STEP, STOP_WEIGHT, branchCourse, courseLabel, finalCourse, loopCourse, sliceCourse } from './track.js';
 
 export const ROUTE_ORDER = ['love', 'career', 'money'];
@@ -68,7 +69,7 @@ const bisect = (a, b) => {
  * @returns {{
  *   loop: boolean, closed: boolean, eraIndex, spacing, ring: {x, z}[] (dense driving line of the main course + the middle lane; closed:
  *   first point repeated), perimeter, origin (arc position of tile 0), startId, start: {x, z, yaw}, goalId?,
- *   tiles: {[id]: {id, x, z, yaw, heading, w, d, dir, out, corner, big, type, eraIndex, route, index, s?}} (w / d = world size in x / z),
+ *   tiles: {[id]: {id, x, z, yaw, heading, w, d, dir, out, corner, big, type, look (shared/tiles.js: 'star:2'), eraIndex, route, index, s?}} (w / d = world size in x / z),
  *   links: {x, z, w, d, dir, out, corner}[] (rainbow road without tiles), via: {'<from>><to>': {x, z}[]},
  *   grid: {step, x0, z0, nx, nz, used: Set<'i,k'>} (the lattice: node i,k lies at x0 + i·step, z0 + k·step),
  *   era: {id, index, name, shape, lap, fork, rejoin, tileIds, center, bounds, routes?: {[route]: {tileIds, ribbon, label, start, end}}},
@@ -106,6 +107,7 @@ export function layoutBoard(board, opts = {}) {
       corner: cell.corner,
       big: STOP_TILES.has(t.type),
       type: t.type,
+      look: tileLook(t),
       eraIndex,
       route,
       index: t.index ?? Number(String(t.id).split(':').pop()),

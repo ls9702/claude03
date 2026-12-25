@@ -1,10 +1,11 @@
 /* 2D event cut-in (public/js/ui/cutin2d.js): tone pattern → illustration window (thin dark border) → dark dialogue box with player bars.
-   Every size is written for a 1280×720 screen and multiplied by --u (cutinFit.uiScale); --ci-winw / --ci-winh / --ci-boxw / --cast-h …
-   come from fit(). Look kit = theme.css (.gx-*), player plate + status card = plate.css. Set pieces: cards.css, stage9.css, family.css,
+   Every size is written for a 1280×720 screen and multiplied by --u (cutinFit.uiScale); --ci-winw / --ci-winh / --ci-boxw … come from fit().
+   WHERE things stand in the window is decided in one place: the zones of cutinFit.js (figures, options, sign, panel, chips) — px rectangles set
+   inline by cutinZones.js. This file only styles them: no left / top / width of a zone here. Look kit = theme.css (.gx-*), player plate + status card = plate.css. Set pieces: cards.css, stage9.css, family.css,
    world.css, senior.css — they live in `.ci-panels`, a 16:9 box (container) inside the window. */
 
 .cutin {
-  --u: 1; --ci-z: 1; --ci-cardz: 1; --ci-head: 0px; --ci-gap: 30px; --cast-h: 80%; --cast-b: -3%;
+  --u: 1; --ci-z: 1; --ci-cardz: 1; --ci-head: 0px; --ci-gap: 30px;
   position: fixed; inset: 0; z-index: 22; overflow: hidden; color: #fff; font-family: var(--font-ui); font-weight: 700;
   --ci-chipBg: rgba(255, 255, 255, 0.92); --ci-chipInk: #2a2226;
 }
@@ -63,77 +64,73 @@ body.q-tv .ci-exit { display: none; }
   background: repeating-conic-gradient(rgba(255, 246, 150, 0.62) 0 9deg, rgba(255, 255, 255, 0) 9deg 18deg); -webkit-mask-image: radial-gradient(#000 6%, transparent 46%); mask-image: radial-gradient(#000 6%, transparent 46%);
   animation: gx-spin 40s linear infinite;
 }
-/* set pieces: a 16:9 box of the window's height (their own css counts in cqw of it), on the right half of a wide window */
-.ci-panels { position: absolute; right: 0; bottom: 0; height: 100%; aspect-ratio: 16 / 9; max-width: 100%; container-type: size; pointer-events: none; z-index: 2; }
-.cutin.portrait .ci-panels { left: 0; right: 0; width: 100%; height: auto; bottom: 0; }
+/* set pieces: a 16:9 box of the window's height (their own css counts in cqw of it), scaled and centred into the panel zone (cutinZones.fitPanels) */
+.ci-panels { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 16 / 9; max-width: 100%; transform-origin: 0 0; container-type: size; pointer-events: none; z-index: 2; }
+.cutin.portrait .ci-panels { width: 100%; height: auto; }
 .cutin[data-kind='lotto'] .ci-panels, .cutin[data-kind='market'] .ci-panels, .cutin.lotto .ci-panels, .cutin.holiday-res .ci-panels { left: 0; right: 0; margin: 0 auto; }
+.ci-panels > * { pointer-events: none; }
 .ci-fx { container-type: size; pointer-events: none; z-index: 3; }
+.ci-fx.rain { z-index: 1; } /* confetti, hearts, coins: behind the figures and the panels */
 
 /* ---------- characters ---------- */
 .ci-cast { z-index: 2; pointer-events: none; }
-.cutin .ci-slot, .cutin .ci-slot.chara-slot { position: absolute; bottom: var(--cast-b); height: calc(var(--cast-h) * var(--k, 1)); aspect-ratio: 0.78; transform: translateX(-50%); container-type: size; }
+.cutin .ci-slot, .cutin .ci-slot.chara-slot { position: absolute; bottom: 0; height: 80%; aspect-ratio: 0.78; transform: translateX(-50%); container-type: size; }
 .ci-chara > svg { filter: drop-shadow(0 6px 0 rgba(40, 20, 40, 0.16)); }
-.ci-famtag {
-  position: absolute; left: 50%; bottom: 7%; z-index: 3; transform: translateX(-50%); max-width: 116%; padding: 4px 13px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 400 clamp(13px, 5.6cqh, max(24px, calc(var(--u, 1) * 24px)))/1.25 var(--font-display); color: #fff; background: #ec3f96; border: 2px solid #fff; border-radius: 999px;
+/* names of partners / pets: under their feet */
+.cutin .ci-famtag {
+  position: absolute; bottom: auto; z-index: 3; transform: translateX(-50%); box-sizing: border-box; max-width: 160px; padding: 0.14em 0.7em 0.06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 400 max(14px, calc(var(--u) * 20px))/1.25 var(--font-display); color: #a3125f; background: #ffe9f3; border: 2px solid #ec3f96; border-radius: 999px;
 }
-/* small pets stand on the floor line above the result chips */
-.cutin:not(.prompt) .ci-slot.fam[style*='--k'] { bottom: calc(var(--cast-b) + 15cqh); }
-/* reaction marks (cutinArt.marksHtml): big, drawn, around the head (the head fills ≈ 10–58 % of the slot) */
-.ci-marks { position: absolute; inset: 0; pointer-events: none; }
+.cutin .ci-famtag.child { color: #fff; background: #2f6fe0; border-color: #fff; } .cutin .ci-famtag.genius { color: #4a2c00; background: linear-gradient(#ffe86b, #ffb400); }
+/* reaction marks (cutinArt.marksHtml): big, drawn, beside the head, behind the whole row of figures (--hd = top of the plain head) */
+.ci-slot.marks { z-index: 0; } .ci-slot.marks:empty { display: none; }
+.ci-marks { position: absolute; left: 0; right: 0; top: calc(var(--hd, 22%) - 6cqh); height: 100cqh; pointer-events: none; }
 .ci-mk { position: absolute; overflow: visible; }
-.ci-mk.l, .ci-mk.r { top: 0; width: 24cqh; height: 24cqh; animation: ci-mark 0.34s var(--ease-pop) both, ci-mark-beat 0.9s 0.4s ease-in-out infinite; }
+.ci-mk.l, .ci-mk.r { top: 0; width: 17cqh; height: 17cqh; animation: ci-mark 0.34s var(--ease-pop) both, ci-mark-beat 0.9s 0.4s ease-in-out infinite; }
 .ci-mk.l { left: -4cqh; transform-origin: 90% 90%; } .ci-mk.r { right: -4cqh; transform-origin: 10% 90%; }
-.ci-mk.heart { width: 17cqh; height: 17cqh; animation: ci-heart 1.9s ease-in-out infinite both; }
-.ci-mk.h1 { right: 0; top: 2cqh; } .ci-mk.h2 { left: 0; top: 7cqh; animation-delay: 0.5s; } .ci-mk.h3 { right: -5cqh; top: 26cqh; width: 12cqh; height: 12cqh; animation-delay: 0.95s; }
-.ci-mk.tears { top: 24cqh; width: 24cqh; height: 26cqh; animation: ci-tears 0.8s ease-out infinite; } .ci-mk.tl { left: -6cqh; } .ci-mk.tr { right: -6cqh; }
-.ci-mk.drop { right: 0; top: 4cqh; width: 17cqh; height: 19cqh; animation: ci-drop 1.3s ease-in-out infinite; }
-.ci-mk.vein { right: 6cqh; top: 4cqh; width: 17cqh; height: 17cqh; animation: ci-mark-beat 0.45s ease-in-out infinite; }
-.ci-mk.note { right: 0; top: 5cqh; width: 15cqh; height: 17cqh; animation: ci-heart 1.5s ease-in-out infinite; }
+.ci-mk.heart { width: 14cqh; height: 14cqh; animation: ci-heart 1.9s ease-in-out infinite both; }
+.ci-mk.h1 { right: -2cqh; top: 0; } .ci-mk.h2 { left: -2cqh; top: 4cqh; animation-delay: 0.5s; } .ci-mk.h3 { right: -5cqh; top: 20cqh; width: 10cqh; height: 10cqh; animation-delay: 0.95s; }
+.ci-mk.tears { top: 18cqh; width: 18cqh; height: 20cqh; animation: ci-tears 0.8s ease-out infinite; } .ci-mk.tl { left: -5cqh; } .ci-mk.tr { right: -5cqh; }
+.ci-mk.drop { right: -2cqh; top: 0; width: 14cqh; height: 16cqh; animation: ci-drop 1.3s ease-in-out infinite; }
+.ci-mk.vein { right: 0; top: 0; width: 15cqh; height: 15cqh; animation: ci-mark-beat 0.45s ease-in-out infinite; }
+.ci-mk.note { right: -2cqh; top: 0; width: 13cqh; height: 15cqh; animation: ci-heart 1.5s ease-in-out infinite; }
 @keyframes ci-mark { from { transform: scale(0); } }
 @keyframes ci-mark-beat { 50% { transform: scale(1.13); } }
 @keyframes ci-heart { 0% { transform: translateY(18%) scale(0.5); opacity: 0; } 30% { transform: none; opacity: 1; } 80% { transform: translateY(-14%) scale(1.06); opacity: 1; } 100% { transform: translateY(-28%); opacity: 0; } }
 @keyframes ci-tears { 0% { transform: scale(0.5); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(26%) scale(1.06); opacity: 0; } }
 @keyframes ci-drop { 0%, 100% { transform: none; } 50% { transform: translateY(12%); } }
-.ci-emo { position: absolute; right: -3%; top: 64%; width: 21cqh; height: 21cqh; font-size: 19cqh; line-height: 1; animation: ci-emo-pop 0.4s var(--ease-pop) both; }
+/* the event's own glyph instead of a sign */
+.ci-emo { flex: none; display: block; width: min(calc(var(--u) * 150px), 34cqh); height: min(calc(var(--u) * 150px), 34cqh); line-height: 1; animation: ci-emo-pop 0.4s var(--ease-pop) both; } .ci-emo .emo, .ci-emo img { width: 100%; height: 100%; }
 @keyframes ci-emo-pop { from { transform: scale(0) rotate(-30deg); opacity: 0; } }
 
 /* ---------- sign + speech bubble ---------- */
-.ci-say {
-  position: absolute; z-index: 4; left: 46%; right: 2%; top: 5%; bottom: 14%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5cqh; pointer-events: none;
-}
-.ci-say.center { left: 2%; right: 2%; bottom: auto; top: 3%; justify-content: flex-start; }
-.ci-say.panel { left: 34%; right: 35%; }
-.cutin.has-mc .ci-say:not(.center) { bottom: 34%; gap: 3cqh; } /* the MCs stand in the lower right corner */
-.cutin.has-mc:not(.portrait) .ci-say:not(.center):not(.panel) .ci-sign .gx-lettering { font-size: min(17cqh, calc(46cqw / max(3, var(--n)))); }
+.ci-say { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 20px); pointer-events: none; }
+.ci-say > * { flex: none; }
+.ci-sign { --n: var(--n1); display: grid; justify-items: center; gap: calc(var(--u) * 8px); max-width: 100%; animation: ci-sign-in 0.5s 0.2s var(--ease-pop) both; }
+/* the lettering fills the zone's width (--n letters), at most a quarter of the window's height; with a badge or the dogs beside it a step smaller */
+.ci-sign .gx-lettering { font-size: min(var(--sg, 27cqh), calc((var(--say-w, 400px) - var(--u) * 90px) / max(3, var(--n)) * 1.06)); animation-delay: 0.32s; }
+.cutin.racing :is(.ci-sign, .ci-bubble, .ci-chips, .ci-mood, .ci-mc) { visibility: hidden; } /* the horses still run */
+.ci-words { display: flex; justify-content: center; gap: 0 calc(var(--u) * 8px); } .ci-sign.two { --n: var(--n2); } .ci-sign.two .ci-words { flex-direction: column; align-items: center; } .ci-sign.two .ci-words > * + * { margin-top: -0.16em; }
+/* inside a marquee: narrow column = smaller bulbs, so the words keep the room */
+.ci-sign .gx-sign .gx-lettering { font-size: min(var(--sg, 27cqh), calc((var(--say-w, 400px) - var(--bulb) * 5.4 - var(--u) * 26px) / max(3, var(--n)) * 1.06)); }
+.ci-say:has(.ci-badge) { --sg: 20cqh; } .cutin.has-mc:not(.mc-box) .ci-say { --sg: 18cqh; } .cutin.has-mc:not(.mc-box) .ci-say:has(.ci-badge) { --sg: 14cqh; gap: calc(var(--u) * 11px); } .cutin.crowd .ci-say { --sg: 20cqh; }
 .ci-say:has(.ci-badge) .ci-sign-sub { display: none; } /* the badge names it */
-.cutin.has-mc:not(.portrait) .ci-chips { right: 22%; }
-.cutin.has-mc:not(.portrait) .ci-panels { transform: scale(0.84); transform-origin: 100% 0; }
-.cutin.has-mc:not(.portrait) .ci-say:not(.center):has(.ci-badge) .ci-sign .gx-lettering { font-size: min(13cqh, calc(42cqw / max(3, var(--n)))); } .cutin.has-mc:not(.portrait) .ci-say:not(.center):has(.ci-badge) { gap: 2.2cqh; bottom: 29%; }
-.ci-say.center .ci-badge { display: none; } /* several figures: the chips carry it */
-.ci-sign { display: grid; justify-items: center; gap: 1.6cqh; animation: ci-sign-in 0.5s 0.2s var(--ease-pop) both; }
-.ci-sign .gx-lettering { font-size: min(27cqh, calc(46cqw / max(3, var(--n)) * 1.08)); animation-delay: 0.32s; }
-.ci-say:has(.ci-badge) .ci-sign .gx-lettering { font-size: min(21cqh, calc(46cqw / max(3, var(--n)) * 1.08)); } /* sign + badge + bubble fit the window */
-.ci-sign .gx-sign { --bulb: clamp(8px, 2.7cqh, max(15px, calc(var(--u, 1) * 15px))); min-width: 0; padding: calc(var(--bulb) * 2) calc(var(--bulb) * 2.7); border-width: clamp(3px, 1cqh, max(5px, calc(var(--u, 1) * 5px))); }
-.ci-say.center .ci-sign .gx-lettering { font-size: min(15cqh, calc(56cqw / max(3, var(--n)))); } .ci-say.panel .ci-sign .gx-lettering { font-size: min(18cqh, calc(27cqw / max(3, var(--n)) * 1.08)); }
-.ci-say.center .ci-sign .gx-sign, .ci-say.panel .ci-sign .gx-sign { --bulb: clamp(6px, 2cqh, max(11px, calc(var(--u, 1) * 11px))); padding: calc(var(--bulb) * 1.6) calc(var(--bulb) * 2.6); }
-.ci-sign-sub { max-width: 46cqw; padding: 0.24em 1em 0.16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 clamp(15px, 6.6cqh, max(32px, calc(var(--u, 1) * 32px)))/1.25 var(--font-display); color: #fff; background: var(--g-panel); border-radius: 999px; }
+.ci-sign .gx-sign { --bulb: clamp(6px, min(calc(var(--u, 1) * 11px), calc(var(--say-w, 400px) * 0.026)), 26px); min-width: 0; padding: calc(var(--bulb) * 1.8) calc(var(--bulb) * 2.7); border-width: clamp(3px, 1cqh, max(5px, calc(var(--u, 1) * 5px))); }
+.ci-sign-sub { max-width: 100%; box-sizing: border-box; padding: 0.24em 1em 0.16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 max(15px, calc(var(--u, 1) * 28px))/1.25 var(--font-display); color: #fff; background: var(--g-panel); border-radius: 999px; }
 @keyframes ci-sign-in { from { transform: translateY(-60%) rotate(-3deg); opacity: 0; } }
 .ci-bubble {
   position: relative; max-width: 100%; box-sizing: border-box; padding: 0.55em 1.05em 0.5em; color: #2a2226; background: #fff; border: 3px solid #2b2328; border-radius: 1.3em;
-  font: 800 clamp(15px, 5.6cqh, max(27px, calc(var(--u, 1) * 27px)))/1.38 var(--font-ui); word-break: keep-all; overflow-wrap: anywhere; text-align: center; text-wrap: balance; animation: ci-bubble-pop 0.34s var(--ease-pop) both; transform-origin: 0 60%;
+  font: 800 max(15px, calc(var(--u, 1) * 26px))/1.38 var(--font-ui); word-break: keep-all; overflow-wrap: anywhere; text-align: center; text-wrap: balance; animation: ci-bubble-pop 0.34s var(--ease-pop) both; transform-origin: 0 60%;
 }
 .ci-bubble::before {
   content: ''; position: absolute; left: -17px; top: 50%; width: 19px; height: 22px; margin-top: -11px; background: #fff; border: 3px solid #2b2328; border-right: 0; border-radius: 0 0 0 100% / 0 0 0 100%; clip-path: polygon(0 0, 100% -10%, 100% 110%, 0 110%);
 }
+.ci-bubble.wait { visibility: hidden; animation: none; }
 @keyframes ci-bubble-pop { from { transform: scale(0.2); opacity: 0; } }
 
-/* upright phones: the sign on top, the figure in the middle, a badge above the chips; what is said stands in the box */
-.cutin.portrait .ci-say, .cutin.portrait.has-mc .ci-say:not(.center) { left: 3%; right: 3%; top: 9.5%; bottom: 12.5%; justify-content: space-between; gap: 6px; }
-.cutin.portrait .ci-say .ci-sign .gx-lettering { font-size: min(18cqh, calc(66cqw / max(3, var(--n)))); } .cutin.portrait .ci-say:has(.ci-badge) .ci-sign .gx-lettering { font-size: min(14.5cqh, calc(66cqw / max(3, var(--n)))); }
-.cutin.portrait .ci-sign-sub { max-width: 90cqw; font-size: 19px; }
-.cutin.portrait .ci-say .ci-sign .gx-sign { --bulb: clamp(7px, 2.4cqh, max(13px, calc(var(--u, 1) * 13px))); }
-.cutin.portrait .ci-say .ci-badge { margin-top: auto; }
+/* upright phones: sign and badge above the figure; what is said stands in the box */
+.cutin.portrait .ci-say { --sg: 17cqh; gap: 6px; justify-content: flex-start; } .cutin.portrait .ci-say:has(.ci-badge) { --sg: 14cqh; }
+.cutin.portrait .ci-sign-sub { font-size: 17px; }
 
 /* tag (what is happening) + emoji reactions */
 .ci-tag {
@@ -141,26 +138,26 @@ body.q-tv .ci-exit { display: none; }
   font: 400 max(14px, calc(var(--u) * 21px))/1.3 var(--font-display);
 }
 .ci-tag[hidden] { display: none; }
-.cutin:not(.prompt) .ci-tag { right: auto; left: 0; border-radius: 0 0 18px 0; padding: 7px 22px 5px 16px; }
 /* highlights of the result show: its own 「건너뛰기」 and 「MVP 투표」 pills sit in the upper corners */
 .cutin[data-kind='highlight'] .ci-tag { left: 50%; right: auto; translate: -50% 0; padding: 7px 22px 5px; border-radius: 0 0 18px 18px; } .cutin[data-kind='highlight'] [data-ci-exit] { display: none; }
 .cutin[data-kind='highlight']:not(.portrait) .ci-tools { top: max(58px, calc(var(--u) * 74px)); } .cutin.portrait[data-kind='highlight'] .ci-tools { top: calc(60px + env(safe-area-inset-top, 0px)); } /* upright: a row of its own under the pills */
-.ci-reacts { position: absolute; left: 8px; bottom: 8px; z-index: 6; display: flex; gap: 6px; pointer-events: none; }
+/* on the seam between the picture and the dialogue box, right of its name pill */
+.ci-reacts { position: absolute; right: 10px; top: 100%; z-index: 6; margin-top: calc(var(--ci-gap) / 2); translate: 0 -46%; display: flex; gap: 6px; pointer-events: none; }
 .ci-react { padding: 5px 12px; color: #fff; background: var(--g-panel); border-radius: 999px; font-size: max(14px, calc(var(--u) * 17px)); white-space: nowrap; animation: gx-pop 0.25s var(--ease-pop) both; }
 
-/* ---------- result chips over the window's lower edge ---------- */
-.ci-chips { position: absolute; left: 1.5%; right: 1.5%; bottom: 2.5cqh; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; pointer-events: none; }
-.ci-chips:empty { display: none; }
+/* ---------- result chips: a strip along the window's bottom, under the feet ---------- */
+.ci-chips { position: absolute; left: max(5px, calc(var(--u) * 10px)); right: max(5px, calc(var(--u) * 10px)); bottom: max(3px, calc(var(--u) * 6px)); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; pointer-events: none; }
+.ci-chips:empty { display: none; } .cutin.chips-s .ci-chips { gap: 3px 4px; } .cutin.chips-s .ci-chips > .ci-chip { font-size: 13px; padding-inline: 8px; letter-spacing: -0.03em; }
 .ci-chip {
   display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0.3em 0.95em 0.24em; color: #fff; background: var(--g-panel); border: 2px solid #fff; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 800 max(15px, calc(var(--u) * 21px))/1.3 var(--font-ui); font-variant-numeric: tabular-nums;
 }
-.cutin.enter .ci-chips > .ci-chip { animation: gx-pop 0.3s var(--ease-pop) both; animation-delay: calc(0.5s + var(--i, 0) * 0.08s); }
+.cutin.enter .ci-chips > .ci-chip:not(.still) { animation: gx-pop 0.3s var(--ease-pop) both; animation-delay: calc(0.5s + var(--i, 0) * 0.08s); }
 .ci-chips > .ci-chip:nth-child(2) { --i: 1; } .ci-chips > .ci-chip:nth-child(3) { --i: 2; } .ci-chips > .ci-chip:nth-child(n + 4) { --i: 3; }
 .ci-chip.plus { color: #2a2226; background: #ffe83d; } .ci-chip.minus { background: #5b3fd0; }
 .ci-chip.stat-int { background: #2768e0; color: #fff; } .ci-chip.stat-str { background: #e25a1c; color: #fff; } .ci-chip.stat-charm { background: #dd3f9d; color: #fff; } .ci-chip.stat-luck { background: #259a4a; color: #fff; }
 .ci-chip.stat.minus { box-shadow: inset 0 0 0 99px rgba(30, 20, 60, 0.35); }
-.ci-chip.love { background: #ec3f96; color: #fff; } .ci-chip.salary { color: #2a2226; background: #ffe83d; }
+.ci-chip.love { background: #ffe1ef; color: #a3125f; } .ci-chip.salary { color: #2a2226; background: #ffe83d; }
 .ci-chip.fold { display: none; }
 .ci-chip-n { display: inline-block; max-width: 6em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .ci-chip.more { appearance: none; pointer-events: auto; cursor: pointer; min-height: 34px; }
@@ -181,6 +178,7 @@ body.q-tv .ci-exit { display: none; }
 .ci-text-live.say { animation: ci-say 0.24s ease-out; }
 @keyframes ci-say { from { transform: translateY(10px); opacity: 0; } }
 .ci-text .ac { font-weight: 800; } .ac.money { color: #ffe83d; white-space: nowrap; }
+.cutin .dk { font-style: normal; filter: drop-shadow(0 0 0.03em #fff) drop-shadow(0 0 0.03em #fff) drop-shadow(0 0 0.05em #fff); }
 .ac.s-int { color: var(--s-int); } .ac.s-str { color: var(--s-str); } .ac.s-charm { color: var(--s-charm); } .ac.s-luck { color: var(--s-luck); }
 .cutin.fit-scroll .ci-body { max-height: var(--ci-body-max); overflow-y: auto; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), rgba(0, 0, 0, 0.2)); mask-image: linear-gradient(#000 calc(100% - 22px), rgba(0, 0, 0, 0.2)); }
 .cutin.fit-scroll .ci-body.at-end { -webkit-mask-image: none; mask-image: none; }
@@ -213,7 +211,7 @@ body.q-tv .ci-exit { display: none; }
 .ci-over[hidden] { display: none; }
 .ci-result { zoom: var(--ci-cardz); display: grid; place-items: center; animation: ci-card-in 0.36s var(--ease-pop) both; }
 @keyframes ci-card-in { from { transform: scale(0.8) translateY(30px); opacity: 0; } }
-.ci-result .scard { width: 640px; } .cutin.portrait .ci-result .scard { width: 372px; }
+.ci-result .scard { width: 640px; } .cutin.portrait .ci-result .scard { width: 372px; } .cutin.short .ci-result .scard { width: 440px; grid-template-columns: 116px minmax(0, 1fr); padding: 12px 14px; }
 
 /* ---------- full-screen cards in front (tile intro, era title) ---------- */
 .ci-intro { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; }
@@ -222,7 +220,7 @@ body.q-tv .ci-exit { display: none; }
 .cutin[data-phase='intro'] .ci-stage, .cutin[data-phase='intro'] .ci-tools { visibility: hidden; }
 
 /* ---------- decisions over the illustration ---------- */
-.ci-options { position: absolute; z-index: 5; display: flex; flex-direction: column; justify-content: center; max-height: var(--ci-opt-max, none); box-sizing: border-box; }
+.ci-options { position: absolute; z-index: 5; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
 .ci-optscroll { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden auto; overscroll-behavior: contain; padding: 6px 48px 10px 12px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #fff transparent; }
 /* more below: the list fades out and an arrow bounces over its edge */
 .ci-optscroll:not(.at-end) { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
@@ -240,15 +238,11 @@ body.q-tv .ci-exit { display: none; }
 .ci-ask-card b { font: 400 max(20px, calc(var(--u) * 34px))/1.25 var(--font-display); } .ci-ask-card small { font-size: max(14px, calc(var(--u) * 18px)); font-weight: 800; color: #b3121b; }
 .ci-ask-row { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 40px); width: 100%; margin-top: 4px; padding-right: calc(var(--u) * 20px); box-sizing: border-box; } .cutin.portrait .ci-ask-row { gap: 12px; padding: 0; }
 .ci-optscroll > * { flex: none; box-sizing: border-box; }
-.cutin[data-layout='side'] .ci-options { left: 34%; right: 1%; top: calc(var(--ci-head) + (100% - var(--ci-head)) / 2); transform: translateY(-50%); }
-.cutin[data-layout='cards'] .ci-options { left: 25.5%; right: 0; top: calc(var(--ci-head) + (100% - var(--ci-head)) / 2); transform: translateY(-50%); }
-.cutin[data-layout='duo'] .ci-options { left: 24%; right: 20%; top: calc(var(--ci-head) + (100% - var(--ci-head)) / 2); transform: translateY(-50%); }
-.cutin[data-layout='over'] .ci-options { left: 0; right: 0; bottom: 0; } .cutin[data-layout='over'] .ci-optscroll { padding: 16px calc(var(--u) * 40px) calc(var(--u) * 12px); } .cutin[data-layout='over'] .ci-optfoot { padding: 0 calc(var(--u) * 40px) calc(var(--u) * 12px); }
+.cutin.onboard .ci-options { left: 0; right: 0; bottom: 0; } .cutin[data-layout='over'] .ci-optscroll { padding: 16px calc(var(--u) * 40px) calc(var(--u) * 12px); } .cutin[data-layout='over'] .ci-optfoot { padding: 0 calc(var(--u) * 40px) calc(var(--u) * 12px); }
 .cutin[data-layout='cards'] .ci-optscroll { padding: 8px calc(var(--u) * 26px) calc(var(--u) * 10px) calc(var(--u) * 10px); } .cutin[data-layout='cards'] .ci-optfoot { padding: 0 calc(var(--u) * 26px) calc(var(--u) * 10px) calc(var(--u) * 10px); }
-.cutin[data-layout='over']:not(.portrait) .ci-marks { display: none; } /* small figures above a card row */
 /* a soft tone floor under card rows: the picture fades into it */
 .cutin[data-layout='over'] .ci-options::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(43, 35, 40, 0) 0, rgba(43, 35, 40, 0.5) 46px, rgba(43, 35, 40, 0.62)); }
-.cutin.portrait .ci-optscroll { padding: 24px 8px 10px !important; } .cutin.portrait .ci-optscroll:has(~ .ci-optfoot) { padding-bottom: 7px !important; } .cutin.portrait .ci-optfoot { padding: 0 8px 10px !important; }
+.cutin.portrait .ci-optscroll { padding: 24px 8px 10px !important; } .cutin.portrait .ci-optscroll:has(~ .ci-optfoot) { padding-bottom: 12px !important; } .cutin.portrait .ci-optfoot { padding: 0 8px 10px !important; }
 .ci-opt-who { margin: 0 0 6px; padding: 3px 16px 2px; color: #fff; background: var(--bar, var(--g-panel)); border: 2px solid #fff; border-radius: 999px; font-size: max(15px, calc(var(--u) * 19px)); }
 .ci-opt-list { display: grid; gap: calc(var(--u) * 8px); width: 100%; margin: 0; }
 
@@ -271,12 +265,14 @@ body.q-tv .ci-exit { display: none; }
 .ci-options .ci-opt:disabled:not(.picked) { cursor: default; color: rgba(255, 255, 255, 0.62); background: rgba(46, 36, 42, 0.72); box-shadow: none; }
 .ci-options .ci-opt.picked { animation: ci-pick 0.3s var(--ease-pop); }
 @keyframes ci-pick { 40% { transform: scale(1.05); } }
-/* pointer hand: right of a pill, over the lower right corner of a card */
+/* pointer hand: right of a pill, outside it. Cards (several lines, neighbours on both sides) have no free edge for it: the pointed card is
+   yellow with a white rim. A new kind of card goes into this list. */
 .ci-options .ci-opt.sel:not(:disabled)::after {
   content: ''; position: absolute; right: calc(var(--u) * -44px); top: 50%; z-index: 3; width: calc(var(--u) * 58px); height: calc(var(--u) * 58px); margin-top: calc(var(--u) * -29px); pointer-events: none;
   background: url('/assets/emoji/1f448.webp') center / contain no-repeat; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4)); animation: gx-poke-r 0.6s ease-in-out infinite alternate;
 }
-.cutin.portrait .ci-options .ci-opt.sel:not(:disabled)::after { right: -7px; top: auto; bottom: -9px; width: 34px; height: 34px; margin: 0; } /* at the corner: the text reaches the edge */
+.cutin:is(.portrait, .short) .ci-options .ci-opt.sel:not(:disabled)::after { right: -7px; top: auto; bottom: -9px; width: 34px; height: 34px; margin: 0; } /* at the corner: the text reaches the edge, and the pill reaches the frame */
+.cutin .ci-options :is(.shop-item, .house-item, .partner-item, .job-card, .isl-tier, .isl-num, .au-lot, .route-card, .ws-card, .friend-item, .rm-opt, .house-fix, .sm-train-row > *, .sm-horse-row > *).sel::after, .cutin:is(.portrait, .short) .date-list > .ci-opt.sel::after { content: none !important; } /* (date rows on phones end in chips) */
 /* plain list: one centred column, two from six options on (portrait: always one) */
 .ci-opt-list { max-width: calc(var(--u) * 660px); }
 .ci-options.many .ci-opt-list { grid-template-columns: 1fr 1fr; max-width: none; }
@@ -289,11 +285,18 @@ body.q-tv .ci-exit { display: none; }
 .cutin.lean .ci-lineq, .cutin.short.prompt .ci-lineq { display: none; }
 /* still too high: lower, closer options */
 .cutin.tight .ci-options .ci-opt-list { gap: calc(var(--u) * 5px); } .cutin.tight .ci-options .ci-opt { min-height: max(42px, calc(var(--u) * 52px)); padding-block: max(4px, calc(var(--u) * 5px)); }
- .cutin.short.prompt .ci-text { font-size: 15px; line-height: 1.35; } .cutin.short.prompt .ci-box { padding-top: 14px; padding-bottom: 8px; }
-.cutin.short[data-layout='duo'] .ci-options { left: 20%; right: 17%; } .cutin.short[data-layout='side'] .ci-options { left: 30%; }
+ .cutin.short.prompt .ci-text { font-size: 15px; line-height: 1.35; } .cutin.short.prompt .ci-box { padding-top: 16px; padding-bottom: 8px; }
 .cutin.short .ci-options .ci-opt-list:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } .cutin.short .ci-options .ci-opt-list:has(> :nth-child(4)) > .ci-opt { width: auto; margin: 0; }
-.cutin.short:has(.ci-options .date-list) .ci-options { left: 2%; right: 2%; } .cutin.short:has(.ci-options .date-list) .ci-cast { visibility: hidden; } .cutin.short .ci-options .date-list { width: 100%; max-width: none; } .cutin.short .ci-opt-list { gap: 5px; max-width: none; }
+.cutin.short .ci-options .date-list { width: 100%; max-width: none; } .cutin.short .ci-opt-list { gap: 5px; max-width: none; }
 .cutin.short .ci-optscroll { padding-top: 5px; padding-bottom: 6px; } .cutin.short .ci-optscroll:has(.house-grid) { padding-top: 13px; } /* (the 청약 / 매물 ribbon stands over its card) */ .cutin.short .ci-optfoot { padding-bottom: 7px; } .cutin.short .ci-optfoot .ci-opt { max-width: 460px; min-height: 38px; padding-block: 3px; } .cutin.short .ci-optfoot .c-icon { font-size: 20px !important; }
+
+/* … and an event with the dogs in the box: they stand beside the text, not under it (the picture keeps its height) */
+.cutin.portrait .ci-extra > .ci-mc { margin-right: 22px; } /* the ▼ keeps its corner */
+.cutin.short.mc-box .ci-box { padding-right: 46px; } .cutin.short.mc-box .ci-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 42%); align-items: center; gap: 2px 14px; }
+.cutin.short.mc-box .ci-extra { display: contents; } .cutin.short.mc-box .ci-extra > * { grid-column: 1 / -1; } .cutin.short.mc-box .ci-extra > .ci-lineq { grid-column: 1; margin: 0; }
+.cutin.short.mc-box .ci-extra > .ci-mc { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; --mc-size: 42px; } .cutin.short.mc-box .ci-extra > .ci-mc .mc-booth { gap: 12px; } .cutin.short.mc-box .ci-extra > .ci-mc .mc-bubble { min-width: 0; }
+.cutin.short .ci-pairs, .cutin.lean:not(.prompt) .ci-pairs { display: none; } /* (the line above names every pair) */
+.cutin.tight:not(.prompt) .ci-extra > .ci-mc { display: none; }
 
 /* ---------- 인생 갈림길 over the live board: no picture, the lanes themselves lie between the plate and the cards ---------- */
 .cutin.onboard .ci-pat, .cutin.onboard .ci-bg, .cutin.onboard .ci-options::before { display: none; }
@@ -314,6 +317,7 @@ body.cutin-board :is(.hud, .hud-keys) { visibility: hidden; }
 .cw-row.on { color: #2a2226; background: #fff; } .cw-row.on i { color: #e8202a; } .cw-row.on.k-no i { color: #3f5ad8; }
 .cw-row.hit { background: var(--g-sel); animation: ci-hit 0.3s steps(2) 2; } @keyframes ci-hit { 50% { filter: brightness(1.5) saturate(0.3); } }
 .cw-disc { align-self: center; justify-self: center; height: 90cqh; max-width: 56cqw; } .cw-svg { height: 100%; width: auto; max-width: 100%; display: block; overflow: visible; }
+.cutin.short .cw-list { align-self: start; height: calc(82cqh - 14px); } /* (the name plate of the box stands above it) */
 .cw-ring { will-change: transform; }
 .ci-wheel.stopped .cw-ball { animation: ci-pick 0.4s var(--ease-pop); transform-box: fill-box; transform-origin: center; }
 .cutin.portrait .ci-wheel { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; padding: 4px 6px; box-sizing: border-box; }
@@ -324,15 +328,15 @@ body.cutin-board :is(.hud, .hud-keys) { visibility: hidden; }
 /* ---------- RANK UP / 취업 card ---------- */
 .ci-job { position: relative; box-sizing: border-box; width: 760px; display: grid; grid-template: auto auto auto auto / 218px minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; padding: 24px 28px 22px 20px; color: #2a2226; background: #fffdf5; border: 5px solid #fff; border-top: 22px solid var(--pc); border-radius: 18px; box-shadow: 0 0 0 4px #2b2328, 0 12px 0 4px rgba(30, 14, 26, 0.24); font-family: var(--font-ui); }
 .cj-fig { grid-row: 1 / 5; align-self: end; display: grid; place-items: end center; height: 236px; border-radius: 14px; background: radial-gradient(circle at 50% 62%, #fff 30%, color-mix(in srgb, var(--pc) 24%, #fff)); overflow: hidden; }
-.cj-fig .av-pt, .cj-fig svg { height: 236px; width: auto; }
+.cj-fig .av-pt { display: block; width: 100%; height: 236px; } .cj-fig svg { display: block; width: 100%; height: 100%; } /* (the whole figure, tails and hand props too) */
 .cj-ic { grid-area: 1 / 3 / 3 / 4; width: 96px; height: 96px; font-size: 84px; line-height: 1; display: grid; place-items: center; } .cj-ic img { width: 100%; height: 100%; object-fit: contain; }
 .cj-head small { display: block; font: 800 21px/1.2 var(--font-ui); color: #7a6a72; } .cj-head b { display: block; font: 400 42px/1.14 var(--font-display); word-break: keep-all; }
 .cj-stars { grid-column: 2; font-size: 26px; letter-spacing: 0.06em; color: #f0a400; line-height: 1; }
 .cj-pay { grid-column: 2 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 18px 5px; background: #ffe98a; border-radius: 12px; font-size: 40px; } .cj-pay i { font: 800 20px/1 var(--font-ui); } .cj-pay .gx-money b { font: 400 1em/1 var(--font-impact); }
-.cj-next { grid-column: 2 / -1; display: grid; gap: 2px; font-size: 17px; font-weight: 700; color: #6b5a63; word-break: keep-all; } .cj-next i { font-style: normal; } .cj-next b { color: #2a2226; }
-.cutin.portrait .ci-job { width: 378px; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 5px 10px; padding: 12px; border-top-width: 14px; }
-.cutin.portrait .cj-fig, .cutin.portrait .cj-fig .av-pt, .cutin.portrait .cj-fig svg { height: 150px; } .cutin.portrait .cj-ic { width: 54px; height: 54px; font-size: 48px; }
-.cutin.portrait .cj-head small { font-size: 15px; } .cutin.portrait .cj-head b { font-size: 25px; } .cutin.portrait .cj-stars { font-size: 18px; } .cutin.portrait .cj-pay { font-size: 26px; padding: 4px 12px 2px; } .cutin.portrait .cj-pay i { font-size: 15px; } .cutin.portrait .cj-next { font-size: 14px; }
+.cj-next { grid-column: 2 / -1; display: grid; gap: 2px; font-size: 17px; font-weight: 700; color: #6b5a63; word-break: keep-all; } .cj-next i { font-style: normal; } .cj-next b { color: #2a2226; } .cj-next .nw { display: inline-block; margin-right: 0.5em; }
+.cutin:is(.portrait, .short) .ci-job { width: 378px; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 5px 10px; padding: 12px; border-top-width: 14px; } .cutin.short .ci-job { width: 430px; }
+.cutin:is(.portrait, .short) .cj-fig, .cutin:is(.portrait, .short) .cj-fig .av-pt { height: 150px; } .cutin:is(.portrait, .short) .cj-ic { width: 54px; height: 54px; font-size: 48px; }
+.cutin:is(.portrait, .short) .cj-head small { font-size: 15px; } .cutin:is(.portrait, .short) .cj-head b { font-size: 25px; } .cutin:is(.portrait, .short) .cj-stars { font-size: 18px; } .cutin:is(.portrait, .short) .cj-pay { font-size: 26px; padding: 4px 12px 2px; } .cutin:is(.portrait, .short) .cj-pay i { font-size: 15px; } .cutin:is(.portrait, .short) .cj-next { font-size: 14px; }
 
 /* ---------- job offer cards ---------- */
 .job-grid { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; width: 100%; }
@@ -355,7 +359,7 @@ body.cutin-board :is(.hud, .hud-keys) { visibility: hidden; }
 .cs-desk b { display: flex; align-items: center; gap: 0.35em; font: 400 clamp(14px, 7.4cqh, max(36px, calc(var(--u, 1) * 36px)))/1 var(--font-display); -webkit-text-stroke: 0.16em #6b2f10; paint-order: stroke fill; transform: translateY(16%); }
 
 .cutin.portrait .cs-monitor { width: 86%; top: 11%; min-height: 24%; } .cutin.portrait .cs-monitor > b { font-size: clamp(20px, 7.4cqw, max(34px, calc(var(--u, 1) * 34px))); } .cutin.portrait .cs-monitor > b.gx-lettering { font-size: clamp(34px, 14cqw, max(60px, calc(var(--u, 1) * 60px))); }
-.cutin.portrait .cs-desk { width: 92%; height: 13%; } .cutin.portrait .cs-desk b { font-size: 24px; }
+.cutin.portrait .cs-desk { width: 92%; height: 13%; } .cutin.portrait .cs-desk b { font-size: min(24px, 7.2cqh); }
 .cs-desk b { white-space: nowrap; }
 
 @keyframes cs-sway { to { transform: rotate(calc(var(--r) * 0.4)); } }
@@ -367,7 +371,7 @@ body.cutin-board :is(.hud, .hud-keys) { visibility: hidden; }
 }
 .ci-badge-ic { flex: none; font-size: 2.1em; line-height: 1; } .ci-badge-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .ci-badge-t { font: 400 1.16em/1.2 var(--font-display); word-break: keep-all; text-wrap: balance; }
-.ci-badge-stars { color: #f0a400; letter-spacing: 0.06em; font-weight: 800; } .ci-badge-sub { font-size: 0.8em; font-weight: 800; color: #6b5a63; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-badge-stars { color: #f0a400; letter-spacing: 0.06em; font-weight: 800; } .ci-badge-sub { font-size: 0.8em; font-weight: 800; color: #6b5a63; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cutin.short .ci-badge-sub { font-size: max(0.8em, 13px); } .ci-badge[hidden], .ci-badge.nosub .ci-badge-sub { display: none; } .ci-badge:is(.hiddenjob, .card, .item) .ci-badge-sub { white-space: normal; word-break: keep-all; text-wrap: balance; } /* a line about the job / card, not a label */
 .ci-badge.rankup .ci-badge-stars { animation: ci-stars 0.9s 0.9s ease-out both; }
 .ci-badge.hiddenjob { background: linear-gradient(135deg, #fff8d6, #ffe38a); }
 .ci-say .ci-badge.card { inset: auto; margin: 0; width: auto; max-width: 100%; }
@@ -395,7 +399,7 @@ body.cutin-board :is(.hud, .hud-keys) { visibility: hidden; }
 .ce-title small { padding: 0.36em 1.4em 0.26em; font: 400 clamp(17px, 4.6cqmin, max(34px, calc(var(--u, 1) * 34px)))/1.25 var(--font-display); color: #fff; background: var(--g-panel); border-radius: 999px; animation: gx-rise 0.4s 0.5s var(--ease-pop) both; }
 .ce-cast { position: absolute; left: 0; right: 0; bottom: 4cqh; display: flex; justify-content: center; gap: 1cqw; }
 .ce-fig { width: min(38cqh, 15cqw); margin: 0 -1.4cqw; aspect-ratio: 0.78; animation: gx-hop-in 0.45s calc(0.3s + var(--i) * 0.07s) var(--ease-pop) both; } .ce-fig .av-pt, .ce-fig svg { width: 100%; height: 100%; display: block; }
-.cutin.portrait .ce-fig { width: 22cqw; margin: 0 -2cqw; } .cutin.portrait .ce-thing.t3 { right: 40cqw; top: 6cqh; }
+.cutin.portrait .ce-fig { width: 22cqw; margin: 0 -2cqw; } .cutin.portrait .ce-thing.t3 { right: 40cqw; top: 3cqh; }
 
 /* ---------- reaction bar while a cut-in is open: a column in the right gutter (wide), a row under the box (tall) ---------- */
 body.cutin-open .ci-react { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
@@ -499,3 +503,7 @@ body.cutin-open .ci-react { max-width: 60vw; overflow: hidden; text-overflow: el
 
 /* Korean wraps between words in the speech bubbles / chips too (「가/득」) */
 .ci-bubble, .ci-chip, .ci-opt-who, .ci-wait { word-break: keep-all; }
+/* a toast while a cut-in is open stands beside / below the dialogue box (hudSpace.js placeToast); without a free place there (`data-over`) at the
+   top edge of the picture, upright in the title's place */
+body[data-screen='game'].cutin-open .toast { padding: 8px 14px; border-radius: 18px; line-height: 1.3; } body[data-screen='game'].cutin-open .toast[data-over] { padding: 5px 14px 4px; font-size: 14px; line-height: 1.25; }
+body.cutin-open:has(.toast.show[data-over]) .cutin.portrait .ci-era { visibility: hidden; }

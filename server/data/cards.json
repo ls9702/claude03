@@ -10,7 +10,7 @@
     { "id": "pledge", "name": "공약 카드", "icon": "🎤", "kind": "instant", "color": "red", "desc": "국회의원 전용 · 다른 캐릭터 모두에게서 후원금을 받는다", "price": 80, "weight": 6, "jobOnly": "politician", "effect": {"donation": 30} },
     { "id": "bonus", "name": "성과급 봉투", "icon": "💌", "kind": "passive", "color": "red", "desc": "다음 급여 2배 (자동)", "price": 80, "weight": 6, "effect": {"salaryMult": 2} },
     { "id": "insurance", "name": "실손 보험", "icon": "☂️", "kind": "passive", "color": "red", "desc": "다음 손실(운없음 칸·아슬아슬 실패·세무조사·벌금) 절반 (자동)", "price": 50, "weight": 8, "effect": {"lossMult": 0.5} },
-    { "id": "amulet", "name": "건강 부적", "icon": "🧧", "kind": "passive", "color": "red", "desc": "다음 부상이나 나쁜 이벤트 한 번을 막아 준다 (자동)", "price": 60, "weight": 7, "effect": {"cancel": ["injury", "badEvent"]} },
+    { "id": "amulet", "name": "건강 부적", "icon": "🧧", "kind": "passive", "color": "red", "desc": "다음 부상이나 나쁜 일 한 번을 막아 준다 (자동)", "price": 60, "weight": 7, "effect": {"cancel": ["injury", "badEvent"]} },
     { "id": "lotto", "name": "로또 복권", "icon": "🎱", "kind": "passive", "color": "red", "desc": "다음 시대가 열릴 때 전국 로또 추첨에 참가 (자동)", "price": 20, "weight": 8, "effect": {"lotto": true} },
     { "id": "coupon", "name": "할인 쿠폰", "icon": "🎟️", "kind": "passive", "color": "red", "desc": "다음 상점 구매 50% 할인 (자동)", "price": 20, "weight": 6, "effect": {"discount": 0.5} },
     { "id": "lawyer", "name": "변호사 상담권", "icon": "⚖️", "kind": "passive", "color": "red", "desc": "나를 노린 뒤통수 카드 한 장을 막는다 (자동)", "price": 60, "weight": 6, "effect": {"block": "sabotage"} },

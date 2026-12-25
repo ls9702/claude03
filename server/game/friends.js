@@ -223,7 +223,7 @@ registerPrompts({
         ...base,
         options: [
           ...all.map((x) => ({ id: `friend:${x.id}`, label: x.name, icon: event.icon ?? '👏', targetId: x.id, name: x.name })),
-          { id: 'random', label: '아무나', icon: '🎲', desc: '주사위에게 맡겨요' },
+          { id: 'random', label: '아무나', icon: '🎲', desc: '주사위에 맡겨요' },
         ],
         defaultOptionId: 'random',
         context: { eventId: event.id, kind: event.kind, notSelf: true }, // nobody names itself (engine 409)

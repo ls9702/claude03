@@ -230,7 +230,7 @@ export function kujiRows(event, { characters = [], meta = null, won = (n) => `${
     if (num(prize.money) > 0) chips.push({ text: `💰 +${won(num(prize.money))}`, kind: 'plus' });
     if (prize.cardId) {
       const k = cardName(prize.cardId, meta);
-      chips.push({ text: `🃏 ${k?.name ?? '카드'} 카드`, kind: 'plus card' });
+      chips.push({ text: `🃏 ${/카드$/.test(k?.name ?? '카드') ? (k?.name ?? '카드') : `${k.name} 카드`}`, kind: 'plus card' });
     }
     if (prize.treasureId) {
       const t = treasureName(prize.treasureId, meta);

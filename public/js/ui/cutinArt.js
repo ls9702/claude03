@@ -19,15 +19,27 @@ const SIGN_LOOK = {
   sad: ['none', 'gloom'],
   soft: ['none', 'sky'],
 };
+/** 「내 집 마련!」 → ['내 집', '마련!']: cut at the space that leaves the shortest longer half; short or one-word texts stay whole. */
+export function halves(text) {
+  const t = String(text);
+  if ([...t].length < 5) return [t];
+  const cuts = [...t.matchAll(/ /g)].map((m) => [t.slice(0, m.index), t.slice(m.index + 1)]);
+  const longer = (c) => Math.max([...c[0]].length, [...c[1]].length);
+  return cuts.sort((a, b) => longer(a) - longer(b))[0] ?? [t];
+}
+
 /** Lettering on a bulb board (gold / love / career / goal) or free giant lettering (era / sad / soft). `sign` = cutinShow.signFor(…). */
 export function signHtml(sign, { cls = '' } = {}) {
   if (!sign?.text) return '';
   const [board, tint] = SIGN_LOOK[sign.kind] ?? SIGN_LOOK.gold;
   const n = [...sign.text].length;
-  const letters = `<b class="gx-lettering play${tint ? ` ${tint}` : ''}" data-t="${esc(sign.text)}">${esc(sign.text)}</b>`;
+  // its two halves: side by side, or one under the other when the column is narrow (cutin2d fit sets `.two`)
+  const words = halves(sign.text);
+  const word = (t) => `<b class="gx-lettering play${tint ? ` ${tint}` : ''}" data-t="${esc(t)}">${esc(t)}</b>`;
+  const letters = words.length > 1 ? `<span class="ci-words">${words.map(word).join('')}</span>` : word(sign.text);
   const sub = sign.sub ? `<small class="ci-sign-sub">${esc(sign.sub)}</small>` : '';
   const inner = board === 'none' ? `${letters}${sub}` : `<span class="gx-sign${board ? ` ${board}` : ''}">${letters}</span>${sub}`;
-  return `<div class="ci-sign k-${esc(sign.kind)}${cls ? ` ${esc(cls)}` : ''}" style="--n:${n}" aria-hidden="true">${inner}</div>`;
+  return `<div class="ci-sign k-${esc(sign.kind)}${cls ? ` ${esc(cls)}` : ''}" style="--n1:${n};--n2:${Math.max(...words.map((t) => [...t].length))}"${words.length > 1 ? ' data-words="2"' : ''} aria-hidden="true">${inner}</div>`;
 }
 
 // ---------- reaction marks (big, drawn, around the head) ----------
@@ -135,12 +147,13 @@ export function jobCardHtml(character, { jobId, rank = 1, jobs = null, art = nul
   if (!character || !info) return '';
   const c = { main: '#5236ff', dark: '#2f1bb0', light: '#d9d3ff', ...(color ?? {}) };
   const max = Math.max(info.maxRank, rank);
+  const title = rankName(info, rank) || info.name; // (some ranks are named like the job itself)
   const pay = rankSalary(info, rank);
   const next = rank < max ? rankName(info, rank + 1) : '';
   const merit = info.rankUp?.merit && !(Number(info.rankUp?.meritFrom) > rank + 1);
-  return `<div class="ci-job" style="--pc:${esc(c.main)}"><span class="cj-fig">${portraitHtml(character, { size: 190, crop: 'full' })}</span><span class="cj-ic">${art ? `<img src="${esc(art)}" alt="">` : emojiImg(info.icon, { size: '100%' })}</span><span class="cj-head"><small>${esc(info.name)}</small><b>${esc(rankName(info, rank) || info.name)}</b></span><span class="cj-stars" aria-label="랭크 ${rank}/${max}">${esc(rankStars(rank, max))}</span>${
+  return `<div class="ci-job" style="--pc:${esc(c.main)}"><span class="cj-fig">${portraitHtml(character, { size: 190, crop: 'full' })}</span><span class="cj-ic">${art ? `<img src="${esc(art)}" alt="">` : emojiImg(info.icon, { size: '100%' })}</span><span class="cj-head">${title !== info.name ? `<small>${esc(info.name)}</small>` : ''}<b>${esc(title)}</b></span><span class="cj-stars" aria-label="랭크 ${rank}/${max}">${esc(rankStars(rank, max))}</span>${
     pay != null ? `<span class="cj-pay"><i>${info.partTime ? '일당' : '월급'}</i>${moneyHtml(pay)}</span>` : ''
-  }<span class="cj-next">${next ? `<i>다음 랭크 ▶ <b>${esc(next)}</b></i><span>${[statGoal(info) ? `${statGoal(info)}이 높을수록 유리해요` : '', merit ? '🏅 공적 카드가 필요해요' : ''].filter(Boolean).map(esc).join(' · ')}</span>` : '<i>⭐ 최고 랭크예요!</i>'}</span></div>`;
+  }<span class="cj-next">${next ? `<i>다음 랭크 ▶ <b>${esc(next)}</b></i><span>${[statGoal(info) ? `${statGoal(info)}이 높을수록 유리해요` : '', merit ? '🏅 공적 카드가 필요해요' : ''].filter(Boolean).map((t) => `<span class="nw">${esc(t)}</span>`).join(' ')}</span>` : '<i>⭐ 최고 랭크예요!</i>'}</span></div>`;
 }
 
 /** 인생 갈림길: the three roads as cards in their lane colours (`meta.board.routes` icon, the option's own words). */
@@ -149,7 +162,7 @@ export function routeOptionsHtml(p, who, { meta = null, btnClass = 'ci-opt' } = 
   return `<div class="route-grid" style="--n:${p.options.length}">${p.options
     .map((o) => {
       const color = ROUTE_COLORS[o.id];
-      return `<button type="button" class="${btnClass} route-card" ${attrs(o)}${color ? ` style="--rc:${color}"` : ''}><span class="rc-ic">${emojiImg(meta?.board?.routes?.[o.id]?.icon ?? o.icon, { size: '100%' })}</span><b class="rc-name">${esc(o.label ?? o.id)}</b>${o.desc ? `<small class="ci-opt-desc">${esc(o.desc)}</small>` : ''}</button>`;
+      return `<button type="button" class="${btnClass} route-card" ${attrs(o)}${color ? ` style="--rc:${color}"` : ''}><span class="rc-ic">${emojiImg(meta?.board?.routes?.[o.id]?.icon ?? o.icon, { size: '100%' })}</span><b class="rc-name">${esc(o.label ?? o.id).replaceAll('·', '\u2060·\u200B')}</b>${o.desc ? `<small class="ci-opt-desc">${esc(o.desc)}</small>` : ''}</button>`;
     })
     .join('')}</div>`;
 }
@@ -166,10 +179,12 @@ export function jobOptionsHtml(p, who, { jobs = null, cards = null, artFor = () 
     .map(({ o, info }) => {
       const art = artFor('job', info.id);
       const reqs = requirementList(o.requires ?? info.requires, { character: who, cards });
-      const desc = String(o.desc ?? '').replace(/\s*·\s*첫 월급[^·]*/g, '').trim();
+      const full = String(o.desc ?? '').replace(/\s*·\s*첫 월급[^·]*/g, '').trim();
+      const risk = /\s*·\s*부상 위험$/.test(full);
+      const desc = full.replace(/\s*·\s*부상 위험$/, '');
       return `<button type="button" class="${btnClass} job-card" ${attrs(o)}><span class="jc-art">${art ? `<img src="${esc(art)}" alt="" decoding="async">` : emojiImg(info.icon, { size: '100%' })}</span><b class="jc-name">${esc(p.kind === 'hiddenJobOffer' ? info.name : o.label ?? info.name)}</b><span class="jc-pay"><i>첫 월급</i><b>${esc(won(rankSalary(info, 1) ?? 0))}</b></span>${
         reqs.length ? `<span class="ci-opt-badges">${reqs.map((r) => `<span class="ci-opt-badge${r.ok === false ? ' miss' : ''}${r.kind === 'card' ? ' req-card' : ''}">${r.ok === false ? '✗ ' : ''}${esc(r.text)}</span>`).join('')}</span>` : ''
-      }${desc ? `<small class="ci-opt-desc">${esc(desc)}</small>` : ''}</button>`;
+      }${desc ? `<small class="ci-opt-desc">${esc(desc)}</small>` : ''}${risk ? `<small class="ci-opt-desc jc-risk">${emojiImg('🤕', { size: '1.2em' })} 부상 위험</small>` : ''}</button>`;
     })
     .join('')}</div>${rest.length ? `<div class="ci-opt-list tail">${rest.map(({ o }) => `<button type="button" class="${btnClass} slim" ${attrs(o)}><span class="ci-opt-l">${esc(o.label ?? o.id)}</span></button>`).join('')}</div>` : ''}`;
 }

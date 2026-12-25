@@ -37,7 +37,7 @@ import { houseArtHtml, houseOptionsHtml, houseSvg, marketChartSvg } from '../pub
 import { dateOptionsHtml, familyDetailHtml, familyOptionsHtml, meetOptionsHtml, proposeOptionsHtml } from '../public/js/ui/familyArt.js';
 import { planCutins, tagLabel, fallbackText } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBigGroup, mergeGroups } from '../public/js/ui/cutinPolicy.js';
-import { slotPositions } from '../public/js/ui/cutin2d.js';
+import { placeFigures } from '../public/js/ui/cutinFit.js';
 import { cpuBadgeHtml, isCpu, ownerHtml } from '../public/js/format.js';
 import { loadData } from '../server/data/index.js';
 
@@ -149,17 +149,15 @@ test('cut-in cast: partner / spouse / child entries from specs (children smaller
   assert.deepEqual(gifts, { rows: [{ fromId: 'c2', name: '지영', amount: 40 }], total: 40 });
 });
 
-test('cast slots: classic 1–3 slots for full-size figures, children spread narrower, all inside the window', () => {
-  assert.deepEqual(slotPositions([1]), [34]);
-  assert.deepEqual(slotPositions([1, 1]), [27, 73]);
-  assert.deepEqual(slotPositions([1, 1, 1]), [18, 50, 82]);
-  const fam = slotPositions([1, 1, 0.5]);
-  assert.equal(fam.length, 3);
-  assert.ok(fam[0] < fam[1] && fam[1] < fam[2]);
-  assert.ok(fam[2] - fam[1] < fam[1] - fam[0]); // the baby stands closer
-  const five = slotPositions([1, 1, 0.64, 0.64, 0.5]);
-  assert.equal(five.length, 5);
-  assert.ok(five.every((x) => x >= 13 && x <= 87));
+test('cast: a household stands side by side, pets smaller, nobody over anybody, all inside its zone', () => {
+  const zone = { x: 100, y: 0, w: 700, h: 400 };
+  const figs = [{ l: 260, r: 260, t: 900 }, { l: 260, r: 260, t: 900 }, { l: 260, r: 260, t: 900, k: 0.5 }];
+  const { at } = placeFigures({ zone, figs });
+  const box = at.map((p, i) => [p.x - figs[i].l * p.s, p.x + figs[i].r * p.s]);
+  assert.equal(at.length, 3);
+  assert.ok(at[2].s < at[0].s);
+  assert.ok(box[0][0] >= zone.x - 1 && box[2][1] <= zone.x + zone.w + 1);
+  assert.ok(box[0][1] <= box[1][0] && box[1][1] <= box[2][0]);
 });
 
 test('house art: 6 distinct SVG houses (+ generic fallback), asset img when accepted, market chart ↑ / ↓, 입양 파티', () => {
@@ -315,13 +313,14 @@ test('prompt options: meet candidates, date cost / ❤️, propose chance, house
   assert.match(jeju.reason, /1,500만원 필요/);
   const houseHtml = houseOptionsHtml(houseP, chars[0], { meta: META, room, artFor: (k, id) => (id === 'apartment' ? '/a.png' : null) });
   assert.equal((houseHtml.match(/class="ci-opt house-item/g) ?? []).length, 3);
-  assert.match(houseHtml, /🎫 청약 -360만원/);
-  assert.match(houseHtml, /🔁 보상판매 \+210만원 → 실제 630만원/);
-  assert.match(houseHtml, /💎 자산가치 2,500만원/);
+  assert.match(houseHtml, /🎫 청약 당첨/);
+  assert.match(houseHtml, /<s>1,200만원<\/s><b>840만원<\/b>/); // the old price struck, the 청약 price next to it
+  assert.match(houseHtml, /🔁 지금 집을 팔고 630만원만 내요/);
   assert.match(houseHtml, /이미 팔린 매물이에요/);
+  assert.match(houseHtml, /✨ 골드 매물/);
   // only the amount stands in the price pill: the notes below it can wrap, the pill never gets wider than the card
-  assert.doesNotMatch(houseHtml, /class="hi-price">(?:(?!<\/span>).)*(보상판매|자산가치)/s);
-  assert.match(houseHtml, /여러 명 가능 · 🏠 지영/);
+  assert.doesNotMatch(houseHtml, /class="hi-price">(?:(?!<\/span>).)*(지금 집을 팔고|지원권)/s);
+  assert.match(houseHtml, /🏠 지영/);
   assert.match(houseHtml, /<img src="\/a.png"/);
   assert.match(houseHtml, /data-choose="pass"/);
 });
@@ -365,7 +364,7 @@ test('planCutins: Stage 8 anchors, 입학 / 용돈 / 보상판매 chips, schoolM
   assert.equal(t({ type: 'childGrew', kind: 'exam' }), '🏆 펫 경연대회');
   assert.equal(t({ type: 'childGrew', kind: 'job' }), '⭐ 펫 스타 데뷔');
   assert.equal(t({ type: 'houseBought', tradeIn: 100 }), '🏠 집 갈아타기');
-  assert.equal(t({ type: 'houseValueChanged', mult: 0.9 }), '📉 부동산 시세 폭락');
+  assert.equal(t({ type: 'houseValueChanged', mult: 0.9 }), '📉 집값 하락');
   assert.match(t({ type: 'promptResolved', kind: 'house' }), /부동산$/);
   assert.match(fallbackText({ type: 'houseValueChanged', mult: 1.25 }), /25% 올랐어요/);
   assert.match(fallbackText({ type: 'childBorn' }, '지영'), /지영네 집에 반려동물이 왔어요/);
@@ -419,9 +418,11 @@ test('panel helpers: family icons / summary / 3D tag badge, detail rows (❤️ 
   assert.match(d1, /🌟 천재 펫/);
   assert.match(d1, /🐢 꼬마/);
   assert.match(d1, /🐠 새끼/);
-  assert.match(d1, /가치 1,500만원 \(\+300만원\)/);
-  assert.match(d1, /갈아타기 1회/);
-  assert.match(d1, /📈 시세 ×1\.25/);
+  assert.match(d1, /집값 1,500만원 \(산 값보다 \+300만원\)/);
+  assert.match(d1, /이사 1번/);
+  assert.match(d1, /📈 이번 시대에 집값이 25% 올랐어요/);
+  assert.ok(!/fh-stars/.test(d1), 'no ★ without a remodel');
+  assert.match(familyDetailHtml({ ...chars[1], house: { ...chars[1].house, remodels: 2 } }, { meta: META }), /리모델링 2번[^>]*>★★</);
   assert.equal(familyDetailHtml(chars[2], { meta: META }), '');
   assert.equal(isCpu({ cpu: true }), true);
   assert.equal(isCpu({ ownerId: 'cpu' }), true);

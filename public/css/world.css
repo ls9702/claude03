@@ -1,46 +1,40 @@
-/* 세계 설정 (🐹 치이카와 모드) — 토벌 battle card + chimera moods, 풀뽑기 field card / 검정 stamp / grade badge, 쿠지 box +
+/* 세계 설정 (🐹 치이카와 모드) — 토벌 battle card + 요괴 moods, 풀뽑기 field card / 검정 stamp / grade badge, 쿠지 box +
    tickets, side-list tags. (Prompt cards: cutin-cards.css.) */
 
 /* ---------- side list ---------- */
 .gc-tag.world.weed { background: #ecfccb; color: #3f6212; }
 .gc-tag.world.hunts { background: #fee2e2; color: #991b1b; }
 
-/* ---------- chimeras ---------- */
+/* ---------- 요괴 (delivered pictures; an emoji card until one arrives) ---------- */
 .monster-art { display: inline-flex; align-items: flex-end; justify-content: center; line-height: 1; }
 .monster-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.monster-svg { width: 100%; height: auto; display: block; overflow: visible; }
-.monster-svg .mon-body { transform-box: fill-box; transform-origin: 50% 100%; animation: mon-bob 1.3s ease-in-out infinite alternate; }
-.monster-svg .mon-puff { opacity: 0; }
-@keyframes mon-bob { to { transform: translateY(-3%) scale(1.02, 0.98); } }
-@keyframes mon-poof { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.1, 0.8); opacity: 1; } 100% { transform: translate(40%, -30%) scale(0.2) rotate(40deg); opacity: 0; } }
-@keyframes mon-puff { 0% { opacity: 0; transform: scale(0.4); } 40% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.4); } }
+.monster-art.emo { container-type: inline-size; aspect-ratio: 1; align-items: center; background: radial-gradient(circle, #fffdf5 0 58%, #ffe98a 59% 66%, transparent 67%); }
+.monster-art.emo i { font-style: normal; font-size: 62cqw; line-height: 1; }
+@keyframes mon-friend { 0%, 100% { transform: none; } 25% { transform: translateY(-12%) scale(0.97, 1.05) rotate(-5deg); } 50% { transform: scale(1.05, 0.95); } 75% { transform: translateY(-9%) scale(0.98, 1.04) rotate(5deg); } }
 @keyframes mon-gloat { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-8%) scale(0.96, 1.06); } 60% { transform: translateY(0) scale(1.06, 0.94); } }
 
-/* ---------- cut-in window: the chimera (prompt + result), clash, coins, tumble ---------- */
+/* ---------- cut-in window: the 요괴 (prompt + result), clash, coins, tumble ---------- */
 .ci-foe { position: absolute; right: 6%; bottom: 4%; z-index: 2; width: 29cqw; display: flex; flex-direction: column; align-items: center; animation: ci-foe-in 0.5s 0.15s var(--ease-pop) both; }
 .ci-foe.p-1 { width: 24cqw; } .ci-foe.p-3 { width: 34cqw; } .ci-foe.p-4 { width: 40cqw; right: 2%; }
-/* prompt: the pills stand between the character (left) and the chimera (right) */
+/* prompt: the pills stand between the character (left) and the 요괴 (right) */
 .cutin[data-world='hunt-prompt'] .ci-foe { right: 1%; bottom: 3%; width: 23cqw; } .cutin[data-world='hunt-prompt'] .ci-foe.p-4 { width: 26cqw; right: -2%; } .cutin[data-world='hunt-prompt'] .ci-foe :is(.ci-foe-name, .ci-foe-stars) { display: none; }
 .ci-foe .monster-art { width: 100%; }
 .ci-foe-name { margin-top: 0.3cqw; padding: 0.16em 1em 0.04em; white-space: nowrap; font: 400 clamp(15px, 2.5cqw, max(32px, calc(var(--u, 1) * 32px)))/1.3 var(--font-display); color: #fff; background: #2b2328; border-radius: 999px; } .ci-foe-stars { font-size: clamp(14px, 2.1cqw, max(26px, calc(var(--u, 1) * 26px))); letter-spacing: 0.08em; color: #ffe83d; -webkit-text-stroke: 4px #2b2328; paint-order: stroke fill; }
 @keyframes ci-foe-in { from { transform: translateX(40%) scale(0.6); opacity: 0; } }
-.ci-foe.win.after .monster-svg, .ci-foe.win.after .monster-art.img img { animation: mon-poof 0.9s ease-in forwards; }
-.ci-foe.win.after .mon-puff { animation: mon-puff 0.9s ease-out forwards; transform-box: fill-box; transform-origin: 50% 50%; }
-.ci-foe.lose.after .mon-body, .ci-foe.lose.after .monster-art.img img { animation: mon-gloat 0.6s ease-in-out 3; }
-.ci-clash { position: absolute; left: 52%; top: 42%; z-index: 5; font-size: 22cqw; transform: translate(-50%, -50%) scale(0); opacity: 0; animation: ci-clash 0.7s 0.55s var(--ease-pop) both; }
+.ci-foe.win.after .monster-art > * { animation: mon-friend 0.7s ease-in-out 3; transform-origin: 50% 100%; } /* friends now: it hops along */
+.ci-foe.lose.after .monster-art > * { transform-origin: 50% 100%; animation: mon-gloat 0.6s ease-in-out 3; }
+.ci-clash { position: absolute; left: 50%; top: 46%; z-index: -1; font-size: 26cqw; line-height: 1; transform: translate(-50%, -50%) scale(0); opacity: 0; animation: ci-clash 0.7s 0.55s var(--ease-pop) both; }
 @keyframes ci-clash { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 50% { transform: translate(-50%, -50%) scale(1.2) rotate(12deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0; } }
 .ci-coins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
 .ci-coins i { position: absolute; left: calc(55% + (var(--x) - 50%) * 0.45); top: 36%; font-style: normal; font-size: clamp(18px, 4.4cqw, max(54px, calc(var(--u, 1) * 54px))); animation: ci-coin 1.4s calc(var(--i) * 0.06s) cubic-bezier(0.2, 0.8, 0.4, 1) both; }
 @keyframes ci-coin { from { transform: translate(0, 0) scale(0.4); opacity: 0; } 30% { opacity: 1; } to { transform: translate(calc((var(--i) - 6) * 2.2cqw), 40cqh) scale(1); opacity: 0; } }
-.ci-slot.tumble { animation: ci-tumble 0.9s var(--ease-pop) forwards; } @keyframes ci-tumble { 0% { rotate: 0deg; } 35% { translate: -12% -6%; rotate: -24deg; } 100% { translate: -8% 4%; rotate: -12deg; } }
+.ci-slot.tumble { transform-origin: 50% 100%; animation: ci-tumble 0.9s ease-out; } @keyframes ci-tumble { 0%, 100% { rotate: 0deg; scale: 1; } 30% { rotate: -9deg; scale: 0.92; } 62% { rotate: 6deg; scale: 0.95; } } /* a wobble on the spot: it never leaves its zone */
 
 /* ---------- 풀뽑기: stamp, grade badge, work weeds ---------- */
-.ci-weedpanel { position: absolute; right: 7%; top: 20%; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 1.6cqw; } .cutin[data-world='weed-prompt'] .ci-weedpanel { display: none; } /* the field card names the grade */
+.ci-weedpanel { position: absolute; right: 7%; top: 20%; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 1.6cqw; }
 .wd-stamp { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 23cqw; aspect-ratio: 1; box-sizing: border-box; color: #e0121f; background: rgba(255, 253, 245, 0.94); border: max(6px, 1.1cqw) double currentColor; border-radius: 50%; transform: rotate(-14deg) scale(2.2); opacity: 0; line-height: 1.05; text-align: center; }
-.wd-stamp b { font: 400 5.4cqw/1.1 var(--font-impact); } .wd-stamp small { font: 400 clamp(13px, 2.6cqw, max(32px, calc(var(--u, 1) * 32px)))/1.2 var(--font-display); } .wd-stamp.fail { color: #5a6a90; } .wd-stamp.fail b { font-size: 4.2cqw; }
+.wd-stamp b { font: 400 7cqw/1.05 var(--font-impact); } .wd-stamp small { font: 400 clamp(13px, 2.6cqw, max(32px, calc(var(--u, 1) * 32px)))/1.2 var(--font-display); } .wd-stamp.fail { color: #5a6a90; }
 .ci-weedpanel.stamped .wd-stamp { animation: wd-stamp 0.35s var(--ease-pop) forwards; } @keyframes wd-stamp { to { transform: rotate(-14deg) scale(1); opacity: 1; } }
-.ci-weedpanel .wd-badge { opacity: 0; } .ci-weedpanel.stamped .wd-badge { animation: sm-pop 0.35s 0.45s var(--ease-pop) forwards; } .ci-weedpanel:not(.exam) .wd-badge { opacity: 1; }
-.wd-badge { display: inline-flex; align-items: baseline; gap: 0.3em; padding: 0.24em 1em 0.1em; white-space: nowrap; font: 800 clamp(14px, 2.5cqw, max(30px, calc(var(--u, 1) * 30px)))/1.3 var(--font-ui); color: #fff; background: #2f9d1c; border: 3px solid #fff; border-radius: 999px; box-shadow: 0 0 0 2px #1c5f10; } .wd-badge b { font: 400 1.2em/1 var(--font-display); color: #fff27a; } .wd-badge.lv-5 { background: linear-gradient(90deg, #e09400, #2f9d1c); }
 .ci-weedwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; } .ci-weedwork i { position: absolute; left: var(--x); bottom: 8%; font-style: normal; font-size: clamp(18px, 4.4cqw, max(52px, calc(var(--u, 1) * 52px))); animation: wd-pluck 1.3s calc(0.4s + var(--i) * 0.12s) ease-out both; }
 @keyframes wd-pluck { 0% { transform: translateY(0) rotate(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-46cqh) rotate(220deg); opacity: 0; } }
 
@@ -59,12 +53,12 @@
 .cutin[data-kind='kuji'] .ci-cast { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .monster-svg .mon-body, .ci-foe, .ci-clash, .ci-coins i, .ci-weedwork i, .ci-slot.tumble { animation: none !important; } .ci-clash { display: none; }
-  .wd-stamp, .ci-weedpanel .wd-badge { opacity: 1; transform: rotate(-14deg); animation: none !important; } .ci-weedpanel .wd-badge { transform: none; } .kt-in { transition: none; } .kuji-plush { transform: translateX(-50%); animation: none; }
+  .ci-foe, .ci-foe .monster-art > *, .ci-clash, .ci-coins i, .ci-weedwork i, .ci-slot.tumble { animation: none !important; } .ci-clash { display: none; }
+  .wd-stamp { opacity: 1; transform: rotate(-14deg); animation: none !important; } .kt-in { transition: none; } .kuji-plush { transform: translateX(-50%); animation: none; }
 }
 
 /* ---------- lobby: the room's world line ---------- */
 .world-line { margin: 4px 0 0; padding: 6px 10px; border-radius: 10px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; background: #f1f5f9; color: #334155; }
 .world-line[data-world='chiikawa'] { background: #fff1f2; color: #9f1239; }
-/* upright phones: the chimera faces the character above the choices */
+/* upright phones: the 요괴 faces the character above the choices */
 .cutin.portrait.prompt:has(.ci-foe) .ci-panels { height: 100%; aspect-ratio: auto; } .cutin.portrait.prompt .ci-foe { left: auto; right: 4%; top: auto; bottom: 54%; width: 36%; height: auto; }

@@ -3,10 +3,12 @@
 //   houseSvg(id)                  → one of 6 cute flat SVG houses (원룸 전세 / 빌라 / 아파트 / 한옥 / 펜트하우스 / 제주 별장)
 //   houseArtHtml(id, {art, size}) → generated art (`findAsset({kind:'house', house: id})`) when accepted, else the SVG
 //   houseOptionsHtml(p, who, …)   → 매물 listing cards of the `house` prompt (cut-in + 2D modal)
-//   marketChartSvg(mult)          → 부동산 시세 chart (↑ / ↓) for the houseValueChanged cut-in
-import { esc, won as wonFmt } from '../format.js';
+//   marketChartSvg(mult)          → 부동산 시세 chart (↑ / ↓); marketBoardHtml = chart + every owner's before → after (houseValueChanged cut-in)
+import { esc, nameHtml, won as wonFmt } from '../format.js';
 import { houseInfo, houseOptions } from '../shared/family.js';
 import { optionLabel } from '../shared/growth.js';
+import { portraitHtml } from './chara.js';
+import { emojiImg, emojify } from './emojiArt.js';
 
 const svg = (body, { label = '', cls = 'house-svg', view = '0 0 120 100' } = {}) =>
   `<svg class="${cls}" viewBox="${view}" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -91,37 +93,47 @@ export function houseArtHtml(id, { art = null, label = '', cls = '' } = {}) {
   return `<span class="house-art${cls ? ` ${cls}` : ''}${art ? ' img' : ''}" data-house="${esc(id ?? '')}">${inner}</span>`;
 }
 
+/** Places for pets as paws: 🐾🐾🐾 (never a number the eye has to look for). */
+const pawsHtml = (n) => (n > 0 ? `<span class="hi-paws" role="img" aria-label="반려동물 ${n}마리까지" title="반려동물 ${n}마리까지">${Array.from({ length: Math.min(6, n) }, () => emojiImg('🐾', { size: '1.15em' })).join('')}</span>` : '');
+
 /**
- * 매물 listing cards (`house` prompt): art, name, price, 보상판매 (trade-in), 청약 discount badge, capacity / owners;
- * sold-out / disabled listings are dimmed with the reason. Every card is a `data-choose` button like other options.
+ * 매물 listing cards (the house prompt): picture, name, price (청약 / voucher already in it, the old price struck), paws, voucher line,
+ * trade-in with the real cash (or the money that comes back), owners; then the 리모델링 row and the way out. Sold-out / disabled ones are
+ * dimmed with the reason. Every card is a data-choose button like other options.
  * @param {object} p  pending prompt (kind house)
  * @param {object} who  my character answering
  * @param {{meta?, room?, artFor?: (kind, id) => string|null, btnClass?: string, won?: (n) => string}} opts
  */
 export function houseOptionsHtml(p, who, { meta = null, room = null, artFor = () => null, btnClass = 'ci-opt', won = wonFmt } = {}) {
+  const fix = (p?.options ?? []).find((o) => o.id === 'remodel') ?? null;
   const { listings, pass } = houseOptions(p, { room, meta, character: who });
   const attrs = (o) => `data-choose="${esc(o.id)}" data-prompt="${esc(p?.promptId ?? '')}" data-char="${esc(who?.id ?? '')}"`;
+  const sale = meta?.houses?.texts?.subscription || '청약 당첨';
   const cards = listings
+    .filter((l) => l.option !== fix)
     .map((l) => {
       const h = l.house;
-      const cap = h.capacity > 0 ? (h.capacity === 1 ? '1명 한정' : `${h.capacity}명까지`) : '여러 명 가능';
-      return `<button type="button" class="${btnClass} house-item${l.disabled ? ' off' : ''}${h.lucky ? ' lucky' : ''}" ${attrs(l.option)}${l.disabled ? ' disabled' : ''}>
-        ${l.discount > 0 ? `<span class="hi-disc">🎫 청약 -${esc(won(l.discount))}</span>` : h.lucky ? '<span class="hi-disc gold">✨ 골드 매물</span>' : ''}
-        ${houseArtHtml(h.id, { art: artFor('house', h.id), label: h.name, cls: 'hi-art' })}
-        <span class="hi-name">${esc(h.icon)} ${esc(h.name)}</span>
-        <span class="hi-price">${l.discount > 0 && l.basePrice ? `<s>${esc(won(l.basePrice))}</s>` : ''}<b>${esc(won(l.price))}</b></span>
-        ${l.tradeIn > 0 ? `<small class="hi-trade">🔁 보상판매 +${esc(won(l.tradeIn))} → 실제 ${esc(won(l.net))}</small>` : ''}
-        ${l.value != null && l.value !== l.price ? `<small class="hi-val">💎 자산가치 ${esc(won(l.value))}</small>` : ''}
-        <span class="hi-cap">👥 ${esc(cap)}${l.owners.length ? ` · 🏠 ${esc(l.owners.join(', '))}` : ''}</span>
-        ${h.desc ? `<span class="hi-desc">${esc(h.desc)}</span>` : ''}
-        ${l.disabled ? `<span class="hi-off">${esc(l.reason || '살 수 없어요')}</span>` : ''}
-      </button>`;
+      const o = l.option;
+      const voucher = Math.max(0, Number(o.voucher) || 0);
+      const refund = Math.max(0, Number(o.refund) || 0);
+      const struck = Number(o.basePrice) > l.price ? Number(o.basePrice) : null;
+      const owners = l.owners.filter(Boolean);
+      const cap = owners.length ? `🏠 ${owners.join(', ')}` : h.capacity === 1 ? '딱 한 채' : '';
+      const cash = l.tradeIn > 0 ? (refund ? `🔁 지금 집을 팔고 +${won(refund)}` : `🔁 지금 집을 팔고 ${won(l.net)}만 내요`) : '';
+      return `<button type="button" class="${btnClass} house-item${l.disabled ? ' off' : ''}${h.lucky ? ' lucky' : ''}" ${attrs(o)}${l.disabled ? ' disabled' : ''}>${
+        o.subscription ? `<span class="hi-disc">🎫 ${esc(sale)}</span>` : h.lucky ? `<span class="hi-disc gold">✨ ${esc(meta?.houses?.texts?.lucky || '골드 매물')}</span>` : ''
+      }${houseArtHtml(h.id, { art: artFor('house', h.id), label: h.name, cls: 'hi-art' })}<span class="hi-name">${esc(h.name)}</span><span class="hi-price">${struck ? `<s>${esc(won(struck))}</s>` : ''}<b>${esc(won(l.price))}</b></span><span class="hi-row">${pawsHtml(Number(o.petSlots) || 0)}${cap ? `<small class="hi-cap">${esc(cap)}</small>` : ''}</span>${
+        voucher ? `<small class="hi-voucher"><span>🚚 이사 지원권</span> <b>−${esc(won(voucher))}</b></small>` : ''
+      }${cash && !l.disabled ? `<small class="hi-trade">${esc(cash)}</small>` : ''}${l.disabled ? `<span class="hi-off">${esc(l.reason || '살 수 없어요')}</span>` : ''}</button>`;
     })
     .join('');
+  const fixBtn = fix
+    ? `<button type="button" class="${btnClass} house-fix${fix.disabled ? ' off' : ''}" ${attrs(fix)}${fix.disabled ? ' disabled' : ''}>${houseArtHtml(fix.houseId, { art: artFor('house', fix.houseId), cls: 'hf-art' })}<span class="ci-opt-l"><b>${emojiImg('🔨', { size: '1.2em' })} ${esc(optionLabel(fix))}</b><small class="ci-opt-desc">${esc(fix.desc ?? (fix.price ? `공사비 ${won(fix.price)}부터` : ''))}</small></span></button>`
+    : '';
   const passBtn = pass
     ? `<button type="button" class="${btnClass} house-pass" ${attrs(pass)}><span class="c-icon">${esc(pass.icon ?? '🙅')}</span><span class="ci-opt-l">${esc(pass.label ? optionLabel(pass) : '다음에 살게요')}${pass.desc ? `<small class="ci-opt-desc">${esc(pass.desc)}</small>` : ''}</span></button>`
     : '';
-  return `<div class="house-grid" style="--n:${Math.max(1, Math.min(3, listings.length))}">${cards}</div>${passBtn}`;
+  return `${cards ? `<div class="house-grid" style="--n:${Math.max(1, Math.min(3, listings.filter((l) => l.option !== fix).length))}">${cards}</div>` : ''}${fixBtn && passBtn ? `<div class="isl-sides house-sides">${fixBtn}${passBtn}</div>` : `${fixBtn}${passBtn}`}`; // (`.isl-sides`: the pair stays under the scrolling cards)
 }
 
 /** 부동산 시세 chart: a line that rises / falls to `mult` with a big arrow and the percentage. */
@@ -141,4 +153,13 @@ export function marketChartSvg(mult) {
     <text x="60" y="${up ? 88 : 22}" text-anchor="middle" font-size="15" font-weight="900" fill="${color}" font-family="system-ui,sans-serif">${up ? '▲' : '▼'} ${pct > 0 ? '+' : ''}${pct}%</text>`,
     { label: `부동산 시세 ${pct > 0 ? '+' : ''}${pct}%`, cls: `market-svg ${up ? 'up' : 'down'}` },
   );
+}
+
+/** The studio board of the market show: chart, then the owners with their house and its value before → after (css/friends.css `.mk`). */
+export function marketBoardHtml({ mult, dir = 'flat', title = '🏠 부동산 시세', rows = [] }) {
+  const list = rows.map(({ char, house, before, value }, i) => {
+    const amount = before > 0 && before !== value ? `<s>${esc(wonFmt(before))}</s> → <b>${esc(wonFmt(value))}</b>` : `<b>${esc(wonFmt(value))}</b>`;
+    return `<li class="mk-row${char.isMe ? ' me' : ''}" style="--i:${i}"><i class="mk-f">${portraitHtml(char, { size: 44 })}</i><span class="mk-n"><b>${nameHtml(char.name)}</b><small>${house ? `${emojiImg(house.icon, { size: '1.2em' })} ${esc(house.name)}` : ''}</small></span><span class="mk-v">${amount}</span></li>`;
+  });
+  return `<div class="mk${list.length ? '' : ' alone'}${list.length > 4 ? ' many' : ''}"><div class="ci-market ${esc(dir)}"><div class="ci-market-t">${emojify(title)}</div>${marketChartSvg(mult)}</div>${list.length ? `<ul class="mk-rows">${list.join('')}</ul>` : ''}</div>`;
 }

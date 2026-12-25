@@ -551,7 +551,9 @@ export function useCard(tx, action, currentId) {
       if (target.job) {
         const before = target.job.exp ?? 0;
         target.job.exp = Math.max(0, before - (e.exp ?? 2));
-        addLog(tx, cardText(def, 'exp', '📢 {target}: 민원 때문에 경험치 −{n}', { target: target.name, n: String(before - target.job.exp) }), { tone: 'bad', charId: target.id, emotion: 'angry' });
+        const lost = before - target.job.exp;
+        if (lost > 0) addLog(tx, cardText(def, 'exp', '📢 {target}: 민원 때문에 경험치 −{n}', { target: target.name, n: String(lost) }), { tone: 'bad', charId: target.id, emotion: 'angry' });
+        else addLog(tx, `${def.icon} ${target.name}: 아직 쌓은 경험치가 없어서 잃을 것도 없었다`, { tone: 'info', charId: target.id });
       } else {
         const fine = round5((e.fine ?? 30) * eraScale(tx.data, target.era));
         const r = applyLoss(tx, target, fine, 'fine', { by: c.id, tone: 'bad', emotion: 'cry' });

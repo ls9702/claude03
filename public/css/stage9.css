@@ -26,9 +26,11 @@
 .sm-opt.train .sm-stat-ic { background: color-mix(in srgb, var(--sc) 18%, #fff); border-radius: 12px; padding: 6px; }
 .sm-opt.horse { border-color: var(--hc) !important; }
 .sm-opt-art { width: 64px; flex: none; }
-.sm-opt-art .horse-svg { width: 100%; height: auto; display: block; }
+/* race horse: the 3D emoji picture turned to the right, start number on its bib */
+.horse-art { position: relative; display: block; width: 100%; aspect-ratio: 1.12; }
+.horse-art .emo { position: absolute; left: 50%; bottom: 0; display: block; width: auto; height: 100%; translate: -50% 0; transform: scaleX(-1); filter: drop-shadow(0 2px 0 rgba(20, 10, 18, 0.35)); }
+.horse-art b { position: absolute; left: 34%; bottom: 31%; display: grid; place-items: center; min-width: 1.5em; height: 1.45em; box-sizing: border-box; font: 400 max(11px, 0.62em)/1 var(--font-impact); color: #fff; background: var(--hc); border: 2px solid #fff; border-radius: 0.35em; }
 .sm-odds-big { font-size: 1.4rem; font-weight: 900; color: var(--hc, #b45309); line-height: 1; }
-.sm-balls { display: flex; gap: 2px; }
 .sm-chance { position: relative; display: block; height: 14px; border-radius: 999px; background: #eee; overflow: hidden; width: 100%; min-width: 60px; max-width: 220px; }
 .sm-chance i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #fbbf24, #f97316); border-radius: 999px; }
 .sm-chance b { position: relative; display: block; text-align: center; font-size: 0.7rem; line-height: 14px; color: #1f1a24; }
@@ -40,49 +42,34 @@
 .ci-race.gate { left: 50%; }
 .sm-race {
   position: relative; height: 100%; display: grid; grid-template-rows: repeat(3, 1fr); gap: 3%; padding: 2% 2%;
-  background: rgba(58, 125, 47, 0.78); border: 0.5cqw solid #fff; border-radius: 1.4cqw; box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.25);
+  background: #4a8f3b; border: 0.5cqw solid #fff; border-radius: 1.4cqw; box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.25);
 }
 .sm-lane { position: relative; border-bottom: 0.3cqw dashed rgba(255, 255, 255, 0.55); }
-.sm-lane.chosen { background: rgba(255, 210, 63, 0.25); border-radius: 0.8cqw; }
+.sm-lane.chosen { background: rgba(255, 210, 63, 0.42); border-radius: 0.8cqw; }
 .sm-odds {
-  position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 2; font-weight: 900; color: #fff; font-size: clamp(9px, 1.7cqw, 18px);
+  position: absolute; left: 0.5cqw; top: 5%; z-index: 2; font-weight: 900; color: #fff; font-size: clamp(11px, 1.7cqw, 18px); line-height: 1.4;
   background: rgba(0, 0, 0, 0.45); border-radius: 999px; padding: 0 0.45em;
 }
 .sm-horse { position: absolute; left: 4cqw; bottom: 4%; width: 11cqw; height: auto; z-index: 1; }
 .sm-race:not(.gate) .sm-horse { left: 0; }
-.sm-horse .horse-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 0.3cqw 0.4cqw rgba(0, 0, 0, 0.3)); }
-.sm-mine, .sm-hname {
-  position: absolute; right: 1cqw; top: 50%; transform: translateY(-50%); font-size: clamp(9px, 1.5cqw, 16px); color: #1f1a24;
-  background: #ffd23f; border-radius: 999px; padding: 0 0.5em; font-weight: 900; z-index: 2;
-}
-.sm-hname { background: rgba(255, 255, 255, 0.9); }
+.sm-horse .horse-art { font-size: 3.2cqw; }
+.sm-mine { margin-left: 0.2em; padding: 0 0.5em; font-size: 0.94em; font-weight: 900; color: #1f1a24; background: #ffd23f; border-radius: 999px; }
 .sm-place {
   position: absolute; right: 1cqw; top: 6%; font-weight: 900; color: #fff; font-size: clamp(10px, 1.8cqw, 19px); opacity: 0;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); z-index: 3;
 }
-.sm-lane.chosen .sm-place { right: auto; left: 38%; }
 .sm-finish {
   position: absolute; right: 12%; top: 3%; bottom: 3%; width: 1.1cqw;
   background: repeating-linear-gradient(0deg, #fff 0 1cqw, #111 1cqw 2cqw); opacity: 0.85; pointer-events: none;
 }
-.sm-flag {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0); z-index: 5; font-weight: 900; white-space: nowrap;
-  font-size: clamp(16px, 4cqw, 44px); padding: 0.2em 0.7em; border-radius: 1cqw; color: #fff; border: 0.4cqw solid #fff;
-}
-.sm-flag.win { background: #f59e0b; }
-.sm-flag.lose { background: #475569; }
 .sm-race.go .sm-horse { animation: sm-run var(--t) var(--ease) forwards; }
-.sm-race.go .hs-legs path { animation: sm-gallop 0.18s linear infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
-.sm-race.go .hs-l2, .sm-race.go .hs-l4 { animation-direction: alternate-reverse !important; }
+.sm-race.go .horse-art { animation: sm-gallop 0.2s ease-in-out infinite alternate; }
 .sm-race.go .sm-place { animation: sm-pop 0.3s var(--d) cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
-.sm-race.go .sm-flag { animation: sm-flag 0.45s var(--d) cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
 .sm-race.still .sm-horse { left: calc((100% - 11cqw) * 0.86); }
-.sm-race.still .sm-place, .sm-race.still .sm-flag { opacity: 1; transform: translate(-50%, -50%); }
-.sm-race.still .sm-place { transform: none; }
+.sm-race.still .sm-place { opacity: 1; }
 @keyframes sm-run { from { left: 0; } to { left: calc(88% - 11cqw); } }
-@keyframes sm-gallop { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@keyframes sm-gallop { from { transform: translateY(0) rotate(-5deg); } to { transform: translateY(-9%) rotate(4deg); } }
 @keyframes sm-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
-@keyframes sm-flag { to { transform: translate(-50%, -50%) scale(1); } }
 .sm-race.gate .sm-horse { animation: sm-idle 0.9s ease-in-out infinite alternate; }
 @keyframes sm-idle { to { transform: translateY(-6%); } }
 
@@ -96,25 +83,6 @@
 @keyframes ci-wish-up { from { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-110cqh) scale(1.2); opacity: 0; } }
 @keyframes ci-wish-fall { from { transform: translateY(0) rotate(0); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(60cqw) rotate(120deg); opacity: 0; } }
 
-.ci-treasure { position: absolute; right: 8%; bottom: 8%; width: 30%; aspect-ratio: 1.1; z-index: 2; }
-.ci-chest { position: absolute; left: 0; right: 0; bottom: 0; transition: opacity 0.25s; }
-.ci-chest .chest-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 0.6cqw 0.8cqw rgba(0, 0, 0, 0.3)); }
-.ci-chest:not(.open) { animation: ci-chest-shake 0.22s 0.3s 3 ease-in-out; }
-.ci-chest.open { opacity: 0; }
-.ci-treasure.opened .ci-chest:not(.open) { opacity: 0; }
-.ci-treasure.opened .ci-chest.open { opacity: 1; }
-.ci-tr-item {
-  position: absolute; left: 50%; bottom: 36%; width: 46%; aspect-ratio: 1; transform: translate(-50%, 30%) scale(0); font-size: clamp(22px, 7cqw, 80px);
-  filter: drop-shadow(0 0 1.2cqw #ffe27a);
-}
-.ci-treasure.opened .ci-tr-item { animation: ci-tr-pop 0.6s cubic-bezier(0.3, 1.7, 0.5, 1) forwards; }
-.ci-tr-name {
-  position: absolute; left: 50%; bottom: -6%; transform: translateX(-50%); white-space: nowrap; font-size: clamp(11px, 1.9cqw, 20px);
-  background: #fff; color: #7a4b00; border: 0.3cqw solid #d4a017; border-radius: 999px; padding: 0 0.7em; opacity: 0;
-}
-.ci-treasure.opened .ci-tr-name { animation: sm-pop 0.3s 0.4s forwards; } .cutin.has-mc .ci-tr-name { display: none; } /* the hosts stand there; the card and the chip carry the name */
-@keyframes ci-chest-shake { 50% { transform: rotate(-5deg) translateY(-3%); } }
-@keyframes ci-tr-pop { to { transform: translate(-50%, -30%) scale(1); } }
 .ci-lotto.small9 { position: absolute; right: 4%; top: 18%; z-index: 2; }
 
 /* 인생역전 로또 ticket (scratch) */
@@ -137,7 +105,6 @@
   .sm-opt .sm-opt-body b { font-size: 0.95rem; }
   .sm-odds-big { font-size: 1.1rem; }
   .sm-stat-ic { font-size: 1.3rem; }
-  .sm-balls .lotto-ball { width: 18px; height: 18px; font-size: 0.6rem; }
 }
 @media (max-width: 480px) { .ci-race { left: 40%; } }
 @media (prefers-reduced-motion: reduce) { .ci-wishfx i { animation: none !important; } .ci-wishfx { display: none; } }

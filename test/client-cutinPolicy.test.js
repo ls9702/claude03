@@ -29,11 +29,11 @@ test('normalizeCutinMode: 전체/간단히/끄기, default 간단히', () => {
   assert.equal(normalizeCutinMode('weird'), 'compact');
 });
 
-test('isBigGroup: studio, finished, era change, marriage/job tiles', () => {
+test('isBigGroup: studio, finished, era change; a bare heart / job landing is small (its outcomes are their own anchors)', () => {
   assert.equal(isBigGroup(g({ type: 'finished', charId: 'c2' })), true);
   assert.equal(isBigGroup(g({ type: 'eraChanged', charId: 'c2' })), true);
-  assert.equal(isBigGroup(g({ type: 'landed', tileType: 'heart', charId: 'c2' })), true);
-  assert.equal(isBigGroup(g({ type: 'landed', tileType: 'job', charId: 'c2' })), true);
+  assert.equal(isBigGroup(g({ type: 'landed', tileType: 'heart', charId: 'c2' })), false);
+  assert.equal(isBigGroup(g({ type: 'landed', tileType: 'job', charId: 'c2' })), false);
   assert.equal(isBigGroup(g({ type: 'landed', tileType: 'money', charId: 'c2' })), false);
   assert.equal(isBigGroup(g({ type: 'landed', tileType: 'event', charId: 'c2', mcKey: 'marriage' })), true);
   assert.equal(isBigGroup(g({ type: 'routeChosen', charId: 'c2' })), false);

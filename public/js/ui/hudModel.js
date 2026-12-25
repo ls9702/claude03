@@ -105,7 +105,7 @@ export function cashLine(c, { short = false } = {}) {
   const money = Number(c?.money) || 0;
   const debt = Number(c?.debt) || 0;
   const f = short ? shortMoney : won;
-  if (debt > 0 && money <= 0) return { text: `빚 ${f(debt)}`, debt: '', bad: true };
+  if (debt > 0 && money <= 0) return { text: `빚 ${debt >= 10000 ? shortMoney(debt) : f(debt)}`, debt: '', bad: true };
   return { text: f(money), debt: debt > 0 && money < 10000 ? `빚 ${shortMoney(debt)}` : '', bad: false };
 }
 
@@ -121,8 +121,10 @@ export function hudCommands({ canSpin = false, skill = false, cards = 0, view = 
   ];
 }
 
-/** Key hints bottom-right. On my turn cards / map / menu live in the command pills; everyone else keeps them here. */
-export function hudKeys({ canSpin = false, spectator = false, cards = null, view = 'follow', map = true } = {}) {
+/** Key hints bottom-right. On my turn cards / map / menu live in the command pills; everyone else keeps them here. An upright phone (`port`)
+ *  has no free corner beside the pills: stamps and the log wait behind 「기타」 then. */
+export function hudKeys({ canSpin = false, spectator = false, cards = null, view = 'follow', map = true, port = false } = {}) {
+  if (port && canSpin) return [];
   return [
     ...(!canSpin && !spectator && cards != null ? [{ id: 'cards', icon: '🃏', label: '카드', key: 'C', n: cards }] : []),
     { id: 'stamp', icon: '😆', label: '스탬프', key: 'R' },
@@ -253,8 +255,8 @@ export function turnReady({ sinceMs = 0, stateMs = Infinity, board = false, cuti
  * HUD boxes → the camera's view insets. Upright phones: the plate / pins strip on top and the command rows at the bottom cover the
  * full width → `top` / `bottom` shares of the height (5 % steps: no camera jitter). Wide / short screens: the boxes sit in the
  * corners → `avoid` boxes (css px of the canvas), and a tall column (commands / aim panel = 'left', log drawer = 'right') also takes
- * its share of the width, so the acting piece stands beside it.
- * @param {{kind: 'top'|'bottom'|'left'|'right'|'box', x, y, w, h}[]} rects
+ * its share of the width, so the acting piece stands beside it. A 'lid' (the trade offers) pushes it down on every screen.
+ * @param {{kind: 'top'|'bottom'|'left'|'right'|'box'|'lid', x, y, w, h}[]} rects
  */
 export function coverInsets(rects, w, h, mode = 'wide') {
   const list = (rects ?? []).filter((r) => r && r.w > 0 && r.h > 0 && r.x < w && r.y < h && r.x + r.w > 0 && r.y + r.h > 0);
@@ -263,11 +265,13 @@ export function coverInsets(rects, w, h, mode = 'wide') {
   const avoid = [];
   for (const r of list) {
     const strip = mode === 'port' && r.w >= w * 0.55;
-    if (strip && r.kind === 'top') top = Math.max(top, r.y + r.h);
+    if ((strip && r.kind === 'top') || r.kind === 'lid') top = Math.max(top, r.y + r.h);
     else if (strip && r.kind !== 'box') bottom = Math.max(bottom, h - r.y);
     else if (mode !== 'port' && r.kind === 'left' && r.h >= h * 0.35) left = Math.max(left, r.x + r.w);
     else if (mode !== 'port' && r.kind === 'right' && r.h >= h * 0.35) right = Math.max(right, w - r.x);
+    // the open card tray of a wide screen: the acting piece drives up over it
+    else if (mode !== 'port' && r.kind === 'bottom' && r.w >= w * 0.45) bottom = Math.max(bottom, h - r.y);
     if (!strip) avoid.push({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) });
   }
-  return { top: share(top, h), bottom: share(bottom, h), left: share(left, w), right: share(right, w), avoid, bottomPx: Math.round(bottom) };
+  return { top: share(top, h), bottom: share(bottom, h), left: share(left, w), right: share(right, w), avoid, bottomPx: Math.round(bottom), topPx: Math.round(mode === 'port' ? list.reduce((y, r) => (r.kind === 'top' && r.y + r.h < h * 0.45 ? Math.max(y, r.y + r.h) : y), 0) : top) }; // topPx: the exact lower edge of all that stands at the top
 }

@@ -33,6 +33,14 @@ export function jobDef(data, id) {
 
 export const maxRank = (def) => Math.max(1, def?.ranks?.length ?? 1);
 export const rankName = (def, rank) => def?.ranks?.[Math.max(0, rank - 1)]?.name ?? '';
+/** Job + rank in one breath, shared words once: 「섬 낚시꾼」 + 「낚시꾼」 → 「섬 낚시꾼」, 「갑옷씨 공방」 + 「공방 장인」 → 「갑옷씨 공방 장인」. */
+export function jobTitle(def, rank) {
+  const a = String(def?.name ?? '').split(' ');
+  const b = rankName(def, rank).split(' ').filter(Boolean);
+  let k = Math.min(a.length, b.length);
+  while (k > 0 && a.slice(-k).join(' ') !== b.slice(0, k).join(' ')) k--;
+  return [...a, ...b.slice(k)].join(' ');
+}
 export const inJobEra = (data, c) => (data.balance.jobs?.jobEras ?? ['young', 'middle_age', 'senior']).includes(c?.era);
 
 /** Minimum stat values a job asks of a character now (news `jobRequireDelta` / `jobDelta` applied). */
@@ -300,7 +308,7 @@ export function paySalary(tx, c) {
   const spouseAmount = round5(spouseSalary(tx, c) * buff); // Stage 8: 단짝 생활비
   emit(tx, 'salary', { charId: c.id, jobId: def.id, rank, amount, ...(spouseAmount ? { spouseAmount } : {}), ...(buff > 1 ? { buff: 'salaryX2' } : {}), tone: 'career', emotion: 'joy' });
   changeMoney(tx, c, amount, 'salary', { emotion: 'joy', tone: 'career', jobId: def.id });
-  const who = job ? `${def.name} ${rankName(def, rank)}` : c.school ? '대학생 알바' : def.name;
+  const who = job ? jobTitle(def, rank) : c.school ? '대학생 알바' : def.name;
   addLog(tx, `💵 ${c.name} 월급날! (${who}) +${won(amount)}${job?.injured > 0 ? ' (부상으로 감액)' : ''}`, { tone: 'good', charId: c.id, emotion: 'joy' });
   if (spouseAmount) {
     changeMoney(tx, c, spouseAmount, 'spouseSalary', { emotion: 'love', tone: 'love' });
@@ -480,11 +488,11 @@ registerPrompts({
         options.push({ id: 'change', jobId: cand, label, icon: nd.icon, desc: `${nd.ranks[0].name}부터 새 출발 · 첫 월급 ${won(nd.ranks[0].salary)}` });
       }
       const ot = tx.data.balance.jobs.overtime;
-      options.push({ id: 'overtime', label: '🌙 야근', icon: '🌙', desc: `월급의 ${pct(ot.salaryShare)}% + 경험치 +${ot.exp} · 체력 −1` });
+      options.push({ id: 'overtime', label: '🌙 야근', icon: '🌙', desc: `월급의 ${pct(ot.salaryShare)}%${ot.exp ? ` · 경험치 +${ot.exp}` : ''} · 체력 −1` });
       return {
         forCharacterIds: [c.id],
         title: `💼 ${def.name} 직업 칸`,
-        text: `${def.icon} ${def.name} ${rankName(def, c.job.rank)} ${c.name}, 이번엔 뭘 할까?`,
+        text: `${def.icon} ${jobTitle(def, c.job.rank)} ${c.name}, 이번엔 뭘 할까?`,
         options,
         defaultOptionId: (options.find((o) => !o.disabled) ?? options[0]).id,
         context: { candidate: cand ?? null },

@@ -44,6 +44,8 @@
         <fieldset class="era-set">
           <legend>시대 길이(턴)</legend>
           <p class="small muted era-note">시대마다 룰렛 횟수예요. 지도 크기는 턴 수에 맞춰 자동으로 정해지고, 기본값이 함께 보여요.</p>
+          <div id="pace-btns" class="pace-btns" role="group" aria-label="게임 속도" hidden></div>
+          <p id="pace-note" class="small muted pace-note" aria-live="polite"></p>
           <div id="era-rows" class="era-rows"></div>
           <p id="era-est" class="era-est small muted" aria-live="polite"></p>
           <p id="era-hint" class="era-hint small" role="status" aria-live="polite"></p>
@@ -55,7 +57,7 @@
         </div>
         <label class="field"><span>턴 순서</span>
           <select name="turnOrder">
-            <option value="family">가문 순 (같은 사람 캐릭터끼리 연속)</option>
+            <option value="family">가문 순 (사람별로 연달아)</option>
             <option value="index">캐릭터 번호 순</option>
           </select>
         </label>
@@ -91,9 +93,9 @@
         <p class="small muted growth-hint">켜면 방장(처음 들어온 플레이어)도 로비에서 🤖 CPU 캐릭터를 넣고 뺄 수 있어요. 관리자는 언제나 넣을 수 있고, CPU만 있는 방도 시작할 수 있어요 (TV 데모).</p>
         <label class="field"><span>CPU 난이도</span>
           <select name="cpuLevel">
-            <option value="easy" selected>😊 쉬움 (사람이 거의 이겨요)</option>
+            <option value="easy" selected>😊 쉬움 (거의 사람 승리)</option>
             <option value="normal">🙂 보통 (비슷한 실력)</option>
-            <option value="hard">😈 어려움 (예전의 강한 CPU)</option>
+            <option value="hard">😈 어려움 (강한 CPU)</option>
           </select>
         </label>
         <p class="small muted growth-hint">쉬움: CPU가 성향대로 엉뚱하게 고르고 돈 핸디캡(시작 자금·수입·보물 감정가 ↓)도 있어요. 보통: 핸디캡 없이 평범한 사람만큼. 어려움: 핸디캡 없이 늘 계산해서 골라요. 로비에서 바꿀 수 있고, CPU끼리만 하는 방엔 핸디캡이 없어요.</p>

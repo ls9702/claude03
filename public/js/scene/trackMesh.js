@@ -9,6 +9,8 @@ import { LAYOUT_DEFAULTS, TILE_TOP } from './layout.js';
 
 /** STOP plates: size in tiles, extra height over the strip. */
 export const STOP_PLATE = { size: 1.3, lift: 0.09 };
+/** Side of a plate: red STOP plates, the blue start, the golden goal. */
+export const PLATE_SIDE = { start: '#1450b8', goal: '#d07a00', default: '#c4141f' };
 const RAINBOW = ['#ff6b6b', '#ffa53c', '#ffe14d', '#6fdc6f', '#4cc3ff', '#a487ff'];
 
 const UP = [0, 1, 0];
@@ -187,11 +189,11 @@ export function trackGeometry(layout, { uvOf, routeColors = {}, colors = {} } = 
       face(t, cellOutline(t, -0.035, R), TILE_TOP, rect);
       continue;
     }
-    // STOP: a bigger raised plate with the red frame over the strip
+    // STOP, start, goal: a bigger raised plate with its frame over the strip
     const h = (LAYOUT_DEFAULTS.tileWidth * STOP_PLATE.size) / 2;
     const top = TILE_TOP + STOP_PLATE.lift;
     s.flat(move(roundSquare(h + 0.1, 0.42), t), top - 0.012, '#ffffff');
-    s.wall(move(roundSquare(h + 0.1, 0.42), t), 0, top - 0.012, '#c4141f');
+    s.wall(move(roundSquare(h + 0.1, 0.42), t), 0, top - 0.012, PLATE_SIDE[t.type] ?? PLATE_SIDE.default);
     face(t, roundSquare(h, 0.36), top, rect, [h * 2, h * 2]);
   }
   for (const l of layout.links ?? []) {

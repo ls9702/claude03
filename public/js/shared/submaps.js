@@ -13,7 +13,7 @@ import { STAT_INFO } from './growth.js';
 /** Contract defaults (server `/api/meta.submaps` / presentation win when present). */
 export const SUBMAPS = Object.freeze({
   hometown: { id: 'hometown', name: '고향 시골집', icon: '🏡', scene: 'hometown', tone: 'good', color: '#7cb342' },
-  temple: { id: 'temple', name: '산사', icon: '🛕', scene: 'temple', tone: 'good', color: '#8d6e63' },
+  temple: { id: 'temple', name: '사찰', icon: '🛕', scene: 'temple', tone: 'good', color: '#8d6e63' },
   jeju: { id: 'jeju', name: '제주도', icon: '🌴', scene: 'jeju', tone: 'holiday', color: '#26a69a' },
   reversal: { id: 'reversal', name: '인생역전', icon: '🎰', scene: 'casino', tone: 'treasure', color: '#d4a017' },
 });
@@ -23,7 +23,7 @@ export const SUBMAP_PROMPTS = new Set(SUBMAP_IDS);
 /** Client tile types (board.json wins): the 4 submap entrances + the active 보물 tile. */
 export const SUBMAP_TILE_TYPES = Object.freeze({
   hometown: { name: '고향', icon: '🏡', color: '#7cb342' },
-  temple: { name: '산사', icon: '🛕', color: '#8d6e63' },
+  temple: { name: '사찰', icon: '🛕', color: '#8d6e63' },
   jeju: { name: '제주도', icon: '🌴', color: '#26a69a' },
   reversal: { name: '인생역전', icon: '🎰', color: '#d4a017' },
   treasure: { name: '보물', icon: '💎', color: '#d4a017' },
@@ -123,6 +123,7 @@ export function submapOptions(p, { meta = null } = {}) {
       if (!o.label) out.label = `${info?.label ?? stat} 수련`;
       out.gain = Number(o.gain ?? o.amount) || null;
     }
+    if (parsed.kind === 'retire' && Number(o.prize) > 0) out.prize = Number(o.prize);
     if (parsed.kind === 'horse') {
       const odds = Number(o.odds ?? parsed.odds) || null;
       out.odds = odds;

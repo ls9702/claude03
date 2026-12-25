@@ -13,6 +13,7 @@ import { liteItem, planTownSteps } from './town.js';
 import { ROUTE_COLORS } from './layout.js';
 import { loadKit, kitInfo, kitReady, kitLow, mergeKit, SEASONS } from './kit.js';
 import { createTileAtlas } from '../ui/tileArt.js';
+import { tileKey } from '../shared/tiles.js';
 import { FONT_DISPLAY } from '../shared/theme.js';
 import { prng } from './math.js';
 
@@ -49,7 +50,6 @@ const PLAN_SLICE_MS = 8;
 export const TOWN_TRIS = { high: 122_000, low: 46_000, tv: 18_000 };
 
 /** A tile shows only its picture, never an amount (like the original): how much it is comes out when a piece lands on it. */
-const tileKey = (t) => t.type;
 const tilesOf = (era) => [...(era?.tiles ?? []), ...Object.values(era?.routes ?? {}).flatMap((r) => r.tiles ?? [])];
 
 /** Grass: a light, almost white detail texture (the season colour comes from the ground's vertex colours). */
@@ -443,7 +443,7 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
     if (atlas?.board === board && atlas.world === world) return atlas;
     dropAtlas();
     const entries = new Map();
-    for (const era of board?.eras ?? []) for (const t of tilesOf(era)) entries.set(tileKey(t), { key: tileKey(t), type: t.type, glyph: t.icon ?? '' });
+    for (const era of board?.eras ?? []) for (const t of tilesOf(era)) entries.set(tileKey(t), { key: tileKey(t), type: t.type, grade: t.grade ?? null, glyph: t.icon ?? '' });
     let texture = null;
     const art = createTileAtlas({ entries: [...entries.values()], world, cell: mode === 'high' ? 256 : 128, pad: 4, onUpdate: () => texture && !dead && (texture.needsUpdate = true) });
     texture = new THREE.CanvasTexture(art.canvas);

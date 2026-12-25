@@ -25,6 +25,9 @@ function josaTopic(name) {
   return `${w}은(는)`;
 }
 
+/** 「택시 카드」, but 「큰 수 카드」 as it is: the word is added only to names without it. */
+export const withCardWord = (name) => (/카드$/.test(String(name ?? '')) ? String(name) : `${name} 카드`);
+
 /**
  * Card colours (원작식 파랑 / 빨강): blue = 보유 효과 (works while in the hand), red = 사용 효과 (played before the spin, or
  * 「자동」 one-shots), status = the 🤕 부상 card (unusable, occupies a slot). `cards.json color` wins, else derived from `kind`.
@@ -84,20 +87,21 @@ export const DEFAULT_CARDS = Object.freeze({
   small_roll: { name: '작은 수 카드', icon: '🔽', kind: 'instant', color: 'red', desc: '이번 룰렛은 1~5만 나와요', effect: { range: [1, 5] } },
   exact_roll: { name: '딱 그 칸 카드', icon: '🎯', kind: 'instant', color: 'red', desc: '1~10 중 원하는 숫자만큼 이동해요', effect: { exact: true } },
   payday_rush: { name: '월급날 직행', icon: '💨', kind: 'instant', color: 'red', desc: '앞의 💵 월급날 칸으로 바로 가요 (지나가는 칸은 무시)', effect: { rush: true } },
+  remodel_ticket: { name: '리모델링 이용권', icon: '🔨', kind: 'instant', color: 'red', desc: '턴을 쓰지 않고 바로 공사! 공사비 반값', effect: { remodel: true } },
   // status
   injury: { name: '부상', icon: '🤕', kind: 'status', color: 'status', desc: '쓸 수도, 줄 수도 없어요 · 부상이 나으면 사라져요' },
 });
 
 export const DEFAULT_ITEMS = Object.freeze({
   // seniorDesc = 노년 역전: the item's 「👴 노년 활용」 (items.json `seniorDesc`; the meta wins)
-  car: { name: '자동차', icon: '🚗', desc: '룰렛 1이 나오면 2칸', seniorDesc: '지출 칸에 멈추면 한 칸 더 달려서 피해요' },
+  car: { name: '자동차', icon: '🚗', desc: '룰렛 1이 나오면 2칸', seniorDesc: '운없음 칸에 멈추면 한 칸 더 달려서 피해요' },
   laptop: { name: '노트북', icon: '💻', desc: '지력 +1, 창작·e스포츠 급여 +10%', seniorDesc: '골인하면 자서전 인세 (지력 × 15만원)' },
-  gym_pass: { name: '헬스 이용권', icon: '🏋️', desc: '체력 +1', seniorDesc: '지출 칸 손해 절반' },
+  gym_pass: { name: '헬스 이용권', icon: '🏋️', desc: '체력 +1', seniorDesc: '운없음 칸 손해 절반' },
   designer_bag: { name: '명품 가방', icon: '👜', desc: '매력 +1', seniorDesc: '골동품 경매에 내놓으면 명품 프리미엄 ×1.5' },
   lucky_cat: { name: '행운의 고양이', icon: '🐱', desc: '운 +1', seniorDesc: '한방역전섬에서 행운의 숫자 +1개' },
   massage_chair: { name: '안마의자', icon: '💺', desc: '노년 체력 감소 방지', seniorDesc: '노년 월급날마다 건강 보너스 · 부상 회복' },
   // 세계 설정: items that exist only in the 🐹 치이카와 모드 (the world meta wins)
-  armor: { name: '갑옷', icon: '🛡️', desc: '토벌에서 지면 손해 절반, 다치지 않아요', seniorDesc: '노년 경주 지출 칸 손해를 한 번 막아요' },
+  armor: { name: '갑옷', icon: '🛡️', desc: '토벌에 실패해도 손해 절반, 다치지 않아요', seniorDesc: '노년 경주 운없음 칸 손해를 한 번 막아요' },
   guitar: { name: '하치와레표 기타', icon: '🎸', desc: '매력 +1, 길거리 가수 보수 +10%', seniorDesc: '노년 월급날마다 버스킹 수입 (매력 × 6만원)' },
 });
 
@@ -190,6 +194,7 @@ export function cardEffectText(info) {
     case 'sabotage':
       return { title: '🔴 사용 효과 · 뒤통수', text: '내 차례, 룰렛을 돌리기 전에 다른 캐릭터에게 써요 (턴당 1장).' };
     default:
+      if (info?.effect?.remodel) return { title: '🔴 사용 효과 · 공사', text: '내 집이 있을 때, 룰렛을 돌리기 전에 써요 (턴당 1장). 공사를 하나 고르고, 끝나면 룰렛도 돌려요.' };
       return { title: '🔴 사용 효과', text: '내 차례, 룰렛을 돌리기 전에 써요 (턴당 1장).' };
   }
 }
@@ -370,7 +375,21 @@ export function cardPlayability(room, character, card, { meta = null, spectator 
   if (info.rush) {
     if (!paydayAhead(room, character)) return no('앞에 바로 갈 수 있는 💵 월급날이 없어요 (갈림길·골인이 먼저예요).');
   }
+  const works = info.effect?.remodel ? ticketRefusal(character, meta) : null;
+  if (works) return no(works);
   return { playable: true, reason: null, needsTarget, needsValue, kind, color };
+}
+
+/** Why the 리모델링 이용권 cannot be used now (the server's rule: houses.json `remodel`), or null. */
+export function ticketRefusal(character, meta = null) {
+  const house = character?.house;
+  if (!house) return '리모델링할 집이 없어요.';
+  const cfg = meta?.houses?.remodel ?? {};
+  if ((house.remodels ?? 0) >= (cfg.max ?? 2)) return '이 집은 더 고칠 곳이 없어요.';
+  const base = Math.min(house.value ?? 0, cfg.baseCap ?? 1500);
+  const five = (n) => Math.max(5, Math.round(n / 5) * 5);
+  const costs = (cfg.works ?? []).map((w) => five(five(base * (w.cost ?? 0)) * (cfg.ticketMult ?? 0.5)));
+  return costs.length && Math.min(...costs) > (character.money ?? 0) ? '공사비가 부족해요.' : null;
 }
 
 /** 딱 그 칸 카드: a valid chosen number (1..10) or null. */
@@ -751,7 +770,7 @@ export function holidayRows(event, { characters = [], won = (n) => `${n}만원` 
       charId: r.charId,
       name: c?.name ?? r.charId ?? '',
       char: c ?? null,
-      sebae: sebae ? { text: `🧧 세뱃돈 ${sebae > 0 ? '+' : ''}${won(sebae)}`, kind: sebae > 0 ? 'plus' : 'minus', value: sebae } : null,
+      sebae: sebae ? { text: `${event?.kind === 'chuseok' ? '🧧 용돈' : '🧧 세뱃돈'} ${sebae > 0 ? '+' : ''}${won(sebae)}`, kind: sebae > 0 ? 'plus' : 'minus', value: sebae } : null,
       nagging: nag && nd ? { text: `${statIcon[nag.stat] ?? '⭐'} ${statLabel[nag.stat] ?? nag.stat} ${nd > 0 ? '+' : ''}${nd}`, kind: nd > 0 ? 'plus' : 'minus', stat: nag.stat, value: nd, line: typeof nag.line === 'string' ? nag.line : '' } : null,
       stake,
       stakeText: stake > 0 ? `판돈 ${won(stake)}` : '구경만',

@@ -14,6 +14,9 @@ export const tileTop = (tile) => TILE_TOP + (tile?.big ? STOP_PLATE.lift : 0);
 /** Brightness of the step-th tile in the running wave (0.6 … 1). */
 export const waveAt = (t, step) => 0.6 + 0.4 * Math.max(0, Math.cos(t * 4.2 - step * 0.62)) ** 2;
 
+/** Size of the arrow in front of the acting piece (the ones at the fork are bigger). */
+const ARROW_K = 0.62;
+
 export function createTileGlow(scene) {
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // atlas: 10 step badges (5 × 2) + the frame (right)
@@ -41,9 +44,10 @@ export function createTileGlow(scene) {
       ctx.fillText(String(i + 1), x, y + 5);
     }
     const [x, y] = [5 * CELL, 0];
-    const g = ctx.createRadialGradient(x + 64, 64, 30, x + 64, 64, 84);
+    // (a light rim only: the family colour of the tile must stay what it is)
+    const g = ctx.createRadialGradient(x + 64, 64, 52, x + 64, 64, 84);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(1, 'rgba(255,255,190,0.95)');
+    g.addColorStop(1, 'rgba(255,255,220,0.45)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.roundRect(x + 7, y + 7, 114, 114, 14);
@@ -119,10 +123,11 @@ export function createTileGlow(scene) {
   ring.renderOrder = 3;
   scene.add(ring);
 
-  const S = { tiles: [], from: null, fork: [], t: 0, lit: null, key: '' };
+  const S = { tiles: [], badges: [], from: null, fork: [], t: 0, lit: null, key: '' };
 
-  /** Frame on a tile's face (quad i) + its step badge at the corner nearest to somebody looking along `h` (quad i + n, solid). */
-  function place(i, n, tile, steps, h) {
+  /** Frame on a tile's face (quad i) + its step badge (quad i + n, solid) at the near corner for somebody looking along `h`, on the `side`
+   *  away from the piece's pin (+1 right); the first one at the far corner, clear of the arrow. */
+  function place(i, n, tile, steps, h, side = 1) {
     const y = tileTop(tile) + 0.02;
     const q = Math.round(h / (Math.PI / 2)) * (Math.PI / 2);
     const [fx, fz] = [Math.round(Math.sin(q)), Math.round(Math.cos(q))]; // forward
@@ -137,23 +142,25 @@ export function createTileGlow(scene) {
     };
     quad(i, 0, 0, hw, hd, 0, [5 / 6, 1, 0.5, 1]);
     const [cx, cy] = [(steps - 1) % 5, Math.floor((steps - 1) / 5)];
-    quad(i + n, -(hw - 0.42), -(hd - 0.42), 0.4, 0.4, 0.015, [cx / 6, (cx + 1) / 6, 0.5 - cy * 0.5, 1 - cy * 0.5]);
+    const [bl, bf] = [-(hw - 0.42) * side, (hd - 0.42) * (steps === 1 ? 1 : -1)];
+    quad(i + n, bl, bf, 0.4, 0.4, 0.015, [cx / 6, (cx + 1) / 6, 0.5 - cy * 0.5, 1 - cy * 0.5]);
+    return { x: tile.x + lx * bl + fx * bf, y, z: tile.z + lz * bl + fz * bf, r: 0.4 };
   }
 
   return {
     /**
      * Shimmer on the reachable tiles: [{tile (layout tile), steps}] and the arrow in front of `from` ({x, z, yaw, view = the
-     * camera's yaw}); null = off.
+     * camera's yaw, side = where the road leans to on the screen (+1 right)}); null = off.
      */
     setPath(list, from = null) {
       const view = from?.view ?? from?.yaw ?? 0;
-      const key = list ? `${Math.round(view * 10)}${list.map((r) => `${r.tile.id}:${r.steps}`).join('|')}` : '';
+      const key = list ? `${Math.round(view * 10)}|${from?.side}|${list.map((r) => `${r.tile.id}:${r.steps}`).join('|')}` : '';
       S.from = list?.length ? from : null;
       arrow.visible = !!S.from;
       if (key === S.key) return;
       S.key = key;
       S.tiles = (list ?? []).filter((r) => r.steps <= N).slice(0, N);
-      S.tiles.forEach((r, i) => place(i, S.tiles.length, r.tile, r.steps, view));
+      S.badges = S.tiles.map((r, i) => place(i, S.tiles.length, r.tile, r.steps, view, from?.side));
       P.needsUpdate = true;
       U.needsUpdate = true;
       geo.setDrawRange(0, S.tiles.length * 12);
@@ -173,10 +180,10 @@ export function createTileGlow(scene) {
     focusFork(id) {
       S.forkFocus = id ?? null;
     },
-    /** Light up a tile for a moment (landing). `strong` = with the beam. */
-    light(tile, color = '#ffffff', { strong = true, sec = 0.9 } = {}) {
+    /** Light up a tile for a moment (landing). `strong` = with the beam, `power` 1–3 = how wide the ring runs. */
+    light(tile, color = '#ffffff', { strong = true, sec = 0.9, power = 2 } = {}) {
       if (!tile) return;
-      S.lit = { t: 0, sec, strong };
+      S.lit = { t: 0, sec: sec * (0.7 + power * 0.15), strong, power };
       beam.position.set(tile.x, tileTop(tile), tile.z);
       ring.position.set(tile.x, tileTop(tile) + 0.03, tile.z);
       beam.material.color.set(color);
@@ -198,7 +205,8 @@ export function createTileGlow(scene) {
       }
       if (S.from) {
         const b = still ? 0.5 : Math.abs(Math.sin(S.t * 3.6));
-        const f = 1.55 + b * 0.22;
+        const f = (S.from.big ? 1.42 : 1.12) + b * 0.16; // (over the edge to the next tile: its picture stays free)
+        arrow.scale.setScalar(ARROW_K);
         arrow.position.set(S.from.x + Math.sin(S.from.yaw) * f, TILE_TOP + 0.34 + b * 0.16, S.from.z + Math.cos(S.from.yaw) * f);
         arrow.rotation.y = S.from.yaw;
       }
@@ -220,7 +228,7 @@ export function createTileGlow(scene) {
         const k = Math.min(1, S.lit.t / S.lit.sec);
         beam.material.opacity = (1 - k) * 0.75;
         beam.scale.set(1 + k * 0.12, 0.6 + 0.4 * Math.min(1, k * 4), 1 + k * 0.12);
-        ring.scale.setScalar(0.7 + 1.5 * (1 - (1 - k) ** 3));
+        ring.scale.setScalar(0.7 + (0.5 + S.lit.power * 0.5) * (1 - (1 - k) ** 3));
         ring.material.opacity = (1 - k) * 0.95;
         if (k >= 1) {
           S.lit = null;
@@ -231,6 +239,10 @@ export function createTileGlow(scene) {
     /** For tests / stats. */
     get forks() {
       return S.fork.length;
+    },
+    /** Where the step numbers lie now ({x, y, z, r} in the world): no pin in front of them. */
+    get badges() {
+      return S.badges;
     },
     get reach() {
       return S.tiles.map((r) => ({ id: r.tile.id, steps: r.steps }));

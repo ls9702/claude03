@@ -65,6 +65,8 @@ test('commands only on my turn; everything stays reachable for the others throug
   assert.equal(hudCommands({ canSpin: true, map: false }).some((c) => c.id === 'map'), false);
   assert.equal(hudCommands({ canSpin: true, view: 'overview' }).find((c) => c.id === 'map').label, '돌아가기');
   assert.deepEqual(hudKeys({ canSpin: true, cards: 3 }).map((k) => k.id), ['stamp', 'log']);
+  assert.deepEqual(hudKeys({ canSpin: true, cards: 3, port: true }), [], 'an upright phone: behind 「기타」');
+  assert.deepEqual(hudKeys({ cards: 3, port: true }).map((k) => k.id), ['cards', 'stamp', 'map', 'log', 'menu']);
   assert.deepEqual(hudKeys({ cards: 3 }).map((k) => k.id), ['cards', 'stamp', 'map', 'log', 'menu']);
   assert.deepEqual(hudKeys({ spectator: true, cards: 3 }).map((k) => k.id), ['stamp', 'map', 'log', 'menu']);
   const ids = ['spin', 'cards', 'menu'];
@@ -157,6 +159,8 @@ test('coverInsets: strips on phones, columns on wide screens, corner boxes to av
   const wide = coverInsets([{ kind: 'top', x: 18, y: 16, w: 470, h: 130 }, { kind: 'left', x: 20, y: 400, w: 240, h: 300 }, { kind: 'right', x: 920, y: 0, w: 360, h: 720 }, null, { kind: 'box', x: 0, y: 0, w: 0, h: 9 }], 1280, 720, 'wide');
   assert.deepEqual([wide.top, wide.bottom, wide.left, wide.right], [0, 0, 0.2, 0.3]);
   assert.equal(wide.avoid.length, 3);
+  const tray = coverInsets([{ kind: 'bottom', x: 0, y: 420, w: 1280, h: 300 }, { kind: 'bottom', x: 18, y: 500, w: 330, h: 100 }], 1280, 720, 'wide');
+  assert.deepEqual([tray.bottom, tray.avoid.length], [0.4, 2], 'the open card tray lifts the piece, the waiting card only takes its corner');
 });
 
 test('2D wheel: ten coloured numbers, the result stops under the pointer at the bottom, cards print their numbers', () => {
@@ -176,12 +180,17 @@ test('2D wheel: ten coloured numbers, the result stops under the pointer at the 
   }
 });
 
-test('2D board: rows leave an inner strip, pins share a tile in rows of three', () => {
+test('2D board: rows leave an inner strip; the heads on one tile never cover each other', () => {
   assert.deepEqual([1, 2].map((r) => gridRow(r, 2)), [1, 3]);
   assert.deepEqual([1, 2, 3, 4].map((r) => gridRow(r, 4)), [1, 2, 3, 5]);
-  assert.deepEqual(pinSlots(1), [[0, 0]]);
-  assert.deepEqual(pinSlots(3), [[-1, 0], [0, 0], [1, 0]]);
-  const many = pinSlots(8);
-  assert.equal(many.length, 8);
-  assert.equal(new Set(many.map(String)).size, 8);
+  assert.deepEqual(pinSlots(1).at, [[0, 0]]);
+  for (let n = 2; n <= 8; n++) {
+    const { size, at } = pinSlots(n);
+    assert.equal(at.length, n);
+    for (let i = 0; i < n; i++) {
+      assert.ok(at[0][1] <= at[i][1], 'the acting one stands in the top row: its name covers nobody');
+      assert.ok(Math.max(...at[i].map(Math.abs)) + size / 2 <= 0.5, `${n} heads stay on their tile`);
+      for (let j = 0; j < i; j++) assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) >= size, `${n}: ${i} / ${j}`);
+    }
+  }
 });

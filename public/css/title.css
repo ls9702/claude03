@@ -175,18 +175,24 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
 
 /* ---------- phones: portrait ---------- */
 @media (max-aspect-ratio: 4/5) {
-  .tt { font-size: clamp(12.5px, calc(100vw / 390 * 15), 30px); }
+  .tt { --dogs: 12.4em; font-size: clamp(12px, min(calc(100vw / 390 * 15), calc(100vh / 45)), 34px); }
   .tt-rainbow { width: 44em; margin-left: -22em; top: 13%; }
   .tt-rays { top: 24%; }
   .tt-logo { width: 25em; margin-top: 2.6em; }
   .tt-menu { margin-top: 2.2em; }
-  .tt-host { width: 16.5em; height: 16.5em; --mc-size: 16.5em; }
-  .tt-host.l { left: -3.6em; bottom: 11.2em; } .tt-host.r { right: -3.6em; bottom: 11.2em; }
-  @media (max-aspect-ratio: 4/5) and (max-height: 700px) { .tt-host { width: 13.5em; height: 13.5em; --mc-size: 13.5em; } .tt-host.l { left: -2.6em; bottom: 10.6em; } .tt-host.r { right: -2.6em; bottom: 10.6em; } }
+  /* the dogs stand between the buttons and the eight friends: as big as the place allows, never behind a button */
+  .tt-host { --mc-size: clamp(9em, calc(100vh - var(--front, 28.4em) - var(--dogs)), 16.5em); width: var(--mc-size); height: var(--mc-size); }
+  .tt-host.l { left: calc(var(--mc-size) * -0.2); bottom: var(--dogs); } .tt-host.r { right: calc(var(--mc-size) * -0.2); bottom: var(--dogs); }
+  .tt:has(.tt-resume:not([hidden])) { --front: 32em; }
+  .tt.joining .tt-host { opacity: 0; } /* (the dialog has its own 호야) */
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 4/5) { .tt { --dogs: 11.6em; --front: 22.8em; } .tt:has(.tt-resume:not([hidden])) { --front: 26em; } .tt-logo { width: 21em; margin-top: 1.5em; } .tt-menu { margin-top: 1.4em; gap: 0.5em; } }
   .tt-cast { bottom: 2.9em; width: 25em; flex-wrap: wrap; justify-content: center; }
   .tt-fig { width: 5.4em; height: 7.2em; margin: 0 -0.15em -1.7em; }
   .tt-town { height: 58%; }
-  .tt-tile:nth-of-type(n) { scale: 0.78; }
+  /* the logo fills the width: four tiles in its corners and beside the dogs, none behind the letters or the button */
+  .tt-tile { scale: 0.78; } .tt-tile:is([data-t='star:3'], [data-t='heart'], [data-t='card'], [data-t='loss']) { display: none; }
+  .tt-tile[data-t='star'] { left: 2% !important; top: 1.5% !important; } .tt-tile[data-t='house'] { left: 80% !important; top: 1% !important; }
+  .tt-tile[data-t='treasure'] { left: 3% !important; top: 46.5% !important; } .tt-tile[data-t='job'] { left: 84% !important; top: 46% !important; }
   .kh-key { display: none; }
   .gw { padding: 2.9em 1.1em 1.2em; }
   .codebox { gap: 0.36em; }
@@ -196,9 +202,13 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .tt { font-size: clamp(8.5px, calc(100vh / 390 * 9.4), 13px); }
   .tt .kbar { font-size: 12px; }
+  .tt.joining .tt-host { opacity: 0; } .tt-menu { grid-auto-flow: column; align-items: center; } /* (never over the friends' faces) */
   .gw { width: min(100%, 60em); font-size: 1.12em; padding: 2.9em 1.5em 1.1em; }
   .join-gw { grid-template-columns: 1.2fr 1fr; gap: 0.8em 1.6em; align-items: end; }
   .jf-say, .join-actions { align-self: stretch; align-content: center; }
   .jf-name input { min-height: 40px; }
   .join-actions .btn { min-height: 40px; }
 }
+
+/* a notice on the title (「방에서 나왔어요…」) stands in the sky above the logo, not on it */
+body[data-screen='join'] .toast { top: calc(8px + env(safe-area-inset-top)); }

@@ -9,16 +9,19 @@
 //   cutin.showPrompt(pending, { characters, forMe, onChoose }); // state-driven prompt (options or waiting)
 //   cutin.closePrompt(promptId); cutin.hide(); cutin.reaction({emoji, name}); cutin.busy(); cutin.whenIdle()
 //
-// Modules: cutinSpecs.js (event group / prompt → spec), cutinShow.js (what is added around it, timing; pure), cutinFit.js (sizes; pure),
+// Modules: cutinSpecs.js (event group / prompt → spec), cutinShow.js (what is added around it, timing; pure), cutinFit.js (sizes and the ZONES of
+// the window: figures, options, sign, panel, chips — read its head before adding anything to the window; pure), cutinZones.js (zones on the page),
 // cutinArt.js (sign, roulette, marks, job cards, studio set), cutinPanels.js (set pieces in the window).
 // Pure HTML/CSS (no WebGL) → identical on low-end / TV mode. Every asset is optional.
 import { watchDialog } from './dialogFocus.js';
 import { won, esc } from '../format.js';
-import { renderCutinFigure, hydratePortraits, preloadChara, portraitHtml, rasterParts } from './chara.js';
+import { renderCutinFigure, hydratePortraits, preloadChara, portraitHtml } from './chara.js';
 import { attachParallax, parallaxLayers, screenShake } from './rig.js';
 import { planCutins, resolveSceneBg } from './cutinMap.js';
 import { CAST_PRELOAD_MS, PREEMPT_KEEP_MS } from './cutinPolicy.js';
-import { bodyCap, boxWidth, castFit, chipHideOrder, chipRowCap, chipRows, isPortrait, optionLayout, promptMargin, uiScale, windowSize } from './cutinFit.js';
+import { FIT, PROMPT_ZONES, bodyCap, boxWidth, chipHideOrder, chipRowCap, chipRows, eventSqueeze, isPortrait, optionLayout, portraitZoom, sideMargin, uiScale, windowSize, zonePlan } from './cutinFit.js';
+import { HOP, fitPanels, measureFigure, placeRect, standFigures } from './cutinZones.js';
+import { litEmoji } from './cutinChips.js';
 import { SHOW, bigStake, changeText, chancePlan, eraIntro, highlightSign, introTile, moneyLost, nextOption, phasePlan, signFor, statusChange } from './cutinShow.js';
 import { chanceHtml, eraCardHtml, jobCardHtml, jobOptionsHtml, marksHtml, moodHtml, routeOptionsHtml, signHtml, studioDeskHtml, studioSetHtml, wheelIndex, wheelStop } from './cutinArt.js';
 import { createSpecs } from './cutinSpecs.js';
@@ -26,21 +29,25 @@ import { createPanels } from './cutinPanels.js';
 import { plateHtml, runStatusCard, statusCardHtml } from './hudPlate.js';
 import { emojiImg } from './emojiArt.js';
 import { tileIntroHtml } from './tileArt.js';
-import { MC_NAMES, createMcBooth, mcScriptMs, mcSpeakers, playMcScript } from './mc.js';
+import { MC_NAMES, createMcBooth, mcScriptMs, mcSpeakers, playMcScript, preloadMc } from './mc.js';
 import { shopOptionsHtml } from './cardArt.js';
 import { houseOptionsHtml } from './houseArt.js';
 import { familyOptionsHtml } from './familyArt.js';
 import { submapOptionsHtml } from './submapArt.js';
 import { worldOptionsHtml } from './worldArt.js';
 import { seniorOptionsHtml } from './seniorArt.js';
+import { kingRibbonHtml, wishOptionsHtml } from './wishArt.js';
+import { friendOptionsHtml, remodelOptionsHtml, syncVoters } from './friendArt.js';
+import { lineInBox, playThrill } from './wishShow.js';
 import { TONES, toneId } from '../shared/theme.js';
 import { playerColor } from '../shared/playerColors.js';
+import { monsterArt } from '../shared/worldPlay.js';
 import { dataWorld } from '../shared/world.js';
 
 /** A new / changed prompt ignores option taps this long (a late tap meant for the previous one, A5). */
 export const PROMPT_GUARD_MS = 700;
 /** Option ids that leave a decision without doing anything. */
-const WAY_OUT = new Set(['pass', 'leave', 'skip', 'watch']);
+const WAY_OUT = new Set(['pass', 'leave', 'skip', 'watch', 'back']);
 const WIPE_OUT_MS = 240;
 const WIPE_IN_MS = 440;
 const FAST_KEY = 'jinsei.fastForward'; // game2d's 「⏩ 빨리 감기」 switch: no intro cards / roulettes
@@ -49,36 +56,22 @@ const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 /** One-line suspense while the roulette turns. */
 const SUSPENSE = '과연 결과는…?';
 
-const SLOT_X = { 1: [34], 2: [27, 73], 3: [18, 50, 82] };
 const MAX_CAST = 5;
-/**
- * Horizontal slot centres (%) for a cast: the classic 1–3 slots for full-size figures, else spread by figure width
- * (children are narrower) between 13 % and 87 %.
- */
-export function slotPositions(scales = []) {
-  const n = scales.length;
-  if (!n) return [];
-  if (n <= 3 && scales.every((x) => (x ?? 1) >= 1)) return SLOT_X[n];
-  const w = scales.map((x) => Math.max(0.35, x ?? 1));
-  const total = w.reduce((a, b) => a + b, 0);
-  const lo = n === 2 ? 24 : 13;
-  const hi = n === 2 ? 76 : 87;
-  let acc = 0;
-  return w.map((x) => {
-    const c = (acc + x / 2) / total;
-    acc += x;
-    return Math.round(lo + c * (hi - lo));
-  });
-}
 
 const STAT_WORDS = { 지력: 'int', 체력: 'str', 매력: 'charm', 운: 'luck' };
 /** Dialogue text → html: stat names and money amounts in their colours (「<지력>이 1 올랐다!」, 「+30만원」). */
 export function accentHtml(text) {
-  return esc(text)
-    .replace(/(지력|체력|매력)(?=[이가을를은는도 +-]|$)/g, (m) => `<b class="ac s-${STAT_WORDS[m]}">${m}</b>`)
-    .replace(/([+-]?\d[\d,]*(?:억 ?[\d,]*)?만원)/g, '<b class="ac money">$1</b>')
+  return litEmoji(esc(text))
+    .replace(/(지력|체력|매력|운) (?=[+\-−]?\d)/g, '$1\u00a0') // 「지력 10」 stays together
+    .replace(/(?:지력|체력|매력)(?=[이가을를은는도 \u00a0+-]|$)|운(?=이 \d)/g, (m) => `<b class="ac s-${STAT_WORDS[m]}">${m}</b>`)
+    .replace(/([+\-−]?\d[\d,]*(?:억 ?[\d,]*)?만원)/g, '<b class="ac money">$1</b>')
+    .replaceAll('♥', '\u2060♥\u2060') // 「우사기♥두부」 never breaks at the heart
+    .replace(/(\p{Extended_Pictographic}\uFE0F?(?:<\/i>)?)(?=[가-힣])/gu, '$1\u2060') // 「🍀네잎클로버」 neither between picture and word
     .replaceAll('\n', '<br>');
 }
+
+/** Exciting choices: the wide-eyed face without the gloomy lines (a sunny beach stays sunny). */
+const THRILL_PROMPTS = new Set(['island', 'islandPick', 'reversal', 'allIn', 'expedition', 'auction', 'duel', 'hiddenJobOffer']);
 
 /**
  * @param {HTMLElement} root  where the overlay is mounted (document.body)
@@ -111,7 +104,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     if (!id) return null;
     try {
       const world = dataWorld(getMeta());
-      return (kind === 'job' ? findAsset({ kind: 'icon', job: id, world }) : kind === 'monster' ? findAsset({ kind: 'item', monster: id, world }) : findAsset({ kind, [kind]: id, world }))?.url ?? null;
+      return (kind === 'job' ? findAsset({ kind: 'icon', job: id, world }) : kind === 'monster' ? { url: monsterArt(id, findAsset, { meta: getMeta(), world }) } : kind === 'pet' || kind === 'npc' ? findAsset({ kind: 'chara', [kind]: id, part: 'base' }) : findAsset({ kind, [kind]: id, world }))?.url ?? null;
     } catch {
       return null;
     }
@@ -135,6 +128,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
           <div class="ci-bg" data-ci="bg"></div>
           <div class="ci-moodbox" data-ci="mood" aria-hidden="true"></div>
           <div class="ci-set" data-ci="set"></div>
+          <div class="ci-fx rain" data-ci="rain" aria-hidden="true"></div>
           <div class="ci-cast" data-ci="cast"></div>
           <div class="ci-panels" data-ci="panels" aria-hidden="true"></div>
           <div class="ci-fx" data-ci="fx" aria-hidden="true"></div>
@@ -142,8 +136,8 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
           <div class="ci-chips" data-ci="chips"></div>
           <div class="ci-options" data-ci="options"></div>
           <div class="ci-tag" data-ci="tag"></div>
-          <div class="ci-reacts" data-ci="reacts" aria-live="polite"></div>
         </div>
+        <div class="ci-reacts" data-ci="reacts" aria-live="polite"></div>
         <div class="ci-over" data-ci="over" hidden></div>
         <div class="ci-plate" data-ci="plate"></div>
       </div>
@@ -164,7 +158,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
   const $ = Object.fromEntries([...overlay.querySelectorAll('[data-ci]')].map((n) => [n.dataset.ci, n]));
 
   const { specFromGroup, studioSpec, promptSpec } = createSpecs({ getMeta, artFor, pres, isReduced });
-  const panels = createPanels({ $, overlay, getMeta, artFor, audio, isReduced, isCur: (item) => cur === item });
+  const panels = createPanels({ $, overlay, getMeta, artFor, audio, isReduced, isCur: (item) => cur === item, colorOf: (spec, id) => colorOf(spec, id) });
 
   /** The option I picked per character in the last decision (its printed chance feeds the 승진 시험 / 수능 roulette). */
   const lastChoice = new Map();
@@ -175,7 +169,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     const meta = getMeta();
     spec.room = room;
     spec.anchorType = a.type;
-    spec.sign = signFor(a, { meta, eraName: g.eraName ?? '', delta: g.delta ?? 0 });
+    spec.sign = signFor(a, { meta, eraName: g.eraName ?? '', delta: g.delta ?? 0, group: g });
     spec.intro = introTile({ anchor: a });
     spec.introSub = '';
     if (a.type === 'eraTransition') spec.eraCard = eraIntro({ eraId: a.toEraId, name: g.eraName || a.toEraName || '', final: a.final === true });
@@ -183,15 +177,17 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     spec.chance = spec.own || a.type === 'islandResult' ? chancePlan(a, { choice, seed: spec.key }) : null;
     const changed = me ? statusChange(g, me.id) : null;
     const job = ['jobChanged', 'rankUp'].includes(a.type) && me ? { jobId: a.jobId ?? me.job?.id, rank: Number(a.rank) || me.job?.rank || 1 } : null;
-    if (me && (job || changed) && !spec.holiday && !spec.lotto && !spec.kuji) spec.card = job ? { char: me, job, changed } : { char: me, changed, lost: moneyLost(g, me.id) };
+    if (me && (job || changed) && !spec.holiday && !spec.lotto && !spec.kuji && !spec.board) spec.card = job ? { char: me, job, changed } : { char: me, changed, lost: moneyLost(g, me.id) };
     return spec;
   }
 
   // ---------- rendering ----------
   const later = (item, fn, ms) => item.timers.push(setTimeout(() => cur === item && fn(), ms));
+  /** Player colours follow the order of the ROOM (like the HUD), not the turn order of `spec.characters`. */
+  const colorRoom = (spec) => [spec.room, spec.prompt?.room].find((r) => r?.characters?.length) ?? { characters: spec.characters ?? [] };
   function colorOf(spec, id = spec.currentId) {
     const chars = spec.characters ?? [];
-    return chars.some((c) => c.id === id) ? playerColor({ characters: chars }, id) : null;
+    return chars.some((c) => c.id === id) ? playerColor(colorRoom(spec), id) : null;
   }
 
   function applyTheme(spec) {
@@ -233,27 +229,11 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     $.bg.innerHTML = r.url ? `<img class="ci-bg-img" src="${esc(r.url)}" alt="" decoding="async">` : '<div class="ci-bg-plain gx-pattern"><span class="gx-rays"></span></div>';
   }
 
-  /** Slot centres (%): decisions put the character beside the options, a single figure without anything to say stands in the middle. */
-  function slotsFor(spec, list) {
-    const xs = slotPositions(list.map((m) => m.scale ?? 1));
-    const n = list.length;
-    if (spec.prompt?.forMe?.length) {
-      const layout = overlay.dataset.layout;
-      if (layout === 'side') return n === 1 ? [18] : n === 2 ? [13, 30] : [10, 22, 34];
-      if (layout === 'cards') return n === 1 ? [13] : [9, 20, 28].slice(0, n);
-      if (layout === 'duo') return n === 1 ? [15] : n === 2 ? [14, 86] : [12, 27, 88];
-      // card rows: beside the plate (it covers the left half of the window's top), upright phones: across the width
-      if (overlay.classList.contains('portrait')) return n === 1 ? [spec.prompt.kind === 'hunt' ? 28 : 50] : n === 2 ? [27, 73] : xs;
-      return n === 1 ? [70] : n === 2 ? [64, 80] : [60, 73, 86].slice(0, n);
-    }
-    if (spec.dol && n === 2) return [23, 77]; // the cake stands between them
-    if (n === 1 && !spec.line && !spec.sign && !spec.badge && !hasPanel(spec)) return [50];
-    if (n === 1) return [overlay.classList.contains('portrait') ? (hasPanel(spec) && !spec.auction ? 32 : 50) : hasPanel(spec) ? 18 : 27];
-    // the MCs stand in the lower right corner
-    return spec.mc?.length && spec.kind !== 'mc' && !overlay.classList.contains('portrait') ? xs.map((x) => Math.round(x * 0.83)) : xs;
-  }
-  /** The right third of the window is taken by a set piece (house card, wheel, chimera, chest …). */
-  const hasPanel = (s) => !!(s.race || s.house || s.market || s.dol || s.ticket || s.treasure || s.hunt || s.weed || s.contest?.place || s.auction || s.prompt?.kind === 'hunt');
+  /** A set piece stands in the window (house card, race, 요괴, chest …): it gets the panel zone. */
+  const hasPanel = () => !!$.panels.childElementCount;
+  /** Studio boards that fill the window: they keep their own place. */
+  const fullPanels = (s) => s.kind === 'mc' || !!(s.board || s.lotto || s.kuji || s.market || s.holiday);
+  const askedZones = (spec) => spec.zones ?? PROMPT_ZONES[spec.prompt?.kind] ?? null;
 
   function renderCast(spec) {
     $.cast.innerHTML = '';
@@ -263,54 +243,54 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     // a shared decision (명절, 생일 파티): the one who decides now and whose day it is — the options need the right side
     const p = spec.prompt;
     if (p?.forMe?.length && cast.length > 2 && !cast.some((m) => m.role)) cast = cast.filter((m) => m.char.id === p.forMe[0].id || m.char.id === p.charId).slice(0, 2);
+    if (askedZones(spec)?.figure === 'one') cast = cast.slice(0, 1);
     const list = cast.some((m) => m.role) ? cast.slice(0, MAX_CAST) : cast.slice(0, 3);
     const n = list.length;
-    const xs = slotsFor(spec, list);
     $.cast.dataset.n = String(n);
-    $.cast.style.setProperty('--n', String(Math.max(1, n)));
-    const els = [];
-    list.forEach((m, i) => {
+    const back = document.createDocumentFragment();
+    const front = document.createDocumentFragment();
+    const els = list.map((m, i) => {
+      const right = n > 1 && i >= n / 2; // the right half looks to the left
       const slot = document.createElement('div');
       slot.className = `ci-slot chara-slot${m.role ? ` fam ${m.role}` : ''}${m.stage ? ` st-${m.stage}` : ''}${m.genius ? ' genius' : ''}`;
-      slot.style.left = `${xs[i]}%`;
-      // pets are drawn small in their canvas: they stand larger than their stage scale
-      const k = m.role === 'child' ? Math.min(1, (m.scale ?? 1) * 1.4) : m.scale ?? 1;
-      if (k !== 1) slot.style.setProperty('--k', String(Math.round(k * 100) / 100));
-      slot.classList.toggle('right', xs[i] > 50);
       slot.dataset.char = m.char.id;
       // first pose is a neutral stand; the target pose follows after the entry squash (cut-out rig + procedural fx)
-      const av = renderCutinFigure(m.char, { pose: 'idle', emotion: null, name: m.char.name, flip: n > 1 && xs[i] > 50 });
+      const av = renderCutinFigure(m.char, { pose: 'idle', emotion: null, name: m.char.name, flip: right });
+      av.motion = { intensity: HOP }; // hops stay below the plate / the window's edge
       slot.appendChild(av);
+      front.appendChild(slot);
+      const marks = document.createElement('div'); // reaction marks stand behind the whole row: they never lie on a face
+      marks.className = 'ci-slot marks';
+      back.appendChild(marks);
+      let tag = null;
       if (m.role && m.char.name && !(spec.chips ?? []).some((c) => String(c.text ?? '').includes(m.char.name))) {
         // (a chip with the name says it already)
-        const tag = document.createElement('span');
-        tag.className = 'ci-famtag';
-        tag.textContent = `${m.role === 'spouse' ? '💞 ' : m.role === 'partner' ? '💕 ' : m.genius ? '🌟 ' : ''}${m.char.name}`;
-        slot.appendChild(tag);
+        tag = document.createElement('span');
+        tag.className = `ci-famtag ${m.role}${m.genius ? ' genius' : ''}`;
+        tag.textContent = `${m.role === 'spouse' ? '💞 ' : m.role === 'partner' ? '💕 ' : m.genius && n < 4 ? '🌟 ' : ''}${m.char.name}`; // (twins: the gold tag says it, the name needs the room)
+        front.appendChild(tag);
       }
-      $.cast.appendChild(slot);
-      els.push({ m, av, slot, x: xs[i] });
+      // pets are drawn small in their canvas: they stand larger than their stage scale
+      return { m, av, slot, back: marks, tag, right, k: m.role === 'child' ? Math.min(1, (m.scale ?? 1) * 1.4) : m.scale ?? 1 };
     });
+    $.cast.append(back, front);
+    for (const e of els) e.reach = measureFigure(e.av, [e.m.pose, ...(spec.bigWin && e.m.char.id === (spec.speaker ?? els[0].m.char.id) ? ['jump'] : [])], { flip: e.right });
     return els;
   }
-  /** Big drawn marks around the head + the event's own glyph (🤕 🪖 🎓 …). */
+  /** Big drawn marks around the head (behind the figures). */
   function addMarks(e) {
-    const html = marksHtml(e.m.emotion ?? (e.m.pose === 'cheer' || e.m.pose === 'jump' ? 'joy' : null));
-    if (html) e.slot.insertAdjacentHTML('beforeend', html);
-    if (e.m.glyph && cur?.els?.length === 1 && !hasPanel(cur.spec)) e.slot.insertAdjacentHTML('beforeend', `<span class="ci-emo badge">${emojiImg(e.m.glyph, { size: '100%' })}</span>`);
+    e.back.innerHTML = marksHtml(e.m.emotion ?? (e.m.pose === 'cheer' || e.m.pose === 'jump' ? 'joy' : null)) || '';
   }
 
-  function renderBubble(spec, els) {
+  /** What the character says: a bubble beside its head; several faces, a narrow picture, my decision → a line in the box. There from the start (nothing moves later), it pops in with `speak`. */
+  function renderBubble(spec, els, { wait = false } = {}) {
     if (!spec.line) return;
-    if (spec.prompt?.forMe?.length) {
-      return; // stands under the question from the start (play)
-    }
-    if (els.length > 1 || overlay.classList.contains('portrait')) {
-      $.extra.insertAdjacentHTML('afterbegin', `<p class="ci-lineq">${esc(spec.line)}</p>`); // several faces / a narrow picture: the line is in the box
+    if (spec.prompt?.forMe?.length || els.length !== 1 || lineInBox(spec) || overlay.classList.contains('portrait')) {
+      $.extra.insertAdjacentHTML('afterbegin', `<p class="ci-lineq">${esc(spec.line)}</p>`);
       return;
     }
     const b = document.createElement('div');
-    b.className = 'ci-bubble';
+    b.className = `ci-bubble${wait ? ' wait' : ''}`;
     b.textContent = spec.line;
     $.say.appendChild(b); // under the sign, its tail points at the head on the left
   }
@@ -319,8 +299,8 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     const id = spec.prompt?.forMe?.[0]?.id ?? spec.currentId;
     const c = (spec.characters ?? []).find((x) => x.id === id);
     const card = overlay.dataset.phase === 'card';
-    const show = c && spec.kind !== 'mc' && (spec.prompt || card);
-    $.plate.innerHTML = show ? plateHtml(c, { room: spec.room ?? spec.prompt?.room ?? null, meta: getMeta(), color: playerColor({ characters: spec.characters }, id), compact: overlay.classList.contains('compact-plate'), cards: false, artFor }) : '';
+    const show = c && spec.kind !== 'mc' && (spec.prompt || (card && spec.card?.job)); // (the status card itself shows name, stats and money)
+    $.plate.innerHTML = show ? plateHtml(c, { room: spec.room ?? spec.prompt?.room ?? null, meta: getMeta(), color: playerColor(colorRoom(spec), id), compact: overlay.classList.contains('compact-plate'), cards: false, artFor }) : '';
     if (show) hydratePortraits($.plate);
   }
 
@@ -374,31 +354,35 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     const booth = createMcBooth({ ids: mcSpeakers(lines), size: 0 });
     box.appendChild(booth.el);
     box.classList.add('wait');
-    // upright phones: a row in the dialogue box (its height is there from the start), the narrow picture belongs to the characters
     placeMc(box);
     const delay = isReduced() ? 0 : item.spec.line ? 1100 : 500;
     later(item, () => box.classList.remove('wait'), delay);
-    const onLine = (l) => {
-      mcSound(l);
-      // the 💥 / 🎯 badge at the character's side gives way to the dogs' bubble
-      later(item, () => {
-        const badge = $.view.querySelector('.ci-emo.badge');
-        const a = badge?.getBoundingClientRect();
-        const b = box.querySelector('.mc-bubble')?.getBoundingClientRect();
-        if (a && b?.width && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) badge.remove();
-      }, 260);
-    };
-    playMcScript(booth, lines, { delay, gap: 1200, hold: 99999, cancelled: () => cur !== item, onLine });
+    playMcScript(booth, lines, { delay, gap: 1200, hold: 99999, cancelled: () => cur !== item, onLine: mcSound });
   }
 
-  const placeMc = (box) => (overlay.classList.contains('portrait') ? $.extra : $.fx).appendChild(box);
+  /** The dogs have their own corner under the sign on wide screens; where it is too small they stand in a row of the dialogue box. */
+  function placeMc(box, inBox = overlay.classList.contains('portrait')) {
+    const to = inBox ? $.extra : $.fx;
+    if (box.parentNode !== to) to.appendChild(box);
+    overlay.classList.toggle('mc-box', inBox);
+  }
+  /** Width left for the line beside the dogs. */
+  const mcRoom = (spec, u, w) => w - 132 * u * (mcSpeakers(spec.mc).length > 1 ? 1.9 : 1) - 60 * u;
+  /** Height the dogs' corner needs: their size or the longest line beside them. */
+  function mcNeed(spec, u, w) {
+    const dogs = 132 * u;
+    const font = Math.max(15, 21 * u);
+    const room = Math.max(120, Math.min(440 * u - 34, mcRoom(spec, u, w))); // (mc.css: the bubble is at most 440 u wide)
+    const lines = Math.max(...spec.mc.map((l) => Math.ceil((String(l.line ?? '').length * font * 0.86) / room)), 1);
+    return Math.max(dogs, lines * font * 1.36 + font * 1.3 + 34); // (+ the lift of the bubble above the floor)
+  }
   /** The phone was turned during a cut-in: the bubble and the dogs change between the window and the box. */
   function replace(item) {
     const mc = overlay.querySelector('.ci-mc');
     if (mc) placeMc(mc);
-    if (!item.spoke || item.spec.prompt?.forMe?.length) return;
+    if (!item.els || item.spec.prompt?.forMe?.length || (item.spec.kind === 'mc')) return;
     for (const el of overlay.querySelectorAll('.ci-bubble, .ci-lineq')) el.remove();
-    renderBubble(item.spec, item.els ?? []);
+    renderBubble(item.spec, item.els, { wait: !item.spoke });
   }
 
   function renderTools() {
@@ -420,18 +404,31 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     });
   }
   /** Beyond the row cap the chips fold into a 「+n」 chip (minor ones first, totals stay). */
-  function layoutChips() {
-    $.chips.querySelector('.ci-chip.more')?.remove();
+  /** A text that wraps keeps the width of its longest line (else its card ends with an empty strip). */
+  function hugLines(el) {
+    if (!el) return;
+    el.style.width = '';
+    if (el.offsetHeight < parseFloat(getComputedStyle(el).fontSize) * 2) return;
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const rects = [...r.getClientRects()].filter((b) => b.width > 0);
+    const k = el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1;
+    const w = rects.length ? (Math.max(...rects.map((b) => b.right)) - Math.min(...rects.map((b) => b.left))) / k : 0;
+    if (w && w < el.offsetWidth - 4) el.style.width = `${Math.ceil(w) + 1}px`;
+  }
+
+  function layoutChips(cap = chipRowCap({ vw: innerWidth, vh: innerHeight })) {
+    const was = $.chips.querySelector('.ci-chip.more');
+    was?.remove();
     const chips = [...$.chips.querySelectorAll('.ci-chip')];
     for (const c of chips) c.classList.remove('fold');
     if (chips.length < 3) return;
     const open = $.chips.classList.contains('open');
-    const cap = chipRowCap({ vw: innerWidth, vh: innerHeight });
     const rowsOf = (list) => chipRows(list.filter((c) => !c.classList.contains('fold')).map((c) => c.offsetTop));
     if (!open && rowsOf(chips) <= cap) return;
     const more = document.createElement('button');
     more.type = 'button';
-    more.className = 'ci-chip more';
+    more.className = was ? 'ci-chip more still' : 'ci-chip more';
     more.dataset.ciAct = 'chips';
     $.chips.appendChild(more);
     if (open) {
@@ -453,7 +450,13 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
       more.setAttribute('aria-label', `${n}개 더 보기`);
     }
   }
-  const markEnd = (el) => el?.classList.toggle('at-end', el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
+  /** Nothing more below: scrolled to the end, or the last option is whole (its pointer hand hangs a little lower and does not count). */
+  const markEnd = (el) => {
+    if (!el) return;
+    const last = el.classList.contains('ci-optscroll') ? [...el.querySelectorAll('.ci-opt')].at(-1) : null;
+    const whole = !!last && last.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1;
+    el.classList.toggle('at-end', whole || el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
+  };
   $.body.addEventListener('scroll', () => markEnd($.body), { passive: true });
   /** The part of the options that scrolls (the way out stands below it, pinWayOut). */
   const optScroller = () => $.options.querySelector(':scope > .ci-optscroll');
@@ -463,6 +466,15 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     const r = document.querySelector('.reaction-bar')?.getBoundingClientRect();
     if (!r || !(r.width > 0 && r.height > 0)) return { right: 0, bottom: 0 };
     return r.height > r.width ? { right: Math.max(0, innerWidth - r.left + 6), bottom: 0 } : { right: 0, bottom: Math.max(0, innerHeight - r.top + 6) };
+  }
+  /** One line of text that does not fit: smaller letters (≥ 12 px) before the ellipsis. */
+  function shrinkLine(el) {
+    el.style.fontSize = '';
+    if (el.hidden || el.scrollWidth <= el.clientWidth) return;
+    const cs = getComputedStyle(el);
+    const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const k = (el.clientWidth - pad) / Math.max(1, el.scrollWidth - pad);
+    el.style.fontSize = `${Math.max(12, Math.floor(parseFloat(cs.fontSize) * k * 10) / 10 - 0.2)}px`;
   }
   function fit() {
     if (!cur || overlay.hidden) return;
@@ -474,23 +486,22 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     const u = uiScale({ vw, vh });
     const mine = !!spec.prompt?.forMe?.length;
     const short = !portrait && vh < 520;
-    const layout = road ? 'over' : mine ? optionLayout(spec.prompt.kind, { portrait, short, cards: !!$.options.querySelector('.job-grid, .shop-grid, .house-grid') }) : '';
+    const draw = !!(spec.lotto || spec.kuji); // 로또 / 쿠지: a row per ticket in the box
+    const zones = askedZones(spec);
+    const layout = road ? 'over' : mine ? optionLayout(spec.prompt.kind, { portrait, cards: !!$.options.querySelector('.job-grid, .shop-grid, .house-grid'), zones }) : '';
     const relayout = overlay.dataset.layout !== layout || overlay.classList.contains('portrait') !== portrait;
     overlay.classList.toggle('portrait', portrait);
     overlay.classList.toggle('short', short);
     overlay.classList.toggle('compact-plate', portrait || u < 0.8);
     overlay.dataset.layout = layout;
     st.setProperty('--u', String(u));
-    st.setProperty('--ci-z', String(portrait ? Math.min(1.5, Math.max(0.86, vw / 400)) : u < 0.8 ? Math.max(0.72, u * 1.2) : u));
-    st.setProperty('--ci-cardz', String(portrait ? Math.min(1.5, Math.max(0.86, (vw - 24) / 390)) : u * 1.12));
-    if (relayout && cur.els) {
-      reslot();
-      replace(cur);
-    }
+    st.setProperty('--ci-z', String(portrait ? portraitZoom({ vw, vh }) : u < 0.8 ? Math.max(0.72, u * 1.2) : u));
+    st.setProperty('--ci-cardz', String(portrait ? Math.min(portraitZoom({ vw: (vw - 24) * 1.026, vh }), (vw - 14) / 380) : u * (short ? 1.5 : 1.12))); // (held sideways: the narrow cards, larger)
+    if (relayout && cur.els) replace(cur);
     if (relayout || !$.plate.childElementCount) renderPlate(spec);
-    overlay.classList.remove('fit-scroll', 'lean', 'tight');
+    overlay.classList.remove('fit-scroll', 'lean', 'tight', 'chips-s');
     st.removeProperty('--ci-body-max');
-    st.removeProperty('--ci-opt-max');
+    $.options.style.maxHeight = $.options.style.zoom = '';
 
     const bar = barReserve();
     const highlight = portrait && spec.kind === 'highlight'; // the show's own pills take the first row, the tools the second
@@ -499,21 +510,23 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     const inbox = document.body?.classList.contains('has-inbox') ? parseFloat(getComputedStyle(document.body).getPropertyValue('--inbox-h')) || 0 : 0;
     const top = padT + (portrait ? inbox : 0);
     const bottom = Math.max(padB, bar.bottom);
-    const side = portrait ? 8 : Math.max(16 * u, bar.right + 4, spec.prompt ? promptMargin({ u, toolsW: $.tools.offsetWidth }) : 0);
+    const skip = !portrait && spec.kind === 'highlight' ? document.querySelector('.rshow-skip')?.getBoundingClientRect() : null; // the show's own pill at the top right
+    const side = portrait ? 8 : Math.max(bar.right + 4, skip?.width ? vw - skip.left + 8 * u : 0, sideMargin({ u, toolsW: $.tools.offsetWidth, prompt: !!spec.prompt }));
     // upright: the plate lies over the window's title tab → the title stands between the round buttons
     const title = portrait && !!spec.prompt ? spec.tag ?? '' : spec.era ?? '';
     if ($.era.textContent !== title) $.era.textContent = title;
     $.era.hidden = !title;
+    if (portrait) shrinkLine($.era); // a long title gets smaller instead of losing its end
     st.setProperty('--ci-top', `${Math.round(top)}px`);
     st.setProperty('--ci-bottom', `${Math.round(bottom)}px`);
     const availW = vw - side * 2;
     const availH = vh - top - bottom;
-    const gap = Math.round((portrait ? 24 : 34) * u);
+    const gap = portrait ? Math.max(20, Math.round(30 * u)) : Math.round(34 * u); // (the name pill stands in it)
     st.setProperty('--ci-gap', `${gap}px`);
     const put = (w, h) => {
       st.setProperty('--ci-winw', `${w}px`);
       st.setProperty('--ci-winh', `${h}px`);
-      st.setProperty('--ci-boxw', `${boxWidth({ winW: road ? w * 1.16 : w, availW, u, portrait })}px`);
+      st.setProperty('--ci-boxw', `${boxWidth({ winW: road ? w * 1.16 : w, availW, u, portrait, wide: short && (draw || overlay.classList.contains('mc-box')) })}px`);
     };
     // plate over the window's top: options / signs start below it (portrait: it overlaps the window by a part of its height)
     const headOf = () => {
@@ -521,15 +534,36 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
       return p?.height ? Math.max(0, p.bottom - $.win.getBoundingClientRect().top) : 0;
     };
     // 명절 정산 board: its columns wrap on upright phones, the window grows with them
-    const boardH = () => [...($.panels.querySelector('.ci-hboard')?.children ?? [])].reduce((h, el) => h + el.offsetHeight + 8, 40);
+    const boardH = () => [...($.panels.querySelector('.ci-hboard, .ci-pboard')?.children ?? [])].reduce((h, el) => h + el.offsetHeight + 8, 40);
     let size = { w: Math.min(availW, 1048 * u), h: 300 };
     let headH = 0;
+    let plan = null;
+    const els = cur.els ?? [];
+    const figs = els.map((e) => ({ ...e.reach, k: e.k }));
+    const event = !mine && cur.phase === 'main' && spec.kind !== 'mc';
+    let figure = zones?.figure ?? null;
+    const mcEl = event && spec.mc?.length ? $.fx.querySelector('.ci-mc') ?? $.extra.querySelector('.ci-mc') : null;
+    /** Zones of the picture at its present size. */
+    const zone = (over = {}) => {
+      const w = $.view.clientWidth;
+      const h = $.view.clientHeight;
+      const tagH = $.tag.hidden || $.tag.offsetHeight === 0 ? 0 : $.tag.offsetHeight;
+      const footH = els.some((e) => e.tag) ? Math.max(...els.map((e) => e.tag?.offsetHeight ?? 0)) + 6 : 0;
+      return zonePlan({ w, h, u, portrait, mine, layout, figure, figs, headH, tagH, footH, chipsH: event && $.chips.childElementCount ? $.chips.offsetHeight : 0, optH: mine ? $.options.offsetHeight : 0, panel: hasPanel() && !fullPanels(spec), ...over });
+    };
+    /** Options into their zone (natural height; the zone's width decides how they wrap). */
+    const putOptions = () => {
+      if (!mine || road) return;
+      const z = zone({ optH: 0 }).opt;
+      for (const [k, v] of [['left', z.x], ['width', z.w]]) $.options.style[k] = `${v}px`;
+    };
     /** Height the options may take in the window. */
-    const optRoom = () => Math.floor(Math.max(80, size.h - (portrait ? headH + Math.min(96, size.h * 0.2) : headH + 12 * u) - 10 * u));
+    const optRoom = (strip = FIT.castStrip) => (road ? Math.floor(size.h - headH - 12 * u) : zone({ optH: 0, figure: 'none' }).opt.h - (portrait && figs.length && figure !== 'none' ? strip : 0));
     const measure = () => {
       for (let i = 0; i < 3; i++) {
         put(size.w, size.h);
         headH = headOf();
+        putOptions();
         const next = windowSize({ availW, availH, u, boxH: $.box.offsetHeight, gap, portrait, prompt: mine, optH: mine ? $.options.offsetHeight : 0, headH, contentH: portrait ? boardH() : 0 });
         if (road) Object.assign(next, { w: Math.round(Math.min(availW, 1160 * u)), h: Math.max(next.h, Math.round(availH - $.box.offsetHeight - gap)) }); // the board is the picture
         const same = next.w === size.w && next.h === size.h;
@@ -538,14 +572,50 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
       }
       put(size.w, size.h);
       headH = headOf();
+      putOptions();
     };
+    if (mcEl) placeMc(mcEl, portrait || hasPanel() || els.length > 3);
+    // the title tab stands beside the plate
+    const plateR = mine && !portrait ? ($.plate.firstElementChild?.getBoundingClientRect().right ?? 0) - $.view.getBoundingClientRect().left : 0;
+    $.tag.style.maxWidth = plateR > 0 ? `${Math.max(90, Math.floor($.view.clientWidth - plateR - 10 * u))}px` : '';
+    shrinkLine($.tag);
+    layoutChips();
     measure();
-    // options higher than the window: the quote goes first, then they stand closer together, and only then they scroll
+    layoutChips(); // (the window has its width now)
+    // an event with much text: the quote goes first (a draw: the blanks), then the dogs' row — the picture keeps its size
+    const squeeze = () => {
+      if (!(event && !fullPanels(spec)) && !(cur.phase === 'main' && draw)) return;
+      for (const [i, step] of ['lean', 'tight'].entries()) {
+        if (overlay.classList.contains(step)) continue;
+        if (eventSqueeze({ winH: size.h, availW, vh, portrait }) <= i) return;
+        overlay.classList.add(step);
+        measure();
+      }
+    };
+    squeeze();
+    // a small upright picture: smaller chips, then one row of them, before the figures become tiny
+    if (event && portrait && els.length && $.chips.childElementCount) {
+      const tiny = () => (zone({ sayH: $.say.childElementCount ? 1e4 : 0 }).fig?.h ?? 1e4) < $.view.clientWidth * 0.36;
+      if (tiny()) {
+        overlay.classList.add('chips-s');
+        layoutChips();
+        if (tiny()) layoutChips(1);
+      }
+    }
+    // options higher than the window: the quote goes first, then they stand closer together, then the figure; only then they scroll
     for (const step of ['lean', 'tight']) {
       if (!mine || $.options.offsetHeight <= optRoom()) break;
       overlay.classList.add(step);
       measure();
     }
+    if (mine && portrait && $.options.offsetHeight > optRoom()) figure = 'none';
+    // 찬스 광장 / 소원 cards on a low wide screen: more columns in the figure's place
+    if (mine && !portrait && $.options.querySelector('.ws-box'))
+      for (const f of ['small', 'none']) {
+        if ($.options.offsetHeight <= optRoom()) break;
+        figure = f;
+        measure();
+      }
     st.setProperty('--ci-head', `${Math.round(headH)}px`);
     // last resorts: the box body scrolls; options that do not fit the window scroll inside it
     if (size.over > 0) {
@@ -555,46 +625,102 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
         overlay.classList.add('fit-scroll');
       }
     }
-    // a single tall figure (the armour) is drawn smaller where a sign / the plate stands over its head
-    const tall = (portrait || (mine && layout === 'side')) && Number($.cast.dataset.n) === 1 ? tallness(cur.els?.[0]?.m.char.avatar) : 1;
     if (mine) {
-      st.setProperty('--ci-opt-max', `${optRoom()}px`);
-      const cast = castFit({ winH: size.h, optH: $.options.offsetHeight, headH, layout, portrait });
-      st.setProperty('--cast-h', `${Math.min(Math.round(cast.h * tall), Math.round((size.w / Math.max(1, Number($.cast.dataset.n))) * (portrait ? 1.7 : layout === 'side' && Number($.cast.dataset.n) > 1 ? 1 : 2.4)))}px`);
-      st.setProperty('--cast-b', `${cast.b}px`);
-    } else {
-      // events: figures as tall as the window; several share its width
-      const n = Math.max(1, Number($.cast.dataset.n) || 1);
-      const signed = !spec.sign || (n === 1 && !portrait) ? 1 : n > 2 && !portrait ? 0.82 : n > 1 ? 0.86 : spec.auction ? 0.47 : spec.badge ? 0.55 : spec.sign.sub ? 0.72 : 0.78;
-      const free = n > 1 && !portrait && overlay.classList.contains('has-mc') ? size.w * 0.84 : size.w; // the MCs stand at the right
-      const wide = n === 1 ? size.w * 1.3 : (free / n) * (n === 2 ? 1.62 : 1.72);
-      st.setProperty('--cast-h', `${Math.round(Math.min(size.h * 0.99 * signed * tall, wide, portrait && n === 1 ? size.w * 1.08 : Infinity))}px`);
-      st.setProperty('--cast-b', `${Math.round(size.h * (portrait && n === 1 && spec.sign && spec.auction ? 0.25 : portrait && n === 1 && spec.sign && spec.badge ? 0.15 : -0.045))}px`); // upright: the face looks over the hammer board / the badge
+      if (road) $.options.style.maxHeight = `${optRoom()}px`;
+      else {
+        plan = zone();
+        // a few px too high: a little smaller instead of scrolling
+        let k = Math.min(1, plan.opt.h / Math.max(1, $.options.offsetHeight));
+        if (k < 1 && k >= 0.86) {
+          for (let i = 0; i < 3 && k < 1; i++) {
+            Object.assign($.options.style, { zoom: String(k), left: `${plan.opt.x / k}px`, width: `${plan.opt.w / k}px` });
+            const h = $.options.offsetHeight * k;
+            if (h <= plan.opt.h + 1) break;
+            k = Math.max(0.84, (k * plan.opt.h) / h - 0.004);
+          }
+        } else k = 1;
+        $.options.style.maxHeight = `${plan.opt.h / k}px`;
+        const h = Math.min($.options.offsetHeight * k, plan.opt.h);
+        $.options.style.top = `${Math.round((plan.opt.y + (portrait ? plan.opt.h - h : (plan.opt.h - h) / 2)) / k)}px`;
+      }
+    } else if (event) {
+      // sign + badge + bubble: their natural height, then scaled into the zone; the dogs move to the box when it gets too tight
+      const talk = $.say.childElementCount > 0;
+      const natural = (z) => {
+        st.setProperty('--say-w', `${z.w}px`);
+        $.say.style.display = ''; // (hidden by a cut-in without words before this one: it would measure 0 and stay hidden)
+        $.say.style.width = `${z.w}px`;
+        $.say.style.zoom = '';
+        const kids = [...$.say.children];
+        const wide = Math.max(0, ...kids.map((k) => Math.max(k.offsetWidth, k.firstElementChild?.offsetWidth ?? 0)));
+        return { h: kids.reduce((a, k) => a + k.offsetHeight, 0) + (kids.length - 1) * (parseFloat(getComputedStyle($.say).rowGap) || 0), k: wide > z.w ? z.w / wide : 1 };
+      };
+      const look = () => {
+        const inWin = mcEl && !overlay.classList.contains('mc-box');
+        const first = zone({ sayH: talk ? 1 : 0, mcH: inWin ? 1 : 0 });
+        const mcH = inWin ? mcNeed(spec, u, first.mc?.w ?? size.w * 0.5) : 0;
+        plan = zone({ sayH: talk ? (first.say ? natural(first.say).h : 1) : 0, mcH });
+        const need = talk && plan.say ? natural(plan.say) : null;
+        return { k: need?.h ? Math.min(1, need.k, plan.say.h / need.h) : 1, cramped: !!plan.mc && plan.mc.h < mcH - 2 };
+      };
+      $.say.querySelector('.ci-sign.two')?.classList.remove('two');
+      const badge = $.say.querySelector('.ci-badge');
+      if (badge) {
+        badge.hidden = false;
+        badge.classList.remove('nosub');
+        badge.querySelector('.ci-badge-sub')?.style.removeProperty('width');
+      }
+      let r = look();
+      if (mcEl && !overlay.classList.contains('mc-box') && (r.k < 0.8 || r.cramped || (plan.mc && (plan.mc.h < 90 * u || mcRoom(spec, u, plan.mc.w) < 230 * u)))) {
+        placeMc(mcEl, true);
+        measure();
+        squeeze();
+        r = look();
+      }
+      // a badge that would be too small to read: first its small line goes, then the badge (the sign and the box tell the rest)
+      const sized = (sel) => (badge?.querySelector(sel) ? parseFloat(getComputedStyle(badge.querySelector(sel)).fontSize) * r.k : 99);
+      if (sized('.ci-badge-sub') < 10.5) {
+        badge.classList.add('nosub');
+        r = look();
+        if (sized('.ci-badge-t') < 13) {
+          badge.hidden = true;
+          r = look();
+        }
+      } else if (badge) hugLines(badge.querySelector('.ci-badge-sub'));
+      // two short words that came out small: one under the other, when that makes them clearly bigger
+      const sign = $.say.querySelector('.ci-sign[data-words]');
+      const letters = () => parseFloat(getComputedStyle(sign.querySelector('.gx-lettering')).fontSize) * r.k;
+      if (sign && plan.say) {
+        const one = letters();
+        if (one < 50 * u) {
+          sign.classList.add('two');
+          r = look();
+          if (letters() < one * 1.2) {
+            sign.classList.remove('two');
+            r = look();
+          }
+        }
+      }
+      placeRect($.say, plan.say);
+      if (plan.say) {
+        const k = Math.round(r.k * 1000) / 1000;
+        $.say.style.zoom = k < 1 ? String(k) : '';
+        if (k < 1) for (const [key, v] of [['left', plan.say.x], ['top', plan.say.y], ['width', plan.say.w], ['height', plan.say.h]]) $.say.style[key] = `${v / k}px`;
+      }
+      if (mcEl && !overlay.classList.contains('mc-box')) {
+        placeRect(mcEl, plan.mc);
+        mcEl.style.setProperty('--mc-size', `${Math.round(Math.min(150 * u, plan.mc?.h ?? 0))}px`);
+      } else if (mcEl) mcEl.removeAttribute('style');
     }
+    if (plan) standFigures({ els, plan, h: $.view.clientHeight, w: $.view.clientWidth, duo: layout === 'duo' });
+    if (fullPanels(spec)) Object.assign($.panels.style, { display: '', transform: '' }); // boards that fill the picture keep their own place
+    else if (!plan) fitPanels($.panels, null);
+    else fitPanels($.panels, plan.panel ?? plan.foe);
     // the lanes stand between the plate and the cards
     if (road && cur.phase !== 'intro') road.frame({ top: Math.min(0.3, ($.plate.getBoundingClientRect().bottom + 56 * u) / vh), bottom: Math.min(0.62, 1 - ($.options.getBoundingClientRect().top - 6) / vh), left: 0.04, right: 0.04 });
-    layoutChips();
-    // name tags of friends and pets stand above the chip row
-    const chipTop = $.chips.childElementCount ? $.chips.getBoundingClientRect().top : 0;
-    st.setProperty('--ci-chips-h', `${chipTop ? Math.max(0, Math.round($.win.getBoundingClientRect().bottom - chipTop)) : 0}px`);
     markEnd($.body);
     markEnd(optScroller());
     fitBoxH = $.box.offsetHeight;
-  }
-  /** 1 for the usual round figures (head top → feet ≈ 883 of the 1536 canvas), less for taller art. */
-  function tallness(look) {
-    const head = rasterParts(look)?.anchors?.head;
-    const y = Array.isArray(head) ? head[1] : head?.y;
-    return y > 0 && y < 1303 ? Math.min(1, 883 / (1303 - y)) : 1;
-  }
-  /** The slot centres depend on the option layout, which is known after the first measure. */
-  function reslot() {
-    const xs = slotsFor(cur.spec, cur.els.map((e) => e.m));
-    cur.els.forEach((e, i) => {
-      e.x = xs[i];
-      e.slot.style.left = `${xs[i]}%`;
-      e.slot.classList.toggle('right', xs[i] > 50);
-    });
   }
   globalThis.addEventListener?.('resize', () => cur && !overlay.hidden && scheduleFit());
   // late layout changes (portraits, rows appended by an animation, answered prompts): refit next frame
@@ -605,12 +731,14 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
         })
       : null;
   fitObserver?.observe($.box);
+  // pictures of the set pieces and cards know their size only when they are loaded
+  for (const el of [$.panels, $.options, $.say, $.chips]) el.addEventListener('load', () => cur && !overlay.hidden && scheduleFit(), { capture: true });
 
   /** One chip; `who` (a name inside the text) ellipsizes on its own, `minor` / `keep` steer the +n folding (fit). */
   function chipHtml(c) {
     const t = String(c.text ?? '');
     const at = c.who ? t.indexOf(c.who) : -1;
-    const body = at >= 0 ? `${esc(t.slice(0, at))}<bdi class="ci-chip-n">${esc(c.who)}</bdi>${esc(t.slice(at + c.who.length))}` : esc(t);
+    const body = at >= 0 ? `${esc(t.slice(0, at))}<bdi class="ci-chip-n">${esc(c.who)}</bdi>${esc(t.slice(at + c.who.length))}` : litEmoji(esc(t));
     return `<span class="ci-chip ${esc(c.kind ?? '')}"${c.minor ? ' data-minor="1"' : ''}${c.keep ? ' data-keep="1"' : ''}${at >= 0 ? ` title="${esc(t)}"` : ''}>${body}</span>`;
   }
 
@@ -625,12 +753,12 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
       $.text.innerHTML = full;
       return done?.();
     }
-    const plain = lines.join('\n');
+    const plain = [...lines.join('\n')]; // (whole characters: no half emoji on the way)
     let i = 0;
     const step = () => {
       if (!cur || cur.typing !== step) return;
       i = Math.min(plain.length, i + 2);
-      $.text.innerHTML = i < plain.length ? esc(plain.slice(0, i)).replaceAll('\n', '<br>') : full;
+      $.text.innerHTML = i < plain.length ? accentHtml(plain.slice(0, i).join('')) : full;
       if (i < plain.length) cur.timers.push(setTimeout(step, 22));
       else {
         cur.typing = null;
@@ -674,7 +802,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     openRoad(spec);
     const fresh = overlay.hidden;
     overlay.hidden = false;
-    overlay.classList.remove('leaving', 'enter', 'open', 'swap');
+    overlay.classList.remove('leaving', 'enter', 'open', 'swap', 'racing');
     overlay.classList.toggle('prompt', !!spec.prompt);
     overlay.classList.toggle('mine', !!spec.prompt?.forMe?.length);
     overlay.classList.toggle('lotto', !!spec.lotto || !!spec.kuji);
@@ -686,7 +814,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     applyTheme(spec);
     renderTools();
     sceneSound(spec);
-    for (const k of ['cast', 'fx', 'panels', 'set', 'say', 'mood', 'extra', 'chips', 'reacts', 'intro', 'over', 'text', 'ghost']) $[k].innerHTML = '';
+    for (const k of ['cast', 'fx', 'rain', 'panels', 'set', 'say', 'mood', 'extra', 'chips', 'reacts', 'intro', 'over', 'text', 'ghost']) $[k].innerHTML = '';
     $.over.hidden = true;
     $.intro.hidden = true;
     $.view.hidden = false;
@@ -696,7 +824,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     delete $.who.dataset.mc;
     item.els = null;
     renderBg(spec.scene);
-    $.tag.textContent = spec.tag ?? '';
+    $.tag.innerHTML = litEmoji(esc(spec.tag ?? ''));
     $.tag.hidden = !spec.tag;
     $.era.textContent = spec.era ?? '';
     $.era.hidden = !spec.era;
@@ -725,7 +853,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
       playIntro(item, '', plan.introMs, 'land', wheel);
     } else if (plan.introMs) {
       const world = dataWorld(getMeta());
-      playIntro(item, tileIntroHtml(introType, { world }), plan.introMs, 'land', wheel);
+      playIntro(item, tileIntroHtml(introType, { world, meta: getMeta() }), plan.introMs, 'land', wheel);
     } else wheel();
   }
 
@@ -759,26 +887,11 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     const plan = item.spec.chance;
     setPhase(item, 'wheel');
     $.view.hidden = true;
-    $.over.innerHTML = chanceHtml(plan);
+    $.over.innerHTML = plan.meter ? '' : chanceHtml(plan);
     $.over.hidden = false;
     $.next.hidden = true;
     $.ghost.innerHTML = `<span>${esc(SUSPENSE)}</span>`;
     $.text.textContent = SUSPENSE;
-    fit();
-    const ring = $.over.querySelector('.cw-ring');
-    const rows = [...$.over.querySelectorAll('.cw-row')];
-    const n = plan.segs.length;
-    const end = wheelStop(plan.stop, n, { turns: 4 });
-    const t0 = performance.now();
-    let at = -1;
-    let done = false;
-    const put = (rot) => {
-      ring.style.transform = `rotate(${rot}deg)`;
-      const i = wheelIndex(rot, n);
-      if (i === at) return;
-      rows[at]?.classList.remove('on');
-      rows[(at = i)]?.classList.add('on');
-    };
     const finish = () => {
       if (done || cur !== item) return;
       done = true;
@@ -788,7 +901,23 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
       $.view.hidden = false;
       next();
     };
+    let done = false;
     item.skip = finish;
+    fit();
+    if (plan.meter) return playThrill($.over, plan, { char: (item.spec.characters ?? []).find((c) => c.id === item.spec.currentId) ?? null, later: (fn, ms) => later(item, fn, ms), alive: () => !done && cur === item, audio, done: finish }); // 아슬아슬
+    const ring = $.over.querySelector('.cw-ring');
+    const rows = [...$.over.querySelectorAll('.cw-row')];
+    const n = plan.segs.length;
+    const end = wheelStop(plan.stop, n, { turns: 4 });
+    const t0 = performance.now();
+    let at = -1;
+    const put = (rot) => {
+      ring.style.transform = `rotate(${rot}deg)`;
+      const i = wheelIndex(rot, n);
+      if (i === at) return;
+      rows[at]?.classList.remove('on');
+      rows[(at = i)]?.classList.add('on');
+    };
     audio?.rouletteTicks?.(SHOW.wheelSpinMs);
     const step = () => {
       if (done || cur !== item) return;
@@ -812,44 +941,56 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     $.chips.innerHTML = (spec.chips ?? []).map(chipHtml).join('');
     const els = renderCast(spec);
     item.els = els;
-    if (spec.sign && spec.kind !== 'mc') {
-      $.say.innerHTML = signHtml(spec.sign);
-    }
-    $.say.classList.toggle('center', els.length !== 1);
-    $.say.classList.toggle('panel', els.length === 1 && hasPanel(spec));
+    if (spec.sign && spec.kind !== 'mc') $.say.innerHTML = signHtml(spec.sign);
+    // no sign: the event's own glyph (🤕 🪖 🎓 …) stands there
+    else if (spec.kind !== 'mc' && !spec.prompt && !spec.badge && els.length === 1 && els[0].m.glyph) $.say.innerHTML = `<span class="ci-emo">${emojiImg(els[0].m.glyph, { size: '100%' })}</span>`;
     overlay.classList.toggle('crowd', els.length > 1);
     overlay.classList.toggle('has-mc', spec.kind !== 'mc' && !!spec.mc?.length);
+    overlay.classList.remove('mc-box');
     panels.render(item);
-    const mood = spec.sign?.kind === 'sad' ? 'gloom' : spec.bigWin || ['gold', 'goal'].includes(spec.sign?.kind) ? 'rays' : els.some((e) => e.m.emotion === 'shock') ? 'gloom' : '';
+    if (hasPanel() && spec.kind !== 'mc') $.say.querySelector('.ci-emo')?.remove();
+    const mood = spec.sign?.kind === 'sad' ? 'gloom' : spec.bigWin || ['gold', 'goal'].includes(spec.sign?.kind) ? 'rays' : !THRILL_PROMPTS.has(spec.prompt?.kind) && els.some((e) => e.m.emotion === 'shock') ? 'gloom' : '';
     $.mood.innerHTML = moodHtml(mood);
     if (spec.kind === 'mc') renderStudio(item);
     else if (spec.mc?.length) renderSmallMc(item);
     overlay.classList.add('enter');
     audio?.play(spec.sfx ?? pres().tones?.[spec.tone]?.sfx ?? 'pop');
     if (spec.kind !== 'mc') typeText(spec.text ?? [], null);
-    // my decision: the cards need the window, what the character says stands under the question (from the start: nothing moves later)
-    if (spec.line && spec.prompt?.forMe?.length) $.extra.insertAdjacentHTML('afterbegin', `<p class="ci-lineq">${esc(spec.line)}</p>`);
+    if (spec.kind !== 'mc') renderBubble(spec, els, { wait: !isReduced() });
+    // a race tells its result when the horses are home: till then sign, words, chips and faces wait (a tap: straight to the end)
+    const race = spec.race && !isReduced() ? 450 + spec.race.durationMs : 0;
+    overlay.classList.toggle('racing', race > 0);
+    if (race) {
+      item.typing = null;
+      $.text.textContent = SUSPENSE;
+      item.skip = () => {
+        item.skip = null;
+        overlay.classList.remove('racing');
+        const track = $.panels.querySelector('.sm-race');
+        if (track) track.className = 'sm-race still';
+        typeText(spec.text ?? [], null);
+        speak();
+      };
+      later(item, () => item.skip?.(), race);
+    }
     fit();
     // keyposes after the entry squash: the target pose + marks, the speech bubble pops, a big win jumps
-    later(
-      item,
-      () => {
-        for (const e of els) {
-          e.av.setState({ pose: e.m.pose, emotion: e.m.emotion });
-          addMarks(e);
-        }
-        item.spoke = true;
-        renderBubble(spec, els);
-        if (spec.line) audio?.play('babble', { seed: spec.line.length, count: Math.min(6, 2 + Math.floor(spec.line.length / 6)) });
-        const main = els.find((e) => e.m.char.id === spec.speaker) ?? els[0];
-        // the speaker's mouth flaps while the bubble line is read (rig `talk`), unless a one-shot action plays
-        if (spec.line && main && !['jump', 'shock'].includes(main.m.pose) && !isReduced()) main.av.talk?.(Math.min(2600, 500 + spec.line.length * 70));
-        if (main?.m.emotion === 'cry') audio?.play('tears');
-        if (main?.m.pose === 'shock' || (spec.tone === 'bad' && main?.m.emotion === 'shock')) screenShake($.win, { amp: 7, ms: 380 });
-        if (spec.bigWin && main && !isReduced()) later(item, () => main.av.playSprite?.(), 450);
-      },
-      isReduced() ? 0 : 320,
-    );
+    const speak = () => {
+      for (const e of els) {
+        e.av.setState({ pose: e.m.pose, emotion: e.m.emotion });
+        addMarks(e);
+      }
+      item.spoke = true;
+      $.say.querySelector('.ci-bubble')?.classList.remove('wait');
+      if (spec.line) audio?.play('babble', { seed: spec.line.length, count: Math.min(6, 2 + Math.floor(spec.line.length / 6)) });
+      const main = els.find((e) => e.m.char.id === spec.speaker) ?? els[0];
+      // the speaker's mouth flaps while the bubble line is read (rig `talk`), unless a one-shot action plays
+      if (spec.line && main && !['jump', 'shock'].includes(main.m.pose) && !isReduced()) main.av.talk?.(Math.min(2600, 500 + spec.line.length * 70));
+      if (main?.m.emotion === 'cry') audio?.play('tears');
+      if (main?.m.pose === 'shock' || (spec.tone === 'bad' && main?.m.emotion === 'shock')) screenShake($.win, { amp: 7, ms: 380 });
+      if (spec.bigWin && main && !isReduced()) later(item, () => main.av.playSprite?.(), 450);
+    };
+    if (!race) later(item, speak, isReduced() ? 0 : 320);
     if (spec.autoMs && spec.kind !== 'mc' && spec.mc?.length && !spec.capMs) spec.autoMs = Math.max(spec.autoMs, (spec.line ? 1100 : 500) + mcScriptMs(spec.mc, { gap: 1200, hold: 1500 }));
     if (spec.autoMs) {
       later(item, () => close('auto'), spec.autoMs); // 'auto' → onClose tells auto from tap
@@ -872,7 +1013,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     if (!c || item.phase !== 'main') return false;
     cur.typing = null;
     const meta = getMeta();
-    const color = playerColor({ characters: item.spec.characters }, c.char.id);
+    const color = playerColor(colorRoom(item.spec), c.char.id);
     setPhase(item, 'card');
     $.view.hidden = true;
     $.over.innerHTML = `<div class="ci-result">${
@@ -913,12 +1054,13 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     if (p.forMe?.length && !$.options.childElementCount) {
       const who = p.forMe[0];
       const head = p.forMe.length > 1 || who.id !== p.charId ? `<p class="ci-opt-who">${esc(who.name)}의 선택${p.forMe.length > 1 ? ` <small>(내 캐릭터 ${p.forMe.length}명 남음)</small>` : ''}</p>` : '';
-      $.options.innerHTML = `${head}${cardOptionsHtml(p, who) ?? pillsHtml(p, who)}`;
+      $.options.innerHTML = `${head}${spec.king ? kingRibbonHtml(p) : ''}${cardOptionsHtml(p, who) ?? pillsHtml(p, who)}`;
       $.options.classList.toggle('many', p.options.length >= 6);
       pinWayOut();
       hydratePortraits($.options);
       for (const b of $.options.querySelectorAll('button')) b.dataset.sfx = 'off'; // the pick has its own sound
     }
+    syncVoters($.options, p); // 친구 사건: who has answered
     const waiting = p.waitingNames ?? [];
     if (!p.forMe?.length && waiting.length) $.wait.innerHTML = `${emojiImg('⏳', { size: '1.2em' })} ${esc(waiting.join(', '))}의 선택을 기다리는 중…`;
     if (p.deadlineAt) $.wait.innerHTML += ` <span class="ci-deadline" data-deadline="${p.deadlineAt}"></span>`;
@@ -967,7 +1109,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
     if (p.kind === 'shop') return shopOptionsHtml(p, who, base);
     if (p.kind === 'house') return houseOptionsHtml(p, who, { ...base, room: p.room ?? null });
     if (p.kind === 'jobOffer' || p.kind === 'hiddenJobOffer') return jobOptionsHtml(p, who, { jobs: getMeta()?.jobs, cards: getMeta()?.cards, artFor });
-    return submapOptionsHtml(p, who, base) ?? seniorOptionsHtml(p, who, base) ?? worldOptionsHtml(p, who, { ...base, art: false }) ?? familyOptionsHtml(p, who, base);
+    return friendOptionsHtml(p, who, { ...base, characters: p.room?.characters ?? [] }) ?? remodelOptionsHtml(p, who, base) ?? wishOptionsHtml(p, who, { ...base, room: p.room ?? null }) ?? submapOptionsHtml(p, who, base) ?? seniorOptionsHtml(p, who, base) ?? worldOptionsHtml(p, who, { ...base, art: false }) ?? familyOptionsHtml(p, who, base);
   }
 
   function tickDeadline() {
@@ -1043,6 +1185,7 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
   // ---------- queue ----------
   /** Warm the cast's art so the window opens with the characters in place (capped wait). */
   function preloadCast(spec) {
+    preloadMc(spec.mc, findAsset); // (never waited for: the dogs come after the window)
     const cast = (spec.cast ?? []).slice(0, (spec.cast ?? []).some((m) => m.role) ? MAX_CAST : 3);
     if (!cast.length) return Promise.resolve();
     const jobs = cast.map((m) => preloadChara(m.char).catch(() => {}));
@@ -1353,6 +1496,8 @@ export function createCutin(root, { getMeta = () => ({}), assets = {}, audio = n
       api.hide();
       dismissedPrompts.clear();
       lastChoice.clear();
+      $.options.innerHTML = '';
+      $.options.dataset.key = '';
     },
     /** Drop queued (not yet shown) event cut-ins, e.g. at game over. */
     clearQueue() {

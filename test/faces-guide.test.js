@@ -62,7 +62,9 @@ test('board guide: the tile symbols and every house of both worlds; tracked file
   const asked = BOARD_SHEETS.flatMap((s) => s.cells.map((c) => c.id));
   assert.equal(new Set(asked).size, asked.length);
   for (const id of ['heart', 'heart-2', 'star-1', 'star-2', 'star-3', 'thrill', 'unlucky', 'salary', 'stop', 'pass']) assert.ok(asked.includes(id), id);
-  const want = [...houses.flatMap((h) => [`chiikawa:${h.id}`, `real:${h.id}`]), ...monsters.map((m) => `monster:${m.id}`)];
+  const want = [...houses.flatMap((h) => [`chiikawa:${h.id}`, `real:${h.id}`]), ...['small_chimera', 'chimera', 'big_chimera', 'dekatsuyo'].map((id) => `monster:${id}`)];
+  const known = new Set(monsters.map((m) => m.id)); // the first four pictures (stand-ins until the nine 요괴 of yokai-1.png are here)
+  for (const s of ALL_SHEETS) for (const c of s.cells) if (c.id.startsWith('monster:')) assert.ok(known.has(c.id.slice(8)), c.id);
   assert.deepEqual(asked.filter((id) => id.includes(':')).sort(), want.sort());
   for (const s of ALL_SHEETS) {
     assert.equal(s.cells.length, s.grid[0] * s.grid[1]);

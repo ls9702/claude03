@@ -17,9 +17,10 @@ const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT_DIR ?? '/opt
 const SCENE = String.raw`
 import * as THREE from 'three';
 import { loadKit, mergeKit, kitInfo } from '/js/scene/kit.js';
-import { tileImage, tileFace, drawTileFace } from '/js/ui/tileArt.js';
+import { faceImages, tileFace, drawTileFace } from '/js/ui/tileArt.js';
+import { loadAssetIndex } from '/js/assets.js';
 const W = 2560, H = 1100;
-await loadKit();
+await Promise.all([loadKit(), loadAssetIndex()]); // (the tiles wear the delivered pictures)
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(W, H, false); r.setClearColor(0, 0); document.body.append(r.domElement); r.domElement.style.width = '1280px';
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -46,8 +47,8 @@ function ground(x, z) { const far = Math.max(0, -z - 34); return -far * far * 0.
 // the road: an S that runs from the camera into the town
 const path = new THREE.CatmullRomCurve3([[0.5, 24], [1.2, 14], [3.4, 6], [1.2, -1.5], [-5.6, -7], [-7.4, -13.5], [-1, -19], [7, -23.5], [9.2, -30], [3, -36], [-5, -42], [-9, -52]].map(([x, z]) => new THREE.Vector3(x, ground(x, z), z)));
 const LEN = path.getLength(); const STEP = 2.62; const N = Math.floor(LEN / STEP);
-const types = ['event', 'heart', 'money', 'job', 'house', 'card', 'loss', 'treasure', 'salary', 'habit', 'money', 'pass', 'event', 'heart', 'loss', 'house', 'money', 'card', 'job', 'event'];
-const imgs = {}; await Promise.all([...new Set(types)].map(async (t) => { const f = tileFace(t); imgs[t] = { f, img: await tileImage(f.url) }; }));
+const types = ['star:1', 'heart:1', 'star:2', 'job', 'thrill', 'star:3', 'unlucky', 'treasure', 'salary', 'heart:2', 'star:1', 'pass', 'star:2', 'house', 'unlucky', 'star:1', 'heart:1', 'card', 'star:3', 'thrill'];
+const imgs = {}; await Promise.all([...new Set(types)].map(async (t) => { const f = tileFace(t); imgs[t] = { f, ...(await faceImages(f)) }; }));
 const rr = (w, h, q) => { const s = new THREE.Shape(); const x = -w / 2, y = -h / 2; s.moveTo(x + q, y); s.lineTo(x + w - q, y); s.quadraticCurveTo(x + w, y, x + w, y + q); s.lineTo(x + w, y + h - q); s.quadraticCurveTo(x + w, y + h, x + w - q, y + h); s.lineTo(x + q, y + h); s.quadraticCurveTo(x, y + h, x, y + h - q); s.lineTo(x, y + q); s.quadraticCurveTo(x, y, x + q, y); return s; };
 // white kerb ribbon
 {
@@ -58,7 +59,7 @@ const rr = (w, h, q) => { const s = new THREE.Shape(); const x = -w / 2, y = -h 
 }
 for (let i = 0; i < N; i++) {
   const u = (i + 0.5) * STEP / LEN, q = path.getPointAt(u), t = path.getTangentAt(u); const type = types[i % types.length];
-  const cv = document.createElement('canvas'); cv.width = cv.height = 512; drawTileFace(cv.getContext('2d'), imgs[type].f, 0, 0, 512, { img: imgs[type].img });
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; drawTileFace(cv.getContext('2d'), imgs[type].f, 0, 0, 512, imgs[type]);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
   const g = new THREE.ExtrudeGeometry(rr(3.05, 2.36, 0.34), { depth: 0.14, bevelEnabled: false }); const uv = g.attributes.uv, ps = g.attributes.position;
   for (let k = 0; k < uv.count; k++) uv.setXY(k, ps.getX(k) / 3.05 + 0.5, ps.getY(k) / 2.36 + 0.5);

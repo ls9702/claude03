@@ -38,10 +38,12 @@ import {
 } from './ui/cutinPolicy.js';
 import { clockOffset } from './api.js';
 import { worldMeta, worldOf } from './shared/world.js';
-import { huntOutcome, isKujiDraw, kujiRows, weedGrade, weedLevelOf, weedOutcome, WEED_MAX } from './shared/worldPlay.js';
+import { huntOutcome, isKujiDraw, kujiRows, weedGrade, weedOutcome, monsterArt } from './shared/worldPlay.js';
 import { worldOptionsHtml } from './ui/worldArt.js';
-import { auctionOutcome, contestOutcome, islandOutcome, seniorItemText, seniorItemsOf } from './shared/seniorPlay.js';
+import { auctionOutcome, contestOutcome, islandOutcome, seniorItemText } from './shared/seniorPlay.js';
 import { seniorOptionsHtml } from './ui/seniorArt.js';
+import { kingRibbonHtml, wishOptionsHtml } from './ui/wishArt.js';
+import { isKingPrompt } from './ui/wishCutins.js';
 import {
   CARD_KINDS,
   TRADE_STATUS,
@@ -69,14 +71,22 @@ import {
   holidayTitle,
   handFull,
   spinNote,
+  withCardWord,
 } from './shared/cards.js';
-import { HOLIDAY_OPTION_ICON, cardChipHtml, cardHtml, itemIconHtml, shopOptionsHtml } from './ui/cardArt.js';
+import { HOLIDAY_OPTION_ICON, cardHtml, itemIconHtml, shopOptionsHtml } from './ui/cardArt.js';
 import { CHILD_GROW, familyIcons, familySummary, familyTagBadge, houseInfo, houseOf, marketInfo } from './shared/family.js';
 import { houseArtHtml, houseOptionsHtml } from './ui/houseArt.js';
-import { familyDetailHtml, familyOptionsHtml } from './ui/familyArt.js';
+import { familyOptionsHtml } from './ui/familyArt.js';
+import { awardPageHtml, statusFactsHtml } from './ui/statusFacts.js';
+import { awardPlanView } from './shared/awardPlan.js';
+import { paydaySlips } from './shared/paydaySlip.js';
+import { moneyFloat, statFloat } from './shared/reasons.js';
+import { contentFeedback } from './shared/contentNotes.js';
+import { waitListHtml } from './ui/waitList.js';
+import { createFloats, visibleRects } from './ui/hudSpace.js';
 import { createMcCorner } from './ui/mc.js';
-import { submapInfo, submapOf, submapSuccess, treasureCount, treasureInfo, treasuresOf } from './shared/submaps.js';
-import { submapOptionsHtml, treasureListHtml } from './ui/submapArt.js';
+import { submapInfo, submapOf, submapSuccess, treasureCount, treasureInfo } from './shared/submaps.js';
+import { submapOptionsHtml } from './ui/submapArt.js';
 import { createResultScreen } from './ui/resultShow.js';
 import { audio } from './audio.js';
 import { loadAssetIndex, findAsset, assetUrl } from './assets.js';
@@ -84,19 +94,19 @@ import { won, esc, isCpu, secondsLeft, ownerHtml, josa, nameHtml, cpuPersonality
 import { aimText, isSkillRoom } from './ui/rouletteSkill.js';
 import { keepFocus, watchDialog } from './ui/dialogFocus.js';
 import { createSkillPanel } from './ui/skillPanel.js';
+import { createDuelPanel } from './ui/duelPanel.js';
+import { friendOptionsHtml, remodelOptionsHtml, syncVoters } from './ui/friendArt.js';
 import { pickQuality, QUALITY_PRESETS, shouldFallback } from './scene/quality.js';
 import {
   buffText,
-  clubLabel,
   currentEraIndex,
   eraClock,
   eraClockText,
   haltNote,
-  isLoopBoard,
-  lapsOf,
   lastTurnHint,
   passOptionExtras,
 } from './shared/loop.js';
+import { tileKey } from './shared/tiles.js';
 import {
   STAT_INFO,
   displayCharacters,
@@ -108,9 +118,7 @@ import {
   optionBadgeList,
   optionExtras,
   optionLabel,
-  rankStars,
   requirementList,
-  statCap,
 } from './shared/growth.js';
 
 export { won };
@@ -133,15 +141,20 @@ const STAGE9_CUTIN_TYPES = ['submapResult', 'treasureFound'];
 const WORLD_CUTIN_TYPES = ['huntResult', 'weedResult'];
 /** 노년 역전 cut-in anchors / lone banners: 한방역전섬 · 노년 대회 · 경매 결과, 아이템 노년 활용 (3D: shown after their board step). */
 const SENIOR_CUTIN_TYPES = ['islandResult', 'contestResult', 'auctionResult', 'seniorItem'];
-const CUTIN_TYPES = ['landed', 'eraChanged', 'eraTransition', 'routeChosen', 'finished', 'promptResolved', ...STAGE6_CUTIN_TYPES, ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, ...STAGE9_CUTIN_TYPES, ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES];
-/** Animated event types that may carry MC lines shown in the board corner (Stage 5.6). */
+/** 원작 비교 추가분: 아슬아슬 · 리모델링 · 보물 소원 · 보물섬 · 특별상 예고 · 친구 사건 · 한판 승부; the last ones never have a cut-in of their own. */
+const CONTENT_CUTIN_TYPES = ['thrillResult', 'remodelResult', 'treasureWish', 'expeditionStep', 'awardsAnnounced', 'friendEvent', 'duelResult'];
+const CUTIN_TYPES = ['landed', 'eraChanged', 'eraTransition', 'routeChosen', 'finished', 'promptResolved', ...STAGE6_CUTIN_TYPES, ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, ...STAGE9_CUTIN_TYPES, ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES, ...CONTENT_CUTIN_TYPES, 'passFirst'];
 /** Board steps that change what plate / list / counters show (hudModel.hudStep); every step tells the HUD that the board is alive. */
 const HUD_STEP_TYPES = ['turnStarted', 'spun', 'moved', 'moneyChanged', 'statChanged', 'cardGained', 'cardUsed', 'cardLost', 'finished', 'eraTransition'];
-const MC_CORNER_TYPES = ['turnStarted', 'landed', 'moneyChanged', 'betResolved', 'promptResolved', 'routeChosen', 'finished', 'eraChanged', 'eraTransition', 'gameOver', ...STAGE6_CUTIN_TYPES, 'salary', 'statChanged', ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, 'allowance', 'houseSold', ...STAGE9_CUTIN_TYPES, 'submapEntered', ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES];
+/** Animated event types that may carry MC lines shown in the board corner (Stage 5.6). */
+const MC_CORNER_TYPES = ['turnStarted', 'landed', 'moneyChanged', 'betResolved', 'promptResolved', 'routeChosen', 'finished', 'eraChanged', 'eraTransition', 'gameOver', ...STAGE6_CUTIN_TYPES, 'salary', 'statChanged', ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, 'allowance', 'houseSold', ...STAGE9_CUTIN_TYPES, 'submapEntered', ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES, ...CONTENT_CUTIN_TYPES];
+/** The status sheet's last tab: what is awarded at the end of this game. */
+const AWARDS_TAB = '@awards';
 /** Life strip (map view): one picture per era. */
 const ERA_ICON = { baby: '🍼', elem: '🎒', middle: '⚽', high: '📚', young: '🏢', middle_age: '🏡', senior: '🍵' };
 const FALLBACK_KEY = 'jinsei.board3dFallback'; // sessionStorage: auto-fallback happened this session
 const PROMPT_RUSH_MS = 2500; // … and this long for a hurried board before my prompt opens over it
+const SLIP_MS = 3600; // 월급날 strip of my character (others: ¾)
 const FPS_MIN = 15;
 const FPS_PROBE_MS = 3000;
 
@@ -185,7 +198,6 @@ function webglAvailable() {
   }
 }
 
-const EMOTION = { joy: '😆', cry: '😭', angry: '😡', sweat: '😅', love: '😍', shock: '😱' };
 const FINISH_BOARD_MS = 1500; // 3D at game over: the board may animate this long before the result screen (A8)
 
 /**
@@ -250,6 +262,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   root.dataset.wheel = 'hidden'; // hidden | idle (my turn) | active (spinning) — the pins slide away while the giant wheel is out
   const el = Object.fromEntries([...root.querySelectorAll('[data-el]')].map((n) => [n.dataset.el, n]));
   for (const d of [el.status, el.settings, el.modal, el.cardsheet, el.tradedlg]) watchDialog(d, d === el.modal ? { also: '.trade-inbox' } : {});
+  // small gains beside the plate / a row of the list: always on a free place
+  const floats = createFloats({ root, layout: () => ui.layout, signs: () => onClient(ui.b3?.signs?.()), plateId: () => ui.plate?.id, rowOf: (id) => (root.dataset.wheel !== 'hidden' && ui.layout.mode !== 'port' ? null : el.chars.querySelector(`[data-id="${CSS.escape(id)}"]`)) });
   document.body.append(el.inbox); // over cut-ins, which live on the body (the game itself is one layer below them)
   const reactBar = typeof document !== 'undefined' ? document.getElementById('reaction-bar') : null;
   const params = new URLSearchParams(location.search);
@@ -289,6 +303,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     assetsReady: false,
     preloaded: new Set(),
     gameOverLine: null,
+    slips: new WeakMap(), // 월급날 strips of the batch: opening event → slip (shared/paydaySlip.js)
+    slipped: new WeakSet(), // events the strip tells: no float of their own
     openChar: null, // Stage 6: character detail card open in the side list
     newsSeen: {}, // Stage 6: eraId → {title, text, tone} from newsFlash events (before meta.news knows it)
     newsOpen: false,
@@ -323,7 +339,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
 
 
   // ---------- Stage 5: cut-ins + sound ----------
-  const cutin = createCutin(document.body, { getMeta, assets: { findAsset, assetUrl }, audio, now: () => Date.now() + clockOffset(), hold: () => skillPanel.isOpen || aimedSpin(), onBoard: () => ui.b3?.showFork?.() ?? null });
+  const cutin = createCutin(document.body, { getMeta, assets: { findAsset, assetUrl }, audio, now: () => Date.now() + clockOffset(), hold: () => skillPanel.isOpen || duelPanel.isOpen || aimedSpin(), onBoard: () => ui.b3?.showFork?.() ?? null });
   /** My aimed roulette is on its way / turning: event cut-ins wait for it too (8 s at most). */
   const aimedSpin = () => {
     const ms = Date.now() - (ui.aimedAt ?? 0);
@@ -349,6 +365,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       return run({ type: 'spin', characterId: cur.id, target, input });
     },
   });
+  // ⚔️ 한판 승부: the versus screen of the two owners, the cheer card of the others (instead of a decision window)
+  const duelPanel = createDuelPanel(document.body, { getMeta, audio, now: () => Date.now() + clockOffset(), colorOf: (id) => (byId(id) ? colorOf({ id }) : null), send: (body) => run(body), onToggle: () => cutin.poke() });
   const skillOn = () => isSkillRoom(ui.room);
   /** Spin button / floating button / 3D roulette tap: the aim panel in skill mode, else a plain spin. */
   function spinNow() {
@@ -372,7 +390,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   cutin.onIdle(() => ui.room?.status === 'playing' && render(ui.room));
   // Stage 5.6 MCs: lines outside cut-ins go to a small booth in the board corner (after cut-ins close)
   const mcCorner = createMcCorner(document.body, {
-    whenFree: () => cutin.whenIdle(),
+    whenFree: async () => {
+      await cutin.whenIdle();
+      while (ui.layout.mode === 'port' && banner.busy() && !ui.gameOver) await new Promise((r) => setTimeout(r, 250)); // the strip has the same row
+    },
     onLine: (l) => audio.play('bark', { mc: l.speaker, force: true }),
   });
   /** Room setting 「MC 등장 빈도」 (off hides the MCs everywhere). */
@@ -461,7 +482,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     myTurn: myTurnWaiting(),
   });
   /** My decision is on screen already (cut-in or sheet). */
-  const promptOpen = () => (!!cutin.promptId && cutin.promptId === ui.room?.turn?.pending?.promptId) || !el.modal.hidden;
+  const promptOpen = () => ((duelPanel.promptId ?? cutin.promptId ?? null) !== null && [duelPanel.promptId, cutin.promptId].includes(ui.room?.turn?.pending?.promptId)) || !el.modal.hidden;
   const leadOf = (p) => promptLead(p.deadlineAt ? Number(p.deadlineAt) - serverNow() : null);
   /** Shows of mine / of everyone that the board has not reached yet: my roulette and my decision come after them. */
   const showsDue = () => ui.due.size > 0 && (!ui.b3 || boardBusy());
@@ -516,7 +537,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     // Stage 7 lotto: one studio cut-in (MCs + ball draw) built by cutin2d from the group
     // my events / shared shows I take part in are "own": neither my turn (A3 catch-up) nor my next decision pre-empts them
     const own = involvesMe(g, myIds()) || undefined;
-    if (g.anchor?.type === 'lottoDraw' || g.anchor?.type === 'houseValueChanged') return cutin.show(mcOn() ? g : { ...g, mc: null, studio: null }, { ...cutinOpts(g), own });
+    if (['lottoDraw', 'houseValueChanged', 'awardsAnnounced'].includes(g.anchor?.type)) return cutin.show(mcOn() ? g : { ...g, mc: null, studio: null }, { ...cutinOpts(g), own });
     const jobs = [];
     if (g.news) noteNews(g.news);
     if (g.studio && mcOn()) jobs.push(cutin.show(studioSpecFor(g.studio, g.anchor, g.news, g), { own }));
@@ -726,7 +747,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   /** Chips under the plate: whose character, what changes its next roulette / payday, what it carries. */
   function badgesHtml(c) {
     const meta = getMeta();
-    const out = [c.isMe ? '<span class="hb me">⭐ 내 차례</span>' : `<span class="hb">${ownerHtml(c)}${cpuPersonalityHtml(c, { short: true })}</span>`];
+    const out = c.isMe ? [] : [`<span class="hb">${ownerHtml(c)}${cpuPersonalityHtml(c, { short: true })}</span>`]; // (my turn: the command pills say so)
     for (const b of spinModBadges(c.spinMods)) out.push(`<span class="hb mod ${b.kind}" title="${esc(b.title)}">${esc(b.text)}</span>`);
     if (c.chanceBuff) out.push(`<span class="hb buff" title="${esc(`${c.chanceBuff.desc ?? ''} (다음 찬스 광장까지)`)}">${esc(buffText(c.chanceBuff))}</span>`);
     if (c.job?.injured) out.push(`<span class="hb bad">🤕 부상 ${c.job.injured}턴</span>`);
@@ -821,6 +842,13 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     root.style.setProperty('--wheel-w', `${Math.round(right / ui.layout.zoom)}px`);
     document.documentElement.style.setProperty('--wheel-px', `${Math.round(right)}px`); // the MC corner stands beside the wheel
+    measureKeys(); // (they have moved: the corner stands left of them)
+  }
+  function fromRight(node) {
+    return node?.offsetWidth ? `${Math.max(0, Math.round(innerWidth - node.getBoundingClientRect().left))}px` : '0px';
+  }
+  function measureKeys() {
+    document.documentElement.style.setProperty('--keys-w', el.keys.childElementCount ? fromRight(el.keys) : '0px');
   }
 
   // ---------- life progress strip (map view) ----------
@@ -865,13 +893,16 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       replay(el.cmds, 'in');
     }
     paintSel();
-    const keys = room.status === 'playing' ? hudKeys({ canSpin: !!ui.canSpin, spectator: isSpectator(), cards, view, map }) : [];
+    const keys = room.status === 'playing' ? hudKeys({ canSpin: !!ui.canSpin, spectator: isSpectator(), cards, view, map, port: ui.layout.mode === 'port' }) : [];
     setHtml(
       el.keys,
       keys
         .map((k) => `<button type="button" class="hkey k-${k.id}" data-cmd="${k.id}" data-sfx="open" aria-label="${esc(k.label)}"><kbd>${k.key}</kbd><i aria-hidden="true">${k.icon}</i><span>${esc(k.label)}</span>${k.n ? `<b>${k.n}</b>` : ''}</button>`)
         .join(''),
     );
+    // what stands beside them asks for their room: MC corner / the strips and 「앞으로 n칸」 (css/hud.css)
+    measureKeys();
+    document.documentElement.style.setProperty('--clock-w', fromRight(ui.layout.mode === 'port' ? el.era.parentNode : el.tr)); // (the whole column: a strip with three lines reaches down to the players)
   }
   function paintSel() {
     for (const b of el.cmds.children) b.classList.toggle('sel', b.dataset.cmd === ui.cmdSel);
@@ -921,15 +952,28 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     el.tray.hidden = !on;
     document.body.classList.toggle('tray-open', on);
     if (on && ui.room) renderHand(ui.room, ui.handHold);
+    ui.b3?.setWheelAway?.(on || !el.logbox.hidden);
     applyBoardCover();
   }
-  /** 「스탬프」: the reaction row (app shell `#reaction-bar`) opens as a tray over the corner. */
-  /** The reaction row of the app shell as a tray above the 「스탬프」 key (`--stamp-r` = its right edge). */
+  /** Boxes of the 3D canvas as client px. */
+  function onClient(boxes) {
+    if (!boxes?.length || el.wrap3d.hidden) return [];
+    const o = el.wrap3d.getBoundingClientRect();
+    return boxes.map((b) => ({ x: b.x + o.left, y: b.y + o.top, w: b.w, h: b.h }));
+  }
+  function closeNews() {
+    ui.newsOpen = false;
+    el.newspop.hidden = true;
+    el.news.setAttribute('aria-expanded', 'false');
+  }
+  /** 「스탬프」: the reaction row of the app shell (`#reaction-bar`) opens as a tray over the keys (`--stamp-r` = its right edge). */
   function toggleStamp(on = !document.body.classList.contains('stamp-open')) {
+    if (on && ui.newsOpen) closeNews(); // (one small window at a time)
     if (on && reactBar) {
       for (const b of reactBar.children) b.classList.toggle('txt', !/\p{Extended_Pictographic}/u.test(b.textContent));
-      const r = el.keys.querySelector('.k-stamp')?.getBoundingClientRect();
-      if (r) reactBar.style.setProperty('--stamp-r', `${Math.max(12, Math.round(innerWidth - r.right - 40))}px`);
+      // in the corner of the keys (left of the wheel while it waits): the acting piece stands further left
+      const wheel = root.dataset.wheel !== 'hidden' && ui.layout.mode !== 'port' ? rouletteRegion(root.dataset.wheel, innerWidth, innerHeight).x : innerWidth;
+      reactBar.style.setProperty('--stamp-r', `${Math.max(12, Math.round(innerWidth - wheel + 12))}px`);
     }
     document.body.classList.toggle('stamp-open', on);
     // keyboard: the first stamp takes the focus (a cut-in may lie behind the tray), closing gives it back
@@ -944,6 +988,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   function toggleLog(on = el.logbox.hidden) {
     if (on === !el.logbox.hidden) return;
     el.logbox.hidden = !on;
+    ui.b3?.setWheelAway?.(on || !el.tray.hidden);
     applyBoardCover();
     if (on && ui.room) renderLog(ui.hudRoom ?? ui.room);
   }
@@ -992,10 +1037,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       title = '🏁 게임 종료!';
       hint = '결과를 준비하는 중…';
     } else if (turn.pending) {
-      const waiting = turn.pending.forCharacterIds.filter((id) => !turn.pending.answered?.includes(id)).map((id) => byId(id)?.name ?? id);
       kind = 'pending';
       title = esc(turn.pending.title ?? '선택');
-      hint = `${esc(waiting.length > 2 ? `${waiting[0]} 외 ${waiting.length - 1}명` : waiting.join(', '))} 고르는 중…${deadlineHtml(turn.pending.deadlineAt, '⏱')}`;
+      hint = waitListHtml(turn.pending, room.characters) || `${esc(turn.pending.forCharacterIds.map((id) => byId(id)?.name ?? id).join(', '))} 고르는 중…`;
+      hint += deadlineHtml(turn.pending.deadlineAt, '⏱');
     } else if (canSpin) {
       kind = 'mine';
       const bits = [];
@@ -1009,13 +1054,13 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     // 3D: don't spoil the roulette result before the wheel stops (render again on idle)
     const spoiler = boardBusy() || performance.now() - ui.lastStateAt < 400;
-    const note = last && !spoiler && kind !== 'mine' ? lastSpinNote(last) : '';
+    const note = last && !spoiler && kind !== 'mine' && !(kind === 'pending' && hint.includes('wl-row')) ? lastSpinNote(last) : ''; // (the faces take that line)
     el.wait.hidden = kind === 'hold' || (kind === 'mine' && !hint) || !cur;
     el.wait.dataset.kind = kind;
     el.wait.style.cssText = cur ? colorVars(cur) : '';
     setHtml(el.waitface, cur && kind !== 'mine' ? portraitHtml(cur, { size: 44 }) : '', true);
     setHtml(el.waitname, title);
-    if (setHtml(el.hint, `${hint}${note}`)) tickDeadlines();
+    if (setHtml(el.hint, `${hint}${note}`, true)) tickDeadlines();
     if (!hold) el.dial.textContent = last && !spoiler ? String(last.value) : '?';
     el.dial.hidden = !last || kind === 'mine' || !byId(last.charId);
   }
@@ -1111,6 +1156,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   const artFor = (kind, id) => {
     if (!id || !ui.assetsReady) return null;
     const world = worldOf(ui.rawRoom);
+    if (kind === 'monster') return monsterArt(id, findAsset, { meta: getMeta(), world });
     return (kind === 'job' ? findAsset({ kind: 'icon', job: id, world }) : findAsset({ kind, [kind]: id, world }))?.url ?? null;
   };
   /** Job badge icon: generated badge art (`{kind:'icon', job}`) when accepted, else the emoji. */
@@ -1294,7 +1340,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (ok) {
       closeCardSheet();
       toggleTray(false); // one card per turn → back to 「룰렛」
-      if (card.info.kind !== 'sabotage' && card.id !== 'pledge') toast(`${card.info.icon} ${card.info.name} 카드를 썼어요!${body.body.value ? ` (딱 ${body.body.value}칸)` : ''}`);
+      if (card.info.kind !== 'sabotage' && card.id !== 'pledge') toast(`${card.info.icon} ${withCardWord(card.info.name)}를 썼어요!${body.body.value ? ` (딱 ${body.body.value}칸)` : ''}`);
     }
   }
 
@@ -1324,6 +1370,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (t.mode === 'gift') return validateGift({ fromId: t.fromId, toId: t.toId, kind: t.give.kind, money: t.give.money, cardUid: t.give.cardUid }, { room: ui.room, meta: getMeta() });
     return validateTrade({ fromId: t.fromId, toId: t.toId, give: t.give, want: t.want }, { room: ui.room, meta: getMeta() });
   }
+  /** Something is still to be filled in: the line under the form is a hint, not a mistake. */
+  const tradeBlank = () => [ui.trade?.give, ui.trade?.mode === 'trade' ? ui.trade.want : null].some((x) => x && !(x.kind === 'card' ? x.cardUid : x.money));
   function sideHtml(side, key, owner, { label }) {
     const meta = getMeta();
     // never the 🤕 status card
@@ -1335,7 +1383,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         .join('')}</div>
       ${
         side.kind === 'money'
-          ? `<label class="td-money"><input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="7" placeholder="금액 (만원)" value="${esc(side.money)}" data-td-money="${key}"><span>만원</span>${
+          ? `<label class="td-money"><input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="7" placeholder="0" aria-label="금액 (만원)" value="${esc(side.money)}" data-td-money="${key}"><span>만원</span>${
               key === 'give' ? `<small class="muted">보유 ${won(owner.money)}</small>` : `<small class="muted">${esc(owner.name)} 보유 ${won(owner.money)}</small>`
             }</label>`
           : ''
@@ -1382,7 +1430,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           : `${sideHtml(t.give, 'give', from, { label: `줄 것 (${from.name})` })}${sideHtml(t.want, 'want', to, { label: `받고 싶은 것 (${to.name})` })}<p class="small muted">상대가 수락하면 바로 교환돼요. 60초 안에 답이 없으면 없던 일이 돼요.</p>`
       }
       ${handFull(t.give.kind === 'card' ? to : null, getMeta()) ? `<p class="small muted">✋ ${esc(to.name)}의 손패가 가득 차서 가장 오래된 카드 한 장이 버려져요.</p>` : ''}
-      <p class="td-error" data-td-error role="alert">${check.ok ? '' : esc(check.error ?? '')}</p>
+      <p class="td-error${tradeBlank() ? ' hint' : ''}" data-td-error role="alert">${check.ok ? '' : esc(check.error ?? '')}</p>
       <div class="cs-actions"><button type="button" class="btn ghost" data-td-close>닫기</button><button type="button" class="btn primary" data-td-send${check.ok ? '' : ' disabled'}>${t.mode === 'gift' ? '🎁 보내기' : '🤝 제안하기'}</button></div>
     </div>`;
     keepFocus(el.tradedlg, () => (el.tradedlg.innerHTML = html));
@@ -1393,6 +1441,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const check = tradeCheck();
     const err = el.tradedlg.querySelector('[data-td-error]');
     if (err) err.textContent = check.ok ? '' : check.error ?? '';
+    err?.classList.toggle('hint', tradeBlank());
     const go = el.tradedlg.querySelector('[data-td-send]');
     if (go) go.disabled = !check.ok;
   }
@@ -1420,20 +1469,21 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const sides = (t) => {
       const from = byId(t.fromId);
       const to = byId(t.toId);
-      return { give: tradeSideText(t.give, { owner: from, meta, won }), want: tradeSideText(t.want, { owner: to, meta, won }) };
+      const one = (side, owner) => tradeSideText(side, { owner, meta, won }).replaceAll(' ', '\u00a0'); // (a picture and its amount stay on one line)
+      return { give: one(t.give, from), want: one(t.want, to) };
     };
     const rows = [
       ...lists.incoming.map((t) => {
         const s2 = sides(t);
-        return `<div class="ti-row in" data-trade="${esc(t.id)}"><span class="ti-t"><span class="ti-tt">🤝 <b>${esc(n(t.fromId))}</b> → <b>${esc(n(t.toId))}</b> 거래 제안</span>${
+        return `<div class="ti-row in" data-trade="${esc(t.id)}"><span class="ti-t"><span class="ti-tt">🤝 <b>${esc(n(t.fromId))}</b> → <b>${esc(n(t.toId))}</b></span>${
           t.expiresAt ? `<span class="deadline" data-deadline="${Number(t.expiresAt)}" data-icon="⏳"></span>` : ''
-        }</span><span class="ti-d">줄게 <b>${esc(s2.give)}</b> · 원해 <b>${esc(s2.want)}</b></span><span class="ti-a"><button type="button" class="btn tiny primary" data-trade-accept="${esc(t.id)}" data-char="${esc(t.toId)}">수락</button><button type="button" class="btn tiny" data-trade-reject="${esc(t.id)}" data-char="${esc(t.toId)}">거절</button></span></div>`;
+        }</span><span class="ti-d">줄게&nbsp;<b>${esc(s2.give)}</b><i class="ti-dot"> · </i>원해&nbsp;<b>${esc(s2.want)}</b></span><span class="ti-a"><button type="button" class="btn tiny primary" data-trade-accept="${esc(t.id)}" data-char="${esc(t.toId)}">수락</button><button type="button" class="btn tiny" data-trade-reject="${esc(t.id)}" data-char="${esc(t.toId)}">거절</button></span></div>`;
       }),
       ...lists.outgoing.map((t) => {
         const s2 = sides(t);
-        return `<div class="ti-row out" data-trade="${esc(t.id)}"><span class="ti-t"><span class="ti-tt">⏳ <b>${esc(n(t.fromId))}</b> → ${esc(n(t.toId))}에게 제안 중</span>${
+        return `<div class="ti-row out" data-trade="${esc(t.id)}"><span class="ti-t"><span class="ti-tt">⏳ <b>${esc(n(t.fromId))}</b> → ${esc(n(t.toId))} <i>답을 기다려요</i></span>${
           t.expiresAt ? `<span class="deadline" data-deadline="${Number(t.expiresAt)}"></span>` : ''
-        }</span><span class="ti-d">줄게 ${esc(s2.give)} · 원해 ${esc(s2.want)}</span><span class="ti-a"><button type="button" class="btn tiny ghost" data-trade-cancel="${esc(t.id)}" data-char="${esc(t.fromId)}">취소</button></span></div>`;
+        }</span><span class="ti-d">줄게&nbsp;${esc(s2.give)}<i class="ti-dot"> · </i>원해&nbsp;${esc(s2.want)}</span><span class="ti-a"><button type="button" class="btn tiny ghost" data-trade-cancel="${esc(t.id)}" data-char="${esc(t.fromId)}">취소</button></span></div>`;
       }),
     ];
     el.inbox.hidden = !rows.length;
@@ -1444,16 +1494,17 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     placeInbox();
   }
 
-  /** The offers hang under the plate (upright phones: under the pins); over a cut-in they are a slim strip at the top edge. */
+  /** The offers hang under the plate (upright phones: in the place of the faces); over a cut-in they are a slim strip at the top edge. */
   function placeInbox() {
     const px = (node) => node.getBoundingClientRect().bottom;
     const { mode, zoom } = ui.layout;
-    const under = mode === 'port' ? px(el.chars) : mode === 'land' ? px(el.now) : Math.max(px(el.now), px(el.badges));
+    const under = mode === 'port' ? px(el.tr.firstElementChild) : mode === 'land' ? px(el.now) : Math.max(px(el.now), px(el.badges));
     if (under > 0) document.body.style.setProperty('--inbox-y', `${Math.round((under + 8) / zoom)}px`);
     const h = el.inbox.hidden ? 0 : Math.round(el.inbox.getBoundingClientRect().height);
     const next = h ? `${h + 8}px` : '0px';
     if (document.body.style.getPropertyValue('--inbox-h') === next) return;
     document.body.style.setProperty('--inbox-h', next);
+    applyBoardCover(); // the acting piece drives below the offers
     cutin.refit?.(); // an upright cut-in starts below the strip
   }
 
@@ -1522,12 +1573,13 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     return true;
   }
 
+  /** `id` = a character or AWARDS_TAB (「올해의 특별상」 of this game). */
   function openStatus(id) {
-    if (!byId(id)) return;
+    if (!byId(id) && !(id === AWARDS_TAB && awardPlanView(ui.room, getMeta()))) return;
     ui.openChar = id;
     renderStatus(ui.hudRoom ?? ui.room);
     el.status.hidden = false;
-    el.ssbody.scrollTop = 0;
+    el.ssbody.parentNode.scrollTop = 0;
     el.sstabs.querySelector('.on')?.focus({ preventScroll: true });
   }
   function closeStatus() {
@@ -1537,12 +1589,14 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   /** Status sheet: every character as a tab, the chosen one's card (figure, stats, money) and all facts; keyed like the list. */
   function renderStatus(room) {
     const order = room?.turn?.order?.map((id) => room.characters.find((x) => x.id === id)).filter(Boolean) ?? [];
-    const c = order.find((x) => x.id === ui.openChar) ?? byId(ui.openChar);
-    if (!c) return closeStatus();
     const meta = getMeta();
+    const awards = room?.status === 'playing' ? awardPlanView(room, meta) : null;
+    const awardsOn = !!awards && ui.openChar === AWARDS_TAB;
+    const c = awardsOn ? null : order.find((x) => x.id === ui.openChar) ?? byId(ui.openChar);
+    if (!c && !awardsOn) return closeStatus();
     const rank = standings(order, meta);
-    const jobs = meta?.jobs;
-    el.status.style.cssText = colorVars(c);
+    el.status.style.cssText = c ? colorVars(c) : '';
+    el.status.classList.toggle('awards', awardsOn);
     const curId = actingChar(room)?.id;
     if (
       setHtml(
@@ -1550,121 +1604,28 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         order
           .map(
             (x) =>
-              `<button type="button" role="tab" class="ss-tab${x.id === c.id ? ' on' : ''}${x.id === curId ? ' cur' : ''}" data-char-detail="${esc(x.id)}" data-sfx="select" aria-selected="${x.id === c.id}" style="${colorVars(x)}"><span class="gc-pin"><span class="gc-portrait">${portraitHtml(x, { size: 44 })}</span></span><span class="gc-body"><span class="gc-name">${nameHtml(x.name)}</span>${cashHtml(x, ui.layout.mode === 'land')}</span><span class="gc-rank r${rank.get(x.id)?.rank}">${rank.get(x.id)?.rank}<small>위</small></span></button>`,
+              `<button type="button" role="tab" class="ss-tab${x.id === c?.id ? ' on' : ''}${x.id === curId ? ' cur' : ''}" data-char-detail="${esc(x.id)}" data-sfx="select" aria-selected="${x.id === c?.id}" style="${colorVars(x)}"><span class="gc-pin"><span class="gc-portrait">${portraitHtml(x, { size: 44 })}</span></span><span class="gc-body"><span class="gc-name">${nameHtml(x.name)}</span>${cashHtml(x, ui.layout.mode === 'land')}</span><span class="gc-rank r${rank.get(x.id)?.rank}">${rank.get(x.id)?.rank}<small>위</small></span></button>`,
           )
-          .join(''),
+          .join('') + (awards ? `<button type="button" role="tab" class="ss-tab ss-aw${awardsOn ? ' on' : ''}" data-char-detail="${AWARDS_TAB}" data-sfx="select" aria-selected="${awardsOn}" aria-label="올해의 특별상"><span class="ss-aw-ic" aria-hidden="true">🎖️</span><span class="ss-aw-t">올해의 특별상</span></button>` : ''),
         true,
       )
     ) {
       const on = el.sstabs.querySelector('.on');
       if (on && el.sstabs.scrollWidth > el.sstabs.clientWidth + 1) el.sstabs.scrollLeft = on.offsetLeft - (el.sstabs.clientWidth - on.offsetWidth) / 2;
     }
+    el.sscard.hidden = awardsOn;
+    if (awardsOn) {
+      setHtml(el.ssbody, awardPageHtml(awards));
+      setHtml(el.ssacts, '');
+      return;
+    }
     setHtml(el.sscard, statusCardHtml(c, { room, meta, color: colorOf(c), artFor }), true);
-    const parts = charDetailParts(c, { jobs, cap: statCap(meta), rank: rank.get(c.id) });
-    setHtml(el.ssbody, parts.body, true);
-    setHtml(el.ssacts, parts.acts);
+    setHtml(el.ssbody, statusFactsHtml(c, { room: ui.room, meta, rank: rank.get(c.id), artFor }), true);
+    setHtml(el.ssacts, statusActsHtml(c));
   }
 
-  /** Facts of the status sheet: job + history, education, military, hand, items, family, treasures … → {body, acts} */
-  function charDetailParts(c, { jobs, rank = null }) {
-    const jb = jobBadge(c, jobs);
-    const edu = educationLabel(c.education);
-    const mil = militaryLabel(c.military);
-    const hist = Array.isArray(c.jobHistory) ? c.jobHistory : [];
-    const hidden = Array.isArray(c.hiddenUnlocked) ? c.hiddenUnlocked : [];
-    const eraName = (id) => ui.room?.board?.eras?.find((e) => e.id === id)?.name ?? id ?? '';
-    const facts = [];
-    const pers = cpuPersonalityHtml(c, { desc: true }); // CPU characters: 🐢 신중 / 🙂 보통 / 🔥 대담
-    facts.push(`<div class="gd-fact"><span class="gd-k">누구</span><span class="gd-v">${ownerHtml(c)}${c.isMe ? ' <span class="gc-tag me">나</span>' : ''}${pers ? ` ${pers}` : ''}</span></div>`);
-    if (rank) facts.push(`<div class="gd-fact"><span class="gd-k">지금 재산</span><span class="gd-v"><b>${esc(won(rank.total))}</b> <small>${rank.rank}위${c.debt > 0 ? ` · 빚 ${won(c.debt)}` : ''}</small></span></div>`);
-    const r = c.route ? routes()[c.route] : null;
-    if (r) facts.push(`<div class="gd-fact"><span class="gd-k">걷는 길</span><span class="gd-v">${esc(r.icon)} ${esc(r.name)}</span></div>`);
-    if (jb) {
-      facts.push(
-        `<div class="gd-fact"><span class="gd-k">직업</span><span class="gd-v"><span class="job-badge big${jb.partTime ? ' parttime' : ''}"><span class="jb-ic">${jbIcon(jb)}</span><span class="jb-n">${esc(jb.name)}</span>${
-          jb.stars ? `<span class="jb-stars">${esc(jb.stars)}</span>` : ''
-        }</span>${jb.rankName ? ` <small>${esc(jb.rankName)} (${jb.rank}/${jb.maxRank})</small>` : ''}${jb.injured ? ` <span class="gc-tag bad">🤕 부상 ${jb.injured}턴</span>` : ''}</span></div>`,
-      );
-    } else if ('job' in c) facts.push('<div class="gd-fact"><span class="gd-k">직업</span><span class="gd-v muted">아직 없음</span></div>');
-    if (c.chanceBuff) facts.push(`<div class="gd-fact"><span class="gd-k">찬스 버프</span><span class="gd-v gd-buff">${esc(buffText(c.chanceBuff))}${c.chanceBuff.desc ? ` <small>${esc(c.chanceBuff.desc)}</small>` : ''} <small class="muted">· 다음 찬스 광장까지</small></span></div>`);
-    if (c.club) facts.push(`<div class="gd-fact"><span class="gd-k">동아리</span><span class="gd-v">${esc(clubLabel(c.club, getMeta()))}</span></div>`);
-    if (Number.isFinite(Number(c.laps)) && isLoopBoard(ui.room?.board)) facts.push(`<div class="gd-fact"><span class="gd-k">바퀴 수</span><span class="gd-v">🔁 ${lapsOf(c)}바퀴</span></div>`);
-    if ('education' in c) facts.push(`<div class="gd-fact"><span class="gd-k">학력</span><span class="gd-v">${edu ? `🎓 ${esc(edu)}` : '<span class="muted">-</span>'}</span></div>`);
-    if (mil) facts.push(`<div class="gd-fact"><span class="gd-k">군 복무</span><span class="gd-v">🪖 ${esc(mil)}</span></div>`);
-    // 세계 설정 (🐹 치이카와 모드): 풀뽑기 검정 급수, 토벌 횟수 (only once they exist)
-    const wl = weedLevelOf(c);
-    if (wl > 0) facts.push(`<div class="gd-fact"><span class="gd-k">풀뽑기 검정</span><span class="gd-v">🌿 ${esc(weedGrade(wl))}${wl >= WEED_MAX ? ' <small>최고 급수!</small>' : ''}</span></div>`);
-    if (Number(c.hunts) > 0) facts.push(`<div class="gd-fact"><span class="gd-k">토벌</span><span class="gd-v">⚔️ ${Number(c.hunts)}회 성공</span></div>`);
-    if (hist.length) {
-      facts.push(
-        `<div class="gd-fact"><span class="gd-k">직업 이력</span><span class="gd-v gd-hist">${hist
-          .map((h) => {
-            const info = jobInfo(h.id, jobs);
-            return `<span class="gd-h">${esc(info?.icon ?? '💼')} ${esc(info?.name ?? h.id)}${h.rank ? ` ${esc(rankStars(h.rank, Math.max(info?.maxRank ?? 1, h.rank)))}` : ''}${h.era ? ` <small>${esc(eraName(h.era))}</small>` : ''}</span>`;
-          })
-          .join('')}</span></div>`,
-      );
-    }
-    if (hidden.length) {
-      facts.push(
-        `<div class="gd-fact"><span class="gd-k">숨은 직업</span><span class="gd-v">${hidden
-          .map((id) => {
-            const info = jobInfo(id, jobs);
-            return `<span class="gc-tag gold">🌟 ${esc(info?.icon ?? '')} ${esc(info?.name ?? id)}</span>`;
-          })
-          .join(' ')}</span></div>`,
-      );
-    }
-    // Stage 7: hand (public), items, 🤝 거래 제안 / 🎁 선물
-    const meta = getMeta();
-    if (Array.isArray(c.cards)) {
-      const stacks = handStacks(handOf(c, meta));
-      facts.push(
-        `<div class="gd-fact"><span class="gd-k">손패</span><span class="gd-v gd-cards">${
-          stacks.length ? stacks.map((h) => cardChipHtml(h.id, { meta, count: h.count })).join('') : '<span class="muted">없음</span>'
-        }</span></div>`,
-      );
-    }
-    // the current job's card requirements (✓ / ✗) and the 🏅 공적 카드 the next promotion asks for
-    if (jb) {
-      const reqs = requirementList(jobInfo(c.job.id, jobs)?.requires, { character: c, cards: meta?.cards }).filter((r) => r.kind === 'card');
-      const mn = meritNeed(c, jobs);
-      if (reqs.length || mn) {
-        facts.push(
-          `<div class="gd-fact"><span class="gd-k">직업 카드</span><span class="gd-v gd-reqs">${reqs
-            .map((r) => `<span class="req-badge${r.ok ? ' ok' : ' miss'}" title="${r.ok ? '가지고 있어요' : '없어요'}">${r.ok ? '✓' : '✗'} ${esc(r.ok ? r.text.replace(/ 필요$/, '') : r.text)}</span>`)
-            .join('')}${mn ? `<span class="req-badge${mn.ok ? ' ok' : ' miss'}" title="다음 승진 조건 (승진하면 사용돼요)">🏅 다음 승진에 공적 ${mn.need}장 · 보유 ${mn.have}</span>` : ''}</span></div>`,
-        );
-      }
-    }
-    const items = itemsOf(c, meta);
-    if (items.length) {
-      facts.push(
-        `<div class="gd-fact"><span class="gd-k">아이템</span><span class="gd-v gd-items">${items
-          .map((i) => `<span class="gd-item">${itemIconHtml(i.id, { art: artFor('item', i.id), meta })} ${esc(i.info.name)}</span>`)
-          .join('')}</span></div>`,
-      );
-      // 노년 역전: what each item does in the final race
-      const senior = seniorItemsOf(c, meta);
-      if (senior.length) {
-        facts.push(
-          `<div class="gd-fact"><span class="gd-k">👴 노년 활용</span><span class="gd-v gd-senior">${senior
-            .map((x) => `<span class="gd-sen"><b>${esc(x.icon)} ${esc(x.name)}</b> ${esc(x.senior.desc)}</span>`)
-            .join('')}</span></div>`,
-        );
-      }
-    }
-    // Stage 9: treasures (감정 전 ??? until the result appraisal)
-    const trs = treasuresOf(c, meta);
-    if (trs.length) {
-      const values = new Map((ui.room?.result?.treasures ?? []).filter((t) => t.charId === c.id).map((t) => [t.uid, { value: Number(t.value) || 0, fake: !!t.fake, text: '' }]));
-      facts.push(`<div class="gd-fact"><span class="gd-k">보물</span><span class="gd-v">${treasureListHtml(trs, { values, won, artFor })}</span></div>`);
-    }
-    // Stage 8: love (❤️ bar), spouse, children, house
-    const famHtml = familyDetailHtml(c, { meta, room: ui.room, artFor, won });
-    if (famHtml) facts.push(famHtml);
-    const mods = spinModBadges(c.spinMods);
-    if (mods.length) facts.push(`<div class="gd-fact"><span class="gd-k">다음 룰렛</span><span class="gd-v">${mods.map((b) => `<span class="gc-tag mod ${b.kind}">${esc(b.text)} ${esc(b.title)}</span>`).join(' ')}</span></div>`);
+  /** 🤝 거래 제안 / 🎁 선물 at the foot of the status sheet. */
+  function statusActsHtml(c) {
     const acts = [];
     if (ui.room?.status === 'playing' && !isSpectator() && Array.isArray(c.cards)) {
       const mine = chars().filter((x) => x.isMe);
@@ -1672,7 +1633,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       if (!c.isMe && mine.some((x) => !x.ownerId || x.ownerId !== c.ownerId)) acts.push(`<button type="button" class="btn" data-trade-open="${esc(c.id)}">🤝 거래 제안</button>`);
       if (others.length) acts.push(`<button type="button" class="btn" data-gift-open="${esc(c.id)}">🎁 선물</button>`);
     }
-    return { body: `<div class="gd-facts">${facts.join('')}</div>`, acts: acts.join('') };
+    return acts.join('');
   }
 
   function renderLog(room) {
@@ -1722,6 +1683,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       <div class="st-tools">
         <button type="button" class="btn" data-set="camera:reset"${on3d && QUALITY_PRESETS[ui.quality]?.controls ? '' : ' hidden'}>🎥 카메라 되돌리기</button>
         <button type="button" class="btn" data-set="log:open">📜 기록 보기</button>
+        <button type="button" class="btn" data-set="stamp:open">😆 스탬프 보내기</button>
       </div>
       <footer class="st-foot"><span class="st-room"><small>방 코드</small><b>${esc(room?.code ?? '')}</b></span><span class="st-conn" data-kind="${esc(conn?.dataset.kind ?? 'ok')}">${esc(conn?.textContent ?? '')}</span>${
         ui.leaveAsk
@@ -1756,6 +1718,9 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     } else if (key === 'log') {
       closeSettings();
       toggleLog(true);
+    } else if (key === 'stamp') {
+      closeSettings();
+      toggleStamp(true);
     } else if (key === 'leave') {
       if (value === 'yes') {
         closeSettings();
@@ -1839,6 +1804,16 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   function renderModal(room) {
     if (ui.gameOver || !room) return; // finished: no prompt (cut-in or sheet) ever reopens (A1)
     if (room.status === 'playing' && room.turn.pending) ui.lastPending = room.turn.pending;
+    const dp = room.status === 'playing' && room.turn.pending?.kind === 'duel' ? room.turn.pending : null;
+    const duel = duelPanel.sync(dp, chars(), { ready: (mine) => (mine ? !leadWait(room, dp) : !boardBusy() && !cutin.busyEvents()) });
+    if (duel) {
+      cutin.closePrompt();
+      el.modal.hidden = true;
+      ui.modalKey = null;
+      clearTimeout(ui.promptTimer);
+      if (duel === 'wait') ui.promptTimer = setTimeout(() => ui.room && renderModal(ui.room), 150);
+      return;
+    }
     if (promptCutins()) {
       el.modal.hidden = true;
       ui.modalKey = null;
@@ -1854,7 +1829,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     const who = forMe[0];
     const key = `${p.promptId}:${who.id}`;
-    if (key === ui.modalKey && !el.modal.hidden) return;
+    if (key === ui.modalKey && !el.modal.hidden) return syncVoters(el.modal, p); // 친구 사건: who has answered
     // open a new decision only after the board animation (wheel → walk → landing) has played.
     // (Switching to my next character within an already open prompt happens right away.)
     const samePrompt = !el.modal.hidden && ui.modalKey?.startsWith(`${p.promptId}:`);
@@ -1872,19 +1847,23 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     ui.modalAt = performance.now(); // A5: taps are ignored for PROMPT_GUARD_MS (a late tap meant for the last prompt)
     const subject = byId(p.charId);
     el.modal.innerHTML = `
-      <div class="g-sheet dec-sheet" style="${colorVars(who)}">
+      <div class="g-sheet dec-sheet${isKingPrompt(p) ? ' king' : ''}" style="${colorVars(who)}">
         <div class="dec-head">${portraitHtml(who, { size: 62 })}<div><small><b>${esc(who.name)}</b>의 선택${
           forMe.length > 1 ? ` (내 캐릭터 ${forMe.length}명 남음)` : ''
         }</small><h2>${esc(p.title ?? '선택')}</h2></div></div>
         <p class="dec-text">${esc(p.text ?? '')}</p>
         ${subject && subject.id !== who.id ? `<p class="small muted">대상: ${esc(subject.name)}</p>` : ''}
-        ${
-          seniorOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won, artFor }) != null
+        ${isKingPrompt(p) ? kingRibbonHtml(p) : ''}${
+          wishOptionsHtml(p, who, { btnClass: 'btn choice' }) != null
+            ? `<div class="choice-list wish-choices">${wishOptionsHtml(p, who, { meta: getMeta(), room, btnClass: 'btn choice', won, artFor })}</div>`
+            : seniorOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won, artFor }) != null
             ? `<div class="choice-list senior-choices">${seniorOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won, artFor })}</div>`
             : worldOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won, artFor }) != null
             ? `<div class="choice-list world-choices">${worldOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won, artFor })}</div>`
             : submapOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won }) != null
             ? `<div class="choice-list sm-choices">${submapOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won })}</div>`
+            : (friendOptionsHtml(p, who, { characters: chars(), btnClass: 'btn choice' }) ?? remodelOptionsHtml(p, who, { btnClass: 'btn choice', won })) != null
+            ? `<div class="choice-list friend-choices">${friendOptionsHtml(p, who, { characters: chars(), btnClass: 'btn choice' }) ?? remodelOptionsHtml(p, who, { btnClass: 'btn choice', won })}</div>`
             : p.kind === 'shop'
             ? `<div class="choice-list shop-choices">${shopOptionsHtml(p, who, { meta: getMeta(), artFor, btnClass: 'btn choice' })}</div>`
             : p.kind === 'house'
@@ -1971,7 +1950,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       const r = node.getBoundingClientRect();
       return { kind, x: r.left, y: r.top, w: r.width, h: r.height };
     };
-    const away = root.dataset.wheel && root.dataset.wheel !== 'hidden' && ui.layout.mode !== 'port';
+    const away = (root.dataset.wheel && root.dataset.wheel !== 'hidden' && ui.layout.mode !== 'port') || (ui.layout.mode === 'land' && !el.tray.hidden);
     return coverInsets(
       [
         box(el.now, 'top'),
@@ -1981,6 +1960,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         mapOn() ? box(el.tabs, 'top') : null,
         skillPanel.isOpen ? box(skillPanel.el, 'left') : box(el.cmds, 'left'),
         box(el.wait, 'bottom'),
+        ui.layout.mode === 'wide' ? box(el.inbox, 'box') : box(el.inbox, 'lid'),
         box(el.bet, 'left'),
         box(el.keys, 'box'),
         el.tray.hidden ? null : box(el.tray, 'bottom'),
@@ -1991,6 +1971,26 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       ui.layout.mode,
     );
   }
+  /** The news strip over somebody's face → only its little picture (a tap still opens it). */
+  function foldNews(o) {
+    if (el.news.hidden) return;
+    const r = el.news.getBoundingClientRect();
+    if (!el.news.classList.contains('mini')) ui.newsW = r.width;
+    const [x1, y0, y1] = [r.right - o.left, r.top - o.top, r.bottom - o.top];
+    const hit = ui.b3.figures?.().some((f) => f.x1 > x1 - ui.newsW && f.x0 < x1 && f.y1 > y0 && f.y0 < y1);
+    ui.newsHits = Math.max(0, Math.min(3, (ui.newsHits ?? 0) + (hit ? 1 : -1))); // (nothing flickers when somebody passes by)
+    if (ui.newsHits === 3) el.news.classList.add('mini');
+    else if (!ui.newsHits) el.news.classList.remove('mini');
+  }
+  // the strips that come and go over the 3D board (event strip, steps left, toast): its pins and money letterings keep clear of them
+  setInterval(() => {
+    if (!ui.b3?.setOverlays || document.hidden) return;
+    const o = el.wrap3d.getBoundingClientRect();
+    ui.b3.setMascotsAway?.(!mcCorner.element.hidden); // (one pair of dogs on the screen)
+    foldNews(o);
+    ui.b3.setOverlays(visibleRects(['.ev-banner:not([hidden])', '.hud-steps:not([hidden])', '.toast', '.b3-banner.show', '.land-chip:not([hidden])', '.news-badge:not([hidden])', '.hud-badges > *', '.trade-inbox:not([hidden]) > *', '.mc-corner:not([hidden]) :is(.mc, .mc-bubble)', '.hud-gains > *', ...(ui.layout.mode === 'port' ? ['.hud-wait:not([hidden])', '.bet-panel:not([hidden])', '.hud-cmds:not([hidden]) > *'] : [])]).map((b) => ({ x: b.x - o.left, y: b.y - o.top, w: b.w, h: b.h })));
+  }, 150);
+  for (const ev of ['animationend', 'transitionend']) root.addEventListener(ev, () => applyBoardCover(), true); // (a panel was measured while it was still dropping in)
   let coverRaf = 0;
   function applyBoardCover() {
     if (coverRaf) return;
@@ -2045,11 +2045,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       el.news.setAttribute('aria-expanded', String(ui.newsOpen));
       return;
     }
-    if (ui.newsOpen && !t.closest('[data-el="newspop"]')) {
-      ui.newsOpen = false;
-      el.newspop.hidden = true;
-      el.news.setAttribute('aria-expanded', 'false');
-    }
+    if (ui.newsOpen && !t.closest('[data-el="newspop"]')) closeNews();
     const tab = t.closest('[data-era]');
     if (tab) {
       const i = Number(tab.dataset.era);
@@ -2571,7 +2567,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     for (const type of CUTIN_TYPES) {
       const orig = anim.getHandler(type);
       anim.setHandler(type, async (e, ctx) => {
-        if (type === 'landed' && !ctx.instant) audio.land(e.tileType, { tone: e.tone });
+        if (type === 'landed' && !ctx.instant) audio.land(tileKey(e), { tone: e.tone });
         if (type === 'promptResolved') feedback(e, true);
         if (orig) await orig(e, ctx);
         const g = ui.cutinGroups.get(e);
@@ -2662,19 +2658,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   // ---------- engine events → feedback ----------
   /** Small result text that rises from the plate (the acting character) or its row / pin of the list. */
   function floatOn(charId, text, kind) {
-    const port = ui.layout.mode === 'port';
-    const away = root.dataset.wheel !== 'hidden' && !port; // the list has slid away
-    const row = away ? null : el.chars.querySelector(`[data-id="${CSS.escape(charId)}"]`);
-    // upright phones: under the character's own pin (over the row of pins it would hide the money of the others)
-    const host = ui.plate?.id === charId && !(port && row) ? el.now : row;
-    if (!host) return;
-    const f = document.createElement('span');
-    f.className = `gc-float ${kind}`;
-    f.textContent = text;
-    const box = host === el.now ? host.parentNode : host;
-    f.style.setProperty('--k', String(box.querySelectorAll(':scope > .gc-float').length)); // several at once: one under the other
-    box.appendChild(f);
-    f.addEventListener('animationend', () => f.remove());
+    const c = byId(charId);
+    if (c) floats.show(c, text, kind);
   }
 
   function onEvents(payload) {
@@ -2704,6 +2689,11 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (!ui.seen && ui.rawRoom) ui.seen = seenFromRoom(ui.rawRoom, { mine: myIds() });
     if (ui.seen) markRepeats(groups, ui.seen, { mine: myIds() });
     timeoutToasts(events);
+    for (const s of cutinsOn() && !ui.gameOver ? paydaySlips(events, { meta: getMeta() }) : []) {
+      if (ui.cutinMode === 'off' && !byId(s.charId)?.isMe) continue;
+      ui.slips.set(s.at, s);
+      for (const e of s.covered) ui.slipped.add(e);
+    }
     // Stage 5.6 MCs: game start → studio cut-in; lines not shown inside a cut-in → board corner booth
     const covered = new Set(groups.flatMap((g) => g.mcEvents ?? []));
     const start = events.find((e) => e.type === 'gameStarted' && e.mc?.length);
@@ -2863,6 +2853,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     banner.clear();
     mcCorner.clear();
     skillPanel.close();
+    duelPanel.close();
     el.spin.hidden = true;
     el.spin.disabled = true;
     el.dock.classList.remove('can-spin');
@@ -2892,8 +2883,11 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   /** Per-event feedback (toasts / side-panel floats); in 3D it is called by the animator in sync. */
   function feedback(e, in3d) {
     const c = e.charId ? byId(e.charId) : null;
+    const slip = ui.slips.get(e);
+    if (slip) banner.show({ key: `payday:${slip.charId}`, tone: 'good', cast: [{ char: byId(slip.charId) ?? { id: slip.charId, name: '' } }], slip }, { ms: c?.isMe ? SLIP_MS : SLIP_MS * 0.75 });
+    const told = ui.slipped.has(e); // the payday strip says it
     if (!in3d && e.type === 'spun') audio.rouletteTicks(1500);
-    else if (!in3d && e.type === 'landed') audio.land(e.tileType, { tone: e.tone });
+    else if (!in3d && e.type === 'landed') audio.land(tileKey(e), { tone: e.tone });
     else if (e.type !== 'moved') audio.playEvent(e);
     {
       switch (e.type) {
@@ -2901,15 +2895,15 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           if (e.auto) toast(`⏰ 시간 초과! ${c?.name ?? ''}의 룰렛을 자동으로 돌렸어요.`);
           break; // the number and what the cards made of it: once the wheel has stopped (3D: over the piece, 2D: onSpinDone)
         case 'moneyChanged':
-          if (in3d && ui.layout.mode !== 'wide' && ui.plate?.id === e.charId) break; // the big number stands over the piece, the coins fly to the plate
-          floatOn(e.charId, `${EMOTION[e.emotion] ?? ''}${e.delta > 0 ? '+' : ''}${won(e.delta)}`, e.delta > 0 ? 'plus' : 'minus');
+          if (told || (in3d && ui.layout.mode !== 'wide' && ui.plate?.id === e.charId)) break; // the big number stands over the piece, the coins fly to the plate
+          floatOn(e.charId, moneyFloat(e, { won, meta: getMeta(), short: ui.layout.mode !== 'wide' || ui.plate?.id !== e.charId }), e.delta > 0 ? 'plus' : 'minus');
           break;
         case 'eraChanged':
           if (c?.isMe && !in3d && !cutinsOn() && !ui.transitionToast) toast(`🌱 ${c.name}: ${e.eraName} 시대 시작!`);
           break;
         // ---------- loop maps ----------
         case 'moved': {
-          const note = haltNote(e);
+          const note = e.halted === 'salary' ? null : haltNote(e); // the 월급날 strip opens anyway
           if (note && !ui.b3) floatOn(e.charId, note.text, note.kind); // the 3D board pops it over the piece
           break;
         }
@@ -2947,12 +2941,11 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         // ---------- Stage 6 ----------
         case 'statChanged': {
           const info = STAT_INFO[e.stat];
-          // 생일 파티 답례 (statChanged reason thanks): 「🎁 답례 ✨매력 +1」
-          if (info && e.delta) floatOn(e.charId, `${e.reason === 'thanks' ? '🎁 답례 ' : ''}${info.icon}${info.label} ${e.delta > 0 ? '+' : ''}${e.delta}`, e.delta > 0 ? 'plus stat' : 'minus stat');
+          if (info && e.delta && !told) floatOn(e.charId, statFloat(e, info, { short: ui.layout.mode !== 'wide' || ui.plate?.id !== e.charId }), e.delta > 0 ? 'plus stat' : 'minus stat'); // 「🎁 답례 ✨매력 +1」
           break;
         }
         case 'salary':
-          floatOn(e.charId, e.pocket ? '💵 용돈날!' : '💵 월급날!', 'plus');
+          if (!told) floatOn(e.charId, e.pocket ? '💵 용돈날!' : '💵 월급날!', 'plus');
           break;
         case 'newsFlash':
           noteNews(e);
@@ -2977,7 +2970,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           // a 로또 복권 / 쿠지 응모권 spent in the era-opening draw: silent (the draw's rank / prize floats say it)
           if (lost.quiet) break;
           floatOn(e.charId, lost.text, e.reason === 'healed' ? 'plus' : 'minus');
-          if (c?.isMe && e.reason === 'discarded') toast(`🗑️ ${c.name}: 손패가 가득 차서 ${lost.info.icon} ${lost.info.name} 카드를 버렸어요`, 'info');
+          if (c?.isMe && e.reason === 'discarded') toast(`🗑️ ${c.name}: 손패가 가득 차서 ${lost.info.icon} ${withCardWord(lost.info.name)}를 버렸어요`, 'info');
           else if (c?.isMe && !cutinsOn()) toast(`${c.name}: ${lost.text}`, 'info');
           break;
         }
@@ -2986,7 +2979,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           floatOn(e.charId, info.kind === 'status' ? '🤕 부상 카드' : `🃏 ${info.name}`, info.kind === 'status' ? 'minus' : 'plus');
           // (a 토벌 defeat already said 🤕 부상 in its own toast)
           const huntHurt = info.kind === 'status' && ui.huntHurt?.charId === e.charId && Date.now() - ui.huntHurt.at < 3000;
-          if (c?.isMe && !huntHurt && (!cutinsOn() || e.source === 'gift' || e.source === 'trade')) toast(`🃏 ${c.name}: ${info.icon} ${info.name} 카드를 얻었어요!`);
+          if (c?.isMe && !huntHurt && (!cutinsOn() || e.source === 'gift' || e.source === 'trade')) toast(`🃏 ${c.name}: ${info.icon} ${withCardWord(info.name)}를 얻었어요!`);
           break;
         }
         case 'cardUsed': {
@@ -2994,13 +2987,13 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           if (e.targetId) {
             floatOn(e.targetId, `💢 ${info.name}`, 'minus');
             const tgt = byId(e.targetId);
-            if (tgt?.isMe && (!cutinsOn() || ui.cutinMode === 'off')) toast(`💢 ${josa(c?.name ?? '누군가', '이/가')} ${tgt.name}에게 「${info.name}」 카드를 썼어요!`, 'error');
+            if (tgt?.isMe && (!cutinsOn() || ui.cutinMode === 'off')) toast(`💢 ${josa(c?.name ?? '누군가', '이/가')} ${tgt.name}에게 「${info.name}」${/카드$/.test(info.name) ? '' : ' 카드'}를 썼어요!`, 'error');
           } else floatOn(e.charId, `${info.icon} ${info.name}${Number(e.value) > 0 ? ` ${e.value}칸` : ''}`, 'plus');
           break;
         }
         case 'cardBlocked':
           floatOn(e.targetId ?? e.charId, '🛡️ 방어!', 'plus');
-          if (!cutinsOn()) toast(`🛡️ ${byId(e.targetId)?.name ?? ''}의 변호사가 뒤통수를 막았어요!`);
+          if (!cutinsOn()) toast(`🛡️ ${byId(e.targetId)?.name ?? ''}: 뒤통수를 막아 냈어요!`);
           break;
         case 'itemBought': {
           const info = itemInfo(e.itemId, getMeta());
@@ -3057,10 +3050,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           break;
         }
         case 'allowance':
-          floatOn(e.charId, `💌 용돈 +${won(Number(e.amount) || 0)}`, 'plus');
+          if (!told) floatOn(e.charId, `💌 펫 광고 수입 +${won(Number(e.amount) || 0)}`, 'plus');
           break;
         case 'houseSold':
-          floatOn(e.charId, `🔁 보상판매${Number(e.amount ?? e.price) ? ` +${won(Number(e.amount ?? e.price))}` : ''}`, 'plus');
+          floatOn(e.charId, `🔁 ${getMeta()?.houses?.texts?.tradeIn ?? '보상판매'}${Number(e.amount ?? e.price) ? ` +${won(Number(e.amount ?? e.price))}` : ''}`, 'plus');
           break;
         case 'schoolMeet':
           for (const pr of e.pairs ?? []) floatOn(pr.charId, `💘 ${pr.partner?.name ?? ''}`, 'plus');
@@ -3082,14 +3075,14 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           break;
         }
         case 'treasureFound': {
-          const t = treasureInfo(e.treasureId, getMeta());
+          const t = { ...treasureInfo(e.treasureId, getMeta()), ...(e.name ? { name: e.name, icon: e.icon ?? '✍️' } : null) }; // a friend's souvenir has its own name
           floatOn(e.charId, `💎 ${t.name}`, 'plus');
-          if (c?.isMe && (!cutinsOn() || ui.cutinMode === 'off')) toast(`💎 ${c.name}: ${t.icon} ${t.name} 발견! 감정은 게임이 끝나면…`);
+          if (c?.isMe && !e.quiet && (!cutinsOn() || ui.cutinMode === 'off')) toast(`💎 ${c.name}: ${t.icon} ${t.name} 발견! 감정은 게임이 끝나면…`);
           break;
         }
         // ---------- 세계 설정 (🐹 치이카와 모드) ----------
         case 'promptResolved':
-          if (e.kind === 'hunt' && e.result === 'run') floatOn(e.charId, '🏃 도망!', 'info');
+          if (e.kind === 'hunt' && e.result === 'run' && (!cutinsOn() || ui.cutinMode === 'off')) floatOn(e.charId, '🏃 도망!', 'info');
           if (e.kind === 'island' && e.result === 'pass') floatOn(e.charId, '🍵 욕심 버리기', 'info');
           if (e.kind === 'contest' && e.result === 'watch') floatOn(e.charId, '👀 대회 구경', 'info');
           if (e.kind === 'auction' && e.result === 'leave') floatOn(e.charId, '🚶 경매 구경', 'info');
@@ -3121,12 +3114,12 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         }
         case 'huntResult': {
           const h = huntOutcome(e, { meta: getMeta() });
-          floatOn(e.charId, h.win ? `⚔️ ${h.monster.name} 토벌!` : `💥 ${h.monster.name}에게 패배`, h.win ? 'plus' : 'minus');
+          floatOn(e.charId, h.win ? '⚔️ 토벌 성공!' : '💥 토벌 실패…', h.win ? 'plus' : 'minus');
           if (h.injured) {
             floatOn(e.charId, `🤕 ${h.injured}턴`, 'minus');
             ui.huntHurt = { charId: e.charId, at: Date.now() };
           }
-          if (c?.isMe && (!cutinsOn() || ui.cutinMode === 'off')) toast(h.win ? `⚔️ ${c.name}: ${h.monster.icon} ${h.monster.name} 토벌 성공!${h.amount ? ` +${won(h.amount)}` : ''}` : `💥 ${c.name}: ${h.monster.icon} ${h.monster.name}에게 졌어요…${h.injured ? ` 🤕 부상 ${h.injured}턴` : ''}`, h.win ? 'info' : 'error');
+          if (c?.isMe && (!cutinsOn() || ui.cutinMode === 'off')) toast(h.win ? `⚔️ ${c.name}: ${h.monster.icon} ${h.monster.name} 토벌 성공!${h.amount ? ` +${won(h.amount)}` : ''}` : `💥 ${c.name}: ${h.monster.icon} ${h.monster.name} 토벌 실패…${h.injured ? ` 🤕 부상 ${h.injured}턴` : ''}`, h.win ? 'info' : 'error');
           break;
         }
         case 'weedResult': {
@@ -3140,8 +3133,14 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           if (mk && (!cutinsOn() || ui.cutinMode === 'off')) toast(`🏠 부동산 ${mk.text}`, mk.dir === 'down' ? 'error' : 'info');
           break;
         }
-        default:
+        default: {
+          // 원작 비교 추가분 (ui/hudNotes.js): small texts beside the character(s); a toast when no cut-in tells it
+          if (told) break;
+          const n = contentFeedback(e, { characters: chars(), meta: getMeta(), won });
+          for (const f of n?.floats ?? []) floatOn(f.charId, f.text, f.kind);
+          if (n?.toast && (n.always || !cutinsOn() || (ui.cutinMode === 'off' && n.mine))) toast(n.toast, 'info');
           break;
+        }
       }
     }
   }
@@ -3214,16 +3213,15 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
   }
 
-  /** SSE reaction → floating emoji above that player's pawns (3D only). */
+  /** SSE reaction → a bubble at that player's pins (3D). @returns {boolean} it shows there (else the page lets it float up) */
   function onReaction(r) {
     audio.play('pop');
     cutin.reaction(r); // chip under the cut-in window (spectators react to the current event)
-    if (!ui.b3 || !r?.playerId) return false;
+    if (!ui.b3 || !r?.playerId || root.hidden || document.body.classList.contains('cutin-open')) return false;
     const ids = chars()
       .filter((c) => c.ownerId === r.playerId)
       .map((c) => c.id);
-    if (ids.length) ui.b3.reaction(ids, r.emoji);
-    return ids.length > 0;
+    return ids.length > 0 && !!ui.b3.reaction(ids, r.emoji);
   }
 
   // ---------- results (Stage 9: 인생 결산 방송 + podium + MVP + 단체 사진 — ui/resultShow.js) ----------
@@ -3286,6 +3284,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       return ui.room;
     },
     onReaction,
+    /** The pieces, pins and dogs of the 3D board (client px): what nothing may be written on. */
+    crowd() {
+      return ui.b3?.crowd && !el.wrap3d.hidden ? onClient(ui.b3.crowd()) : null;
+    },
     renderResult,
     /** Stage 9: the result screen / show (play, skip, reset on leave). */
     result: resultScreen,

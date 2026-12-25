@@ -19,14 +19,14 @@ export const TOWN_PICTURE = '/assets/ui/title-town.webp';
 
 /** Floating tiles: [type, x %, y %, size (× the 1280 × 720 stage unit), tilt, depth, seconds]. Clear of the logo and the hosts. */
 export const FLOAT_TILES = Object.freeze([
-  ['event', 27, 13, 78, -14, 1.5, 7.2],
+  ['star:3', 19.5, 6, 78, -14, 1.5, 7.2],
   ['heart', 73.5, 11, 74, 12, 1.7, 6.4],
-  ['money', 7, 17, 92, 10, 2.4, 8.1],
+  ['star', 7, 17, 92, 10, 2.4, 8.1],
   ['house', 92.5, 21, 90, -10, 2.2, 7.6],
   ['treasure', 19, 37, 58, 16, 1.2, 6.8],
   ['job', 81, 38, 58, -16, 1.1, 7.9],
   ['card', 61.5, 5, 46, -8, 0.8, 9.2],
-  ['loss', 38.5, 6, 44, 10, 0.8, 8.6],
+  ['loss', 33.5, 3.5, 44, 10, 0.8, 8.6],
 ]);
 
 const rainbowSvg = () => {
@@ -63,7 +63,7 @@ export function createTitle(screen, { getMeta = () => null } = {}) {
       <div class="tt-l tt-rainbow" style="--d:.35">${rainbowSvg()}</div>
       ${clouds.map(([x, y, w, s, d], i) => `<div class="tt-l tt-cloud" style="--d:${d};left:${x}%;top:${y}%;--w:${w};--s:${s}s;--o:${-i * 17}s">${cloudSvg()}</div>`).join('')}
       <div class="tt-l tt-town" style="--d:.55"><img src="${TOWN_PICTURE}" alt="" width="1920" height="825" decoding="async"></div>
-      ${FLOAT_TILES.map(([t, x, y, w, r, d, s], i) => `<div class="tt-l tt-tile" style="--d:${d};left:${x}%;top:${y}%;--w:${w};--r:${r}deg;--s:${s}s;--o:${-i * 1.3}s"><i>${tileHtml(t)}</i></div>`).join('')}
+      ${FLOAT_TILES.map(([t, x, y, w, r, d, s], i) => `<div class="tt-l tt-tile" data-t="${t}" style="--d:${d};left:${x}%;top:${y}%;--w:${w};--r:${r}deg;--s:${s}s;--o:${-i * 1.3}s"><i>${tileHtml(t)}</i></div>`).join('')}
       <div class="tt-cast" data-tt="cast"></div>
       <div class="tt-host l" data-tt="host-l"></div><div class="tt-host r" data-tt="host-r"></div>`;
     for (const [id, side, state] of [['hoya', 'l', { expression: 'joy', pose: 'wave' }], ['bomi', 'r', { expression: 'neutral', pose: 'wave' }]]) {

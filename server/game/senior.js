@@ -516,7 +516,7 @@ registerPrompts({
       return {
         forCharacterIds: [c.id],
         title: cfg.title ?? '🔨 골동품 경매',
-        text: n ? `${josa(c.name, '이/가')} 경매장에 들렀다! 모아 온 물건 ${n}개 중 하나를 내놓아 볼까?` : `${josa(c.name, '이/가')} 경매장에 들렀다! 내놓을 아이템·보물이 없어 잡동사니뿐…`,
+        text: n ? `${josa(c.name, '이/가')} 경매장에 들렀다! ${n > 1 ? `모아 온 물건 ${n}개 중 하나를` : '모아 온 물건을'} 내놓아 볼까?` : `${josa(c.name, '이/가')} 경매장에 들렀다! 내놓을 아이템·보물이 없어 잡동사니뿐…`,
         options,
         defaultOptionId: 'sell:junk',
         context: { hammer: h },

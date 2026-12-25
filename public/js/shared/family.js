@@ -6,7 +6,8 @@
 //   traitInfo / starsText / partnerInfo      → 단짝 후보 · 단짝 cards: 🧠 지력형 ★★☆☆ (+ NPC species 🐼 판다)
 //   affectionInfo(love, meta)                → ❤️ 친밀도 bar to `affection.proposeAt`
 //   childInfo / childLook / childScale        → pets: stage label (새끼 / 꼬마 / 청소년 / 어른), 🌟 천재 펫, cut-in scale
-//   houseInfo / houseOf / marketInfo          → 매물 defs (`/api/meta.houses`), my house + market multiplier
+//   houseInfo / houseOf / marketInfo          → 매물 defs (`/api/meta.houses`), my house (+ ★ remodels) + market multiplier
+//   petHome / voucherInfo                     → 🐾 places at home, 🚚 이사 지원권
 //   familyCast(group, characters, ctx)        → partner / spouse / children entries of a cut-in cast
 //   meetOptions / dateOptions / proposeOptions / houseOptions → prompt option view models
 //   familyIcons / familySummary               → side-list / result row badges
@@ -233,8 +234,26 @@ export function houseInfo(id, meta) {
     capacity: d.capacity === null ? 0 : num(d.capacity) ?? 1, // null / 0 = many owners (아파트)
     lucky: !!d.lucky,
     desc: d.desc ?? '',
+    petSlots: num(d.petSlots),
     known: !!def,
   };
+}
+
+/** 🐾 pet places of a character's home → {slots, pets, free, home (house name | null)}; null when the server has no pet places. */
+export function petHome(character, meta) {
+  const none = num(meta?.houses?.petSlotsNone);
+  const h = isObj(character?.house) && character.house.id ? houseInfo(character.house.id, meta) : null;
+  if (none == null && h?.petSlots == null) return null;
+  const pets = Array.isArray(character?.children) ? character.children.length : 0;
+  const slots = Math.max(pets, h ? h.petSlots ?? MAX_CHILDREN : none ?? 2);
+  return { slots, pets, free: slots - pets, home: h?.name ?? null };
+}
+/** 🚚 이사 지원권 (`character.movingVoucher {discount, max}`) → {pct, max} | null. */
+export function voucherInfo(character) {
+  const v = character?.movingVoucher;
+  if (!isObj(v)) return null;
+  const pct = Math.round((num(v.discount) ?? 0) * 100);
+  return { pct, max: num(v.max) ?? null };
 }
 
 /** Market multiplier of the room (`room.housingMarket {eraId, mult}`) → {mult, pct, dir: up|down|flat, text}. */
@@ -246,14 +265,16 @@ export function marketInfo(market) {
   return { mult, pct, dir, eraId: market?.eraId ?? null, text: `${dir === 'up' ? '📈' : dir === 'down' ? '📉' : '➖'} 시세 ×${mult.toFixed(2).replace(/\.?0+$/, '')}${pct ? ` (${pct > 0 ? '+' : ''}${pct}%)` : ''}` };
 }
 
-/** A character's house → {id, name, icon, price, value, boughtTurn, swaps, gain} | null. */
+/** A character's house → {id, name, icon, price, value, boughtTurn, swaps, gain, remodels (0..maxRemodels), maxRemodels} | null. */
 export function houseOf(character, meta) {
   const h = character?.house;
   if (!isObj(h) || !h.id) return null;
   const info = houseInfo(h.id, meta);
   const price = num(h.price) ?? info.price;
   const value = num(h.value) ?? price;
-  return { ...info, price, value, boughtTurn: num(h.boughtTurn), swaps: num(character.houseSwaps) ?? 0, gain: price != null && value != null ? value - price : 0 };
+  const maxRemodels = num(meta?.houses?.remodel?.max) ?? 2;
+  const remodels = Math.max(0, Math.min(maxRemodels, num(h.remodels) ?? 0));
+  return { ...info, price, value, boughtTurn: num(h.boughtTurn), swaps: num(character.houseSwaps) ?? 0, gain: price != null && value != null ? value - price : 0, remodels, maxRemodels };
 }
 
 /** Owners (character ids) of a 매물 in the room (`room.houseOwners {houseId: [charId]}` when present, else derived). */
@@ -336,6 +357,9 @@ export function familyCast(g, characters = [], { meta = null } = {}) {
     case 'dated':
       partnerEntry(partnerOfEvent(a, c), 'partner', { pose: 'cheer', emotion: 'love' });
       break;
+    case 'landed': // an outing of the two on a heart tile
+      if (a.tileType === 'heart' && c?.spouse) partnerEntry(c.spouse, 'spouse', { pose: 'cheer', emotion: 'joy' });
+      break;
     case 'proposed':
       partnerEntry(partnerOfEvent(a, c), 'partner', a.success ? { pose: 'jump', emotion: 'love', glyph: '🏡' } : { pose: 'idle', emotion: 'sweat', glyph: '🙅' });
       break;
@@ -345,6 +369,7 @@ export function familyCast(g, characters = [], { meta = null } = {}) {
     case 'childBorn':
       partnerEntry(partnerOfEvent(a, c), 'spouse', { pose: 'wave', emotion: 'joy' });
       if (isObj(a.child)) childEntry(a.child, 'baby', { pose: 'jump', emotion: 'joy' });
+      if (isObj(a.twin)) childEntry(a.twin, 'baby', { pose: 'jump', emotion: 'joy' }); // 쌍둥이
       break;
     case 'childGrew': {
       // the event's copy first (the state may already be further on)
@@ -391,8 +416,6 @@ export const CHILD_GROW = Object.freeze({
   exam: { label: '펫 경연대회', icon: '🏆', scene: 'stage' },
   job: { label: '펫 스타 데뷔', icon: '⭐', scene: 'stage' },
 });
-/** 펫 경연대회 results (childGrew exam `result`: elite → 우승, college → 입상, fail → 탈락). */
-export const PET_CONTEST = Object.freeze({ elite: '🏆 우승!', college: '🥈 입상', fail: '📖 탈락… 다음 기회에' });
 
 // ---------- prompts ----------
 
@@ -454,6 +477,7 @@ export function houseOptions(p, { room = null, meta = null, character = null } =
   const listings = [];
   let pass = null;
   for (const o of p?.options ?? []) {
+    if (o.id === 'remodel') continue; // its own row (houseArt.js)
     const houseId = o.houseId ?? (String(o.id).startsWith('buy:') ? String(o.id).slice(4) : null);
     if (!houseId || isPass(o)) {
       pass ??= o;

@@ -168,7 +168,11 @@ export function breathePose(t, phase = 0, amp = 0.025) {
  *   idle   = waiting for my pull: a little smaller, bottom right (portrait: right, above the command row)
  *   mini   = my turn while the whole-map view is open: a small dial in the bottom-right corner
  * `sheet` = height of the aim panel along the bottom of an upright phone (실력 룰렛): the waiting wheel stands on top of it.
+ * The waiting ball bounces `WHEEL_DROP` (share of the box) below the box: that strip is kept free of the screen edge and the key hints.
  */
+export const WHEEL_DROP = 0.07;
+/** Height of plate, clock and pins at the top of an upright phone (css px). */
+const PORT_HUD = 146;
 export function rouletteRegion(mode, w, h, { beside = 0, sheet = 0 } = {}) {
   const narrow = w < h * 0.9;
   if (narrow && sheet > 0 && mode !== 'active') {
@@ -176,15 +180,17 @@ export function rouletteRegion(mode, w, h, { beside = 0, sheet = 0 } = {}) {
     return { x: Math.round((w - size) / 2), y: Math.round(h - sheet - size), size };
   }
   if (mode === 'active') {
-    const size = Math.round(narrow ? Math.min(w * 0.96, h * 0.5) : Math.min(h * 0.92, w * 0.5));
+    // (upright phone: from under the row of pins — the dial starts 9 % below its box — to over the name of the acting pin, ball included)
+    const size = Math.round(narrow ? Math.min(w * 0.96, h * 0.5, Math.max(110, (h * 0.6 - PORT_HUD) / 0.91)) : Math.min(h * 0.92, w * 0.5));
     const x = Math.round(narrow ? w - size - Math.max(4, (w - size) * 0.35) : w - size - Math.min(w * 0.015, 24));
-    const y = Math.round(narrow ? Math.max(6, h * 0.15) : (h - size) * 0.55);
+    const y = Math.round(narrow ? Math.max(6, h * 0.15, h > 480 ? PORT_HUD - size * 0.09 : 0) : (h - size) * 0.55);
     return { x, y, size };
   }
   if (mode === 'mini') {
     const size = Math.round(narrow ? Math.min(w * 0.34, h * 0.22) : Math.min(h * 0.3, w * 0.2));
-    return { x: Math.round(w - size - 8 - beside), y: Math.round(h - size - h * (narrow ? 0.13 : 0.085)), size };
+    const keys = narrow ? h * 0.13 : h <= 520 ? 58 : h * 0.1; // the row of keys below it
+    return { x: Math.round(w - size - 8 - beside), y: Math.round(h - keys - size * (1 + WHEEL_DROP)), size };
   }
   const size = Math.round(narrow ? Math.min(w * 0.68, h * (h < 700 ? 0.3 : 0.36)) : Math.min(h * 0.72, w * 0.42)); // short phones: clear of the pieces
-  return { x: Math.round(w - size - (narrow ? 0 : Math.min(w * 0.01, 16))), y: Math.round(narrow ? h * 0.87 - size : h - size - Math.max(4, h * 0.02)), size };
+  return { x: Math.round(w - size - (narrow ? 0 : Math.min(w * 0.01, 16))), y: Math.round(narrow ? h * 0.87 - size : h - size * (1 + WHEEL_DROP) - Math.max(3, h * 0.006)), size };
 }

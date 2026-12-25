@@ -64,13 +64,13 @@
 .scard-stat i { font-style: normal; font-size: 16px; } .scard-stat b { font-size: 32px; font-weight: 900; line-height: 1; }
 .scard-stat em { width: 82%; height: 6px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
 .scard-stat em::after { content: ''; display: block; width: var(--p); height: 100%; background: var(--g-sel, #fff100); }
-.scard-stat.lit { background: linear-gradient(#16a0b4, #0d6f8c); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); } .scard-stat.lit.down { background: linear-gradient(#7d6ad8, #4a3a9e); }
-.scard-stat u { position: absolute; right: 4px; top: 4px; text-decoration: none; font-size: 14px; color: #fff100; } .scard-stat.down u { color: #ffb3b3; }
-.scard-cash { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; padding: 9px 14px; background: rgba(0, 0, 0, 0.35); border-radius: 8px; }
+.scard-stat.lit { background: linear-gradient(#16a0b4, #0d6f8c); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); } /* 「운 ▲2」 in one line: never on the number */ .scard-stat.lit { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3px; } .scard-stat.lit i { justify-self: end; white-space: nowrap; } .scard-stat.lit :is(b, em) { grid-column: 1 / -1; justify-self: center; } .scard-stat.lit.down { background: linear-gradient(#7d6ad8, #4a3a9e); }
+.scard-stat u { grid-area: 1 / 2; justify-self: start; align-self: center; text-decoration: none; font-size: 14px; line-height: 1; color: #fff100; } .scard-stat.down u { color: #ffb3b3; }
+.scard-cash { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; padding: 9px 14px; background: rgba(0, 0, 0, 0.35); border-radius: 8px; }
 .scard-cash i { font-style: normal; font-size: 16px; white-space: nowrap; } .scard-cash .gx-money { margin-left: auto; font-size: 32px; white-space: nowrap; } .scard-cash.lit.up .gx-money { color: #fff100; } .scard-cash.lit.down .gx-money { color: #ffb3b3; }
 @media (max-width: 560px) {
   .scard { grid-template-columns: 92px minmax(0, 1fr); padding: 12px; gap: 5px 9px; border-block-width: 7px; } .scard-head b { font-size: 19px; }
   .scard-stats { gap: 2px; padding: 4px; } .scard-stat { padding: 6px 2px 8px; } .scard-stat i { font-size: 12px; } .scard-stat b { font-size: 23px; } .scard-cash .gx-money { font-size: 23px; } .scard-cash { padding: 7px 10px; }
-  .scard-stat u { top: auto; right: 2px; bottom: 20px; font-size: 12px; } /* beside the number: a narrow cell has no room next to the label */
+  .scard-stat u { font-size: 11px; }
 }
 @media (max-width: 360px) { .scard-cash .gx-money { font-size: 20px; letter-spacing: -0.03em; } }

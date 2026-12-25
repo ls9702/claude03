@@ -287,6 +287,19 @@ export function mcArt(id, { expression = 'neutral', pose = 'idle' } = {}, find =
   return find({ kind: 'mc', mc: id, expression }) ?? base;
 }
 
+/** Warm the pictures a set of lines needs, so a dog never shows up as an empty place. */
+export function preloadMc(lines, find = findAsset) {
+  if (typeof Image !== 'function') return Promise.resolve();
+  const urls = new Set((lines ?? []).filter((l) => l?.speaker).flatMap((l) => [mcArt(l.speaker, l, find)?.url, mcArt(l.speaker, {}, find)?.url]).filter(Boolean));
+  return Promise.all(
+    [...urls].map((src) => {
+      const im = new Image();
+      im.src = src;
+      return im.decode?.().catch(() => {});
+    }),
+  );
+}
+
 /** CH-2 blink / talk overlays of an MC's neutral art ({eyes, mouth}: accepted `mc-<dog>-eyes-closed|mouth-open` or null). */
 export function mcOverlays(id, find = findAsset) {
   const pick = (part) => {
@@ -336,7 +349,7 @@ export function renderMc(id, { expression = 'neutral', pose = 'idle', size = 96,
     ov = art && art.meta?.expression === 'neutral' && !art.meta?.pose ? mcOverlays(id, find) : {};
     if (art) {
       const o = (a, cls) => (a ? `<img class="mc-ov ${cls}" src="${a.url}" alt="" decoding="async" draggable="false" style="${overlayStyle(a)}">` : '');
-      el.innerHTML = `<img class="mc-img" src="${art.url}" alt="${MC_NAMES[id] ?? ''}" decoding="async" draggable="false">${o(ov.eyes, 'mc-ov-eyes')}${o(ov.mouth, 'mc-ov-mouth')}`;
+      el.innerHTML = `<img class="mc-img" src="${art.url}" alt="${MC_NAMES[id] ?? ''}" decoding="sync" draggable="false">${o(ov.eyes, 'mc-ov-eyes')}${o(ov.mouth, 'mc-ov-mouth')}`;
       el.querySelector('img').addEventListener('error', () => {
         broken = true;
         paint();

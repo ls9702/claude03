@@ -1891,7 +1891,7 @@ export function renderChara(look, opts = {}) {
       player.done.then(() => riders.forEach((g) => g.removeAttribute('transform')));
       sheet = player;
       // canvas sheets (CH-2) draw their own squash; the rig keeps the hop (root translation) going under them
-      const hop = s.rect && rig ? rig.play(action, { squash: 0.2 }) : Promise.resolve(true);
+      const hop = s.rect && rig ? rig.play(action, { ...el.motion, squash: 0.2 }) : Promise.resolve(true);
       const shown = player.done.then((ok) => {
         if (sheet === player) el.classList.remove('sheet-on');
         return ok;
@@ -1902,7 +1902,7 @@ export function renderChara(look, opts = {}) {
         return ok;
       });
     }
-    const p = rig ? rig.play(action, o) : Promise.resolve(false);
+    const p = rig ? rig.play(action, { ...el.motion, ...o }) : Promise.resolve(false); // `el.motion` = defaults of the host (cut-ins: lower hops)
     return p.then((ok) => {
       const a = POSE_ACTION[pose];
       if (ok && a && !ONE_SHOT.has(a)) rig?.loop(a);

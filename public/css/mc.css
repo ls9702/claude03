@@ -89,8 +89,9 @@
 @keyframes mc-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* ---------- small MCs inside an event cut-in: bottom right of the window, the bubble at their left ---------- */
-.ci-mc { position: absolute; right: 1%; bottom: 0; z-index: 6; --mc-size: clamp(76px, 27cqh, max(150px, calc(var(--u, 1) * 150px))); animation: mc-slide-in 0.3s var(--ease-pop) both; }
-.ci-mc .mc-bubble { position: absolute; right: calc(100% + 12px); bottom: calc(var(--mc-size) * 0.34); width: max-content; max-width: min(46cqw, 420px); margin: 0; font-size: clamp(15px, 4.4cqh, max(21px, calc(var(--u, 1) * 21px))); }
+/* the dogs' corner of a cut-in (its place: cutinFit.js zones): they stand at the right, the bubble to their left */
+.ci-mc { position: absolute; z-index: 6; --mc-size: 130px; animation: mc-slide-in 0.3s var(--ease-pop) both; } .cutin .ci-fx .ci-mc .mc-booth { height: 100%; display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: calc(var(--u, 1) * 16px); } .cutin .ci-fx .ci-mc .mc-row { flex: none; order: 2; }
+.cutin .ci-fx .ci-mc .mc-bubble { position: relative; inset: auto; order: 1; align-self: flex-end; width: auto; min-width: 0; max-width: calc(var(--u, 1) * 440px); max-height: 100%; box-sizing: border-box; margin: 0 0 calc(var(--mc-size) * 0.16); font-size: max(15px, calc(var(--u, 1) * 20px)); }
 @keyframes mc-slide-in { from { transform: translateX(60%); opacity: 0; } }
 .ci-mc .mc-bubble::after { left: auto !important; right: -9px !important; bottom: 38% !important; border: inherit; border-left: 0; border-bottom: 0; transform: rotate(45deg); }
 
@@ -101,6 +102,7 @@
 .ci-studio .mc-row { position: absolute; left: 6%; right: 6%; bottom: 1.5%; justify-content: space-between; gap: 0; }
 .ci-studio .mc:not(.speaking) { filter: none; } .ci-studio .mc.speaking { transform: scale(1.07); }
 .ci-studio .mc.speaking::after { content: '♪'; position: absolute; right: 2%; top: 2%; font: 400 calc(var(--mc-size) * 0.2)/1 var(--font-impact); color: var(--g-sel); -webkit-text-stroke: 6px #2b2328; paint-order: stroke fill; animation: mc-float 0.7s ease-in-out infinite; }
+.ci-studio .mc-row > .mc:first-child:not(:only-child).speaking::after { right: auto; left: 0; } /* on the outer side: never over the news board */
 .cutin.portrait .ci-studio { --mc-size: 47cqw; } .cutin.portrait .ci-studio .mc-row { left: 1%; right: 1%; bottom: 9%; }
 .ci-studio .mc-desk { display: none; }
 .ci-text .mc-line-who { display: inline-block; margin-right: 0.4em; padding: 0.1em 0.7em 0; font-size: 0.84em; line-height: 1.35; color: #fff; border-radius: 999px; } .ci-text .mc-line-who.hoya { background: #e8650f; } .ci-text .mc-line-who.bomi { background: #5b48e8; }
@@ -154,15 +156,15 @@
 
 /* the right-anchored booth (board corner): the bubble hangs to the left, its tail over the speaker */
 .mc-corner .mc-bubble::after { left: auto; right: calc(var(--mc-size, 72px) * 0.4); }
-.mc-corner .mc-booth.duo .mc-bubble:not(.right)::after { right: calc(var(--mc-size, 72px) * 1.3); }
+body:not([data-screen='game']) .mc-corner .mc-booth.duo .mc-bubble:not(.right)::after { right: calc(var(--mc-size, 72px) * 1.3); } /* (in a game the bubble stands beside the dogs: css/hud.css) */
 .mc-bubble { overflow-wrap: anywhere; }
 
 /* several figures share the picture: the bubble stands above the dogs, not across the figures */
-.cutin.crowd .ci-mc .mc-bubble { right: 0; bottom: calc(100% + 8px); max-width: 27cqw; }
-.cutin.crowd .ci-mc .mc-bubble::after { left: auto !important; right: 28% !important; bottom: -9px !important; border: inherit; border-top: 0; border-left: 0; }
+
 .ci-mc.wait { visibility: hidden; animation: none; }
-/* upright phones: the dogs and their line are a row of the dialogue box */
-.cutin .ci-extra .ci-mc { position: static; --mc-size: 50px; margin-top: 8px; animation: none; }
+/* the dogs and their line as a row of the dialogue box (upright phones, crowded pictures) */
+.cutin .ci-extra .ci-mc { position: static; --mc-size: max(50px, calc(var(--u, 1) * 74px)); margin-top: 8px; animation: none; }
 .cutin .ci-extra .ci-mc .mc-booth { display: flex; flex-direction: row; align-items: center; gap: 14px; } .cutin .ci-extra .ci-mc .mc-row { flex: none; order: 0; gap: 0; }
-.cutin .ci-extra .ci-mc .mc-bubble { order: 1; position: relative; inset: auto; flex: 1; width: auto; max-width: none; min-height: 44px; box-sizing: border-box; padding: 5px 12px 4px; font-size: 14.5px; line-height: 1.35; }
+.cutin .ci-extra .ci-mc .mc-bubble { order: 1; position: relative; inset: auto; flex: 0 1 auto; width: auto; min-width: 8em; max-width: none; min-height: 44px; box-sizing: border-box; padding: 5px 12px 4px; font-size: max(14.5px, calc(var(--u, 1) * 20px)); line-height: 1.35; }
+@media (max-width: 359px) { .cutin.portrait .ci-extra > .ci-mc { --mc-size: 42px; margin-right: 9px; } .cutin .ci-extra .ci-mc .mc-booth { gap: 11px; } .cutin .ci-extra .ci-mc .mc-bubble { font-size: 13.5px; padding-inline: 9px; letter-spacing: -0.02em; } }
 .cutin .ci-extra .ci-mc .mc-bubble::after { left: -9px !important; right: auto !important; bottom: 40% !important; border: inherit; border-top: 0; border-right: 0; }

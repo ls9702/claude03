@@ -6,7 +6,7 @@
 //   proposeOptionsHtml(p, who, …) → 「같이 살자!」 제안: chance % meter + 「같이 살자!」 / 「조금 더 친해지기」
 //   familyOptionsHtml(p, who, …)  → one of the above by `p.kind` (null for other prompts)
 //   partnerCardHtml(info)         → 단짝 후보 / 단짝 card (portrait · species · trait · ★ · 단짝 생활비)
-//   familyDetailHtml(character)   → side-list detail rows: ❤️ 친밀도 bar, 단짝, 반려동물, 집
+//   familyDetailHtml(character)   → status sheet rows: 집 (★ remodels), ❤️ 친밀도 bar, 단짝, 반려동물 (+ 🐾 places)
 import { esc, won as wonFmt } from '../format.js';
 import { portraitHtml } from './chara.js';
 import { affectionInfo, childLook, dateOptions, familyOf, houseOf, marketInfo, meetOptions, npcCharacter, proposeOptions } from '../shared/family.js';
@@ -98,13 +98,25 @@ export function partnerCardHtml(info, { label = '', won = wonFmt, size = 40 } = 
 }
 
 /**
- * Side-list detail rows (「단짝 후보」「단짝」「반려동물」「집」). Empty string when the character has none of the fields.
+ * Status sheet rows (「집」「단짝 후보」「단짝」「반려동물」). Empty string when the character has none of the fields.
  * @param {object} c  character
- * @param {{meta?, room?, avatars?, artFor?, won?}} opts
+ * @param {{meta?, room?, artFor?, won?, paws?: string}} opts  `paws` = the pet places of the home (ui/statusFacts.js)
  */
-export function familyDetailHtml(c, { meta = null, room = null, artFor = () => null, won = wonFmt } = {}) {
+export function familyDetailHtml(c, { meta = null, room = null, artFor = () => null, won = wonFmt, paws = '' } = {}) {
   const f = familyOf(c, meta);
   const facts = [];
+  const h = houseOf(c, meta);
+  if (h) {
+    const era = room?.board?.eras?.[room?.eraIndex]?.id;
+    const market = [room?.housingMarket, room?.midMarket].find((m) => m && (!era || !m.eraId || m.eraId === era)); // the news of this era
+    const mk = marketInfo(market);
+    const stars = h.remodels ? `<span class="fh-stars" role="img" aria-label="리모델링 ${h.remodels}번" title="리모델링 ${h.remodels}번 (최대 ${h.maxRemodels}번)">${'★'.repeat(h.remodels)}</span>` : '';
+    facts.push(
+      `<div class="gd-fact"><span class="gd-k">집</span><span class="gd-v fam-house">${houseArtHtml(h.id, { art: artFor('house', h.id), label: h.name, cls: 'fh-art' })}<span><b>${esc(h.name)}${stars}</b><small>집값 ${esc(won(h.value ?? 0))}${
+        h.gain ? ` (산 값보다 ${h.gain > 0 ? '+' : ''}${esc(won(h.gain))})` : ''
+      }${h.swaps ? ` · 🔁 이사 ${h.swaps}번` : ''}</small>${mk && mk.dir !== 'flat' ? `<small class="fh-mk ${mk.dir}">${mk.dir === 'up' ? '📈' : '📉'} 이번 시대에 집값이 ${Math.abs(mk.pct)}% ${mk.dir === 'up' ? '올랐어요' : '내렸어요'}</small>` : ''}</span></span></div>`,
+    );
+  }
   if (f.partner) {
     const aff = f.affection ?? affectionInfo(c.love, meta);
     facts.push(
@@ -127,17 +139,8 @@ export function familyDetailHtml(c, { meta = null, room = null, artFor = () => n
           const look = childLook(spec, { meta });
           return `<span class="fam-kid${k.genius ? ' genius' : ''}" title="${esc(`${k.name} · ${k.speciesName} · ${k.stageLabel}${k.genius ? ' · 천재 펫' : ''}${k.traitName ? ` · ${k.traitName}` : ''}`)}">${npcPortrait(spec, { size: 30, crop: 'face', avatar: look, prefix: 'child' })}<small>${esc(k.name)}</small><em>${esc(k.speciesIcon)} ${esc(k.stageLabel)}</em>${k.genius ? '<i class="kid-genius">🌟 천재 펫</i>' : ''}</span>`;
         })
-        .join('')}</span></div>`,
+        .join('')}${paws ? `<span class="gd-home">${paws}</span>` : ''}</span></div>`,
     );
-  }
-  const h = houseOf(c, meta);
-  if (h) {
-    const mk = marketInfo(room?.housingMarket);
-    facts.push(
-      `<div class="gd-fact"><span class="gd-k">집</span><span class="gd-v fam-house">${houseArtHtml(h.id, { art: artFor('house', h.id), label: h.name, cls: 'fh-art' })}<span><b>${esc(h.icon)} ${esc(h.name)}</b><small>가치 ${esc(won(h.value ?? 0))}${
-        h.gain ? ` (${h.gain > 0 ? '+' : ''}${esc(won(h.gain))})` : ''
-      }${h.swaps ? ` · 🔁 갈아타기 ${h.swaps}회` : ''}</small>${mk ? `<small class="mk ${mk.dir}">${esc(mk.text)}</small>` : ''}</span></span></div>`,
-    );
-  }
+  } else if (paws && (h || f.spouse)) facts.push(`<div class="gd-fact"><span class="gd-k">반려동물</span><span class="gd-v"><span class="gd-home">${paws}</span></span></div>`);
   return facts.join('');
 }

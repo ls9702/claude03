@@ -50,7 +50,7 @@ export function createOrbitControls(dom, { state, onInput = () => {}, onTap = ()
       }
     }
     pts.set(ev.pointerId, { ...p, button: ev.button, shift: ev.shiftKey });
-    if (pts.size === 1) start = { ...p, t: performance.now(), moved: false };
+    if (pts.size === 1) start = { ...p, t: ev.timeStamp, moved: false }; // (the event's own time: a busy frame does not make a tap long)
     else start = null;
     lastPinch = null;
   }
@@ -103,7 +103,7 @@ export function createOrbitControls(dom, { state, onInput = () => {}, onTap = ()
     }
     if (!pts.has(ev.pointerId)) return;
     pts.delete(ev.pointerId);
-    if (start && !start.moved && pts.size === 0 && performance.now() - start.t < 450) {
+    if (start && !start.moved && pts.size === 0 && ev.timeStamp - start.t < 450) {
       const p = rel(ev);
       onTap(p.x, p.y);
     }

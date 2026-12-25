@@ -10,18 +10,19 @@
 :is(.ci-options, .g-sheet) :is(.shop-item, .house-item, .partner-item, .job-card, .isl-tier, .au-lot, .isl-num):is(.sel, .picked, :focus-visible):not(:disabled) { color: #2a2226; background: linear-gradient(#fffde0, #fff100); border-color: #2b2328; outline: max(3px, calc(var(--u, 1) * 4px)) solid #fff; }
 @media (hover: hover) { :is(.ci-options, .g-sheet) :is(.shop-item, .house-item, .partner-item, .job-card, .isl-tier, .au-lot, .isl-num):hover:not(:disabled) { color: #2a2226; background: linear-gradient(#fffde0, #fff100); } }
 :is(.ci-options, .g-sheet) :is(.shop-item, .house-item, .partner-item, .job-card, .isl-tier, .au-lot):disabled:not(.picked) { color: #6b5f66; background: #d9d3d6; opacity: 1; filter: none; box-shadow: none; }
-.ci-options :is(.shop-item, .house-item, .partner-item, .job-card, .isl-tier, .au-lot, .isl-num).sel:not(:disabled)::after { top: auto; bottom: calc(var(--u) * -8px); right: calc(var(--u) * -20px); margin: 0; }
 :is(.ci-options, .g-sheet) :is(.shop-grid, .house-grid, .partner-grid, .job-grid) { gap: max(7px, calc(var(--u, 1) * 14px)); margin: 0; width: 100%; }
 /* explicit (2 classes): cards.css / game.css carry older column rules */
 :is(.ci-options, .g-sheet) :is(.shop-grid, .house-grid, .partner-grid, .job-grid) { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
 :is(.ci-options, .g-sheet) :is(.shop-item, .house-item, .partner-item, .job-card, .isl-tier, .au-lot, .isl-num) > * { flex: none; }
 :is(.ci-options, .g-sheet) :is(.house-item, .partner-item, .job-card) :is(.ci-opt-desc, .ci-opt-badges) { flex-basis: auto; margin: 0; }
+:is(.ci-options, .g-sheet) .job-card .ci-opt-desc { font-size: max(13px, calc(var(--u, 1) * 13.5px)); } :is(.ci-options, .g-sheet) .job-card .jc-risk { color: #b3261e; }
 /* few wide cards do not stretch over the whole window */
 .cutin:not(.portrait) .ci-options :is(.shop-grid, .house-grid, .job-grid) { max-width: calc(var(--u) * 322px * var(--n, 3)); }
 .cutin:not(.portrait) .ci-options .partner-grid { max-width: calc(var(--u) * 330px * var(--n, 2)); }
 /* the way out of a card row: a slim dark pill */
 .ci-options :is(.shop-leave, .house-pass, .fam-pass, .slim, .au-leave) { width: auto; min-width: calc(var(--u) * 320px); min-height: max(42px, calc(var(--u) * 48px)); margin: 0; padding-top: 5px; padding-bottom: 4px; font-size: max(16px, calc(var(--u) * 21px)); }
-.ci-options .ci-opt-list.tail { width: auto; }
+@media (min-width: 360px) { .cutin:is(.portrait, .short) .ci-options :is(.shop-leave, .house-pass):not(.house-sides > *) { padding-inline: 34px; } } /* (the pointer hand at the corner needs the end of the line) */
+.ci-options .ci-opt-list.tail { width: auto; margin-top: max(10px, calc(var(--u) * 12px)); }
 .g-sheet :is(.shop-leave, .house-pass, .fam-pass, .au-leave) { justify-content: center; margin-top: 10px; }
 
 /* shop */
@@ -55,7 +56,6 @@
 .cutin.onboard:not(.portrait) .route-card .rc-ic { grid-row: 1 / span 2; } .cutin.onboard:not(.portrait) .route-card .rc-name:last-child { grid-row: 1 / span 2; }
 .ci-options .route-card:is(.sel, .picked):not(:disabled) { color: #fff; background: var(--rc, #6d5c64); border-color: var(--g-sel); box-shadow: 0 0 0 max(3px, calc(var(--u, 1) * 5px)) var(--g-sel), 0 6px 0 rgba(20, 10, 18, 0.4); transform: translateY(calc(var(--u, 1) * -6px)); }
 @media (hover: hover) { .ci-options .route-card:hover:not(:disabled) { color: #fff; background: var(--rc, #6d5c64); } }
-.ci-options .route-card.sel:not(:disabled)::after { top: auto; bottom: calc(var(--u) * -14px); right: calc(var(--u) * -20px); margin: 0; }
 
 /* friends */
 .pi-portrait { display: grid; place-items: center; width: calc(var(--u, 1) * 108px); height: calc(var(--u, 1) * 108px); min-width: 62px; min-height: 62px; overflow: hidden; background: #ffe4f1; border: 3px solid #ec3f96; border-radius: 50%; } .pi-portrait .av-pt, .pi-portrait svg, .pi-portrait canvas { width: 100% !important; height: 100% !important; display: block; }
@@ -82,7 +82,6 @@
 
 /* 고향 · 산사 · 제주 · 인생역전 */
 :is(.ci-options, .g-sheet) .sm-opt.train .sm-stat-ic { display: grid; place-items: center; width: 1.3em; height: 1.3em; background: #fff !important; border-radius: 50%; box-shadow: inset 0 0 0 4px var(--sc, #888); font-size: max(24px, calc(var(--u, 1) * 34px)) !important; }
-:is(.ci-options, .g-sheet) .sm-balls { display: flex; } :is(.ci-options, .g-sheet) .sm-balls .lotto-ball + .lotto-ball { margin-left: -8px; }
 .sm-allin-info { margin: 0 0 8px; padding: 5px 18px 4px; color: #fff; background: rgba(46, 36, 42, 0.92); border-radius: 999px; font-weight: 800; } .sm-allin-info b { color: var(--g-sel); }
 :is(.ci-options, .g-sheet) .sm-allin { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: calc(var(--u, 1) * 620px); }
 :is(.ci-options, .g-sheet) .sm-num { min-height: 56px; padding: 6px; justify-content: center; border-radius: 16px; } .sm-num b { font: 400 max(24px, calc(var(--u, 1) * 34px))/1 var(--font-impact); }
@@ -103,7 +102,7 @@
 .ct-theme { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .ct-theme i { font-style: normal; font-size: max(24px, calc(var(--u, 1) * 36px)); line-height: 1; } .ct-theme b { font: 400 max(18px, calc(var(--u, 1) * 26px))/1.2 var(--font-display); overflow-wrap: anywhere; }
 .ct-stat, .ct-item { padding: 2px 12px 1px; font: 800 max(14px, calc(var(--u, 1) * 17px))/1.4 var(--font-ui); border-radius: 999px; white-space: nowrap; } .ct-stat { color: #fff; background: #2f6fe0; } .ct-item { color: #4a2c00; background: #ffe98a; }
 .ct-odds { display: flex; align-items: center; gap: 10px; } .ct-odds .sm-chance { flex: 1; } .ct-odds small { padding: 2px 12px 1px; color: #fff; background: rgba(46, 36, 42, 0.92); border-radius: 999px; font: 800 max(14px, calc(var(--u, 1) * 16px))/1.4 var(--font-ui); white-space: nowrap; }
-.ct-opt .ci-opt-l { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .ct-fee { padding: 1px 10px 0; font-size: 0.62em; font-weight: 800; color: #4a2c00; background: #ffe98a; border-radius: 999px; white-space: nowrap; align-self: flex-start; }
+.ct-opt .ci-opt-l { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .ct-fee { padding: 1px 10px 0; font-size: max(12.5px, 0.62em); font-weight: 800; color: #4a2c00; background: #ffe98a; border-radius: 999px; white-space: nowrap; align-self: flex-start; margin: 1px 0 3px; } .ct-opt.sel:not(:disabled) .ct-fee { background: #fff; }
 
 /* 한방역전섬 */
 :is(.ci-options, .g-sheet) :is(.isl-card, .au-card) { display: grid; gap: max(7px, calc(var(--u, 1) * 10px)); width: 100%; min-width: 0; margin: 0; }
@@ -113,7 +112,7 @@
 :is(.ci-options, .g-sheet) .isl-tier { gap: 5px; border-top-width: max(9px, calc(var(--u, 1) * 13px)); } .isl-tier.t-all { border-top-color: #e60012 !important; } .isl-tier.t-half { border-top-color: #ff8a00 !important; } .isl-tier.t-little { border-top-color: #18a999 !important; }
 .isl-top { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 8px; } .isl-name { font: 400 max(17px, calc(var(--u, 1) * 25px))/1.2 var(--font-display); } .isl-risk { font-size: 0.86em; letter-spacing: -0.08em; }
 .isl-money { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; } .isl-stake b { font-size: 1.1em; } .isl-money .isl-win { width: 100%; box-sizing: border-box; padding: 2px 6px 0; background: #ffe98a; border-radius: 10px; } .isl-tier .isl-win b { font: 400 1.5em/1 var(--font-impact); color: #d3121f; }
-.isl-tier:is(.sel, :hover):not(:disabled) .isl-win { background: #fff; }
+.isl-tier:is(.sel, :hover):not(:disabled) .isl-win { background: #fff; } .isl-win > i { font-style: normal; }
 .isl-odds { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; } .isl-count { font-weight: 800; }
 .isl-dots { display: flex; gap: 2px; min-width: 0; } .isl-dots i { flex: 0 1 max(10px, calc(var(--u, 1) * 14px)); min-width: 0; aspect-ratio: 1; box-sizing: border-box; background: #fff; border: 2px solid #a99aa2; border-radius: 50%; } .isl-dots i.on { background: #ff8a00; border-color: #9c4a00; } .isl-dots i.on.lucky { background: #1fae3c; border-color: #0c6a20; }
 .isl-risknote { margin-top: auto; font-size: max(13px, calc(var(--u, 1) * 15px)); font-weight: 800; color: #5d4f57; } .isl-tier.bust .isl-risknote { color: #c1121f; }
@@ -134,17 +133,17 @@
 .chance-meter { position: relative; display: block; width: 100%; height: max(20px, calc(var(--u, 1) * 26px)); margin: 4px 0 2px; box-sizing: border-box; overflow: hidden; background: rgba(0, 0, 0, 0.55); border: 2px solid #fff; border-radius: 999px; }
 .chance-meter i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ff8fd0, #ec3f96); border-radius: 999px; animation: fam-meter 0.7s 0.2s ease-out both; } .chance-meter b { position: relative; display: block; text-align: center; color: #fff; font: 800 max(13px, calc(var(--u, 1) * 17px))/max(16px, calc(var(--u, 1) * 22px)) var(--font-ui); -webkit-text-stroke: 3px rgba(43, 35, 40, 0.9); paint-order: stroke fill; }
 @keyframes fam-meter { from { width: 0; } } .ci-opt .chance-meter { flex-basis: 100%; }
-.ci-opt-badge.heart { color: #fff; background: #ec3f96; }
+.ci-opt-badge.heart { color: #a3125f; background: #ffe1ef; }
 
 /* 노년 활용 hint on goods */
 .si-senior { display: block; padding: 3px 8px 2px; font-size: max(13px, calc(var(--u, 1) * 14px)); font-weight: 800; line-height: 1.28; color: #7a3a00; background: #ffedcf; border-radius: 8px; overflow-wrap: anywhere; word-break: keep-all; }
 
 /* phones held upright: three cards stay side by side, small print goes, long lists keep one column */
 .cutin.portrait .ci-options :is(.shop-item, .house-item, .partner-item, .job-card, .au-lot) { padding: 9px 5px 8px; border-width: 3px; }
-.cutin.portrait .ci-options .job-grid:has(> :nth-child(3)) .ci-opt-desc, .cutin.portrait .ci-options .shop-grid:has(> :nth-child(3)) .si-senior { display: none; }
+.cutin.portrait .ci-options .job-grid:has(> :nth-child(3)) .ci-opt-desc:not(.jc-risk), .cutin.portrait .ci-options .shop-grid:has(> :nth-child(3)) .si-senior { display: none; }
 .cutin.portrait .ci-options .isl-tiers { grid-template-columns: 1fr; } .cutin.portrait .ci-options .isl-tier { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; align-items: center; height: auto; text-align: left; } .cutin.portrait .isl-tier :is(.isl-top) { justify-content: flex-start; } .cutin.portrait .isl-tier .isl-odds { align-items: stretch; } .cutin.portrait .isl-tier .isl-dots { justify-content: center; } .cutin.portrait .isl-tier .isl-risknote { grid-column: 1 / -1; text-align: center; }
 .cutin.portrait .au-lots { grid-template-columns: repeat(min(var(--n, 3), 3), minmax(0, 1fr)); }
-.cutin.portrait :is(.sm-train-row) { gap: 6px; }
+.cutin.portrait :is(.sm-train-row) { gap: 6px; } .cutin.portrait .sm-train-row + .sm-opts { margin-top: 6px; }
 .cutin.short .ci-options :is(.si-desc, .hi-desc, .hi-cap, .pi-desc, .isl-dots, .isl-count, .si-senior, .au-val) { display: none; }
 .cutin.short .ci-options :is(.si-art, .jc-art, .au-art, .pi-portrait) { width: 44px; height: 44px; min-width: 0; min-height: 0; } .cutin.short .ci-options .hi-art { width: 58px; } .cutin.short .ci-options :is(.shop-item, .partner-item) { gap: 2px; padding-block: 5px 6px; } .cutin.short .ci-options :is(.pi-go, .pi-stars) { display: none; } .cutin.short .ci-options .si-art { width: 38px; height: 38px; } .cutin.short .ci-options .ct-opts { grid-template-columns: 1fr 1fr; } .cutin.short .ci-options .ct-opts .c-icon, .cutin.short .ci-optfoot .ct-opt small { display: none; }
 .cutin.short .ci-options :is(.sm-opt, .hw-opt, .wd-opt, .ct-opt, .isl-side) { min-height: 42px; padding: 4px 16px; }
@@ -155,8 +154,7 @@
 .ci-options .propose-opt { flex-wrap: nowrap; border-radius: max(24px, calc(var(--u) * 38px)); }
 .ci-options .date-list .ci-opt { flex-wrap: nowrap; justify-content: space-between; min-height: max(44px, calc(var(--u) * 54px)); padding: 4px max(12px, calc(var(--u) * 18px)); font-size: max(16px, calc(var(--u) * 22px)); }
 .ci-options .date-list .ci-opt .ci-opt-l { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; text-align: left; } .ci-options .date-list .ci-opt-badges { flex: none; flex-basis: auto; margin: 0; flex-wrap: nowrap; }
-.ci-options .date-list { gap: calc(var(--u) * 6px); }
-.ci-options .sm-train-row .ci-opt.sel::after { top: auto; bottom: calc(var(--u) * -12px); right: calc(var(--u) * -12px); margin: 0; }
+.ci-options .date-list { gap: calc(var(--u) * 6px); } .cutin:not(.portrait, .short) .date-list .ci-opt:has(.ci-opt-badge:nth-child(3)) :is(.ci-opt-l, .ci-opt-badges) { column-gap: 4px; } .cutin:not(.portrait, .short) .date-list .ci-opt:has(.ci-opt-badge:nth-child(3)) .ci-opt-badge { padding-inline: 0.45em; letter-spacing: -0.03em; } /* (three chips: the name still fits one line) */
 
 .ci-options :is(.shop-leave, .house-pass, .fam-pass, .au-leave) .ci-opt-l > .ci-opt-desc { display: inline; margin-left: 0.7em; font-size: 0.72em; } .ci-options .propose-list .fam-pass .ci-opt-l > .ci-opt-desc { display: block; margin: 0; }
 .isl-odds { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; } .isl-odds .sm-chance { grid-column: 1 / -1; } .isl-dots { justify-content: flex-end; }
@@ -167,15 +165,15 @@
 .ci-hcol { display: flex; flex-direction: column; align-items: center; gap: 1cqh; min-width: 0; box-sizing: border-box; padding: 1.8cqh 0.5cqw 1.6cqh; text-align: center; background: #fffdf5; border: 3px solid #2b2328; border-radius: 16px; }
 .ci-hcol > * { flex: none; max-width: 100%; }
 .cutin.holiday-res .ci-say { display: none; } /* the board has its own title */
-.ci-hcol.win { background: linear-gradient(#fffbd0, #ffe14a); box-shadow: 0 0 0 4px #fff; } .ci-hcol.me .ci-hw-name { color: #fff; background: var(--pc, #2f6fe0); }
-.ci-hcol .ci-hw-name { max-width: 100%; box-sizing: border-box; padding: 0.1em 0.7em 0; font: 800 clamp(13px, 3.8cqh, max(20px, calc(var(--u, 1) * 20px)))/1.4 var(--font-ui); color: #2a2226; background: #eadfe4; }
+.ci-hcol.win { background: linear-gradient(#fffbd0, #ffe14a); box-shadow: 0 0 0 4px #fff; } .ci-hcol .ci-chip > * { white-space: nowrap; }
+.ci-hcol .ci-hw-name { max-width: 100%; box-sizing: border-box; padding: 0.1em 0.7em 0; font: 800 clamp(13px, 3.8cqh, max(20px, calc(var(--u, 1) * 20px)))/1.4 var(--font-ui); color: #fff; background: var(--pc, #6d5c64); }
 .ci-hface { width: 14cqh; height: 14cqh; overflow: hidden; border-radius: 50%; background: #fff; } .ci-hface .av-pt, .ci-hface svg, .ci-hface canvas { display: block; width: 100% !important; height: 100% !important; }
 .ci-hcol .ci-hw-slot { flex-direction: row; justify-content: center; gap: 4px; width: auto; height: 22cqh; } .ci-hcol .ci-hw-slot .hw { flex: none; width: 13.4cqh; height: 21.4cqh; aspect-ratio: auto; } .ci-hcol .ci-hw-slot.out { align-items: center; font: 400 clamp(14px, 4cqh, max(22px, calc(var(--u, 1) * 22px)))/1 var(--font-display); color: #8a7c84; }
 .ci-hcol .ci-hw-k { font: 400 clamp(14px, 4.4cqh, max(24px, calc(var(--u, 1) * 24px)))/1.3 var(--font-display); color: #b3121b; background: none; padding: 0; }
 .ci-hcol .ci-chip { padding: 0.14em 0.7em 0.04em; font-size: clamp(13px, 3.7cqh, max(18px, calc(var(--u, 1) * 18px))); white-space: normal; line-height: 1.24; animation: none; } .ci-hcol .ci-hres-q { font-size: clamp(12px, 3cqh, max(15px, calc(var(--u, 1) * 15px))); line-height: 1.24; color: #6b5a63; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cutin.holiday-res .ci-panels { width: 100%; height: 100%; aspect-ratio: auto; }
 .cutin.holiday-res .ci-chips { display: none; } /* the board carries every number */
-.cutin.portrait .ci-hcols { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); gap: 6px; } .cutin.portrait .ci-hface { display: none; } .cutin.portrait .ci-hcol .ci-hw-slot { height: 62px; } .cutin.portrait .ci-hcol .ci-hw-slot .hw { width: 38px; height: 61px; } .cutin.portrait .ci-hcol { padding: 6px 3px; gap: 4px; border-radius: 12px; } .cutin.portrait .ci-hcol .ci-chip { font-size: 13px; }
+.cutin.portrait .ci-hcols { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); gap: 6px; } .cutin.portrait .ci-hcols:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cutin.portrait .ci-hface { display: none; } .cutin.portrait .ci-hcol .ci-hw-slot { height: 62px; } .cutin.portrait .ci-hcol .ci-hw-slot .hw { width: 38px; height: 61px; } .cutin.portrait .ci-hcol { padding: 6px 3px; gap: 4px; border-radius: 12px; } .cutin.portrait .ci-hcol .ci-chip { font-size: 13px; }
 /* many players: no quotes */
 .ci-hboard:has(.ci-hcol:nth-child(6)) .ci-hres-q { display: none; }
 
@@ -192,14 +190,13 @@
 .ci-options .ci-opt-list:has(> :nth-child(5)) .ci-opt { min-height: max(44px, calc(var(--u) * 58px)); padding-top: 5px; padding-bottom: 4px; font-size: max(16px, calc(var(--u) * 23px)); } .ci-options .ci-opt-list:has(> :nth-child(5)) { gap: calc(var(--u) * 6px); }
 :is(.ci-options, .g-sheet) .sm-horse-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } :is(.ci-options, .g-sheet) .sm-horse-row .sm-opt { flex-direction: column; justify-content: center !important; gap: 4px; padding: max(8px, calc(var(--u, 1) * 12px)); text-align: center; } .sm-horse-row .sm-opt-body { align-items: center; width: 100%; }
 .sm-horse-row + .sm-opts { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important; margin-top: max(6px, calc(var(--u, 1) * 10px)) !important; } .cutin.portrait .sm-horse-row + .sm-opts { grid-template-columns: 1fr !important; }
-.ci-options .sm-horse-row .ci-opt.sel::after { top: auto; bottom: -8px; right: -12px; margin: 0; }
 .cutin.portrait .ci-options .sm-horse-row .sm-opt { font-size: 15px; padding: 8px 5px; } .cutin.portrait .sm-horse-row .sm-opt-art { min-width: 0; width: 56px; }
 /* upright phones */
 .cutin.portrait .ci-options :is(.hi-price, .si-price) { padding: 3px 7px 1px; font-size: 15px; white-space: nowrap; } .cutin.portrait .ci-options :is(.hi-desc, .hi-cap) { display: none; } .cutin.portrait .ci-options .si-tag { padding: 1px 6px 0; font-size: 12px; }
 .cutin.portrait .ci-options .isl-tier { grid-template-columns: auto 1fr; gap: 3px 12px; padding: 8px 12px; } .cutin.portrait .isl-tier .isl-money { grid-column: 1 / -1; grid-row: 2; flex-direction: row; justify-content: space-between; gap: 8px; } .cutin.portrait .isl-tier .isl-money .isl-win { width: auto; padding: 1px 10px 0; } .cutin.portrait .isl-tier .isl-stake { white-space: nowrap; }
 .cutin.portrait .isl-tier .isl-odds { grid-column: 2; grid-row: 1; display: block; } .cutin.portrait .isl-tier .isl-odds > :not(.sm-chance) { display: none; } .cutin.portrait .isl-tier:not(.bust):not(:disabled) .isl-risknote { display: none; }
 .cutin.portrait .isl-side { font-size: 16px; } .cutin.portrait .isl-side .c-icon { display: none; } .cutin.portrait .isl-side .ci-opt-l { align-items: center; text-align: center; }
-.cutin.portrait .ci-hboard { overflow-y: auto; pointer-events: auto; padding: 34px 5px 6px; gap: 8px; justify-content: flex-start; } .cutin.portrait .ci-hboard .ci-hw-title { font-size: 19px; } .cutin.portrait .ci-hcol .ci-hres-q { display: none; } .cutin.portrait .ci-hcol .ci-hw-name { font-size: 14.5px; padding-inline: 0.4em; } .cutin.portrait .ci-hcol > :is(.ci-hw-name, .ci-hw-slot, .ci-chip) { flex: none; }
+.cutin.portrait .ci-hboard { overflow-y: auto; pointer-events: auto; padding: 34px 5px 6px; gap: 8px; justify-content: safe center; } .cutin.portrait .ci-hboard .ci-hw-title { font-size: 19px; } .cutin.portrait .ci-hcol .ci-hres-q { display: none; } .cutin.portrait .ci-hcol .ci-hw-name { font-size: 14.5px; padding-inline: 0.4em; } .cutin.portrait .ci-hcol > :is(.ci-hw-name, .ci-hw-slot, .ci-chip) { flex: none; }
 .cutin.portrait.holiday-res .ci-panels { height: 100%; }
 /* 전국 로또: the machine IS the studio monitor */
 .cutin.lotto .ci-lotto { transform: none; left: 50%; top: 10cqh; right: auto; translate: -50% 0; z-index: 5; display: grid; justify-items: center; gap: 2.6cqh; min-width: 64cqh; padding: 3cqh 4cqh 4cqh; background: repeating-linear-gradient(#1d3fae 0 4px, #1a389c 4px 8px); border: max(4px, 0.9cqh) solid #ffc928; border-radius: 3.4cqh; box-shadow: 0 0 0 max(3px, 0.6cqh) #1b2a6b; }
@@ -211,12 +208,24 @@
 .do-name { flex: 1 1 auto; min-width: 0; font: inherit; word-break: keep-all; overflow-wrap: normal; }
 .cutin:is(.short, .portrait) .ci-options .date-list .ci-opt .ci-opt-l { flex-wrap: wrap; row-gap: 2px; } .cutin:is(.short, .portrait) .ci-options .date-list .ci-opt-badges { margin-left: auto; justify-content: flex-end; }
 .cutin.short .ci-options .date-list .ci-opt { min-height: 40px; font-size: 15px; } .cutin.short .date-list .ci-opt-badge { padding: 1px 7px 0; font-size: 12px; }
+/* phones held sideways: two columns; the one with 🎯 취향 저격 (three badges) and a single last one take a whole row */
+.cutin.short .date-list { grid-auto-flow: dense; } .cutin.short .date-list > .ci-opt:is(:has(.ci-opt-badge:nth-child(3)), :last-child:nth-child(odd)) { grid-column: 1 / -1; }
+.cutin.short .date-list:has(> .ci-opt:not(:last-child) .ci-opt-badge:nth-child(3)) > .ci-opt:last-child:nth-child(odd):not(:has(.ci-opt-badge:nth-child(3))) { grid-column: auto; }
+.cutin.short .ci-options .date-list .ci-opt:not(:has(.ci-opt-badge:nth-child(3))) .ci-opt-l { flex-direction: column; flex-wrap: nowrap; justify-content: center; text-align: center; } .cutin.short .ci-options .date-list .ci-opt:not(:has(.ci-opt-badge:nth-child(3))) :is(.do-name, .ci-opt-badges) { flex: none; margin: 0; } /* every half row: name above, chips below */
+.cutin.short .ci-options .date-list > .ci-opt { padding-inline: 10px; } .cutin.short .date-list > .ci-opt .c-icon { display: none; }
 .cutin.short .sm-horse-row + .sm-opts .sm-opt-art { display: none; } .cutin.short .ci-options .sm-horse-row .sm-opt { padding-block: 3px; gap: 1px; } .cutin.short .ci-options .sm-horse-row .sm-opt-art { width: 44px; min-width: 0; }
 .cutin.short .ci-say:has(.ci-badge) { gap: 1.6cqh; } .cutin.short .ci-say:has(.ci-badge) .ci-sign .gx-lettering { font-size: min(17cqh, calc(42cqw / max(3, var(--n)))); } .cutin.short .ci-say:has(.ci-badge) .ci-bubble { display: none; }
 .cutin.short .ci-hcol { gap: 3px; padding-block: 5px; } .cutin.short :is(.ci-hface, .ci-hcol .ci-hres-q) { display: none; } .cutin.short .ci-hcol .ci-hw-slot { height: 38px; } .cutin.short .ci-hcol .ci-hw-slot .hw { width: 24px; height: 38px; } .cutin.short .ci-hcol .ci-chip { font-size: 12px; padding: 1px 6px 0; } .cutin.short .ci-hcol .ci-hw-name { font-size: 12.5px; }
-.cutin.short .ci-options .date-opt { padding: 3px 8px; } .cutin.short .ci-options .isl-risk { display: none; } .cutin.short .ci-options .isl-name { font-size: 15px; line-height: 1.1; } .cutin.short .ci-options .isl-tier { padding: 4px 8px; gap: 2px; } .cutin.short .isl-side { min-height: 40px !important; } .cutin.short :is(.isl-side small, .job-card .ci-opt-desc, .sm-horse-row + .sm-opts small) { display: none; } .cutin.short .ci-options .hi-art { width: 42px; }
+.cutin.short .ci-options .date-opt { padding: 3px 8px; } .cutin.short .ci-options .isl-risk { display: none; } .cutin.short .ci-options .isl-name { font-size: 15px; line-height: 1.1; } .cutin.short .ci-options .isl-tier { padding: 4px 8px; gap: 2px; } .cutin.short .isl-side { min-height: 40px !important; } .cutin.short :is(.isl-side small, .job-card .ci-opt-desc:not(.jc-risk), .sm-horse-row + .sm-opts small) { display: none; } .cutin.short .ci-options .hi-art { width: 42px; }
+.sm-brief { display: none; margin-left: 0.5em; font: 800 0.82em/1 var(--font-ui); color: #ffe34d; } .sm-opt.sel .sm-brief { color: #a3230f; } .cutin.short .sm-horse-row + .sm-opts .sm-brief { display: inline; } /* the lines are hidden here: the price stays */
 .cutin.short .ci-options :is(.isl-risknote, .isl-head) { display: none; } .cutin.short .ci-options .isl-sides { margin-top: 0; }
+@media (max-width: 359px) { .cutin.portrait .job-grid:has(> :nth-child(3)) .jc-art { width: 32px; height: 32px; min-width: 0; min-height: 0; } .cutin.portrait .job-grid:has(> :nth-child(3)) .job-card { gap: 3px; } } /* (a job with a card and a risk still leaves the character its place) */
 .cutin.portrait .job-card .ci-opt-badge { max-width: 100%; box-sizing: border-box; padding-inline: 7px; font-size: 12.5px; line-height: 1.3; white-space: normal; word-break: keep-all; }
+/* .. 인생역전 · 한방역전섬 on the smallest phones: the lines that say it twice go, stake and prize share a row */
+.sm-horse-row .nw { white-space: nowrap; }
+.cutin.portrait.tight .sm-horse-row + .sm-opts small, .cutin.portrait.tight .sm-horse-row .sm-to { display: none; } .cutin.portrait.tight .sm-horse-row + .sm-opts .sm-brief { display: inline; }
+.cutin.portrait.tight .sm-horse-row small { display: flex; flex-direction: column; font-size: 12px; letter-spacing: -0.03em; } .cutin.portrait.tight .sm-horse-row + .sm-opts .sm-opt { padding-block: 7px; min-height: 40px; }
+.cutin.portrait.tight .ci-options .isl-tier .isl-money { flex-wrap: nowrap; align-items: center; gap: 6px; font-size: 13px; } .cutin.portrait.tight .isl-tier.bust .isl-amt, .cutin.portrait.tight .isl-tier .isl-win > i { display: none; } .cutin.portrait.tight .ci-options .isl-tier .isl-win { padding-inline: 8px; }
 /* no room for three tall cards (cutin2d fit → .tight): they lie down, picture left, price right */
 .cutin.portrait.tight .ci-options :is(.shop-grid, .house-grid, .partner-grid) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .cutin.portrait.tight .ci-options :is(.shop-item, .house-item, .partner-item) { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 1px 9px; align-items: center; justify-items: start; height: auto; min-height: 0; padding: 5px 10px 4px 7px; text-align: left; }
@@ -235,7 +244,7 @@
   .cutin.portrait .ci-options .isl-tier .isl-risknote { display: none; } .cutin.portrait .ci-options .isl-tier .isl-win { font-size: 13px; } .cutin.portrait .ci-options .isl-side small { display: none; } .cutin.portrait .ci-options .isl-side { min-height: 40px; }
 }
 /* 320 px */
-@media (max-width: 350px) { .cutin.portrait .ci-options :is(.hi-price, .si-price) { font-size: 14px; } .cutin.portrait .isl-tier .isl-money { flex-wrap: wrap; } .cutin.portrait .date-list .ci-opt-badge { padding-inline: 6px; font-size: 12px; } .cutin.portrait .ci-options .date-list .ci-opt { padding-right: 34px; } }
+@media (max-width: 350px) { .cutin.portrait .ci-options :is(.hi-price, .si-price) { font-size: 14px; } .cutin.portrait .isl-tier .isl-money { flex-wrap: wrap; } .cutin.portrait .date-list .ci-opt-badge { padding-inline: 6px; font-size: 12px; }  }
 /* amounts stay in one piece, their pills inside the card */
 :is(.hi-price, .si-price, .jc-pay, .hi-disc, .pi-badges > *) { box-sizing: border-box; max-width: 100%; } :is(.hi-price, .jc-pay) b { white-space: nowrap; }
 .cutin.portrait .ci-options .jc-pay { flex-direction: column; align-items: center; gap: 0; padding: 3px 9px 1px; border-radius: 12px; line-height: 1.2; } .cutin.portrait .ci-options .jc-pay i { font-size: 12.5px; }
@@ -252,5 +261,28 @@
 }
 .g-sheet .date-opt .ci-opt-l { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; text-align: left; } .g-sheet .date-opt .ci-opt-badges { display: flex; flex: none; flex-wrap: wrap; gap: 4px; margin: 0 0 0 auto; }
 @media (max-width: 360px) { .g-sheet .date-opt .ci-opt-l { min-width: 0; } .g-sheet .date-opt .ci-opt-badges { flex: 0 1 auto; justify-content: flex-end; max-width: 100%; } .g-sheet .hi-name { grid-area: 1 / 2 / auto / -1; } .g-sheet .hi-price { grid-area: 2 / 2 / auto / -1; } .g-sheet .isl-sides { grid-template-columns: minmax(0, 1fr); } .g-sheet .pi-badges > * { padding-inline: 4px; font-size: 12px; letter-spacing: -0.03em; white-space: normal; } }
-.isl-count, .isl-win .nw { white-space: nowrap; } .g-sheet .isl-odds { grid-template-columns: minmax(0, 1fr); justify-items: center; } .g-sheet .isl-odds .sm-chance { width: 100%; } .g-sheet .isl-dots { justify-content: center; } .g-sheet .ci-opt-list { width: 100%; max-width: none; margin-inline: 0; }
+.isl-count, .isl-money .nw { white-space: nowrap; } .g-sheet .isl-odds { grid-template-columns: minmax(0, 1fr); justify-items: center; } .g-sheet .isl-odds .sm-chance { width: 100%; } .g-sheet .isl-dots { justify-content: center; } .g-sheet .ci-opt-list { width: 100%; max-width: none; margin-inline: 0; }
 @media (max-width: 600px) { .g-sheet .sm-horse-row + .sm-opts { grid-template-columns: 1fr !important; } .g-sheet .au-lots:has(> :only-child) { grid-template-columns: minmax(0, 220px); justify-content: center; } .g-sheet .isl-tier { gap: 3px; padding-block: 6px; } .g-sheet .isl-tier:not(.bust) .isl-risknote { display: none; } }
+/* 고교 첫 친구 on upright phones: the figures stand above → one line per pair, no portraits */
+.cutin.portrait .ci-pair { padding: 3px 5px 3px 14px; border-radius: 20px; } .cutin.portrait .ci-pair-av { display: none; } .cutin.portrait .ci-pair > .ci-chip { margin-left: auto; }
+/* the house card beside the figure on upright phones: a wider card */
+.cutin.portrait .ci-house { width: 46%; }
+/* the smallest phones held sideways: 같이 놀기 chips in half a column */
+@media (max-width: 700px) and (orientation: landscape) { .cutin.short .ci-options .date-list { gap: 4px; } .cutin.short .ci-options .date-list > .ci-opt { padding-inline: 6px; font-size: 14px; } .cutin.short .date-list .ci-opt-badges { gap: 2px; } .cutin.short .date-list .ci-opt-badge { padding: 1px 4px 0; font-size: 11.5px; letter-spacing: -0.04em; } }
+@media (min-width: 600px) { .cutin.portrait .ci-hcol { zoom: 1.4; } .cutin.portrait .ci-hboard .ci-hw-title { font-size: 28px; } }
+/* 쿠지 / 로또 on the air: the counter stands where the monitor was, below the title tab where it could touch it; upright phones show it (and the
+   dogs) larger, the 1등 plush stands between the dogs, the ▼ keeps its corner. Much text (.lean): other players' blanks go, then (.tight) the dogs */
+.cutin:has(.ci-kuji) .cs-monitor { visibility: hidden; } .cutin.lotto .ci-lotto-rows { margin-right: max(24px, calc(var(--u, 1) * 32px)); }
+.ci-kuji:has(.ci-kuji-slot:nth-child(5)) { top: calc(var(--u, 1) * 52px); }
+.cutin.lotto .kuji-plush { left: 50%; bottom: 21%; } .cutin.lotto .kp-toy { font-size: min(15cqw, 30cqh); }
+.cutin.portrait.lotto .ci-studio { --mc-size: 36cqw; } .cutin.portrait.lotto .kuji-plush { bottom: 16%; } .cutin.portrait.lotto .kp-toy { font-size: 24cqw; }
+.cutin.portrait .ci-kuji { top: max(12%, 38px); max-width: 96%; } .cutin.portrait .ci-kuji-box { width: 23cqw; } .cutin.portrait .ci-kuji-tix { gap: 2cqw; max-width: 62cqw; justify-content: center; } .cutin.portrait .ci-kuji .kuji-ticket { width: 18cqw; } .cutin.portrait .ci-kuji-n { max-width: 19cqw; }
+.cutin.portrait .ci-kuji:has(.ci-kuji-slot:nth-child(4)) .kuji-ticket { width: 13cqw; } .cutin.portrait .ci-kuji:has(.ci-kuji-slot:nth-child(4)) .ci-kuji-n { max-width: 14cqw; }
+.cutin.short .ci-kuji { top: max(6%, 32px); }
+/* low windows: the ticket already shows the bear, the box is decoration → the tickets and their owners get the room */
+.cutin.lotto.short :is(.kuji-plush, .ci-kuji-box) { display: none; } .cutin.lotto:is(.short, .tight) .ci-kuji .ci-kuji-tix { flex-wrap: nowrap; max-width: none; gap: 8px; }
+.cutin.lotto:is(.short, .tight) .ci-kuji .ci-kuji-slot { flex: none; } .cutin.lotto.lotto:is(.short, .tight) .ci-kuji:has(.ci-kuji-slot) .ci-kuji-n { max-width: 22cqw; }
+.cutin.lotto.lean .ci-lotto-rows:has(.won) .ci-lotto-row:not(.won):not(.me) { display: none; }
+.cutin.lotto.tight :is(.ci-studio, .kuji-plush, .ci-kuji-box) { display: none; } .cutin.lotto.tight .ci-kuji .kuji-ticket { width: min(16cqw, 32cqh); } .cutin.lotto.tight .ci-kuji-n { max-width: 19cqw; } .cutin.lotto.tight .ci-kuji { padding: 4px 10px 2px; } .cutin.lotto.tight .ci-kuji-tix { flex-wrap: nowrap; max-width: none; gap: 8px; }
+.cutin.portrait.lotto .ci-lotto { top: max(10cqh, 40px); } .cutin.portrait.lotto:has(.ci-kuji) .ci-panels { width: 100%; height: 100%; aspect-ratio: auto; }
+@media (max-height: 640px) { .cutin.portrait.lotto .ci-studio { --mc-size: 22cqw; } }

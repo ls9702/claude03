@@ -3,6 +3,7 @@
 // panels (number wheel, hammer board, trophy).
 import { esc } from '../format.js';
 import { auctionPrompt, contestPrompt, islandPickPrompt, islandPrompt, standingText } from '../shared/seniorPlay.js';
+import { stripIcon } from '../shared/submaps.js';
 
 const attrs = (p, who, o) => `data-choose="${esc(o.id)}" data-prompt="${esc(p.promptId)}" data-char="${esc(who?.id ?? '')}"${o.disabled ? ' disabled' : ''}`;
 const whoHead = (p, who) => (who && (p.forCharacterIds?.length > 1 || who.id !== p.charId) ? `<p class="ci-opt-who">${esc(who.name)}의 선택</p>` : '');
@@ -31,7 +32,7 @@ export function islandOptionsHtml(p, who, { btnClass = 'ci-opt', won = (n) => `$
       const flames = '🔥'.repeat(Math.max(1, Math.min(3, t.risk)));
       return `<button type="button" class="${esc(btnClass)} isl-tier t-${esc(t.tier)}${t.bust ? ' bust' : ''}${t.disabled ? ' off' : ''}" ${attrs(p, who, t)}>
         <span class="isl-top"><b class="isl-name">${esc(t.icon)} ${esc(t.name)}</b><span class="isl-risk" aria-label="위험도 ${t.risk}">${flames}</span></span>
-        <span class="isl-money"><span class="isl-stake">판돈 <b>${esc(won(t.stake))}</b>${t.bust ? ' (전 재산)' : ''}</span><span class="isl-win">맞히면 <b>×${esc(t.mult)}</b> <span class="nw">= ${esc(won(t.win))}</span></span></span>
+        <span class="isl-money"><span class="isl-stake">판돈 <b class="isl-amt">${esc(won(t.stake))}</b>${t.bust ? ' <span class="nw isl-all">(전 재산)</span>' : ''}</span><span class="isl-win"><i>맞히면 </i><b>×${esc(t.mult)}</b> <span class="nw">= ${esc(won(t.win))}</span></span></span>
         <span class="isl-odds"><small class="isl-count">숫자 ${t.numbers}개</small>${numberDots(t.numbers, t.lucky)}${meter(t.chance, '맞힐 확률')}</span>
         <small class="isl-risknote">${t.disabled ? esc(t.reason) : t.bust ? '🌾 틀리면 쪽박!' : '틀리면 판돈만 잃어요'}</small>
       </button>`;
@@ -90,7 +91,7 @@ export function auctionOptionsHtml(p, who, { btnClass = 'ci-opt', won = (n) => `
       const value = l.kind === 'treasure' ? '🔒 감정가 비공개 · 가짜면 헐값' : l.kind === 'junk' ? '집 안 잡동사니' : l.base != null ? `정산 가치 ${won(l.base)}` : '';
       return `<button type="button" class="${esc(btnClass)} au-lot k-${esc(l.kind)}${l.disabled ? ' off' : ''}" ${attrs(p, who, l)}>
         <span class="au-art">${art ? `<img src="${esc(art)}" alt="" decoding="async">` : `<span aria-hidden="true">${esc(l.icon)}</span>`}</span>
-        <b class="au-name">${esc(String(l.label).replace(/^\S+\s/, ''))}</b>
+        <b class="au-name">${esc(stripIcon(l.label, l.icon))}</b>
         <small class="au-val">${esc(value)}</small>
         ${range ? `<small class="au-range">🔨 ${esc(range)}</small>` : ''}
         ${l.premium ? `<span class="au-prem">💎 명품 프리미엄 ×${esc(l.premium)}</span>` : ''}

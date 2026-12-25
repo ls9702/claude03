@@ -198,7 +198,7 @@
       "replace": {
         "game_topup": {"text": "뽑기 장난감을 잔뜩 사다가 혼난 {name}"},
         "academy_loop": {"text": "공부방에서 밤늦게까지 공부하고 돌아온 {name}"},
-        "concert_ticket": {"text": "{name}, 하치와레 공연 맨 앞자리에 도전!", "good": {"text": "성공! 하치와레가 모자에 모인 동전도 나눠 줬다", "money": {"min": 0.6, "max": 1}, "stats": {"charm": 1}}, "bad": {"text": "밀려나서 간식만 잔뜩 샀다", "money": {"min": -0.6, "max": -0.3}}},
+        "concert_ticket": {"text": "{name}, 하치와레 공연 맨 앞자리에 도전!", "good": {"text": "하치와레가 모자에 모인 동전도 나눠 줬다", "money": {"min": 0.6, "max": 1}, "stats": {"charm": 1}}, "bad": {"text": "밀려나서 간식만 잔뜩 샀다", "money": {"min": -0.6, "max": -0.3}}},
         "pc_bang": {"text": "친구들과 밤샘 보드게임, {name}의 마지막 차례!", "good": {"text": "역전승! 상으로 용돈을 받았다", "money": {"min": 1, "max": 1.8}}, "bad": {"text": "꼴찌… 모두의 간식을 샀다", "money": {"min": -0.6, "max": -0.3}}},
         "hs_parttime": {"text": "{name}, 방학 동안 갑옷씨네 노동 알바로 용돈 벌이"},
         "coin_moon": {"text": "{name}, 친구 따라 모은 반짝이 돌 값이 쑥 올랐다!"},
@@ -695,7 +695,7 @@
       "promotion": [
         "승진이다! 오늘부터 {rank}!",
         "{rank} 앞치마 새로 받아야겠다!",
-        "{job} {rank}! 노력은 배신 안 해",
+        "{rank}! 노력은 배신 안 해",
         "승진 기념 라멘 쏜다! 다들 모여!",
         "{name} {rank} 됐다! 다들 보고 있어?",
         "보수 협상 들어간다~",

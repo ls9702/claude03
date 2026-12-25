@@ -1,17 +1,21 @@
 // Engine event groups / prompts → display specs of a cut-in (what it says and shows; ui/cutin2d.js draws them). Also used by the banners
 // (ui/banner.js: tag, who, text, chips, cast) and the result show. Pure apart from `artFor` lookups.
-import { won } from '../format.js';
+import { josa, won } from '../format.js';
 import { autoAdvanceMs, fallbackText, isBigWin, isCardAnchor, planCutins, poseFor, tagLabel } from './cutinMap.js';
 import { eraIntro } from './cutinShow.js';
 import { OTHERS_AUTO_MS, routeOptionInfo } from './cutinPolicy.js';
 import { mcScriptMs } from './mc.js';
 import { educationLabel, jobInfo, optionBadgeList, optionExtras, optionLabel, rankName, rankStars, salaryChip, statChip } from '../shared/growth.js';
-import { cardInfo, cardKindLabel, cardLostChips, holidayRows, itemInfo, lottoRows } from '../shared/cards.js';
+import { cardInfo, cardKindLabel, cardLostChips, holidayRows, itemInfo, lottoRows, withCardWord } from '../shared/cards.js';
 import { HOLIDAY_OPTION_ICON } from './cardArt.js';
-import { CHILD_GROW, PET_CONTEST, childInfo, familyCast, houseInfo, marketInfo, npcCharacter, partnerInfo, schoolMeetPairs, weddingGifts } from '../shared/family.js';
-import { isSubmapBig, parseOptionId, racePlan, submapInfo, submapOf, submapSuccess, treasureInfo } from '../shared/submaps.js';
+import { CHILD_GROW, childInfo, familyCast, houseInfo, marketInfo, npcCharacter, partnerInfo, schoolMeetPairs, weddingGifts } from '../shared/family.js';
+import { isSubmapBig, parseOptionId, racePlan, submapInfo, submapOf, submapSuccess } from '../shared/submaps.js';
 import { buffText, eraClock, eraClockText, passOptionExtras } from '../shared/loop.js';
 import { huntOutcome, isKujiDraw, kujiRows, kujiSummary, weedGrade, weedOutcome } from '../shared/worldPlay.js';
+import { moneyReason } from '../shared/reasons.js';
+import { mergeMoney, newCardOf, tradeInWord } from './cutinChips.js';
+import { isKingPrompt, wishExtras, wishLook } from './wishCutins.js';
+import { FRIEND_PROMPT_LOOK, awardNews, extendSpec, friendChip, friendLook, friendPromptTag } from './friendCutins.js';
 import { auctionOutcome, contestOutcome, islandOutcome, seniorItemText } from '../shared/seniorPlay.js';
 
 const REASON_ICON = {
@@ -141,8 +145,8 @@ function stage9Look(a) {
 }
 
 /**
- * 세계 설정 anchors → presentation defaults (server tone / scene / emotion win): 토벌 win (cheer, the chimera poofs away + coins) /
- * defeat (cry, the chimera gloats, 🤕 when injured), 풀뽑기 검정 pass (jump + 「합격!」 stamp) / fail (sweat) / work (wave).
+ * 세계 설정 anchors → presentation defaults (server tone / scene / emotion win): 토벌 win (cheer, the 요괴 hops along + coins) /
+ * defeat (cry, the 요괴 gloats, 🤕 when injured), 풀뽑기 검정 pass (jump + 「합격!」 stamp) / fail (sweat) / work (wave).
  */
 function worldLook(a) {
   if (a?.type === 'huntResult') {
@@ -189,7 +193,7 @@ function seniorLook(a) {
 
 
 /** Look defaults of an anchor: the first table that knows it. */
-const lookOf = (a) => STAGE6_LOOK[a.type] ?? stage7Look(a) ?? stage8Look(a) ?? stage9Look(a) ?? worldLook(a) ?? seniorLook(a) ?? null;
+const lookOf = (a) => wishLook(a) ?? friendLook(a) ?? STAGE6_LOOK[a.type] ?? stage7Look(a) ?? stage8Look(a) ?? stage9Look(a) ?? worldLook(a) ?? seniorLook(a) ?? null;
 
 /**
  * @param {{getMeta: () => object, artFor: (kind: string, id: string) => string|null, pres: () => object, isReduced: () => boolean}} deps
@@ -203,6 +207,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     if (a.type === 'newsFlash') return newsSpec(g, { characters });
     if (a.type === 'lottoDraw') return isKujiDraw(a) ? kujiSpec(g, { characters }) : lottoSpec(g, { characters });
     if (a.type === 'houseValueChanged') return marketSpec(g, { characters });
+    if (a.type === 'awardsAnnounced') return awardSpec(g, { characters });
     const look = lookOf(a);
     const meta = getMeta();
     const main = characters.find((c) => c.id === g.charId) ?? null;
@@ -211,8 +216,9 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     // Stage 6: pay day replaces its own money chip; stat changes get coloured chips
     const salary = g.salary ?? [];
     const salaryHidden = new Set();
+    const money = mergeMoney(g.money, g.charId);
     for (const s of salary) {
-      const i = g.money.findIndex((m, k) => !salaryHidden.has(k) && m.charId === s.charId && (m.reason === 'salary' || m.delta === s.amount));
+      const i = money.findIndex((m, k) => !salaryHidden.has(k) && m.charId === s.charId && (m.reason === 'salary' || m.delta === s.amount));
       if (i >= 0) salaryHidden.add(i);
       const who = s.charId !== g.charId ? `${nameOf(characters, s.charId)} ` : '';
       const c = salaryChip(s, won);
@@ -222,13 +228,13 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     const giftReasons = Array.isArray(a.gifts) && (a.type === 'married' || a.type === 'childGrew') ? new Set(['weddingGift', 'dolGift']) : null;
     // a 입학 follow-up chip names the child and the 학원비 → its own money chip is dropped
     const schoolChip = (g.family ?? []).some((f) => f.type === 'childGrew' && f.kind === 'school' && Number(f.amount));
-    g.money.forEach((m, k) => {
+    money.forEach((m, k) => {
       if (salaryHidden.has(k)) return;
       if (giftReasons?.has(m.reason)) return;
       if (schoolChip && m.reason === 'school') return;
       if (m.reason === 'seniorItem') return; // 노년 역전: the 👴 item chip names the amount
       const who = m.charId !== g.charId ? `${nameOf(characters, m.charId)} ` : '';
-      chips.push({ text: `${REASON_ICON[m.reason] ?? '💰'} ${who}${m.delta > 0 ? '+' : ''}${won(m.delta)}`, kind: m.delta > 0 ? 'plus' : 'minus' });
+      chips.push({ text: `${REASON_ICON[m.reason] ?? moneyReason(m.reason).icon} ${who}${m.delta > 0 ? '+' : ''}${won(m.delta)}`, kind: m.delta > 0 ? 'plus' : 'minus' });
     });
     for (const st of g.stats ?? []) {
       const c = statChip(st);
@@ -239,7 +245,10 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     }
     for (const id of g.discharged ?? []) chips.push({ text: `🎖️ ${id !== g.charId ? `${nameOf(characters, id)} ` : ''}전역!`, kind: 'plus' });
     // Stage 7: cards gained / used, gifts, a purchase without its own money chip
+    // 카드 칸 · 상점: the new card stands in the window (picture, name, effect); no chip and no 「(효과)」 in the log line on top of it
+    const found = newCardOf(g);
     for (const cd of g.cards ?? []) {
+      if (cd === found) continue;
       if (a.type === 'gift' && cd.type === 'cardGained' && cd.source === 'gift') continue; // the 🎁 chip names the card
       if (cd.type === 'cardLost') continue; // merged below (🏅 ×n)
       if (a.type === 'huntResult' && cd.cardId === 'injury') continue; // 세계 설정: the 🤕 부상 n턴 chip says it
@@ -263,8 +272,13 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       chips.unshift({ text: `💢 ${nameOf(characters, a.targetId)} ← ${info.icon} ${info.name}`, kind: 'minus' });
     }
     if (a.type === 'cardBlocked') chips.unshift({ text: `🛡️ ${nameOf(characters, a.targetId)} 방어 성공`, kind: 'plus' });
-    if (a.type === 'holidayStarted') chips.push({ text: '🧧 세배 룰렛', kind: '' }, { text: '🗣️ 잔소리 룰렛', kind: '' }, { text: '🎴 고스톱 한 판', kind: '' });
-    if (a.type === 'finished') chips.unshift({ text: a.retired === 'early' ? '🏖️ 조기 은퇴' : a.retired === 'late' ? `⏰ 노년 마감 · ${a.place}등` : a.retired === 'bust' ? '🌾 빈곤 농장' : `🏁 ${a.place}등 골인`, kind: 'plus' });
+    if (a.type === 'holidayStarted') chips.push({ text: a.kind === 'chuseok' ? '🧧 용돈 룰렛' : '🧧 세배 룰렛', kind: '' }, { text: '💬 잔소리 룰렛', kind: '' }, { text: '🎴 고스톱 한 판', kind: '' });
+    if (a.type === 'finished') {
+      // the sign tells the way it ended and the place, the chip the prize
+      const prize = Number(a.prize) > 0 && !g.money.some((m) => m.reason === 'goalPrize') ? `🏁 ${a.retired ? '은퇴' : '골인'} 상금 +${won(Number(a.prize))}` : '';
+      const text = a.retired === 'bust' ? '🌾 빈곤 농장' : prize;
+      if (text) chips.unshift({ text, kind: 'plus' });
+    }
     // loop maps: 찬스 버프 chips; the era transition names its length and map size
     for (const b of g.buffs ?? []) {
       const who = b.charId && b.charId !== g.charId ? `${nameOf(characters, b.charId)} ` : '';
@@ -277,11 +291,14 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       const size = Number(race ? a.length ?? a.lap : a.lap);
       if (size > 0) chips.splice(1, 0, { text: `🗺️ ${size}칸 ${race ? '코스' : '순환 지도'}`, kind: '' });
     }
+    for (const h of g.homes ?? []) chips.push(friendChip(h, h.charId && h.charId !== g.charId ? `${nameOf(characters, h.charId)} ` : '')); // 집 사건 · 이사 지원권
+    if (!g.texts.length && friendChip(a)) chips.unshift(friendChip(a));
     const fam = stage8Extras(g, { characters, chips, meta });
     const s9 = stage9Extras(g, { chips, meta });
     const wx = worldExtras(g, { chips, meta });
     const sx = seniorExtras(g, { chips, meta, characters });
-    const badge = jobBadgeFor(a) ?? stage7Badge(a, meta) ?? stage8Badge(a, g, { characters, meta }) ?? s9.badge ?? wx.badge;
+    const ws = wishExtras(g, { chips, meta, characters, artFor }); // 보물 · 보물 소원 · 보물섬 · 아슬아슬 · 왕별
+    const badge = jobBadgeFor(a) ?? stage7Badge(found ?? a, meta) ?? stage8Badge(a, g, { characters, meta }) ?? s9.badge ?? wx.badge;
     if (a.type === 'educationChanged' && educationLabel(a.education)) chips.unshift({ text: `🎓 ${educationLabel(a.education)}`, kind: 'plus' });
     if (a.type === 'militaryStart' && a.turns) chips.unshift({ text: `🪖 복무 ${a.turns}턴`, kind: '' });
     if (a.type === 'injured' && a.turns) chips.unshift({ text: `🤕 ${a.turns}턴 부상`, kind: 'minus' });
@@ -339,15 +356,22 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     const owner = !!ownerChar?.isMe || mineInvolved;
     let autoMs = autoAdvanceMs({ owner, reduced: isReduced() });
     if (holiday) autoMs = Math.max(autoMs, 5200 + holiday.rows.length * 450);
-    if (s9.race) autoMs = Math.max(autoMs, s9.race.durationMs + 2600);
-    if (s9.treasure) autoMs = Math.max(autoMs, 4600);
+    if (s9.race) autoMs = Math.max(autoMs, s9.race.durationMs + (owner ? 4600 : 3000)); // (the result comes after the race: time to read it)
+    if (ws) autoMs = Math.max(autoMs, 4600);
     if (wx.hunt || wx.weed?.action === 'exam') autoMs = Math.max(autoMs, owner ? 5200 : 3400); // 토벌 / 검정 animations
     if (sx.island && !sx.island.retire) autoMs = Math.max(autoMs, (owner ? 5200 : 3600) + (sx.island.jackpot ? 1500 : 0)); // 노년 역전 (after the number wheel)
     if (sx.auction || sx.contest) autoMs = Math.max(autoMs, owner ? 4800 : 3200);
     // other players' plain event cut-ins: ≤ 3 s even with MC lines (post-simulation waiting-time fix); shows keep theirs
-    const capMs = !owner && !holiday && !s9.race && !s9.treasure && !wx.big && !sx.big && !sx.island ? Math.min(autoMs, wx.hunt || sx.auction || sx.contest ? 3400 : OTHERS_AUTO_MS) : null;
+    const capMs = !owner && !holiday && !s9.race && !ws && !wx.big && !sx.big && !sx.island ? Math.min(autoMs, wx.hunt || sx.auction || sx.contest ? 3400 : OTHERS_AUTO_MS) : null;
     if (capMs) autoMs = capMs;
-    const texts = g.texts.length ? g.texts.slice(0, 3) : [fallbackText(a, name)];
+    const texts = ws?.text ?? (g.texts.length ? g.texts.slice(0, 3) : [fallbackText(a, name)]);
+    for (const cd of (g.cards ?? []).filter((x) => x.type === 'cardGained')) {
+      const effect = cardInfo(cd.cardId, meta)?.desc;
+      if (!effect) continue;
+      const short = effect.replace(/\s*\([^()]*\)$/, ''); // no 「(… (계속 보유))」
+      texts.forEach((t, i) => (texts[i] = t.replace(` (${effect})`, cd === found ? '' : ` (${short})`)));
+    }
+    if (a.text && (a.type === 'huntResult' || a.kind === 'hunt')) texts.forEach((t, i) => t.includes(a.text) && (texts[i] = a.text)); // the 요괴's story alone: sign + chips say the rest of the log line
     // sabotage: the victim's reaction line (server `targetLine`, pool `sabotaged`)
     if (a.type === 'cardUsed' && a.targetId && a.targetLine) texts.splice(2, texts.length, `${nameOf(characters, a.targetId)}: “${a.targetLine}”`);
     if (holiday) {
@@ -357,14 +381,14 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       const played = holiday.rows.some((r) => r.card != null);
       texts.splice(0, texts.length, win.length ? `🎴 고스톱 승자: ${win.map((r) => r.name).join(', ')}! ${win.map((r) => r.winText).filter(Boolean).join(' ')}` : played ? '🎴 고스톱은 무승부!' : '🎴 이번 명절 고스톱은 쉬어 갔어요');
     }
-    return {
+    const spec = {
       key: `${a.type}:${a.charId ?? ''}:${a.tileId ?? a.era ?? a.eraId ?? a.route ?? a.promptId ?? a.jobId ?? a.cardId ?? a.itemId ?? a.tradeId ?? ''}`,
       tone: look && (!a.tone || a.tone === 'neutral') ? look.tone : a.tone ?? 'neutral',
       scene,
       tag: tagLabel(a, { tones: pres().tones, tileTypes: getMeta()?.board?.tileTypes, routes: getMeta()?.board?.routes }),
       who: name ? `${name}${sceneLabel(scene) ? ` · ${sceneLabel(scene)}` : ''}` : sceneLabel(scene),
       text: texts,
-      line: holiday ? null : a.line ?? null, // 명절 정산: nobody on stage (the 화투 row fills the window)
+      line: holiday || (texts.length === 1 && texts[0] === a.line) ? null : a.line ?? null, // 명절 정산: nobody on stage (the 화투 row fills the window); never the same words in bubble and box
       speaker: g.charId ?? cast[0]?.char.id ?? null,
       chips,
       cast,
@@ -385,12 +409,17 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       fx8: look?.fx && ['wedding', 'hearts', 'heartbreak'].includes(look.fx) ? look.fx : null,
       fx9: look?.fx9 ?? null, // Stage 9: race / wish / wishfail / lotto
       race: s9.race, // 경마: deterministic race panel
-      treasure: s9.treasure, // 보물: chest → item
+      prize: ws?.prize ?? null, // 보물: picture, 감정가, the friend of a souvenir
+      wished: ws?.wished ?? null, // 보물 소원: the treasure between the two
+      trip: ws?.trip ?? null, // 보물섬: path + bag
+      festive: !!ws?.festive, // 왕별 칸
+      king: !!ws?.king, // 왕하트 칸: golden-pink frame
+      strip: ws?.strip ?? null, // the same news in one line for the small strip (banner.js)
       lottoNums: s9.lottoNums,
       ticket: s9.ticket, // 인생역전 로또 긁기
 
       submap: a.type === 'submapResult' ? submapOf(a) : null,
-      hunt: wx.hunt, // 세계 설정: 토벌 — the chimera in the window (poof / gloat)
+      hunt: wx.hunt, // 세계 설정: 토벌 — the 요괴 in the window (hop / gloat)
       weed: wx.weed, // 풀뽑기 검정 — stamp + grade badge / work basket
       island: sx.island, // 노년 역전: 한방역전섬 (대박 / 적중 / 꽝 / 쪽박 / 은퇴)
       contest: sx.contest, // 노년 대회 — trophy / medal
@@ -398,6 +427,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       characters,
       mc: g.mc ?? null, // Stage 5.6: small MC corner lines
     };
+    return extendSpec(spec, g, { characters, meta, owner }); // 친구 사건 · 한판 승부 · 리모델링: a board fills the window
   }
 
   /** Stage 6: job badge in the window for job / rank-up / hidden-job cut-ins ({icon, title, stars, sub}). */
@@ -409,8 +439,8 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     const title = info?.name ?? a.jobName ?? a.jobId;
     const rn = a.rankName ?? rankName(info, rank);
     const img = artFor('job', a.jobId);
-    if (a.type === 'hiddenJobUnlocked') return { icon: info?.icon ?? '🌟', img, title, stars: '', sub: '숨은 직업 해금!', kind: 'hiddenjob' };
-    return { icon: info?.icon ?? '💼', img, title, stars: info?.partTime && max <= 1 ? '' : rankStars(rank, max), sub: rn, kind: a.type === 'rankUp' ? 'rankup' : 'job' };
+    if (a.type === 'hiddenJobUnlocked') return { icon: info?.icon ?? '🌟', img, title, stars: '', sub: info?.desc ?? '', kind: 'hiddenjob' };
+    return { icon: info?.icon ?? '💼', img, title, stars: info?.partTime && max <= 1 ? '' : rankStars(rank, max), sub: rn === title ? '' : rn, kind: a.type === 'rankUp' ? 'rankup' : 'job' };
   }
 
   /** Stage 7: card art badge (sabotage / 공약 / block / card gained) or item badge (purchase). */
@@ -418,7 +448,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     if ((a?.type === 'cardUsed' && isCardAnchor(a)) || a?.type === 'cardBlocked' || a?.type === 'cardGained') {
       const info = cardInfo(a.cardId, meta);
       if (!info) return null;
-      const sub = a.type === 'cardBlocked' ? '🛡️ 변호사가 막았다!' : `${cardKindLabel(info)}${a.type === 'cardGained' ? ' 획득' : ''}`;
+      const sub = a.type === 'cardBlocked' ? `🛡️ ${josa(cardInfo('lawyer', meta).name, '으로/로')} 막았다!` : a.type === 'cardGained' ? info.desc || cardKindLabel(info) : cardKindLabel(info);
       return { icon: info.icon, img: artFor('card', a.cardId), title: info.name, stars: '', sub, kind: `card k-${info.kind} c-${info.color}${a.type === 'cardBlocked' ? ' blocked' : ''}` };
     }
     if (a?.type === 'itemBought') {
@@ -458,15 +488,13 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
         break;
       }
       case 'childBorn': {
-        const k = childInfo(a.child, meta);
-        if (k) chips.unshift({ text: `🐣 ${k.speciesIcon} ${k.name}${k.genius ? ' 🌟 천재 펫' : ''}${k.traitName ? ` · ${k.traitIcon} ${k.traitName}` : ''}`, kind: 'plus love' });
+        if (a.twin) chips.unshift({ text: '🐣🐣 쌍둥이 입양!', kind: 'plus love' }); // both names stand under the pets (a single one: the badge names it)
         break;
       }
       case 'childGrew': {
         const info = CHILD_GROW[a.kind];
         const name = kidName(g.charId, a.childId);
-        if (info) chips.unshift({ text: `${info.icon} ${name ? `${name} ` : ''}${info.label}`, kind: '' });
-        if (a.kind === 'exam' && a.result) chips.push({ text: PET_CONTEST[a.result] ?? '🏆 경연대회', kind: a.result === 'fail' ? '' : 'plus' });
+        if (info && !['dol', 'exam', 'job'].includes(a.kind)) chips.unshift({ text: `${info.icon} ${name ? `${name} ` : ''}${info.label}`, kind: '' }); // (those three: the sign says it, the name stands under the pet)
         if (a.kind === 'dol') {
           out.dol = true;
           const gifts = weddingGifts(a, characters);
@@ -481,10 +509,10 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       case 'houseBought': {
         const h = houseInfo(a.houseId, meta);
         const discount = Number(a.discount) || (a.subscription && Number(a.basePrice) > Number(a.price) ? Number(a.basePrice) - Number(a.price) : 0);
-        out.house = { id: a.houseId, name: h?.name ?? a.houseId, icon: h?.icon ?? '🏠', price: Number(a.price) || null, value: Number(a.value) || null, tradeIn: Number(a.tradeIn) || 0, discount, lucky: !!a.lucky, art: artFor('house', a.houseId) };
+        out.house = { id: a.houseId, name: h?.name ?? a.houseId, icon: h?.icon ?? '🏠', price: Number(a.price) || null, value: Number(a.value) || null, lucky: !!a.lucky, art: artFor('house', a.houseId) };
         if (Number(a.price) > 0 && !g.money.some((m) => m.charId === a.charId && m.delta < 0)) chips.push({ text: `🏠 -${won(Number(a.price))}`, kind: 'minus' });
         // the houseSold follow-up names the old house → its chip replaces this one
-        if (Number(a.tradeIn) > 0 && !(g.family ?? []).some((f) => f.type === 'houseSold' && f.charId === a.charId)) chips.push({ text: `🔁 보상판매 +${won(Number(a.tradeIn))}`, kind: 'plus' });
+        if (Number(a.tradeIn) > 0 && !(g.family ?? []).some((f) => f.type === 'houseSold' && f.charId === a.charId)) chips.push({ text: `🔁 ${tradeInWord(meta)} +${won(Number(a.tradeIn))}`, kind: 'plus' });
         if (discount > 0) chips.push({ text: `🎫 청약 당첨 -${won(discount)}`, kind: 'plus' });
         if (a.lucky) chips.push({ text: `✨ 골드 매물${Number(a.value) > Number(a.price) ? ` (자산가치 ${won(Number(a.value))})` : ''}`, kind: 'plus' });
         break;
@@ -498,8 +526,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
         break;
       }
       case 'met': {
-        const pi = partnerInfo(a.partner ?? main?.love?.partner, meta);
-        if (pi) chips.unshift({ text: `💘 ${pi.speciesIcon} ${pi.name} · ${pi.traitIcon} ${pi.traitName}${pi.starsText ? ` ${pi.starsText}` : ''}`, kind: 'plus love' });
+        // (name, species, trait and ★ stand on the badge)
         if (a.match) chips.push({ text: '💞 찰떡궁합!', kind: 'plus love' });
         if (Number(a.affection) > 0) chips.push({ text: `❤️ 친밀도 ${Number(a.affection)}`, kind: 'love' });
         break;
@@ -511,7 +538,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
         break;
       }
       case 'proposed':
-        chips.unshift(a.success ? { text: '🏡 「같이 살자!」 성공!', kind: 'plus love' } : { text: '💔 아직은 이르대요…', kind: 'minus' });
+        if (!a.success) chips.unshift({ text: '💔 아직은 이르대요…', kind: 'minus' });
         break;
       default:
         break;
@@ -519,7 +546,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     // follow-ups: 펫 광고 수입 / 집 보상판매 / 펫 훈련 학교 (훈련비)
     for (const f of g.family ?? []) {
       if (f.type === 'allowance') chips.push({ text: `💌 ${who(f.charId)}${kidName(f.charId, f.childId) || '반려동물'} 펫 광고 수입 +${won(Number(f.amount) || 0)}`, kind: 'plus' });
-      else if (f.type === 'houseSold') chips.push({ text: `🔁 ${who(f.charId)}${houseInfo(f.houseId, meta)?.name ?? '집'} 보상판매${Number(f.amount) ? ` +${won(Number(f.amount))}` : ''}`, kind: 'plus' });
+      else if (f.type === 'houseSold') chips.push({ text: `🔁 ${who(f.charId)}${houseInfo(f.houseId, meta)?.name ?? '집'} ${tradeInWord(meta)}${Number(f.amount) ? ` +${won(Number(f.amount))}` : ''}`, kind: 'plus' });
       else if (f.type === 'childGrew') {
         const info = CHILD_GROW[f.kind];
         chips.push({ text: `${info?.icon ?? '🐾'} ${who(f.charId)}${kidName(f.charId, f.childId)} ${info?.label ?? '성장'}${Number(f.amount) ? ` ${Number(f.amount) > 0 ? '+' : ''}${won(Number(f.amount))}` : ''}`, kind: Number(f.amount) < 0 ? 'minus' : '' });
@@ -535,11 +562,11 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     if (a?.type === 'met') {
       const c = characters.find((x) => x.id === g.charId);
       const pi = partnerInfo(a.partner ?? c?.love?.partner, meta);
-      if (pi) return { icon: pi.speciesIcon ?? pi.traitIcon, img: null, title: pi.name, stars: pi.starsText, sub: `${pi.speciesName ?? ''} · ${pi.traitIcon} ${pi.traitName}`, kind: 'partner' };
+      if (pi) return { icon: pi.speciesIcon ?? pi.traitIcon, img: artFor('npc', pi.species), title: pi.name, stars: pi.starsText, sub: `${pi.speciesName ?? ''} · ${pi.traitIcon} ${pi.traitName}`, kind: 'partner' };
     }
-    if (a?.type === 'childBorn') {
+    if (a?.type === 'childBorn' && !a.twin) {
       const k = childInfo(a.child, meta);
-      if (k) return { icon: k.speciesIcon ?? '🐣', img: null, title: k.name, stars: '', sub: `${k.speciesName} · ${k.genius ? '🌟 천재 펫 · ' : ''}${k.traitName || '우리 집에 왔어요'}`, kind: `baby${k.genius ? ' genius' : ''}` };
+      if (k) return { icon: k.speciesIcon ?? '🐣', img: artFor('pet', k.species), title: k.name, stars: '', sub: `${k.speciesName} · ${k.genius ? '🌟 천재 펫 · ' : ''}${k.traitName || '우리 집에 왔어요'}`, kind: `baby${k.genius ? ' genius' : ''}` };
     }
     return null;
   }
@@ -550,26 +577,16 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
    */
   function stage9Extras(g, { chips, meta }) {
     const a = g.anchor;
-    const out = { badge: null, race: null, treasure: null, lottoNums: null, ticket: null };
-    const tf = a.type === 'treasureFound' ? a : g.treasure?.type === 'treasureFound' ? g.treasure : null; // 제주 trip + treasure
-    if (tf) {
-      const info = treasureInfo(tf.treasureId ?? tf.id, meta);
-      const art = artFor('treasure', info.id);
-      out.treasure = { id: info.id, name: info.name, icon: info.icon, art };
-      out.badge = { icon: info.icon, img: art, title: info.name, stars: '', sub: '💎 감정은 게임이 끝나면!', kind: 'treasure' };
-      chips.unshift({ text: `💎 ${info.name} 획득`, kind: 'plus' });
-      if (a.type === 'treasureFound') return out;
-    }
+    const out = { badge: null, race: null, lottoNums: null, ticket: null };
     if (a.type !== 'submapResult') return out;
     const opt = parseOptionId(a.optionId);
     const ok = submapSuccess(a);
     if (opt.kind === 'horse') {
       out.race = racePlan(a);
-      chips.unshift({ text: `🐎 ×${out.race.chosen ?? '?'} ${ok ? '적중!' : '꽝'}`, kind: ok ? 'plus' : 'minus' });
+      chips.unshift({ text: `🐎 배당 ×${out.race.chosen ?? '?'}`, kind: '' }); // the sign says how it ended
     }
     if (opt.kind === 'lotto' && Array.isArray(a.numbers)) out.lottoNums = a.numbers.slice(0, 6);
     if (opt.kind === 'lotto') out.ticket = { rank: a.rank ?? null, prize: Number(a.prize) || 0, win: ok === true, jackpot: String(a.result) === 'jackpot' || a.rank === 'jackpot' };
-    if (opt.kind === 'wish') chips.unshift(ok === false ? { text: '🙏 소원… 다음 기회에', kind: '' } : { text: '✨ 소원 성취!', kind: 'plus' });
     const amt = Number(a.amount);
     if (amt && !g.money.some((m) => m.charId === g.charId)) chips.push({ text: `${amt > 0 ? '💰 +' : '💸 '}${won(amt)}`, kind: amt > 0 ? 'plus' : 'minus' });
     if (a.stat && !(g.stats ?? []).some((st) => st.charId === g.charId && st.stat === a.stat)) {
@@ -580,7 +597,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
   }
 
   /**
-   * 세계 설정 chips / panels (mutates `chips`): 토벌 — the monster (⚔️ name 토벌! / 💥 defeat), 토벌 n회, 🔱 / 🛡️ helpers, 🤕 injury,
+   * 세계 설정 chips / panels (mutates `chips`): 토벌 — the monster (⚔️ name 토벌 성공 / 💥 실패), 토벌 n회, 🔱 / 🛡️ helpers, 🤕 injury,
    * the reward when no money follow-up names it; 풀뽑기 — 📝 합격 / 불합격 with the grade, work pay. → {badge, hunt, weed, big}
    */
   function worldExtras(g, { chips, meta }) {
@@ -591,7 +608,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       const m = h.monster;
       out.hunt = { monsterId: m.id, name: m.name, icon: m.icon, power: m.power, win: h.win, injured: h.injured, art: artFor('monster', m.id) };
       out.big = h.big;
-      chips.unshift(h.win ? { text: `⚔️ ${m.name} 토벌 성공!`, kind: 'plus' } : { text: `💥 ${m.name}에게 패배…`, kind: 'minus' });
+      chips.unshift({ text: out.hunt.art ? m.name : `${m.icon} ${m.name}`, kind: h.win ? 'plus' : 'minus' }); // the sign says how it ended, the picture who it was
       const amt = h.amount;
       if (amt && !g.money.some((x) => x.charId === g.charId)) chips.push({ text: `${amt > 0 ? '💰 +' : '💸 '}${won(amt)}`, kind: amt > 0 ? 'plus' : 'minus' });
       if (h.win && h.hunts) chips.push({ text: `⚔️ 토벌 ${h.hunts}회`, kind: '' });
@@ -602,9 +619,8 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       const w = weedOutcome(a);
       out.weed = { action: w.action, pass: w.pass, level: w.level, grade: w.grade, target: w.target, payday: w.payday };
       out.big = w.big;
-      if (w.action === 'exam') {
-        chips.unshift(w.pass ? { text: `📝 풀뽑기 ${w.grade} 합격!${w.payday ? ' (일하면서)' : ''}`, kind: 'plus' } : { text: `📝 ${weedGrade(w.target)} 불합격…`, kind: 'minus' });
-      } else if (w.amount && !g.money.some((x) => x.charId === g.charId)) chips.push({ text: `🌿 +${won(w.amount)}`, kind: 'plus' });
+      // (검정: the sign, the stamp with the grade and the box tell it; no chip says it again)
+      if (w.action !== 'exam' && w.amount && !g.money.some((x) => x.charId === g.charId)) chips.push({ text: `🌿 +${won(w.amount)}`, kind: 'plus' });
     }
     return out;
   }
@@ -626,9 +642,12 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       const o = islandOutcome(a);
       out.island = o;
       out.big = o.big;
-      if (o.retire) chips.unshift({ text: `🏖️ 조기 은퇴 · ${o.place ?? ''}등${o.prize ? ` · 상금 ${won(o.prize)}` : ''}`, kind: 'plus' });
-      else {
-        chips.unshift(o.jackpot ? { text: `💥 대박 ×${o.mult}!`, kind: 'plus' } : o.win ? { text: `🎯 적중 ×${o.mult}`, kind: 'plus' } : o.bust ? { text: '🌾 쪽박 · 빈곤 농장행', kind: 'minus' } : { text: '💸 꽝 · 판돈만 잃었어요', kind: 'minus' });
+      if (o.retire) {
+        // (the sign shows the place)
+        if (o.prize && !g.money.some((m) => m.reason === 'goalPrize')) chips.unshift({ text: `🏁 은퇴 상금 +${won(o.prize)}`, kind: 'plus' });
+      } else {
+        // (the lettering and the line in the box tell the outcome: the chips only add the rest)
+        if (o.bust) chips.unshift({ text: '🌾 빈곤 농장행', kind: 'minus' });
         if (o.covers.length && o.roll != null) chips.push({ text: `🎯 ${o.covers.join('·')} → ${o.roll}`, kind: '' });
         if (o.lucky) chips.push({ text: '🍀 행운의 숫자', kind: 'plus' });
       }
@@ -636,13 +655,13 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       const o = contestOutcome(a, { meta });
       out.contest = o;
       out.big = o.big;
-      chips.unshift({ text: `${o.icon} ${o.theme.name} ${o.label}`, kind: o.place ? 'plus' : 'minus' });
+      // (the name of the contest stands in the text)
       if (o.item) chips.push({ text: `${o.item.icon} ${o.item.name} 효과`, kind: 'plus senior' });
     } else if (a.type === 'auctionResult') {
       const o = auctionOutcome(a, { meta });
       out.auction = { ...o, hammer: meta?.balance?.senior?.auction?.hammer ?? [] };
       out.big = o.big;
-      chips.unshift(o.fake ? { text: `💥 ${o.name} 가짜!`, kind: 'minus' } : { text: `🔨 ${o.icon} ${o.name} 낙찰 ×${o.mult}`, kind: o.cheap ? '' : 'plus' });
+      chips.unshift(o.fake ? { text: `💥 ${o.name} 가짜!`, kind: 'minus' } : { text: `${o.icon} ${o.name} 낙찰`, kind: o.cheap ? '' : 'plus' });
       if (o.premium) chips.push({ text: `💎 명품 프리미엄 ×${o.premium}`, kind: 'plus senior' });
     }
     return out;
@@ -696,7 +715,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     const up = mk.mult >= 1;
     // owners at the time of the event (`changes`), else the current state
     const owners = Array.isArray(a.changes)
-      ? a.changes.map((x) => ({ char: characters.find((c) => c.id === x.charId), house: houseInfo(x.houseId, meta), value: Number(x.after) || 0 })).filter((o) => o.char)
+      ? a.changes.map((x) => ({ char: characters.find((c) => c.id === x.charId), house: houseInfo(x.houseId, meta), before: Number(x.before) || 0, value: Number(x.after) || 0 })).filter((o) => o.char)
       : characters.filter((c) => c.house?.id).map((c) => ({ char: c, house: houseInfo(c.house.id, meta), value: Number(c.house.value) || 0 }));
     const text = [fallbackText(a), owners.length ? `집주인 ${owners.length}명의 자산가치가 ${up ? '올랐어요' : '내렸어요'}!` : '아직 집을 가진 사람이 없어요.'];
     const lines = g.studio?.length ? g.studio : g.mc?.length ? g.mc : null;
@@ -705,23 +724,17 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       tone: up ? 'treasure' : 'bad',
       scene: 'studio',
       tag: tagLabel(a, { tones: pres().tones }),
-      who: '🏠 부동산 시세 속보',
+      who: `🏠 ${meta?.houses?.texts?.market || '부동산 시세'} 속보`,
       text,
       line: null,
       speaker: null,
-      chips: [
-        { text: mk.text, kind: up ? 'plus' : 'minus' },
-        ...(Array.isArray(a.changes) ? a.changes : []).map((x) => ({
-          text: `${houseInfo(x.houseId, meta)?.icon ?? '🏠'} ${nameOf(characters, x.charId)} ${won(Number(x.before) || 0)} → ${won(Number(x.after) || 0)}`,
-          kind: Number(x.after) >= Number(x.before) ? 'plus' : 'minus',
-        })),
-      ],
+      chips: [], // every owner's value stands on the board (houseArt.marketBoardHtml)
       cast: [],
       bigWin: false,
       currentId: null,
       era: '',
       characters,
-      market: { mult: mk.mult, dir: mk.dir },
+      market: { mult: mk.mult, dir: mk.dir, rows: owners, title: `🏠 ${a.reason === 'announce' ? '중년 ' : ''}${meta?.houses?.texts?.market || '부동산 시세'}` },
       sfx: up ? 'fanfare' : 'thud',
     };
     if (lines) {
@@ -731,10 +744,21 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     return { ...base, kind: 'market', autoMs: autoAdvanceMs({ owner: owners.some((o) => o.char.isMe), reduced: isReduced() }) + 1200, own: owners.some((o) => o.char.isMe) };
   }
 
+  /** 🏅 올해의 특별상 (once per game): 호야 & 봄이 with the announced cards and the secret ones; without the dogs the cards alone. */
+  function awardSpec(g, { characters = [] } = {}) {
+    const a = g.anchor;
+    const news = awardNews(a);
+    const lines = g.studio?.length ? g.studio : g.mc?.length ? g.mc : null;
+    const base = { key: 'awards', tone: 'result', scene: 'studio', tag: tagLabel(a, { tones: pres().tones }), chips: [], cast: [], bigWin: false, currentId: null, era: '', characters, own: true, awardNews: news, sfx: 'fanfare' };
+    if (!lines) return { ...base, kind: 'market', who: '', text: [news.text], line: null, speaker: null, autoMs: 6500 };
+    const spec = studioSpec(lines, { key: base.key, tone: base.tone, title: base.tag, characters });
+    return { ...spec, ...base, kind: 'mc', mcScript: lines, autoMs: Math.max(spec.autoMs, 7000) };
+  }
+
   /** 🎁 what a gift / trade side carries ("50만원" / "택시 카드"). */
   function giftWhat(x, meta) {
     if (Number(x?.money) > 0) return won(Number(x.money));
-    if (x?.cardId) return `${cardInfo(x.cardId, meta).name} 카드`;
+    if (x?.cardId) return withCardWord(cardInfo(x.cardId, meta).name);
     return '';
   }
 
@@ -811,7 +835,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       kind: 'mc',
       tone,
       scene: 'studio',
-      tag: title || '🎙️ 인생 방송국',
+      tag: title?.replace(/^🎙️\s*(?=\p{Extended_Pictographic})/u, '') || '🎙️ 인생 방송국', // one picture on the tab: 「🧧 설날 대잔치」
       who: '🎙️ 인생 방송국 · 호야 & 봄이',
       text: [],
       line: null,
@@ -846,7 +870,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     const subject = characters.find((c) => c.id === p.charId);
     const answered = new Set(p.answered ?? []);
     const waitingIds = p.forCharacterIds.filter((id) => !answered.has(id));
-    const castIds = [p.charId, ...forMe.map((c) => c.id), ...waitingIds].filter((id, i, a) => id && a.indexOf(id) === i).slice(0, 3);
+    const castIds = [...(p.kind === 'friendAll' ? [] : [p.charId]), ...forMe.map((c) => c.id), ...waitingIds].filter((id, i, a) => id && a.indexOf(id) === i).slice(0, 3);
     const cast = castIds
       .map((id) => characters.find((c) => c.id === id))
       .filter(Boolean)
@@ -868,6 +892,8 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
         reversal: { tone: 'treasure', scene: 'casino' },
         // loop maps
         passTile: { tone: 'good', scene: 'shop' },
+        wishPick: { tone: 'good', scene: p.context?.source === 'temple' ? 'temple' : 'none' },
+        expedition: { tone: 'treasure', scene: 'island' },
         allIn: { tone: 'treasure', scene: 'casino' },
         club: { tone: 'good', scene: 'school' },
         // 세계 설정 (치이카와 모드)
@@ -878,6 +904,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
         islandPick: { tone: 'treasure', scene: 'island' },
         contest: { tone: 'result', scene: 'stage' },
         auction: { tone: 'treasure', scene: 'auction' },
+        ...FRIEND_PROMPT_LOOK, // 친구 사건 · 리모델링 · 한판 승부
       }[p.kind] ?? null;
     // Stage 8: the partner (date / propose) or the candidates (meet) stand next to the character
     if (subject && cast.length && ['meet', 'date', 'propose'].includes(p.kind)) {
@@ -902,7 +929,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       kind: 'prompt',
       tone,
       scene,
-      tag: tagLabel(anchor, { tones: pres().tones }),
+      tag: friendPromptTag(p, getMeta()) ?? tagLabel(anchor, { tones: pres().tones }),
       who: `${p.kind === 'holiday' && !forMe.length ? '' : subject?.name ?? ''}${sceneLabel(scene) ? ` · ${sceneLabel(scene)}` : ''}`.replace(/^ · /, ''),
       text: [p.text || p.title].filter(Boolean), // the title is the tag above the window (no repeat)
       line: p.line ?? null,
@@ -910,6 +937,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       chips: [],
       cast,
       bigWin: false,
+      king: isKingPrompt(p), // 왕하트: golden-pink frame
       currentId: p.charId,
       era: eraLabel(room, subject),
       autoMs: 0,
@@ -929,6 +957,8 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
         forMe,
         context: p.context ?? null, // 세계 설정: the hunt prompt's monster (window art)
         room, // Stage 8 house listings: owners / capacity
+        forCharacterIds: p.forCharacterIds ?? [], // 친구 사건: whom the question is for, who has answered
+        answered: p.answered ?? [],
         deadlineAt: p.deadlineAt,
         waitingNames: waitingIds.map((id) => characters.find((c) => c.id === id)?.name ?? id),
       },

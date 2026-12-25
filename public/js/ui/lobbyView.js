@@ -27,7 +27,7 @@ const isSpectator = (room) => room?.me?.role === 'spectator';
 const MAX_PLAYERS = 4; // server/game/lobby.js
 
 /** Tiles on the cartridge label per world. */
-const CART_TILES = { chiikawa: ['treasure', 'house', 'job'], real: ['job', 'house', 'money'] };
+const CART_TILES = { chiikawa: ['treasure', 'house', 'job'], real: ['job', 'house', 'star'] };
 
 /**
  * @param {HTMLElement} screen `#screen-lobby`
@@ -71,8 +71,7 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
   function spotHtml(c, room) {
     const mine = c.isMe && !isSpectator(room);
     return `<span class="spot-beam"></span><span class="spot-disc"></span><span class="spot-fig"></span>
-      <span class="spot-ok">${isCpu(c) ? '<i class="ok-cpu">🤖 CPU</i>' : ''}<i class="ok-t">준비!</i></span>
-      <span class="spot-tag"><b>${nameHtml(c.name)}</b></span>
+      <span class="spot-tag">${isCpu(c) ? '<i class="spot-cpu" title="CPU">🤖</i>' : '<i class="spot-ok" role="img" aria-label="준비 완료">✓</i>'}<b>${nameHtml(c.name)}</b></span>
       ${mine ? '' : `<span class="spot-own">${isCpu(c) ? `${ownerHtml(c)}${cpuPersonalityHtml(c, { short: true })}` : nameHtml(c.ownerName)}</span>`}
       ${mine ? `<span class="spot-act"><button type="button" class="sa" data-act="edit" aria-label="${esc(c.name)} 꾸미기" title="꾸미기">✏️</button><button type="button" class="sa" data-act="delete" data-sfx="cancel" aria-label="${esc(c.name)} 삭제" title="삭제">🗑️</button></span>` : ''}`;
   }
@@ -170,7 +169,8 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     const teams = teamRows(room, (id) => playerColor(room, id));
     const face = (c) => `<span class="tm-f" style="${playerColorVars(playerColor(room, c.id))}">${portraitHtml(c, { size: 40, crop: 'face' })}</span>`;
     const players = teams.filter((t) => t.kind === 'player').length;
-    const seats = Array.from({ length: Math.max(0, MAX_PLAYERS - players) }, (_, i) => `<li class="team seat"><span class="tm-no">${players + i + 1}P</span><span class="tm-n">빈자리</span></li>`).join('');
+    const free = Array.from({ length: Math.max(0, MAX_PLAYERS - players) }, (_, i) => `<span class="seat"><span class="tm-no">${players + i + 1}P</span><span class="tm-n">빈자리</span></span>`).join('');
+    const seats = free ? `<li class="seats">${free}</li>` : ''; // (side by side: the list has room for the CPU tools)
     const watchAt = teams.findIndex((t) => t.kind !== 'player');
     setHtml(
       $('#player-list'),
@@ -200,7 +200,7 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     setHtml($('#lobby-world'), `<b>${esc(w.icon)} ${esc(w.name)}</b><span>${esc(w.desc)}</span>`);
     setHtml(
       $('#lobby-mode'),
-      `<b class="cm-t">${esc(m.title)}</b>${m.extras.length ? `<ul class="cm-x">${m.extras.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${
+      `<b class="cm-t">${esc(m.title)}</b>${m.badge ? `<b class="cm-pace">${esc(m.badge)}</b>` : ''}${m.extras.length ? `<ul class="cm-x">${m.extras.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${
         m.eras.length ? `<ol class="cm-eras">${m.eras.map((e) => `<li>${esc(e)}</li>`).join('')}</ol>` : ''
       }`,
     );
