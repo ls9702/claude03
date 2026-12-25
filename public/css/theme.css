@@ -1,0 +1,292 @@
+/* Game look: tokens + shared components (.gx-*). Linked right after base.css on every page.
+   JS mirrors: js/shared/theme.js (colours, font stacks), js/shared/playerColors.js. Notes and examples: README of the classes in each block.
+   Fonts are local files: /vendor/fonts (npm install → scripts/vendor.js) and /assets/fonts (committed). */
+@import url('/vendor/fonts/fonts.css');
+@import url('/assets/fonts/core-fonts.css');
+@import url('/assets/fonts/emoji-font.css');
+
+/* ---- tokens ------------------------------------------------------------------------------------------------------------------------------ */
+:root {
+  --g-dark: #3a2f35;
+  --g-panel: rgba(58, 47, 53, 0.92);
+  --g-ink: #2a2226;
+  --g-sel: #fff100;
+  --g-white: #ffffff;
+  --g-menu-blue: #2f5fe0;
+  --g-red: #e8202a;
+  --g-num: #ffffff;
+
+  --t-good: #ffd400; --t-great: #ff8a00; --t-bad: #8f82ea; --t-love: #f268dc; --t-career: #2ee0bd;
+  --t-treasure: #f5b301; --t-holiday: #ff5a4d; --t-neutral: #35b8f2; --t-result: #2f5fe0;
+
+  --p-1: #5236ff; --p-2: #e5252a; --p-3: #f08a18; --p-4: #2fa84f; --p-5: #ec3f96; --p-6: #12a5dd; --p-7: #d9ab00; --p-8: #8a4b2a;
+
+  --s-int: #7fb2ff; --s-str: #ff9a6b; --s-charm: #ff8fd0; --s-luck: #7fe08a;
+  --route-love: #f268dc; --route-career: #2ec5bd; --route-money: #f5b301;
+
+  /* 'Fluent Emoji' is first on purpose: its unicode-range holds only emoji */
+  --font-ui: 'Fluent Emoji', 'NanumSquareRound', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: 'Fluent Emoji', 'Jua', 'NanumSquareRound', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', system-ui, sans-serif;
+  --font-impact: 'Fluent Emoji', 'Bagel Fat One', 'Jua', 'NanumSquareRound', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', system-ui, sans-serif;
+  --font: var(--font-ui);
+
+  --ease-pop: cubic-bezier(0.2, 1.6, 0.4, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-pop: 220ms;
+  --t-wipe: 360ms;
+
+  /* default tone (a [data-tone] ancestor overrides) */
+  --gx-tone: #35b8f2; --gx-tone-dark: #30739a; --gx-tone-light: #b2e4fa; --gx-tone-box: #2d4354;
+}
+[data-tone='good'] { --gx-tone: #ffd400; --gx-tone-dark: #a6830d; --gx-tone-light: #ffef9e; --gx-tone-box: #5a491f; }
+[data-tone='great'] { --gx-tone: #ff8a00; --gx-tone-dark: #a6580d; --gx-tone-light: #ffd39e; --gx-tone-box: #5a391f; }
+[data-tone='bad'] { --gx-tone: #8f82ea; --gx-tone-dark: #655495; --gx-tone-light: #d4d0f7; --gx-tone-box: #413753; }
+[data-tone='love'] { --gx-tone: #f268dc; --gx-tone-dark: #9e458d; --gx-tone-light: #fac6f2; --gx-tone-box: #573150; }
+[data-tone='career'] { --gx-tone: #2ee0bd; --gx-tone-dark: #2c8a7b; --gx-tone-light: #b0f3e6; --gx-tone-box: #2c4c49; }
+[data-tone='treasure'], [data-tone='money'] { --gx-tone: #f5b301; --gx-tone-dark: #a0700e; --gx-tone-light: #fbe29e; --gx-tone-box: #57421f; }
+[data-tone='holiday'] { --gx-tone: #ff5a4d; --gx-tone-dark: #a63d3a; --gx-tone-light: #ffc0bb; --gx-tone-box: #5a2e30; }
+[data-tone='neutral'], [data-tone='info'] { --gx-tone: #35b8f2; --gx-tone-dark: #30739a; --gx-tone-light: #b2e4fa; --gx-tone-box: #2d4354; }
+[data-tone='result'] { --gx-tone: #2f5fe0; --gx-tone-dark: #2d408f; --gx-tone-light: #b0c2f3; --gx-tone-box: #2c2f50; }
+
+/* ---- emoji pictures (ui/emojiArt.js) ----------------------------------------------------------------------------------------------------- */
+.emo { display: inline-block; width: 1.2em; height: 1.2em; object-fit: contain; vertical-align: -0.22em; user-select: none; -webkit-user-drag: none; }
+.emo.txt { width: auto; height: auto; line-height: 1; vertical-align: baseline; font-style: normal; }
+.emo.in { width: 1.25em; height: 1.25em; margin: 0 0.04em; }
+
+/* ---- backgrounds --------------------------------------------------------------------------------------------------------------------------
+   <div class="gx-pattern" data-tone="good"> cut-in ground · .gx-star-bg menus / picker / lobby · .gx-sky title · .gx-halftone overlay */
+.gx-pattern { background: url('/assets/ui/pattern.svg') center / var(--gx-pat, 300px) var(--gx-tone); }
+.gx-star-bg { background: url('/assets/ui/stars.svg') center / 720px var(--g-menu-blue); color: #fff; }
+.gx-sky { background: url('/assets/ui/sky.svg') center bottom / cover no-repeat #4fc3fb; }
+.gx-halftone::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.13) 0 28%, transparent 31%) 0 0 / 12px 12px;
+  -webkit-mask: linear-gradient(200deg, #000, transparent 55%); mask: linear-gradient(200deg, #000, transparent 55%);
+}
+/* sun rays behind a big moment: absolutely placed square, rotates */
+.gx-rays { position: absolute; inset: 50% auto auto 50%; width: 170vmax; aspect-ratio: 1; margin: -85vmax 0 0 -85vmax; pointer-events: none; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, 0.24) 0 11.25deg, transparent 11.25deg 22.5deg); -webkit-mask: radial-gradient(circle, #000 12%, transparent 62%); mask: radial-gradient(circle, #000 12%, transparent 62%); animation: gx-spin 40s linear infinite; }
+body.q-tv .gx-rays, body.q-tv .gx-logo .lg-wheel { animation: none; }
+
+/* ---- panels -------------------------------------------------------------------------------------------------------------------------------
+   .gx-panel dark translucent HUD surface · .gx-panel.light white one · .gx-box dialogue box: tone in charcoal + side bars in --bar */
+.gx-panel { position: relative; padding: 14px 16px; color: #fff; background: var(--g-panel); border-radius: 16px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2); font-family: var(--font-ui); font-weight: 700; }
+.gx-panel.light { color: var(--g-ink); background: #fff; box-shadow: 0 5px 0 rgba(20, 20, 60, 0.2); }
+.gx-panel > :first-child { margin-top: 0; } .gx-panel > :last-child { margin-bottom: 0; }
+.gx-panel-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font: 400 1.15rem/1.2 var(--font-display); color: var(--g-sel); }
+.gx-panel.light .gx-panel-title { color: var(--g-menu-blue); }
+
+.gx-box {
+  position: relative; box-sizing: border-box; min-height: 96px; padding: 18px 44px 20px 42px; color: #fff; text-align: left;
+  font: 800 clamp(17px, 1.5vw + 8px, 26px)/1.5 var(--font-ui); word-break: keep-all; overflow-wrap: anywhere;
+  background: linear-gradient(90deg, var(--bar, #5236ff) 12px, transparent 12px calc(100% - 12px), var(--bar, #5236ff) calc(100% - 12px)), var(--gx-tone-box);
+  border-radius: 6px;
+}
+.gx-box.rainbow { background: linear-gradient(#ffd21f, #ff9415, #f0322b, #e5208a, #8b2fd0, #1f74e8, #1fb5ee, #23b35c) left / 12px 100% no-repeat, linear-gradient(#23b35c, #1fb5ee, #1f74e8, #8b2fd0, #e5208a, #f0322b, #ff9415, #ffd21f) right / 12px 100% no-repeat, var(--gx-tone-box); }
+/* waiting for a tap: ▼ bottom right */
+.gx-box .gx-next, .gx-box.next::after { position: absolute; right: 26px; bottom: 12px; width: 0; height: 0; border: 11px solid transparent; border-top: 15px solid var(--g-sel); border-bottom: 0; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); animation: gx-nod 0.8s steps(2, jump-none) infinite; }
+.gx-box.next::after { content: ''; }
+/* speaker name on the top edge of the box */
+.gx-box:has(> .gx-name) { padding-top: 28px; }
+.gx-name { position: absolute; left: 26px; top: -20px; max-width: calc(100% - 52px); padding: 5px 18px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 17px/1.4 var(--font-ui); color: #fff; background: var(--bar, #5236ff); border: 3px solid #fff; border-radius: 999px; }
+
+/* ---- command pills ------------------------------------------------------------------------------------------------------------------------
+   <button class="gx-pill">카드 <b>3</b></button> · .on = selected (yellow, 👉) · .wide / .small / .main (big yellow 룰렛) · .gx-pills = stack */
+.gx-pills { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
+.gx-pills.row { flex-direction: row; flex-wrap: wrap; }
+.gx-pill {
+  --hand: 0; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 176px; min-height: 46px; margin: 0; padding: 7px 24px;
+  color: #fff; font: 800 20px/1.2 var(--font-ui); text-align: center; text-decoration: none; word-break: keep-all; cursor: pointer;
+  background: var(--g-panel); border: 0; border-radius: 999px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28); touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms var(--ease-pop), background-color 90ms, color 90ms;
+}
+.gx-pill b { font-weight: 800; color: var(--g-sel); }
+.gx-pill small { font-size: 0.72em; opacity: 0.85; }
+.gx-pill.small { min-width: 0; min-height: 36px; padding: 5px 16px; font-size: 15px; }
+.gx-pill.wide { width: 100%; min-width: 0; }
+.gx-pill.main { min-height: 58px; padding-top: 10px; font-size: 26px; font-family: var(--font-display); font-weight: 400; }
+.gx-pill.on, .gx-pill[aria-pressed='true'], .gx-pill[aria-selected='true'], .gx-pill:focus-visible { color: var(--g-ink); background: var(--g-sel); outline: 0; }
+.gx-pill.on b, .gx-pill[aria-pressed='true'] b, .gx-pill[aria-selected='true'] b, .gx-pill:focus-visible b { color: var(--g-red); }
+.gx-pill:active { transform: translateY(2px) scale(0.98); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28); }
+.gx-pill:disabled, .gx-pill.off { color: rgba(255, 255, 255, 0.5); background: rgba(58, 47, 53, 0.7); cursor: not-allowed; box-shadow: none; }
+/* the pointing hand (picture, right of a selected pill; .hand-l = left side) */
+.gx-pill.on::after, .gx-pill:focus-visible::after, .gx-hand::after {
+  content: ''; position: absolute; right: -40px; top: 50%; width: 46px; height: 46px; margin-top: -21px; background: url('/assets/emoji/1f448.webp') center / contain no-repeat; pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); animation: gx-poke-r 0.62s ease-in-out infinite alternate;
+}
+.gx-pill.hand-l.on::after, .gx-pill.hand-l:focus-visible::after { right: auto; left: -40px; background-image: url('/assets/emoji/1f449.webp'); animation-name: gx-poke-l; }
+.gx-pill.no-hand::after, .gx-pill.small::after { display: none !important; }
+@media (hover: hover) {
+  .gx-pill:hover:not(:disabled):not(.off) { color: var(--g-ink); background: var(--g-sel); }
+  .gx-pill:hover:not(:disabled):not(.off) b { color: var(--g-red); }
+}
+
+/* ---- chunky buttons -----------------------------------------------------------------------------------------------------------------------
+   <button class="gx-btn">확인</button> (yellow) · .red .blue .green .white .dark · .big .small .round · disabled */
+.gx-btn {
+  --b: #ffd400; --b2: #ffb300; --be: #b56a00; --bt: #4a2400;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 50px; margin: 0 0 6px; padding: 9px 26px 7px; color: var(--bt);
+  font: 400 21px/1.2 var(--font-display); text-align: center; text-decoration: none; word-break: keep-all; cursor: pointer; border: 3px solid #fff; border-radius: 18px;
+  isolation: isolate; background: linear-gradient(var(--b), var(--b2));
+  box-shadow: 0 6px 0 var(--be), 0 8px 10px rgba(0, 0, 0, 0.25); touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; transition: transform 100ms, box-shadow 100ms, filter 100ms;
+}
+.gx-btn::before { content: ''; position: absolute; z-index: -1; left: 6px; right: 6px; top: 4px; height: 40%; border-radius: 12px 12px 40px 40px / 12px 12px 14px 14px; background: linear-gradient(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.14)); pointer-events: none; }
+.gx-btn.round::before { left: 20%; right: 20%; height: 32%; border-radius: 50%; }
+.gx-btn.red { --b: #ff6a5c; --b2: #e8202a; --be: #8f0f1c; --bt: #fff; }
+.gx-btn.blue { --b: #5fb6ff; --b2: #2468ee; --be: #173f9e; --bt: #fff; }
+.gx-btn.green { --b: #7ee06a; --b2: #27a94b; --be: #14672c; --bt: #fff; }
+.gx-btn.pink { --b: #ff9be6; --b2: #ee47b8; --be: #93226f; --bt: #fff; }
+.gx-btn.white { --b: #ffffff; --b2: #e8ebf6; --be: #9aa3c0; --bt: #2f3f78; }
+.gx-btn.dark { --b: #6a5a63; --b2: #3a2f35; --be: #1c1518; --bt: #fff; }
+.gx-btn:is(.red, .blue, .green, .pink, .dark) { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.22); }
+.gx-btn.big { min-height: 66px; padding: 12px 40px 9px; font-size: 29px; border-width: 4px; border-radius: 24px; }
+.gx-btn.small { min-height: 38px; padding: 5px 16px 4px; font-size: 16px; border-width: 2px; border-radius: 13px; box-shadow: 0 4px 0 var(--be); margin-bottom: 4px; }
+.gx-btn.round { width: 54px; min-height: 54px; padding: 0; border-radius: 50%; }
+.gx-btn.wide { display: flex; width: 100%; }
+@media (hover: hover) { .gx-btn:hover:not(:disabled) { filter: brightness(1.07) saturate(1.05); transform: translateY(-2px); box-shadow: 0 8px 0 var(--be), 0 11px 12px rgba(0, 0, 0, 0.22); } }
+.gx-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--be), 0 2px 4px rgba(0, 0, 0, 0.25); }
+.gx-btn:disabled { --b: #d9d6dd; --b2: #bdb8c4; --be: #8d8797; --bt: #75707d; cursor: not-allowed; text-shadow: none; }
+.gx-btn:focus-visible, .gx-focus:focus-visible { outline: 4px solid var(--g-sel); outline-offset: 3px; }
+
+/* ---- titles, hints, badges ----------------------------------------------------------------------------------------------------------------
+   .gx-tab screen title 「◎ 대기실」 · .gx-label dark label · .gx-keyhint [A] 결정 · .gx-badge · .gx-count */
+.gx-tab { display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 52px; max-width: 100%; margin: 0; padding: 8px 30px 5px 8px; color: var(--g-ink); font: 400 25px/1.2 var(--font-display); background: #fff; border-radius: 999px; box-shadow: 0 4px 0 rgba(10, 20, 70, 0.28); }
+.gx-tab::before { content: ''; flex: none; width: 38px; height: 38px; margin-top: -3px; border-radius: 50%; background: radial-gradient(circle, #fff 0 17%, var(--gx-tab, var(--g-red)) 18% 38%, #fff 39% 52%, var(--gx-tab, var(--g-red)) 53% 69%, transparent 71%); }
+.gx-tab.small { min-height: 38px; padding: 5px 20px 3px 6px; font-size: 18px; } .gx-tab.small::before { width: 27px; height: 27px; }
+.gx-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 5px 26px; color: #fff; font: 800 20px/1.3 var(--font-ui); background: var(--g-panel); border-radius: 999px; }
+.gx-keyhint { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 3px 15px 3px 5px; color: #fff; font: 800 15px/1.2 var(--font-ui); background: var(--g-panel); border: 0; border-radius: 999px; }
+.gx-keyhint kbd, .gx-keyhint > i { display: inline-grid; place-items: center; min-width: 26px; height: 26px; box-sizing: border-box; padding: 0 7px; font: 800 14px/1 var(--font-ui); color: var(--g-ink); background: #fff; border-radius: 13px; }
+button.gx-keyhint { cursor: pointer; touch-action: manipulation; }
+.gx-badge { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; padding: 1px 11px 2px; font: 800 13px/1.3 var(--font-ui); color: #fff; background: var(--badge, var(--g-red)); border: 2px solid #fff; border-radius: 999px; white-space: nowrap; }
+.gx-badge.yellow { color: var(--g-ink); background: var(--g-sel); } .gx-badge.blue { background: #2f7cf0; } .gx-badge.green { background: #2fa84f; } .gx-badge.gray { background: #8b8494; } .gx-badge.dark { background: var(--g-dark); }
+.gx-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box; font: 400 16px/1 var(--font-impact); color: #fff; background: var(--g-red); border: 2px solid #fff; border-radius: 13px; }
+/* section bar (dark footer with key hints) */
+.gx-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: rgba(30, 22, 34, 0.86); }
+
+/* ---- numbers, stats -----------------------------------------------------------------------------------------------------------------------
+   <span class="gx-money"><b>1,300</b><small>만원</small></span> · .plus / .minus · <span class="gx-stat s-int" style="--p:40%"><i>지력</i><b>4</b><em></em></span> */
+.gx-money { display: inline-flex; align-items: baseline; white-space: nowrap; font-family: var(--font-ui); font-weight: 800; line-height: 1; }
+.gx-money b { font-size: 1em; font-weight: 800; } .gx-money small { margin-left: 2px; font-size: 0.6em; font-weight: 800; }
+.gx-money.big { font-size: 34px; } .gx-money.plus { color: var(--g-sel); } .gx-money.minus { color: #ff9d9d; }
+.gx-stat { --sc: #fff; position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 74px; padding-bottom: 8px; color: #fff; font: 800 17px/1.1 var(--font-ui); }
+.gx-stat i { font-style: normal; font-size: 0.86em; opacity: 0.95; } .gx-stat b { font-size: 1.25em; color: var(--sc); }
+.gx-stat em { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; overflow: hidden; background: rgba(0, 0, 0, 0.45); border-radius: 3px; }
+.gx-stat em::after { content: ''; display: block; width: var(--p, 0%); height: 100%; background: var(--g-sel); border-radius: 3px; transition: width 0.5s var(--ease-out); }
+.gx-stat.s-int { --sc: var(--s-int); } .gx-stat.s-str { --sc: var(--s-str); } .gx-stat.s-charm { --sc: var(--s-charm); } .gx-stat.s-luck { --sc: var(--s-luck); }
+.gx-stat.up b { color: var(--g-sel); animation: gx-pop 0.4s var(--ease-pop); }
+
+/* ---- giant lettering ----------------------------------------------------------------------------------------------------------------------
+   <span class="gx-lettering" data-t="승진!">승진!</span>  (data-t = the same text) · colour ways: .gold (default .fire) .sky .pink .mint .gloom .white · size = font-size */
+.gx-lettering {
+  --ls: 0.15em; --lo: 0.28em; --lc: #4a1420; --lf: linear-gradient(#fff36b 14%, #ffb400 46%, #ff5a1f 54%, #e8202a 86%);
+  position: relative; z-index: 0; display: inline-block; padding: 0.08em 0.17em; white-space: nowrap; color: #fff; font: 400 88px/1.14 var(--font-impact); letter-spacing: 0.01em; -webkit-text-stroke: var(--ls) #fff; paint-order: stroke fill;
+}
+.gx-lettering::before, .gx-lettering::after { content: attr(data-t); position: absolute; left: 0.17em; top: 0.08em; }
+.gx-lettering::before { z-index: -1; color: var(--lc); -webkit-text-stroke: var(--lo) var(--lc); text-shadow: 0 0.075em 0 var(--lc); }
+.gx-lettering::after { z-index: 1; color: transparent; -webkit-text-stroke: 0 transparent; background: var(--lf); -webkit-background-clip: text; background-clip: text; }
+.gx-lettering.gold { --lc: #6b3a00; --lf: linear-gradient(#fff9b8 12%, #ffd91f 48%, #f59a00 54%, #ffcf2e 88%); }
+.gx-lettering.sky { --lc: #142a78; --lf: linear-gradient(#8ff0ff 12%, #2fb4ff 48%, #2268f0 54%, #3b4be0 88%); }
+.gx-lettering.pink { --lc: #7a1458; --lf: linear-gradient(#ffd0ee 12%, #ff7fce 48%, #f0389f 54%, #d81f86 88%); }
+.gx-lettering.mint { --lc: #0c4f4a; --lf: linear-gradient(#d6ffe2 12%, #4fe6b4 48%, #12b49a 54%, #0c9488 88%); }
+.gx-lettering.gloom { --lc: #2a2156; --lf: linear-gradient(#e2deff 12%, #a79cf5 48%, #6f5fd6 54%, #5646b8 88%); }
+.gx-lettering.white { --ls: 0; --lo: 0.2em; --lc: #2a2226; --lf: linear-gradient(#fff, #fff); }
+.gx-lettering.play { animation: gx-slam 0.5s var(--ease-out) both; }
+/* white text with a dark outline (over pictures / the board) */
+.gx-outline { color: #fff; paint-order: stroke fill; -webkit-text-stroke: 0.2em var(--gx-oc, #2a2226); stroke-linejoin: round; }
+
+/* ---- marquee sign ---------------------------------------------------------------------------------------------------------------------------
+   <div class="gx-sign"><span class="gx-lettering gold" data-t="합격!">합격!</span></div> · --sign colour · .gold .red .blue .green · bulbs blink */
+.gx-sign {
+  --sign: #e8202a; --sign2: #b0101f; --bulb: 13px; position: relative; display: inline-grid; place-items: center; box-sizing: border-box; min-width: 200px; padding: calc(var(--bulb) * 2.6) calc(var(--bulb) * 3.2); border-radius: 26px; text-align: center;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.3), transparent 60%) padding-box, linear-gradient(var(--sign), var(--sign2)) padding-box; border: 5px solid #fff; box-shadow: 0 0 0 5px #4a1420, 0 12px 0 4px rgba(40, 10, 30, 0.35);
+}
+.gx-sign.blue { --sign: #3f7cf5; --sign2: #1f3fb4; } .gx-sign.green { --sign: #38c060; --sign2: #137a3a; } .gx-sign.gold { --sign: #ffcf2e; --sign2: #f08a00; } .gx-sign.pink { --sign: #ff7fce; --sign2: #d9308f; } .gx-sign.dark { --sign: #51434b; --sign2: #2a2226; }
+/* two sets of bulbs on the four edges, blinking in turn */
+.gx-sign::before, .gx-sign::after {
+  --g: radial-gradient(circle, #fffef0 0 24%, #ffe45c 32% 52%, rgba(255, 214, 40, 0.42) 58%, transparent 72%); --s: calc(var(--bulb) * 3);
+  content: ''; position: absolute; inset: 3px; pointer-events: none; border-radius: 20px;
+  background: var(--g) 0 0 / var(--s) calc(var(--bulb) * 1.7) repeat-x, var(--g) 0 100% / var(--s) calc(var(--bulb) * 1.7) repeat-x, var(--g) 0 0 / calc(var(--bulb) * 1.7) var(--s) repeat-y, var(--g) 100% 0 / calc(var(--bulb) * 1.7) var(--s) repeat-y;
+  background-repeat: round no-repeat, round no-repeat, no-repeat round, no-repeat round; animation: gx-bulb 0.9s steps(1) infinite;
+}
+.gx-sign::after { inset: 3px; background-position: calc(var(--bulb) * 1.5) 0, calc(var(--bulb) * 1.5) 100%, 0 calc(var(--bulb) * 1.5), 100% calc(var(--bulb) * 1.5); animation-delay: -0.45s; }
+.gx-sign > * { position: relative; z-index: 1; }
+
+/* ---- player plate basics (the real plate: ui/hudPlate.js + plate.css) ------------------------------------------------------------------------ */
+.gx-plate { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; max-width: 100%; padding: 4px 18px 4px 4px; color: #fff; font: 800 17px/1.2 var(--font-ui); background: var(--pc, #5236ff); border-radius: 999px; }
+.gx-plate-face { width: 44px; height: 44px; overflow: hidden; display: grid; place-items: center; background: #fff; border-radius: 50%; }
+.gx-plate-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
+
+/* ---- tiles (ui/tileArt.js) ---------------------------------------------------------------------------------------------------------------------- */
+.gx-tile {
+  position: relative; display: inline-grid; place-items: center; box-sizing: border-box; width: var(--ts, 100%); aspect-ratio: 1; overflow: hidden; vertical-align: middle; background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 52%, transparent 72%), var(--tc, #ffd400);
+  border-radius: 14%; box-shadow: inset 0 -0.05em 0 rgba(0, 0, 0, 0.12), 0 calc(var(--ts, 64px) * 0.07) 0 var(--te, #a6830d); container-type: inline-size;
+}
+.gx-tile img { width: 92%; height: 92%; object-fit: contain; }
+.gx-tile.full { background: none; } .gx-tile.full img { width: 100%; height: 100%; }
+.gx-tile.has-text:not(.full) img { width: 78%; height: 78%; margin-top: -12%; }
+.gx-tile b { position: absolute; left: 0; right: 0; bottom: 2%; font: 400 25px/1.1 var(--font-display); font-size: 27cqw; color: #fff; text-align: center; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 0.26em var(--te); }
+
+/* tile intro card (before a cut-in): label pill + the card flips in */
+.gx-intro { display: grid; justify-items: center; align-content: center; gap: clamp(12px, 3vh, 26px); perspective: 900px; }
+.gx-intro-label { min-width: 200px; padding: 13px 44px 8px; box-sizing: border-box; color: #fff; font: 400 clamp(24px, 3vw + 10px, 40px)/1.25 var(--font-display); text-align: center; background: var(--g-panel); border-radius: 999px; animation: gx-drop 0.32s var(--ease-pop) both; }
+.gx-intro-card { width: min(46vmin, 340px); animation: gx-flip 0.5s 0.08s var(--ease-pop) both; }
+.gx-intro-card .gx-tile { --ts: 100%; border: clamp(6px, 1.4vmin, 11px) solid #fff; border-radius: 9%; box-shadow: 0 clamp(6px, 1.3vmin, 11px) 0 rgba(40, 20, 50, 0.3); }
+.gx-intro.k-stop .gx-intro-card { width: min(54vmin, 400px); } .gx-intro.k-stop .gx-tile { border: 0; border-radius: 12%; }
+.gx-intro-sub { max-width: 90vw; color: #fff; font: 800 clamp(15px, 1vw + 10px, 21px)/1.4 var(--font-ui); text-align: center; text-shadow: 0 2px 0 var(--gx-tone-dark); }
+
+/* ---- logo (ui/logo.js) ------------------------------------------------------------------------------------------------------------------------------ */
+.gx-logo { display: inline-block; max-width: 100%; line-height: 0; filter: drop-shadow(0 8px 0 rgba(20, 30, 90, 0.22)); }
+.gx-logo svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gx-logo .lg-l, .gx-logo .lg-wheel, .gx-logo .lg-spark { transform-box: fill-box; transform-origin: 50% 100%; }
+.gx-logo.play .lg-l { animation: gx-hop-in 0.62s calc(0.12s + var(--i) * 0.09s) var(--ease-pop) both; }
+.gx-logo.play .lg-wheel { transform-box: view-box; transform-origin: 0 0; animation: gx-spin 26s linear infinite; }
+.gx-logo.play .lg-spark { transform-origin: 50% 50%; animation: gx-twinkle 1.7s calc(var(--i) * 0.5s) ease-in-out infinite; }
+
+/* ---- motion ---------------------------------------------------------------------------------------------------------------------------------------------
+   .gx-pop-in / .gx-drop-in / .gx-rise-in / .gx-bob / .gx-shake · .gx-wipe (full-screen tone wipe) · .gx-confetti (<i> pieces, see confettiHtml in ui/patterns.js) */
+@keyframes gx-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes gx-drop { 0% { transform: translateY(-60%) scale(0.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes gx-rise { 0% { transform: translateY(40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes gx-flip { 0% { transform: rotateY(-110deg) scale(0.7); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes gx-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6%); } }
+@keyframes gx-nod { from { transform: translateY(0); } to { transform: translateY(5px); } }
+@keyframes gx-poke-r { from { transform: translateX(7px); } to { transform: translateX(-4px); } }
+@keyframes gx-poke-l { from { transform: translateX(-7px); } to { transform: translateX(4px); } }
+@keyframes gx-spin { to { transform: rotate(360deg); } }
+@keyframes gx-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.55) rotate(20deg); opacity: 0.65; } }
+@keyframes gx-bulb { 0% { opacity: 1; } 50% { opacity: 0.28; } }
+@keyframes gx-slam { 0% { transform: scale(2.4) rotate(-6deg); opacity: 0; } 45% { transform: scale(0.92) rotate(1deg); opacity: 1; } 70% { transform: scale(1.05); } 100% { transform: none; opacity: 1; } }
+@keyframes gx-hop-in { 0% { transform: translateY(-70%) scale(0.8, 1.15); opacity: 0; } 55% { transform: translateY(0) scale(1.08, 0.86); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes gx-count { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes gx-shake { 0%, 100% { transform: none; } 20% { transform: translate(-8px, 3px) rotate(-0.6deg); } 40% { transform: translate(7px, -4px) rotate(0.6deg); } 60% { transform: translate(-5px, -2px); } 80% { transform: translate(4px, 2px); } }
+@keyframes gx-wipe-in { from { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } to { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); } }
+@keyframes gx-wipe-out { from { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); } to { clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%); } }
+@keyframes gx-iris-in { from { clip-path: circle(0 at var(--ix, 50%) var(--iy, 50%)); } to { clip-path: circle(150vmax at var(--ix, 50%) var(--iy, 50%)); } }
+@keyframes gx-iris-out { from { clip-path: circle(150vmax at var(--ix, 50%) var(--iy, 50%)); } to { clip-path: circle(0 at var(--ix, 50%) var(--iy, 50%)); } }
+@keyframes gx-fall { 0% { transform: translate3d(0, -12vh, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx, 20px), 112vh, 0) rotate(var(--dr, 720deg)); opacity: 1; } }
+.gx-pop-in { animation: gx-pop var(--t-pop) var(--ease-pop) both; }
+.gx-drop-in { animation: gx-drop 260ms var(--ease-pop) both; }
+.gx-rise-in { animation: gx-rise 260ms var(--ease-pop) both; }
+.gx-bob { animation: gx-bob 1.6s ease-in-out infinite; }
+.gx-shake { animation: gx-shake 0.42s linear; }
+.gx-counted { display: inline-block; animation: gx-count 0.36s var(--ease-pop); }
+.gx-wipe { position: fixed; inset: 0; pointer-events: none; }
+.gx-wipe.in { animation: gx-wipe-in var(--t-wipe) var(--ease-out) both; } .gx-wipe.out { animation: gx-wipe-out var(--t-wipe) var(--ease-out) both; }
+.gx-wipe.iris.in { animation-name: gx-iris-in; } .gx-wipe.iris.out { animation-name: gx-iris-out; }
+.gx-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.gx-confetti i { position: absolute; top: 0; left: var(--x); width: var(--w, 12px); height: var(--h, 18px); background: var(--c); border-radius: 3px; animation: gx-fall var(--d, 3s) var(--dl, 0s) linear infinite; }
+.gx-confetti.once i { animation-iteration-count: 1; animation-fill-mode: both; }
+
+@media (max-width: 480px) {
+  .gx-pill { min-width: 132px; min-height: 44px; padding: 6px 18px; font-size: 17px; }
+  .gx-pill.main { min-height: 54px; font-size: 23px; }
+  .gx-tab { min-height: 42px; padding: 4px 20px 5px 6px; font-size: 20px; } .gx-tab::before { width: 31px; height: 31px; }
+  .gx-lettering { font-size: 58px; }
+  .gx-box { padding: 14px 34px 16px 30px; min-height: 80px; } .gx-name { left: 18px; font-size: 15px; }
+  .gx-sign { --bulb: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-pattern, .gx-rays, .gx-pill::after, .gx-hand::after, .gx-box::after, .gx-next, .gx-sign::before, .gx-sign::after, .gx-logo *, .gx-lettering, .gx-intro *, .gx-tile *, .gx-stat *,
+  .gx-pop-in, .gx-drop-in, .gx-rise-in, .gx-bob, .gx-shake, .gx-counted, .gx-wipe { animation: none !important; transition: none !important; }
+  .gx-confetti { display: none; }
+  .gx-sign::after { opacity: 0.6; }
+}

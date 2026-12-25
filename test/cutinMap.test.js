@@ -125,10 +125,10 @@ test('tagLabel / autoAdvanceMs / sfxForEvent', () => {
   assert.equal(autoAdvanceMs({ owner: false }), 4000);
   const sfx = tones.sfx;
   assert.equal(sfxForEvent({ type: 'moneyChanged', delta: 5 }, sfx), 'coin');
-  assert.equal(sfxForEvent({ type: 'moneyChanged', delta: -5 }, sfx), 'thud');
+  assert.equal(sfxForEvent({ type: 'moneyChanged', delta: -5 }, sfx), 'money_down');
   assert.equal(sfxForEvent({ type: 'spun' }, sfx), 'tick');
-  assert.equal(sfxForEvent({ type: 'finished' }, sfx), 'fanfare');
-  assert.equal(sfxForEvent({ type: 'betResolved', results: [{ won: true }] }, sfx), 'coin');
+  assert.equal(sfxForEvent({ type: 'finished' }, sfx), 'goal');
+  assert.equal(sfxForEvent({ type: 'betResolved', results: [{ won: true }] }, sfx), 'coins');
   assert.equal(sfxForEvent({ type: 'log' }, sfx), null);
 });
 
