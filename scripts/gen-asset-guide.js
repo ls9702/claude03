@@ -364,6 +364,8 @@ function guideMarkdown(j, groups) {
     refs.length ? refs.map((r) => (/^[a-z]/.test(r) ? `\`${r}\`` : r)).join(' + ') : '없음';
 
   p('# 남은 그림 전체 가이드 (로컬 Gemini 스킬용) — 2026-10-30');
+  p('');
+  p('> **2026-12-25:** 캐릭터 기본 그림은 [`characters-redo.md`](characters-redo.md)의 새 프롬프트로 **먼저** 다시 받아요. 이 문서의 캐릭터 항목(A·D)은 그 뒤로 미뤄 주세요.');
   p();
   p(`게임에 아직 없는 그림이 **이 문서 하나에 전부** 있어요. 모두 **${j.total}장**, 10장씩 **${j.batches.length}묶음**이에요.`);
   p('이전 요청 문서 3개(`chiikawa-full`, `chiikawa-mc`, `chiikawa-world`)에서 아직 안 만든 것도 다 여기로 옮겼으니, **이제 이 문서만 보면 됩니다.**');
