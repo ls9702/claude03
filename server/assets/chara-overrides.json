@@ -1,5 +1,5 @@
 {
-  "_comment": "Corrections of measured values (keys of measureAnchors: head face neck handL handR back eyes mouth headBox) for single drawings, keyed by the first 16 hex digits of the source file's sha256 (a new drawing never inherits them). Canvas units of the STORED figure (1024x1536, before zoom). Written by hand after a look at the marks.",
+  "_comment": "Corrections of measured values (keys of measureAnchors: head face neck handL handR back eyes mouth headBox) for single drawings, keyed by the first 16 hex digits of the source file's sha256 (a new drawing never inherits them). Canvas units of the STORED figure (1024x1536, before zoom). Written by hand after a look at the marks. `placement` {unit, cx, feet} replaces the automatic scale / position (ownFamily).",
   "e5abe0bbcb365932": {
     "note": "ch-kurimanju-base 2026-12-25: the right paw touches the body outline",
     "set": {
@@ -49,6 +49,61 @@
         "top": 420,
         "bottom": 974.7,
         "wideY": 770
+      }
+    }
+  },
+  "476f90f908a2e6b3": {
+    "note": "ch-pochette-base 2026-12-25: a person in full armour (no face to measure) — placed a head taller than the round characters",
+    "placement": {
+      "unit": 1262.6,
+      "cx": -0.016,
+      "feet": 0.9255
+    },
+    "set": {
+      "head": [
+        512,
+        230.4
+      ],
+      "face": [
+        512,
+        369.3
+      ],
+      "neck": [
+        512,
+        488.0
+      ],
+      "handL": [
+        346.0,
+        866.8
+      ],
+      "handR": [
+        696.3,
+        866.8
+      ],
+      "back": [
+        512,
+        614.3
+      ],
+      "eyes": [
+        [
+          465.9,
+          368.0
+        ],
+        [
+          560.6,
+          368.0
+        ]
+      ],
+      "mouth": [
+        513.3,
+        417.3
+      ],
+      "headBox": {
+        "left": 405.9,
+        "right": 617.4,
+        "top": 229.2,
+        "bottom": 480.4,
+        "wideY": 342.8
       }
     }
   }

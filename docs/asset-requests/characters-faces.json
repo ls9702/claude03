@@ -1,0 +1,116 @@
+{
+  "batch": "characters-faces",
+  "note": "One 3×3 sheet per character, made from its approved base picture. File name ch-<id>-faces.png; cells in reading order.",
+  "cells": [
+    {
+      "id": "neutral",
+      "label": "기본"
+    },
+    {
+      "id": "eyes-closed",
+      "label": "눈 감음"
+    },
+    {
+      "id": "mouth-open",
+      "label": "말하기"
+    },
+    {
+      "id": "joy",
+      "label": "기쁨"
+    },
+    {
+      "id": "cry",
+      "label": "울음"
+    },
+    {
+      "id": "shock",
+      "label": "놀람"
+    },
+    {
+      "id": "angry",
+      "label": "화남"
+    },
+    {
+      "id": "love",
+      "label": "두근두근"
+    },
+    {
+      "id": "sweat",
+      "label": "진땀"
+    }
+  ],
+  "items": [
+    {
+      "id": "ch-chiikawa-faces",
+      "label": "치이카와 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same arms, legs, ears and body. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body and ears do not move at all.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is open a little, as if talking\n4. very happy: eyes closed into two upward arcs, a big open laughing mouth\n5. crying hard in the typical way of this character: eyes squeezed, large round tears streaming, a trembling wavy mouth\n6. shocked: eyes wide open with tiny pupils, mouth open in a small wavy shape, a few short surprise lines right above the head\n7. trying to be brave: brows pulled together, eyes a little wet, mouth pressed into a small wavy line\n8. touched and in love: big sparkling eyes with extra highlights, stronger pink blush, a small happy mouth, one small heart beside the head\n9. embarrassed: looking sideways, a crooked little smile, one or two sweat drops beside the head\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "ch-hachiware-faces",
+      "label": "하치와레 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-hachiware-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same arms, legs, ears and body. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body and ears do not move at all.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture (open cheerful mouth)\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is CLOSED into a small \"ω\" shape\n4. very happy: eyes closed into two upward arcs, a big open laughing mouth\n5. crying but still trying to smile: wet eyes, big tears, a trembling open mouth\n6. shocked: eyes wide open with tiny pupils, mouth open in a small wavy shape, a few short surprise lines right above the head\n7. angry and sulking: brows pulled down towards the middle, cheeks puffed, mouth pressed into a small wavy line\n8. touched and in love: big sparkling eyes with extra highlights, stronger pink blush, a small happy mouth, one small heart beside the head\n9. embarrassed: looking sideways, a crooked little smile, one or two sweat drops beside the head\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "ch-usagi-faces",
+      "label": "우사기 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-usagi-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same arms, legs, ears and body. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body and ears do not move at all.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is open a little, as if talking\n4. wildly excited: eyes wide open and shining, a huge open shouting mouth\n5. crying hard: watery trembling eyes, big round tears running down both cheeks, a wobbly mouth\n6. frozen in surprise: round staring eyes with tiny pupils, mouth in a small \"o\", a few short surprise lines right above the head\n7. mischievous and annoyed: brows down, a triangular open mouth\n8. touched and in love: big sparkling eyes with extra highlights, stronger pink blush, a small happy mouth, one small heart beside the head\n9. embarrassed: looking sideways, a crooked little smile, one or two sweat drops beside the head\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "ch-momonga-faces",
+      "label": "모몽가 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-momonga-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same arms, legs, ears and body. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body and ears do not move at all.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is open a little, as if talking\n4. very happy: eyes closed into two upward arcs, a big open laughing mouth\n5. dramatic crying to get attention: huge wet eyes looking up, fountains of tears, a wide open wailing mouth\n6. shocked: eyes wide open with tiny pupils, mouth open in a small wavy shape, a few short surprise lines right above the head\n7. throwing a tantrum: brows down, cheeks puffed, a wide open complaining mouth\n8. begging to be adored: enormous sparkling eyes looking up, stronger blush, a tiny sweet smile, one small heart beside the head\n9. embarrassed: looking sideways, a crooked little smile, one or two sweat drops beside the head\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "ch-kurimanju-faces",
+      "label": "쿠리만쥬 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-kurimanju-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same arms, legs, ears and body. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body and ears do not move at all.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is open a little, as if talking\n4. deeply satisfied after a good meal: eyes closed into content arcs, mouth open in a long happy sigh, one small white breath puff beside the mouth\n5. moved to quiet tears: eyes closed, one big tear on each cheek, a small smile\n6. shocked: eyes wide open with tiny pupils, mouth open in a small wavy shape, a few short surprise lines right above the head\n7. angry and sulking: brows pulled down towards the middle, cheeks puffed, mouth pressed into a small wavy line\n8. touched and in love: big sparkling eyes with extra highlights, stronger pink blush, a small happy mouth, one small heart beside the head\n9. embarrassed: looking sideways, a crooked little smile, one or two sweat drops beside the head\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "ch-rakko-faces",
+      "label": "랏코 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-rakko-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same arms, legs, ears and body. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body and ears do not move at all.\nThe scar on the forehead, the scarf, the cape and the sword on the back stay exactly the same in all nine cells.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is open a little, as if talking\n4. a calm, proud smile: eyes closed into gentle arcs, a small open smile\n5. holding back tears: wet shining eyes, one tear on each cheek, mouth pressed together\n6. shocked: eyes wide open with tiny pupils, mouth open in a small wavy shape, a few short surprise lines right above the head\n7. fierce fighter look: brows sharply down, narrowed eyes, clenched teeth\n8. touched and in love: big sparkling eyes with extra highlights, stronger pink blush, a small happy mouth, one small heart beside the head\n9. embarrassed: looking sideways, a crooked little smile, one or two sweat drops beside the head\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "ch-shisa-faces",
+      "label": "시사 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-shisa-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same arms, legs, ears and body. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body and ears do not move at all.\nThe curly orange brows are part of the face: they move with the expression, but they never touch the eyes. The orange mane and the tail stay exactly the same.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is open a little, as if talking\n4. very happy: eyes closed into two upward arcs, a big open laughing mouth\n5. crying hard: watery trembling eyes, big round tears running down both cheeks, a wobbly mouth\n6. shocked: eyes wide open with tiny pupils, mouth open in a small wavy shape, a few short surprise lines right above the head\n7. angry and sulking: brows pulled down towards the middle, cheeks puffed, mouth pressed into a small wavy line\n8. touched and in love: big sparkling eyes with extra highlights, stronger pink blush, a small happy mouth, one small heart beside the head\n9. embarrassed: looking sideways, a crooked little smile, one or two sweat drops beside the head\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "ch-pochette-faces",
+      "label": "포셰트 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "ch-pochette-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, front view, copied exactly from the attached picture: same head shape and proportions, same line colour and line thickness, same flat colours, same legs, clothes and accessories. Same size in every cell, same place in every cell (centred, feet at the same height). Only the pose of the arms and the head changes from cell to cell.\nThis character wears a closed helmet, so the feeling is shown by the arms only. The legs, the helmet, the armour and the pink bear bag stay the same.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same pose as in the attached picture\n2. the same pose, only the head is slightly bowed\n3. the same pose, only one hand is raised to chest height with the palm up, as if explaining something\n4. both arms raised high in joy\n5. one forearm held in front of the visor, shoulders dropped, two big tear drops falling from the helmet\n6. leaning back with both hands raised in front of the chest, a few short surprise lines right above the helmet\n7. arms crossed firmly in front of the chest, a small anger mark beside the helmet\n8. both hands gently holding the pink bear bag in front of the chest, one small heart beside the helmet\n9. one hand scratching the back of the helmet, one or two sweat drops beside the helmet\nLeave a wide empty gap between the characters. Tears, sweat drops, hearts and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No grid lines, no frames, no numbers, no words, no shadows, no other objects. Portrait format 3:4, highest resolution available."
+    }
+  ]
+}

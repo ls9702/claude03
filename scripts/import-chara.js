@@ -81,6 +81,7 @@ export function differentDrawing(a, b, share = 0.06) {
 }
 
 const r1 = (v) => Math.round(v * 10) / 10;
+const r4 = (v) => Math.round(v * 10000) / 10000;
 const pct = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
 const kb = (n) => `${Math.round(n / 1024)} KB`;
 
@@ -198,8 +199,10 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
       const master = getItem(m, 'ch-chiikawa-base');
       // roster characters are drawn from their own reference picture → placed by their own drawing; friends / pets are
       // drawn next to chiikawa's base and keep that scale
+      const fix = overrides[createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16)];
       let family;
-      if (role.prefix.startsWith('ch-')) family = ownFamily(keyed);
+      if (fix?.placement) family = { ...fix.placement, fx: r4((figureStats(keyed).cx - keyed.w / 2) / keyed.h) };
+      else if (role.prefix.startsWith('ch-')) family = ownFamily(keyed);
       else if (master?.status === 'accepted' && master.meta?.placement) family = master.meta.placement;
       else {
         family = ownFamily(keyed);
@@ -209,7 +212,6 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
       const { placed, t } = await place(keyed, family);
       notes.push(placementNote(t));
       const anchors = measureAnchors(placed, { res });
-      const fix = overrides[createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16)];
       if (fix?.set) {
         Object.assign(anchors, fix.set);
         notes.push(`직접 적은 위치 사용: ${Object.keys(fix.set).join(', ')}`);
@@ -225,7 +227,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
         placement: { ...familyOfTransform(t, keyed.w, keyed.h), ...(family.fx != null ? { fx: family.fx } : {}) },
         anchors: { head: anchors.head, face: anchors.face, neck: anchors.neck, handL: anchors.handL, handR: anchors.handR, back: anchors.back },
         eyes: anchors.eyes,
-        eyeKind: anchors.eyeKind,
+        eyeKind: fix?.set?.eyes ? 'disc' : anchors.eyeKind,
         mouth: anchors.mouth,
         line: anchors.line,
         headBox: anchors.headBox,

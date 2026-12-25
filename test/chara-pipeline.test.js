@@ -285,6 +285,8 @@ test('crops: portraits grow upwards for tall ears instead of cutting them', () =
   const tall = cropBox('face', g, 'character', null, 170);
   assert.deepEqual(flat, cropBox('face', g, 'character', null));
   assert.ok(tall.y <= 170 && tall.w === tall.h && tall.w <= flat.w * 1.2 + 0.01);
+  const knight = cropBox('fit', { rx: 106, H: 258, cy: 355, top: 230 }, 'character', null, 229);
+  assert.ok(knight.x <= 316 - 20 && knight.x + knight.w >= 724 + 20, 'a tall figure with a small head keeps its shoulders and hands');
   assert.ok(cropBox('fit', g, 'character', null, 100).y < 100 && cropBox('fit', g, 'character', null).y > 200);
   assert.ok(Math.abs(tall.y + tall.h - (flat.y + flat.h)) < 0.01 && Math.abs(tall.x + tall.w / 2 - 512) < 0.01);
 });
@@ -546,6 +548,12 @@ test('overrides: hand-written positions apply to exactly the drawing they were m
     };
     assert.deepEqual(await hand(png), [700, 1000]);
     assert.notDeepEqual(await hand(other), [700, 1000]);
+    // `placement` replaces the automatic scale
+    const base = getItem(await loadManifest(manifestPath), 'ch-chiikawa-base').meta;
+    const placed = createCharaImporter({ studio, manifestPath, outputDir: path.join(t.dir, 'out'), dataDir: path.join(t.dir, 'data'), log: () => {}, res: 0.25, overrides: { [key]: { placement: { ...base.placement, unit: base.placement.unit / 2 }, set: {} } } });
+    await writeFile(path.join(t.dir, 'x.png'), png);
+    await placed.importOne('ch-chiikawa-base', path.join(t.dir, 'x.png'), 'x.png');
+    assert.ok(getItem(await loadManifest(manifestPath), 'ch-chiikawa-base').meta.bbox.h < base.bbox.h * 0.7);
   } finally {
     await t.cleanup();
   }
@@ -554,6 +562,7 @@ test('overrides: hand-written positions apply to exactly the drawing they were m
   for (const [k, v] of Object.entries(shipped)) {
     if (k.startsWith('_')) continue;
     assert.match(k, /^[0-9a-f]{16}$/);
+    if (v.placement) assert.ok(['unit', 'cx', 'feet'].every((f) => Number.isFinite(v.placement[f])));
     for (const f of Object.keys(v.set)) assert.ok(['head', 'face', 'neck', 'handL', 'handR', 'back', 'eyes', 'mouth', 'headBox'].includes(f), f);
   }
 });

@@ -2077,13 +2077,18 @@ synthetic MC overlays; screenshots `ch2-*.png`, animated `ch2-cutin-anim.webp`).
   for edits delivered later (else the published WebP is used).
 - **Redrawn characters (2026-12, user decision: pictures are drawn by Gemini / GPT from the user's own reference pictures, never
   by us — no hand-drawn SVG / 3D characters, scenes or objects)**: request = `docs/asset-requests/characters-redo.md|.json` (step 1 =
-  8 bases, step 2 = edits of the approved ones). `ch-*-base` files are placed by their OWN drawing (`ownFamily`: head top between the
+  8 bases, all delivered 2026-12-25; step 2 = edits) + `characters-faces.md|.json` (one 3×3 sheet of nine expressions per
+  character, generator `scripts/gen-faces-guide.js`). `ch-*-base` files are placed by their OWN drawing (`ownFamily`: head top between the
   ears → y 420, feet → y 1303, face middle = halfway between the eyes → x 512, smaller only when ears / tail would leave the full
   view); npc / pet bases keep chiikawa's family
   scale. A base that is a different drawing than the published one (`differentDrawing`, > 6 % of the area) resets the parts cut from
   the old one (`PARTS_OF_BASE` → `studio.resetItem`: status todo, file removed), the same drawing keeps them. `measureAnchors`:
   sleepy eyes count and blush hatches don't (`eyeKind` narrow | disc), a mane isn't the head (face size from the eye distance,
   `FACE_RATIO`), plus `mouth` and `line` (ink colour). Portrait crops grow upwards for tall ears (`cropBox(…, artTop)`).
+  A big tail makes the stored figure small → base `meta.zoom` (≤ 1.2): `rasterParts` scales every part's geometry about the feet
+  (`zoomedInfo`). `server/assets/chara-overrides.json` = hand-written measurements / placement for single drawings, keyed by the source
+  file's sha256 (16 hex): covered hands (Rakko's cape), brows touching the eyes (Shisa), the armoured Pochette (a person: 갑옷씨 with
+  the pink bear pochette — not the former lavender creature). `cleanRim` removes the magenta cast of edges without an outline.
 - Derived parts: `-noarms` → `-body` (placed) + **`-arms`** = base − body (alpha / colour > 64, opened, the largest component per
   side, only pixels OUTSIDE the arm-less body — at rest the body outline shows as a thin crease, raised arms never drag a white
   junction patch over the outline) with `meta.pivots` (centre of each arm's contact with the body) and `meta.hands` (80 % to the

@@ -19,13 +19,13 @@
 2. Gemini나 ChatGPT에 원작 그림을 첨부하고 아래 프롬프트를 **영문 그대로** 붙여 넣어요.
 3. 눈으로 보고 **「이 캐릭터다」 싶을 때까지** 다시 뽑아요. 비율이나 눈이 다르면 「Match the reference more closely: 다른 점」을 덧붙이면 돼요.
 4. 파일 이름은 `ch-chiikawa-base.png`처럼 **id 그대로** 저장해서, zip으로 채팅에 올려 주세요.
-5. **1단계 8장만 먼저** 보내 주세요. 게임에 넣어 보고 괜찮으면 2단계(표정·팔)로 가요.
+5. **1단계 8장은 모두 받았어요.** 이제 표정([`characters-faces.md`](characters-faces.md))을 뽑을 차례예요.
 
 > 2단계 편집은 Gemini를 추천해요. ChatGPT는 편집할 때 그림 전체를 조금씩 다시 그리는 편이라 겹쳐 쓰는 표정 그림이 어긋날 수 있어요.
 
 ## 1단계 — 기본 그림 8장
 
-받은 그림: ✅ 치이카와 · 하치와레 · 우사기 · 모몽가 (2026-12-25) — 남은 그림: 쿠리만쥬 · 랏코 · 시사 · 포셰트
+받은 그림: ✅ **8명 모두 받았어요** (2026-12-25)
 
 ### `ch-chiikawa-base` — 치이카와 기본
 
@@ -101,7 +101,9 @@ Copy the character from the attached reference picture(s) as faithfully as possi
 
 ## 2단계 — 표정과 팔 (기본 그림이 통과한 캐릭터만, 캐릭터당 9장)
 
-방금 만든 `ch-<이름>-base.png`를 첨부하고 아래 문장을 써요. `<이름>`은 chiikawa, hachiware, usagi, momonga, kurimanju, rakko, shisa, pochette예요.
+> **표정은 [`characters-faces.md`](characters-faces.md)로 뽑아 주세요.** 캐릭터마다 한 장에 표정 9개가 나와서 훨씬 빨라요. 아래의 한 장씩 뽑는 방법은 예비용이고, 여기서는 **팔 없음**(`noarms`)만 따로 필요해요 (인사·만세 때 팔이 움직이게 하는 그림).
+
+방금 만든 `ch-<이름>-base.png`를 첨부하고 아래 문장을 써요. `<이름>`은 chiikawa, hachiware, usagi, momonga, kurimanju, rakko, shisa, pochette예요 (갑옷씨 포셰트는 얼굴이 가려져 있어서 표정 편집이 필요 없어요).
 
 | 파일 이름 | 내용 |
 |---|---|

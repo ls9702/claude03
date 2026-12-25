@@ -1555,7 +1555,8 @@ export function cropBox(crop, g, kind, petBox, artTop = NaN) {
   if (crop === 'fit') {
     // the figure with room for hats / tall ears and side items (tails, wings, hand props)
     const top = Math.min(g.top - g.H * 0.42, Number.isFinite(artTop) ? artTop - 24 : Infinity);
-    return { x: CX - g.rx * 1.6, y: top, w: g.rx * 3.2, h: F + 40 - top };
+    const half = Math.max(g.rx * 1.6, (F - g.top) * 0.36); // (a tall, small-headed figure needs the width of its body)
+    return { x: CX - half, y: top, w: half * 2, h: F + 40 - top };
   }
   if (crop === 'head') {
     // hats / head props: the head with room above it

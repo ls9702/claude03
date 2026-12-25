@@ -18649,10 +18649,95 @@
       ],
       "output": "chara/ch/pochette/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          310.7,
+          222.7,
+          418.7,
+          1089.3
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 1262.6,
+          "cx": -0.016,
+          "feet": 0.9255,
+          "fx": 0.0039
+        },
+        "anchors": {
+          "head": [
+            512,
+            230.4
+          ],
+          "face": [
+            512,
+            369.3
+          ],
+          "neck": [
+            512,
+            488
+          ],
+          "handL": [
+            346,
+            866.8
+          ],
+          "handR": [
+            696.3,
+            866.8
+          ],
+          "back": [
+            512,
+            614.3
+          ]
+        },
+        "eyes": [
+          [
+            465.9,
+            368
+          ],
+          [
+            560.6,
+            368
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          513.3,
+          417.3
+        ],
+        "line": "#381b20",
+        "headBox": {
+          "left": 405.9,
+          "right": 617.4,
+          "top": 229.2,
+          "bottom": 480.4,
+          "wideY": 342.8
+        },
+        "headWidth": 398.7,
+        "bbox": {
+          "x": 316,
+          "y": 229.3,
+          "w": 408,
+          "h": 1077.3
+        },
+        "source": [
+          1728,
+          2304
+        ]
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:23:38.838Z",
+        "acceptedAt": "2026-12-25T02:23:38.838Z",
+        "source": "import",
+        "width": 314,
+        "height": 817,
+        "from": "ch-pochette-base.png"
       }
     },
     {
