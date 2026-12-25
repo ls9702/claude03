@@ -9,21 +9,21 @@
 .usage-bar { flex: 1; height: 12px; background: var(--bg-2); border-radius: 999px; overflow: hidden; }
 .usage-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
 .usage-bar span.high { background: var(--danger); }
-code { background: #f6efe6; padding: 1px 5px; border-radius: 5px; font-size: 0.85em; word-break: break-all; }
+code { background: #eceefb; padding: 1px 5px; border-radius: 5px; font-size: 0.85em; word-break: break-all; }
 
 .studio-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .detail-card, .list-card { min-width: 0; }
 .detail-card img { max-width: 100%; }
 @media (min-width: 960px) {
   .studio-grid { grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
-  .list-card { position: sticky; top: calc(var(--topbar-h) + 12px); max-height: calc(100vh - var(--topbar-h) - 24px); overflow: auto; }
+  .list-card { position: sticky; top: calc(var(--topbar-h) + 26px); max-height: calc(100vh - var(--topbar-h) - 40px); overflow: auto; }
 }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .chip-btn {
   border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px;
   font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; min-height: 32px;
 }
-.chip-btn.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chip-btn { border: 0; color: #fff; background: var(--dark); } .chip-btn:hover { background: #6b5a72; } .chip-btn.sel { color: var(--sel-ink); background: var(--sel); }
 .field.inline { flex-direction: row; align-items: center; gap: 8px; }
 .field.inline select { min-height: 36px; padding: 4px 8px; }
 
@@ -33,8 +33,8 @@ code { background: #f6efe6; padding: 1px 5px; border-radius: 5px; font-size: 0.8
   padding: 6px; border-radius: var(--radius-sm); cursor: pointer; border: 1px solid transparent;
   background: none; width: 100%; text-align: left; font: inherit; color: inherit;
 }
-.item:hover { background: #fff6ea; }
-.item.sel { border-color: var(--primary); background: #fff3e6; }
+.item:hover { background: #fffbc2; }
+.item.sel { background: var(--sel); }
 .item .thumb { width: 48px; height: 48px; }
 .item .name { font-weight: 700; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .id { font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -47,7 +47,7 @@ code { background: #f6efe6; padding: 1px 5px; border-radius: 5px; font-size: 0.8
 .thumb.empty { display: grid; place-items: center; color: var(--muted); font-size: 1.2rem; }
 
 .st { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
-.st.todo { background: #eee8e1; color: var(--muted); }
+.st.todo { background: #eceaf5; color: var(--muted); }
 .st.candidate { background: #fff0c9; color: #9a6a00; }
 .st.accepted { background: #d8f3e3; color: #1f7a45; }
 .st.missing { background: #fbe0df; color: var(--danger); }
@@ -73,10 +73,10 @@ code { background: #f6efe6; padding: 1px 5px; border-radius: 5px; font-size: 0.8
 
 textarea.prompt {
   width: 100%; min-height: 120px; font: inherit; font-size: 0.85rem; padding: 10px;
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fffdfa; resize: vertical;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; resize: vertical;
 }
 details.rendered { margin: 6px 0 12px; font-size: 0.82rem; }
-details.rendered p { background: #faf5ee; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
+details.rendered p { background: #f1f2fb; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
 .gen-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .gen-row select { min-height: 40px; padding: 4px 8px; }
 .progress { height: 10px; background: var(--bg-2); border-radius: 999px; overflow: hidden; margin: 6px 0 12px; }
@@ -101,3 +101,8 @@ details.rendered p { background: #faf5ee; padding: 8px; border-radius: 8px; whit
   .chip-btn { min-height: 40px; padding: 4px 12px; }
   .field.inline select, .gen-row select { min-height: 40px; }
 }
+
+/* game look: the two status blocks have their own red tabs (admin.css) */
+.adm .status-card { gap: 34px 26px; }
+.adm #studio-view { display: grid; gap: 14px; }
+@media (min-width: 960px) { .adm .list-card { position: sticky; } }

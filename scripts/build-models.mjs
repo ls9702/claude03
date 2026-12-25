@@ -227,6 +227,22 @@ m('food-icecream', 'food/ice-cream', { h: 1.1 }, 70, 'food', { paint: { '2c': C.
 m('food-donut', 'food/donut-sprinkles', { d: 1 }, 130, 'food', { paint: { '2c': C.tan, '0d': slot('body', C.pink) } });
 m('food-coffee', 'food/cup-coffee', { h: 0.7 }, 90, 'food', { paint: { '1d': C.brown } });
 
+// horizon and countryside: the packs' own hills, grassy mountains, fields and tents
+const GRASSY = { '0c': slot('leaf', C.leaf, 0.8), '2b': slot('soil', C.soil, 0.8) };
+for (const k of ['a', 'b', 'c']) m(`hill-${k}`, `kaymed/hills_${k.toUpperCase()}`, { w: 7 }, 110, 'mountain', { tags: ['far', 'hill'], paint: GRASSY });
+for (const k of ['a', 'b']) m(`hill-trees-${k}`, `kaymed/hills_${k.toUpperCase()}_trees`, { w: 7 }, 260, 'mountain', { tags: ['far', 'hill'], paint: GRASSY });
+m('mountain-green', 'kaymed/mountain_B_grass', { w: 7 }, 140, 'mountain', { tags: ['far'], paint: GRASSY });
+m('field-grain', 'kaymed/building_grain', { w: 3.6 }, 260, 'farm', { tags: ['crop'] });
+m('tent-big', 'nature/tent_detailedOpen', { w: 3.2 }, 230, 'stall', { full: true, tags: ['fair'] });
+// low-detail builds of the same pack models for the low / TV quality
+m('house-low', 'sub/building-type-h', { w: 3.2 }, 100, 'house', { variants: 'house', tags: ['lite'], colorW: 3 });
+m('cottage-low', 'kaymed/building_home_A_red', { w: 2.6 }, 120, 'house', { variants: 'cottage', tags: ['lite'] });
+m('shop-low', 'kaycity/building_A_withoutBase', { w: 2.7 }, 110, 'shop', { variants: 'shop', tags: ['lite'], paint: { ...STRIPES, '2b': slot('wall', C.sky, 0.6), '3c': slot('base', C.teal, 0.6) } });
+m('flat-low', 'kaycity/building_C_withoutBase', { w: 2.6 }, 180, 'apartment', { variants: 'shop', tags: ['lite'], paint: { '7c': slot('wall', '#ff8f7d', 0.6), '0b': C.glass } });
+car('car-low', 'sedan', 1.75, 150, ['6b'], { variants: 'car', color: C.yellow, tags: ['lite'] });
+m('flower-low', 'nature/flower_redA', { h: 0.42 }, 26, 'flower', { variants: 'flower', full: true, tags: ['lite'] });
+m('gold-low', 'kayres/Gold_Bars_Stack_Small', { w: 0.9 }, 96, 'prize', { tags: ['gold', 'lite'], crease: 20 });
+
 // ---------------------------------------------------------------- vectors
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

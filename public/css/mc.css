@@ -65,23 +65,9 @@
 .mc-booth .mc { transition: filter 0.2s, transform 0.2s; }
 .mc-booth .mc:not(.speaking) { filter: saturate(0.85) brightness(0.97); }
 .mc-bubble {
-  position: relative;
-  align-self: flex-start;
-  max-width: min(320px, 70vw);
-  margin-bottom: 6px;
-  padding: 6px 11px 7px;
-  border-radius: 14px;
-  background: #fff;
-  color: #2a2230;
-  border: 2.5px solid #ff8a3d;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-  font-size: 0.86rem;
-  font-weight: 700;
-  line-height: 1.35;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  position: relative; align-self: flex-start; box-sizing: border-box; max-width: min(320px, 70vw); margin-bottom: 8px; padding: 8px 18px 6px; color: #2a2226; background: #fff; border: 3px solid #e8650f; border-radius: 20px; font: 800 15px/1.32 var(--font-ui); word-break: keep-all; overflow-wrap: anywhere;
 }
-.mc-bubble[data-speaker='bomi'] { border-color: #6d5dfc; }
+.mc-bubble[data-speaker='bomi'] { border-color: #5b48e8; }
 .mc-bubble.right { align-self: flex-end; }
 .mc-bubble::after {
   content: '';
@@ -97,55 +83,27 @@
   transform: rotate(45deg);
 }
 .mc-bubble.right::after { left: auto; right: calc(var(--mc-size, 72px) * 0.42); }
-.mc-bubble-name { display: block; font-size: 0.68rem; font-weight: 900; color: #e0621a; letter-spacing: 0.02em; }
+.mc-bubble-name { display: block; font: 400 0.86em/1.2 var(--font-display); color: #d9560a; }
 .mc-bubble[data-speaker='bomi'] .mc-bubble-name { color: #4c3fd6; }
 .mc-bubble.pop { animation: mc-pop 0.28s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes mc-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-/* ---------- small MC inside an event cut-in (bottom-right of the illustration window) ---------- */
-.ci-mc {
-  position: absolute;
-  right: 1.5%;
-  bottom: 2%;
-  z-index: 4;
-  --mc-size: clamp(52px, 13cqw, 124px);
-  animation: mc-slide-in 0.35s ease-out both;
-}
-.ci-mc .mc-bubble { position: absolute; right: 0; bottom: 100%; width: max-content; max-width: 46cqw; font-size: clamp(11px, 1.8cqw, 17px); }
-@keyframes mc-slide-in { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+/* ---------- small MCs inside an event cut-in: bottom right of the window, the bubble at their left ---------- */
+.ci-mc { position: absolute; right: 1%; bottom: 0; z-index: 6; --mc-size: clamp(76px, 27cqh, max(150px, calc(var(--u, 1) * 150px))); animation: mc-slide-in 0.3s var(--ease-pop) both; }
+.ci-mc .mc-bubble { position: absolute; right: calc(100% + 12px); bottom: calc(var(--mc-size) * 0.34); width: max-content; max-width: min(46cqw, 420px); margin: 0; font-size: clamp(15px, 4.4cqh, max(21px, calc(var(--u, 1) * 21px))); }
+@keyframes mc-slide-in { from { transform: translateX(60%); opacity: 0; } }
+.ci-mc .mc-bubble::after { left: auto !important; right: -9px !important; bottom: 38% !important; border: inherit; border-left: 0; border-bottom: 0; transform: rotate(45deg); }
 
-/* ---------- studio MC cut-in (two MCs center stage) ---------- */
+/* ---------- 인생 방송국: the two MCs on their set (the line is in the dialogue box) ---------- */
 .cutin[data-kind='mc'] .ci-cast { display: none; }
-.ci-studio {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 3%;
-  --mc-size: clamp(84px, 25cqw, 240px);
-}
-.ci-studio .mc-row { gap: calc(var(--mc-size) * 0.18); }
-.ci-studio .mc-booth { position: static; }
-.ci-studio .mc-bubble { position: absolute; bottom: calc(3% + var(--mc-size) * 1.02); left: 8%; right: auto; font-size: clamp(13px, 2.4cqw, 24px); max-width: 44cqw; }
-.ci-studio .mc-bubble.right { left: auto; right: 8%; }
-.ci-studio .mc-bubble::after { display: none; }
-.ci-studio .mc-desk {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: min(78%, 620px);
-  height: 16%;
-  transform: translateX(-50%);
-  border-radius: 18px 18px 0 0;
-  background: linear-gradient(180deg, #ffb36b, #ff8a3d);
-  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45);
-  z-index: -1;
-}
-.ci-text .mc-line-who { font-weight: 900; margin-right: 0.3em; }
-.ci-text .mc-line-who.hoya { color: #e0621a; }
-.ci-text .mc-line-who.bomi { color: #4c3fd6; }
+.ci-studio { position: absolute; inset: 0; z-index: 3; --mc-size: min(60cqh, 38cqw); }
+.ci-studio .mc-booth { position: absolute; inset: 0; display: block; } .ci-studio .mc-bubble { display: none !important; }
+.ci-studio .mc-row { position: absolute; left: 6%; right: 6%; bottom: 1.5%; justify-content: space-between; gap: 0; }
+.ci-studio .mc:not(.speaking) { filter: none; } .ci-studio .mc.speaking { transform: scale(1.07); }
+.ci-studio .mc.speaking::after { content: '♪'; position: absolute; right: 2%; top: 2%; font: 400 calc(var(--mc-size) * 0.2)/1 var(--font-impact); color: var(--g-sel); -webkit-text-stroke: 6px #2b2328; paint-order: stroke fill; animation: mc-float 0.7s ease-in-out infinite; }
+.cutin.portrait .ci-studio { --mc-size: 47cqw; } .cutin.portrait .ci-studio .mc-row { left: 1%; right: 1%; bottom: 9%; }
+.ci-studio .mc-desk { display: none; }
+.ci-text .mc-line-who { display: inline-block; margin-right: 0.4em; padding: 0.1em 0.7em 0; font-size: 0.84em; line-height: 1.35; color: #fff; border-radius: 999px; } .ci-text .mc-line-who.hoya { background: #e8650f; } .ci-text .mc-line-who.bomi { background: #5b48e8; }
 
 /* ---------- board corner (MC lines outside cut-ins) ---------- */
 .mc-corner {
@@ -194,9 +152,17 @@
   .mc *, .mc, .mc-bubble, .ci-mc, .mc-welcome .mc-say p { animation: none !important; }
 }
 
-/* right-anchored booths (cut-in corner, board corner): the bubble hangs to the left, its tail over the speaker */
-.ci-mc .mc-bubble::after,
+/* the right-anchored booth (board corner): the bubble hangs to the left, its tail over the speaker */
 .mc-corner .mc-bubble::after { left: auto; right: calc(var(--mc-size, 72px) * 0.4); }
-.ci-mc .mc-booth.duo .mc-bubble:not(.right)::after,
 .mc-corner .mc-booth.duo .mc-bubble:not(.right)::after { right: calc(var(--mc-size, 72px) * 1.3); }
 .mc-bubble { overflow-wrap: anywhere; }
+
+/* several figures share the picture: the bubble stands above the dogs, not across the figures */
+.cutin.crowd .ci-mc .mc-bubble { right: 0; bottom: calc(100% + 8px); max-width: 27cqw; }
+.cutin.crowd .ci-mc .mc-bubble::after { left: auto !important; right: 28% !important; bottom: -9px !important; border: inherit; border-top: 0; border-left: 0; }
+.ci-mc.wait { visibility: hidden; animation: none; }
+/* upright phones: the dogs and their line are a row of the dialogue box */
+.cutin .ci-extra .ci-mc { position: static; --mc-size: 50px; margin-top: 8px; animation: none; }
+.cutin .ci-extra .ci-mc .mc-booth { display: flex; flex-direction: row; align-items: center; gap: 14px; } .cutin .ci-extra .ci-mc .mc-row { flex: none; order: 0; gap: 0; }
+.cutin .ci-extra .ci-mc .mc-bubble { order: 1; position: relative; inset: auto; flex: 1; width: auto; max-width: none; min-height: 44px; box-sizing: border-box; padding: 5px 12px 4px; font-size: 14.5px; line-height: 1.35; }
+.cutin .ci-extra .ci-mc .mc-bubble::after { left: -9px !important; right: auto !important; bottom: 40% !important; border: inherit; border-top: 0; border-right: 0; }

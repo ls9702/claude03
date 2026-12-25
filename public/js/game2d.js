@@ -4,9 +4,15 @@
 // the 3D animator (which calls back into `feedback` at the right moment) or straight to 2D feedback.
 // Stage 5: cut-in-worthy events (`cutin: true`) open the 2D cut-in (ui/cutin2d.js) after the board's own
 // animation (3D: animator paused meanwhile), prompts use the cut-in dialogue box, sounds via audio.js.
-import { charaToken, preloadChara, portraitHtml, hydratePortraits } from './ui/chara.js';
+import { preloadChara, portraitHtml, hydratePortraits } from './ui/chara.js';
 import { createCutin, PROMPT_GUARD_MS } from './ui/cutin2d.js';
 import { createBanner } from './ui/banner.js';
+import { moneyParts, plateHtml, statusCardHtml } from './ui/hudPlate.js';
+import { cashLine, catchUpMs, coverInsets, eraSteps, fanLayout, haltLine, hudCommands, hudKeys, hudLayout, moveSelection, promptWaitMs, standings } from './ui/hudModel.js';
+import { createBoard2D } from './ui/hudBoard2d.js';
+import { wheelSvg } from './ui/hudWheel.js';
+import { playerColor, playerColorVars } from './shared/playerColors.js';
+import { rouletteRegion } from './scene/math.js';
 import { planCutins } from './ui/cutinMap.js';
 import {
   CUTIN_MODES,
@@ -29,9 +35,9 @@ import {
 } from './ui/cutinPolicy.js';
 import { clockOffset } from './api.js';
 import { worldMeta, worldOf } from './shared/world.js';
-import { WORLD_TILE_TYPES, huntOutcome, isKujiDraw, kujiRows, weedGrade, weedLevelOf, weedOutcome, worldTags, WEED_MAX } from './shared/worldPlay.js';
+import { huntOutcome, isKujiDraw, kujiRows, weedGrade, weedLevelOf, weedOutcome, WEED_MAX } from './shared/worldPlay.js';
 import { worldOptionsHtml } from './ui/worldArt.js';
-import { SENIOR_TILE_TYPES, auctionOutcome, contestOutcome, islandOutcome, seniorItemText, seniorItemsOf } from './shared/seniorPlay.js';
+import { auctionOutcome, contestOutcome, islandOutcome, seniorItemText, seniorItemsOf } from './shared/seniorPlay.js';
 import { seniorOptionsHtml } from './ui/seniorArt.js';
 import {
   CARD_KINDS,
@@ -41,11 +47,8 @@ import {
   cardInfo,
   cardKindLabel,
   cardPlayability,
-  handLayout,
   handOf,
   handStacks,
-  heldCards,
-  meritCount,
   rollConstraint,
   betBlockReason,
   statusCards,
@@ -55,7 +58,6 @@ import {
   itemsOf,
   sabotageTargets,
   cardLostInfo,
-  modRange,
   spinModBadges,
   tradeLists,
   tradeSideText,
@@ -70,12 +72,12 @@ import { CHILD_GROW, familyIcons, familySummary, familyTagBadge, houseInfo, hous
 import { houseArtHtml, houseOptionsHtml } from './ui/houseArt.js';
 import { familyDetailHtml, familyOptionsHtml } from './ui/familyArt.js';
 import { createMcCorner } from './ui/mc.js';
-import { SUBMAP_TILE_TYPES, submapInfo, submapOf, submapSuccess, treasureCount, treasureInfo, treasuresOf } from './shared/submaps.js';
+import { submapInfo, submapOf, submapSuccess, treasureCount, treasureInfo, treasuresOf } from './shared/submaps.js';
 import { submapOptionsHtml, treasureListHtml } from './ui/submapArt.js';
 import { createResultScreen } from './ui/resultShow.js';
 import { audio } from './audio.js';
 import { loadAssetIndex, findAsset, assetUrl } from './assets.js';
-import { won, esc, secondsLeft, ownerHtml, josa, nameHtml, cpuPersonalityHtml } from './format.js';
+import { won, esc, isCpu, secondsLeft, ownerHtml, josa, nameHtml, cpuPersonalityHtml } from './format.js';
 import { aimShort, aimText, isSkillRoom } from './ui/rouletteSkill.js';
 import { createSkillPanel } from './ui/skillPanel.js';
 import { pickQuality, QUALITY_PRESETS, shouldFallback } from './scene/quality.js';
@@ -87,16 +89,12 @@ import {
   eraClockText,
   haltNote,
   isLoopBoard,
-  isRaceEra,
   lapsOf,
   lastTurnHint,
   passOptionExtras,
-  racetrack,
-  tileIdForPosition as loopTileId,
 } from './shared/loop.js';
 import {
   STAT_INFO,
-  characterEra,
   displayCharacters,
   educationLabel,
   jobBadge,
@@ -109,7 +107,6 @@ import {
   rankStars,
   requirementList,
   statCap,
-  statRows,
 } from './shared/growth.js';
 
 export { won };
@@ -120,8 +117,6 @@ const CUTIN_KEY = 'jinsei.cutins'; // legacy 'off' (→ spectator mode off); `?c
 const SPECTATOR_KEY = 'jinsei.spectatorCutins'; // 「관전 컷인」 full | compact | off (default compact)
 const FAST_KEY = 'jinsei.fastForward'; // 「⏩ 빨리 감기」: other players' cut-ins → banners only ('1' = on)
 const VIEW_KEY = 'jinsei.boardView'; // 3D camera: 'overview' (🗺️ 전체 보기) | 'follow' (default)
-const VIEW_LABEL = { follow: '🗺️ 전체 보기', overview: '🎯 따라가기' };
-const VIEW_TITLE = { follow: '지금 시대 지도 전체를 한 화면에 보여 줘요', overview: '지금 차례인 캐릭터를 가까이 따라가요' };
 /** Stage 6 cut-in anchors (3D: shown after their board step). */
 const STAGE6_CUTIN_TYPES = ['jobChanged', 'rankUp', 'hiddenJobUnlocked', 'injured', 'newsFlash', 'militaryStart', 'militaryEnd', 'educationChanged'];
 /** Stage 7 cut-in anchors / lone banner events (3D: shown after their board step). */
@@ -137,20 +132,8 @@ const SENIOR_CUTIN_TYPES = ['islandResult', 'contestResult', 'auctionResult', 's
 const CUTIN_TYPES = ['landed', 'eraChanged', 'eraTransition', 'routeChosen', 'finished', 'promptResolved', ...STAGE6_CUTIN_TYPES, ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, ...STAGE9_CUTIN_TYPES, ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES];
 /** Animated event types that may carry MC lines shown in the board corner (Stage 5.6). */
 const MC_CORNER_TYPES = ['turnStarted', 'landed', 'moneyChanged', 'betResolved', 'promptResolved', 'routeChosen', 'finished', 'eraChanged', 'eraTransition', 'gameOver', ...STAGE6_CUTIN_TYPES, 'salary', 'statChanged', ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, 'allowance', 'houseSold', ...STAGE9_CUTIN_TYPES, 'submapEntered', ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES];
-/** Stage 6 tile types the server may send before board.json knows them (meta wins). */
-const CLIENT_TILE_TYPES = {
-  start: { name: '출발', icon: '🚩', color: '#9aa5b1' },
-  habit: { name: '습관', icon: '📚', color: '#20a39e' },
-  salary: { name: '월급날', icon: '💵', color: '#2f9e57' },
-  pass: { name: '찬스 광장', icon: '🎪', color: '#ff8a3d' }, // loop maps
-  goal: { name: '골인', icon: '🏁', color: '#2d2a32' },
-  job: { name: '직업', icon: '💼', color: '#4f8ee0' },
-  card: { name: '카드', icon: '🃏', color: '#9a6ad6' },
-  shop: { name: '상점', icon: '🛍️', color: '#f39a3d' },
-  ...SUBMAP_TILE_TYPES, // Stage 9: 고향 · 산사 · 제주도 · 인생역전 · 보물
-  ...WORLD_TILE_TYPES, // 세계 설정 (🐹 치이카와 모드): ⚔️ 토벌 · 🌿 풀뽑기
-  ...SENIOR_TILE_TYPES, // 노년 역전: 🏝️ 한방역전섬 · 🏆 노년 대회 · 🔨 골동품 경매
-};
+/** Life strip (map view): one picture per era. */
+const ERA_ICON = { baby: '🍼', elem: '🎒', middle: '⚽', high: '📚', young: '🏢', middle_age: '🏡', senior: '🍵' };
 const FALLBACK_KEY = 'jinsei.board3dFallback'; // sessionStorage: auto-fallback happened this session
 const FPS_MIN = 15;
 const FPS_PROBE_MS = 3000;
@@ -196,14 +179,8 @@ function webglAvailable() {
 }
 
 const EMOTION = { joy: '😆', cry: '😭', angry: '😡', sweat: '😅', love: '😍', shock: '😱' };
-const MAX_TILE_PAWNS = 4;
 const FINISH_BOARD_MS = 1500; // 3D at game over: the board may animate this long before the result screen (A8)
-const TURN_GRACE_MS = 700; // new turn → spin/bet controls wait for the previous turn's events (cut-ins) // 2D tile: more pawns overlap + "+N"
-
-/** Tile id of a position (loop maps: index < 0 → the era's start tile). */
-function tileIdAt(board, pos) {
-  return loopTileId(board, pos) ?? 'start';
-}
+const TURN_GRACE_MS = 700; // new turn → spin/bet controls wait for the previous turn's events (cut-ins)
 
 /**
  * @param {HTMLElement} root  container inside #screen-game
@@ -220,63 +197,51 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const raw = uiRef.ui?.rawRoom;
     return raw ? worldMeta(m, worldOf(raw)) : m;
   };
-  // phones: compact toolbar (the cut-in select names only the mode; full label in aria-label / title)
-  const narrowTools = !!globalThis.matchMedia?.('(max-width: 600px)').matches;
   root.innerHTML = `
-    <div class="g-top card">
-      <div class="g-era-line"><span class="era-chip" data-el="era"></span><span class="muted small" data-el="turninfo"></span>
-        <button type="button" class="news-badge" data-el="news" hidden aria-expanded="false"></button></div>
-      <div class="news-pop" data-el="newspop" hidden role="note"></div>
-      <div class="g-now" data-el="now"></div>
+    <div class="g-stage">
+      <div class="board3d" data-el="wrap3d" hidden><canvas class="board3d-canvas" data-el="canvas3d" aria-label="3D 말판"></canvas></div>
+      <div class="track-scroll" data-el="scroll" hidden><div class="track-scene" data-el="scene" aria-hidden="true"></div><div class="track" data-el="track"></div></div>
     </div>
-    <div class="g-layout">
-      <div class="g-main">
-        <div class="card g-board">
-          <div class="board-head">
-            <div class="era-tabs" data-el="tabs" role="tablist" aria-label="시대"></div>
-            <div class="board-tools">
-              <button type="button" class="btn tiny ghost" data-el="camreset" hidden title="카메라를 현재 캐릭터로 되돌려요" aria-label="카메라 리셋">🎥<span class="tl-l"> 카메라 리셋</span></button>
-              <select class="quality-select" data-el="quality" hidden aria-label="그래픽 품질">${Object.values(QUALITY_PRESETS)
-                .map((q) => `<option value="${q.name}">${q.label}</option>`)
-                .join('')}</select>
-              <button type="button" class="btn tiny" data-el="modebtn" aria-pressed="false">2D 보기</button>
-              <select class="quality-select cutin-select" data-el="cutinmode" aria-label="관전 컷인" title="다른 사람 이벤트의 컷인 연출 (내 이벤트는 항상 전체)">${CUTIN_MODES.map(
-                (m) => `<option value="${m}">🎬 ${narrowTools ? '' : '관전 컷인: '}${CUTIN_MODE_LABEL[m]}</option>`,
-              ).join('')}</select>
-              <button type="button" class="btn tiny ghost tool-toggle ff-btn" data-el="ffbtn" aria-pressed="false" aria-label="빨리 감기" title="다른 사람 이벤트의 컷인을 건너뛰고 작은 알림으로만 보여요">⏩<span class="tl-l"> 빨리 감기</span></button>
-              <button type="button" class="btn tiny ghost tool-toggle" data-el="bgmbtn" aria-pressed="true" aria-label="배경음악" title="배경음악 켜기/끄기">🎵<span class="tl-l"> BGM</span></button>
-              <button type="button" class="btn tiny ghost tool-toggle" data-el="soundbtn" aria-pressed="false" aria-label="소리 켜기/끄기">🔊</button>
-            </div>
-          </div>
-          <div class="news-flash" data-el="newsflash" hidden aria-live="polite"></div>
-          <div class="board3d" data-el="wrap3d" hidden><canvas class="board3d-canvas" data-el="canvas3d" aria-label="3D 말판"></canvas>
-            <button type="button" class="b3-view-btn" data-el="viewbtn" aria-pressed="false" title="${VIEW_TITLE.follow}">${VIEW_LABEL.follow}</button></div>
-          <div class="track-scroll" data-el="scroll"><div class="track" data-el="track"></div></div>
-        </div>
-        <div class="card g-action spin-dock" data-el="dock">
-          <div class="hand" data-el="hand" hidden></div>
-          <div class="spin-box">
-            <div class="spin-dial" data-el="dial" aria-live="polite">?</div>
-            <div class="spin-ctl">
-              <button type="button" class="btn primary spin-btn" data-el="spin">🎡 룰렛 돌리기</button>
-              <p class="spin-hint" data-el="hint"></p>
-            </div>
-          </div>
-        </div>
-        <div class="card g-bet bet-panel" data-el="bet" hidden></div>
-      </div>
-      <div class="g-side">
-        <div class="card"><h3>캐릭터</h3><ul class="g-chars" data-el="chars"></ul></div>
-        <div class="card"><h3>이벤트 로그</h3><ul class="g-log" data-el="log"></ul></div>
-      </div>
+    <div class="hud" data-el="hud">
+      <section class="hud-tl" aria-label="지금 차례">
+        <button type="button" class="hud-plate" data-el="now" data-cmd="status" data-sfx="open" aria-label="지금 차례인 캐릭터 · 눌러서 스테이터스 보기"></button>
+        <div class="hud-badges" data-el="badges"></div>
+        <div class="trade-inbox" data-el="inbox" hidden aria-live="polite"></div>
+      </section>
+      <section class="hud-tc">
+        <div class="era-strip" data-el="tabs" role="tablist" aria-label="시대"></div>
+        <div class="hud-steps" data-el="steps" hidden aria-live="polite"></div>
+        <div class="news-flash" data-el="newsflash" hidden aria-live="polite"></div>
+      </section>
+      <section class="hud-tr" data-el="tr" aria-label="게임 진행">
+        <div class="hud-clock"><div class="hc-turn" data-el="era"></div><div class="hc-pay" data-el="turninfo"></div></div>
+        <button type="button" class="news-badge" data-el="news" hidden aria-expanded="false"></button>
+        <div class="news-pop" data-el="newspop" hidden role="note"></div>
+        <ul class="g-chars" data-el="chars" aria-label="캐릭터"></ul>
+      </section>
+      <section class="hud-bl" data-el="dock" aria-label="명령">
+        <div class="hud-wait" data-el="wait" hidden><span class="hw-face" data-el="waitface"></span><span class="hw-main"><b class="hw-t" data-el="waitname"></b><span class="hw-s" data-el="hint" aria-live="polite"></span></span><span class="hw-dial" data-el="dial" title="최근 룰렛">?</span></div>
+        <div class="g-bet bet-panel" data-el="bet" hidden></div>
+        <nav class="hud-cmds" data-el="cmds" aria-label="내 차례 명령" hidden>
+          <button type="button" class="cmd cmd-spin" data-el="spin" data-cmd="spin" data-sfx="confirm" hidden disabled></button>
+          <button type="button" class="cmd" data-el="cardbtn" data-cmd="cards" data-sfx="open"></button>
+          <button type="button" class="cmd" data-el="statusbtn" data-cmd="status" data-sfx="open"></button>
+          <button type="button" class="cmd" data-el="viewbtn" data-cmd="map" data-sfx="open" aria-pressed="false"></button>
+          <button type="button" class="cmd" data-el="menubtn" data-cmd="menu" data-sfx="open"></button>
+        </nav>
+      </section>
     </div>
+    <div class="hud-keys" data-el="keys" role="toolbar" aria-label="바로 가기"></div>
+    <div class="hud-tray" data-el="tray" hidden role="dialog" aria-label="손패"><div class="hand" data-el="hand"></div></div>
+    <aside class="hud-log" data-el="logbox" hidden aria-label="기록"><header><b>📜 기록</b><button type="button" class="hud-x" data-close="log" data-sfx="close" aria-label="기록 닫기">✕</button></header><ul class="g-log" data-el="log"></ul></aside>
+    <div class="g-modal status-wrap" data-el="status" hidden role="dialog" aria-modal="true" aria-label="스테이터스"><div class="g-sheet status-sheet"><div class="ss-tabs" data-el="sstabs" role="tablist" aria-label="캐릭터"></div><div class="ss-main"><div class="ss-card" data-el="sscard"></div><div class="gd-body" data-el="ssbody"></div></div><footer class="cs-actions"><span class="gd-acts" data-el="ssacts"></span><button type="button" class="btn ghost" data-close="status" data-sfx="close">닫기</button></footer></div></div>
+    <div class="g-modal settings-wrap" data-el="settings" hidden role="dialog" aria-modal="true" aria-label="기타 설정"></div>
     <div class="g-modal" data-el="modal" hidden role="dialog" aria-modal="true"></div>
     <div class="g-modal card-sheet-wrap" data-el="cardsheet" hidden role="dialog" aria-modal="true" aria-label="카드"></div>
     <div class="g-modal trade-wrap" data-el="tradedlg" hidden role="dialog" aria-modal="true" aria-label="거래·선물"></div>
-    <div class="trade-inbox" data-el="inbox" hidden aria-live="polite"></div>
-    <div class="roulette-pop" data-el="pop" hidden></div>
-    <button type="button" class="btn primary spin-fab" data-el="spinfab" hidden>🎡 룰렛 돌리기</button>`;
+    <div class="roulette-pop" data-el="pop" hidden></div>`;
 
+  root.dataset.wheel = 'hidden'; // hidden | idle (my turn) | active (spinning) — the pins slide away while the giant wheel is out
   const el = Object.fromEntries([...root.querySelectorAll('[data-el]')].map((n) => [n.dataset.el, n]));
   const reactBar = typeof document !== 'undefined' ? document.getElementById('reaction-bar') : null;
   const params = new URLSearchParams(location.search);
@@ -299,13 +264,11 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     lastVersion: null,
     lastStateAt: 0,
     modalTimer: null,
-    lastFocusEra: null,
     viewEra: null, // era index being shown; null = follow the current character
     followKey: null,
     busy: false,
     modalKey: null,
     bet: { bettor: null, pick: 'odd', amount: null },
-    lastScrollKey: null,
     globalOff: modeParamCutin(params) === 'off', // ?cutins=off: board only (toasts + decision modal)
     // 「관전 컷인」: other players' events → full / compact banners / off (my own events are always full)
     cutinMode: normalizeCutinMode(params.get('spectatorCutins') ?? sGet(SPECTATOR_KEY) ?? (sGet(CUTIN_KEY) === 'off' ? 'off' : null)),
@@ -331,16 +294,25 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     seen: null, // markRepeats state {eras, weddings} (initialised from the first room view)
     lastPending: null, // last prompt seen (its option labels name the default on a timeout toast)
     modalAt: 0, // 2D decision sheet: when its options appeared (input guard)
-    dockInView: true, // spin dock visible in the viewport (else the floating 🎡 button)
+    // HUD
+    layout: { mode: 'wide', zoom: 1 }, // hudLayout
+    plate: null, // {id, money} shown on the plate (its money counts up / down)
+    cmdSel: 'spin', // selected command pill
+    cmdIds: [],
+    betOpen: null, // 훈수 베팅 panel unfolded (null = by layout)
+    leaveAsk: false, // settings sheet: 「나가기」 asked
+    coverKey: '',
+    b2: null, // 2D board (ui/hudBoard2d.js)
   };
   uiRef.ui = ui;
 
 
   // ---------- Stage 5: cut-ins + sound ----------
   const cutin = createCutin(document.body, { getMeta, assets: { findAsset, assetUrl }, audio, now: () => Date.now() + clockOffset() });
-  const banner = createBanner(document.body, { getMeta });
+  const banner = createBanner(document.body, { colorOf: (id) => (ui.rawRoom?.characters?.some((c) => c.id === id) ? colorOf({ id }) : null) });
   // 룰렛 실력 모드: my spin opens the aim panel (shake / gauge) and sends {target, input}
   const skillPanel = createSkillPanel(document.body, {
+    onToggle: () => applyBoardCover(),
     getMeta,
     now: () => Date.now() + clockOffset(),
     onAim: async (target, input) => {
@@ -418,22 +390,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     return out;
   }
   const rawOf = new WeakMap(); // display room → server room
-  const tileTypeMeta = (type) => getMeta()?.board?.tileTypes?.[type] ?? CLIENT_TILE_TYPES[type] ?? {};
 
   function applySoundUi() {
-    const st = audio.state;
-    el.soundbtn.textContent = st.muted ? '🔇' : '🔊';
-    el.soundbtn.setAttribute('aria-pressed', String(st.muted));
-    el.soundbtn.title = st.muted ? '소리 켜기' : '소리 끄기';
-    el.bgmbtn.setAttribute('aria-pressed', String(st.bgm));
-    el.bgmbtn.classList.toggle('off', !st.bgm);
-    el.cutinmode.value = ui.cutinMode;
-    el.cutinmode.disabled = !cutinsOn();
-    el.ffbtn.setAttribute('aria-pressed', String(ui.fastForward));
-    el.ffbtn.classList.toggle('on', ui.fastForward);
-    el.ffbtn.hidden = !cutinsOn();
+    if (!el.settings.hidden) renderSettings();
   }
-  queueMicrotask(applySoundUi);
 
   /** Warm raster character art in the background (SVG rigs need nothing; accepted `ch-<id>-…` art loads early). */
   function preloadLayers() {
@@ -593,30 +553,119 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
   }
 
-  // ---------- header ----------
+  // ---------- HUD arrangement ----------
+  /** One colour per character (order of joining): plate, pin, car, list row, box side bars. */
+  const colorOf = (c) => playerColor(ui.rawRoom ?? ui.room, c?.id);
+  const colorVars = (c) => playerColorVars(colorOf(c));
+  const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  /** wide (desktop / TV) · port (upright phone) · land (phone on its side) + the HUD zoom → `data-layout`, `--hz`. */
+  function applyHudLayout() {
+    const L = hudLayout(innerWidth, innerHeight, { tv: ui.quality === 'tv' });
+    const changed = L.mode !== ui.layout.mode;
+    ui.layout = L;
+    root.dataset.layout = L.mode;
+    document.body.dataset.hud = L.mode;
+    document.documentElement.style.setProperty('--hz', String(L.zoom));
+    placeKeys();
+    ui.b2?.resize();
+    fitHand();
+    applyBoardCover();
+    if (changed && ui.room?.status === 'playing') render(ui.room);
+  }
+  window.addEventListener('resize', () => applyHudLayout(), { passive: true });
+
+  // ---------- plate, counters, news ----------
+  /** Whose turn the screen shows: the 3D board may still be playing an earlier turn than the state's → the plate and the list follow it. */
+  function actingChar() {
+    if (!ui.b3 || !ui.boardChar || ui.myTurnFree || !boardBusy() || !((ui.animTurnNo ?? 0) < (Number(ui.room?.turn?.turnNo) || 0))) return currentChar();
+    return byId(ui.boardChar) ?? currentChar();
+  }
   function renderTop(room) {
-    const cur = currentChar();
-    // loop maps: everyone is in the same era; 「청년 7/15턴」 (the final race: 「노년 · 골인 경쟁」)
+    const cur = actingChar();
+    const meta = getMeta();
+    // loop maps: everyone is in the same era; 「청년 7/15턴」 (the final race: 「노년 5/12턴」 with the 노년 마감 clock)
     const clock = eraClock(room);
     const era = room.board.eras[clock.index];
-    el.era.textContent = `${era?.name ?? ''} 시대`;
     const hint = lastTurnHint(clock);
-    el.turninfo.innerHTML =
-      clock.round != null || clock.race
-        ? `<span class="era-clock${clock.last ? ' last' : ''}${clock.race ? ' race' : ''}">${esc(clock.race ? `🏁 골인 경쟁${clock.round != null ? ` ⏰ ${Math.min(clock.round, clock.turns)}/${clock.turns}` : ''}` : `⏳ ${Math.min(clock.round, clock.turns)}/${clock.turns}턴`)}</span>${hint ? ` <span class="era-last">${esc(clock.race ? '노년 마감 턴!' : clock.final ? '마지막 턴! 끝나면 결과 발표' : '이번 시대 마지막 턴!')}</span>` : ''}`
-        : esc(`턴 ${room.turn.turnNo} · ${room.turn.round}라운드`);
-    el.turninfo.title = clock.round != null ? `${eraClockText(clock)} · 전체 ${room.turn.round}라운드` : '';
+    setHtml(
+      el.era,
+      `<span class="hc-era">${esc(era?.name ?? '')}</span> ${
+        clock.round != null ? `<b>${Math.min(clock.round, clock.turns)}</b><small>/${clock.turns}턴</small>` : clock.race ? '<small>골인 경쟁</small>' : `<b>${room.turn.round}</b><small>라운드</small>`
+      }`,
+    );
+    el.era.classList.toggle('last', !!hint);
+    el.era.title = clock.round != null ? `${eraClockText(clock)} · 전체 ${room.turn.round}라운드` : '';
+    const halt = cur ? haltLine(room, cur) : null;
+    setHtml(
+      el.turninfo,
+      `${halt ? `<span class="hc-halt k-${esc(halt.type)}">${esc(halt.label)} <b>${halt.steps}</b>칸</span>` : ''}${
+        hint ? `<span class="era-last" title="${esc(hint)}">${esc(clock.race ? '⏰ 노년 마감 턴!' : clock.final ? '🏁 마지막 턴!' : '⏳ 마지막 턴!')}</span>` : ''
+      }`,
+    );
+    // the era's last round: 「마지막 턴!」 jingle once, the tune runs faster until the era changes
+    if (!!hint !== !!ui.hurry) {
+      ui.hurry = !!hint;
+      audio.setHurry(ui.hurry);
+      if (hint) audio.play('lastturn');
+    }
     renderNews(room, era?.id);
     if (!cur) {
-      el.now.textContent = '';
+      setHtml(el.now, '');
+      setHtml(el.badges, '');
       return;
     }
-    const phase = room.turn.pending ? '선택 중' : '룰렛 대기';
-    el.now.innerHTML = `
-      <span class="now-portrait">${portraitHtml(cur, { size: 40 })}</span>
-      <span class="now-text"><b>${nameHtml(cur.name)}</b>의 차례 <span class="muted small">(${ownerHtml(cur)}${cur.isMe ? ' · 나' : ''} · ${phase})</span></span>`;
-    hydratePortraits(el.now);
+    const was = ui.plate;
+    const changed = setHtml(el.now, plateHtml(cur, { room, meta, color: colorOf(cur), compact: ui.layout.mode !== 'wide', artFor }), true);
+    if (changed && was?.id === cur.id && was.money !== cur.money && cur.money > 0 && was.money > 0) countUp(el.now.querySelector('.plate-cash'), was.money, cur.money);
+    if (was?.id !== cur.id) {
+      for (const f of el.now.parentNode.querySelectorAll(':scope > .gc-float')) f.remove(); // they were somebody else's
+      replay(el.now, 'swap');
+    }
+    ui.plate = { id: cur.id, money: cur.money };
     el.now.classList.toggle('mine', !!cur.isMe);
+    setHtml(el.badges, badgesHtml(cur));
+  }
+
+  /** Restart a one-shot CSS animation class. */
+  function replay(node, cls) {
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  }
+
+  /** Money on the plate counts to its new value (nothing to animate with reduced motion). */
+  function countUp(node, from, to, ms = 700) {
+    const b = node?.querySelector('.gx-money b');
+    if (!b || reducedMotion()) return;
+    const t0 = performance.now();
+    node.classList.add(to > from ? 'up' : 'down');
+    const step = () => {
+      if (!b.isConnected) return;
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      b.textContent = moneyParts(Math.round(from + (to - from) * (1 - (1 - k) ** 3))).num;
+      if (k < 1) requestAnimationFrame(step);
+      else node.classList.remove('up', 'down');
+    };
+    step();
+  }
+
+  /** Chips under the plate: whose character, what changes its next roulette / payday, what it carries. */
+  function badgesHtml(c) {
+    const meta = getMeta();
+    const out = [c.isMe ? '<span class="hb me">⭐ 내 차례</span>' : `<span class="hb">${ownerHtml(c)}${cpuPersonalityHtml(c, { short: true })}</span>`];
+    for (const b of spinModBadges(c.spinMods)) out.push(`<span class="hb mod ${b.kind}" title="${esc(b.title)}">${esc(b.text)}</span>`);
+    if (c.chanceBuff) out.push(`<span class="hb buff" title="${esc(`${c.chanceBuff.desc ?? ''} (다음 찬스 광장까지)`)}">${esc(buffText(c.chanceBuff))}</span>`);
+    if (c.job?.injured) out.push(`<span class="hb bad">🤕 부상 ${c.job.injured}턴</span>`);
+    if (c.military?.status === 'serving') out.push(`<span class="hb">🪖 ${esc(militaryLabel(c.military) ?? '')}</span>`);
+    const fam = familyIcons(c, meta);
+    if (fam) out.push(`<span class="hb fam" title="${esc(familySummary(c, meta) || '')}">${esc(fam)}</span>`);
+    const house = houseOf(c, meta);
+    if (house) out.push(`<span class="hb" title="${esc(house.name)}">${esc(house.icon)} ${esc(won(house.value ?? 0))}</span>`);
+    if (treasureCount(c)) out.push(`<span class="hb">💎 ${treasureCount(c)}</span>`);
+    const items = itemsOf(c, meta);
+    if (items.length) out.push(`<span class="hb items" title="${esc(items.map((i) => i.info.name).join(', '))}">${items.slice(0, 5).map((i) => itemIconHtml(i.id, { art: artFor('item', i.id), meta })).join('')}</span>`);
+    return out.join('');
   }
 
   // ---------- Stage 6: era news badge ----------
@@ -648,148 +697,179 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       el.news.innerHTML = `<span class="nb-ic" aria-hidden="true">📰</span><span class="nb-t">${esc(n.title)}</span>`;
       el.news.title = `이번 시대 뉴스: ${n.title}`;
       el.news.dataset.tone = n.tone ?? 'neutral';
-      el.newspop.innerHTML = `<b>📰 ${esc(n.title)}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small class="muted">이 시대 동안 모두에게 적용돼요.</small>`;
+      el.newspop.innerHTML = `<b>📰 ${esc(n.title)}</b>${n.text ? `<p>${esc(n.text)}</p>` : ''}<small>이 시대 동안 모두에게 적용돼요.</small>`;
     }
     el.newspop.hidden = !ui.newsOpen;
     el.news.setAttribute('aria-expanded', String(ui.newsOpen));
   }
-  /** Board strip (2D) / 3D banner when an era's news breaks. */
+  /** News strip (2D) / 3D banner when an era's news breaks. */
   function flashNews(n) {
     if (!n?.title) return;
     if (ui.b3?.showBanner) return; // the 3D board shows it in its own era banner
-    el.newsflash.innerHTML = `<span class="nf-tag">📰 속보</span><span class="nf-t">${esc(n.title)}</span>`;
+    el.newsflash.innerHTML = `<span class="nf-tag">속보</span><span class="nf-t">${esc(n.title)}</span>`;
     el.newsflash.hidden = false;
-    el.newsflash.classList.remove('show');
-    void el.newsflash.offsetWidth;
-    el.newsflash.classList.add('show');
+    replay(el.newsflash, 'show');
     clearTimeout(ui.newsFlashTimer);
     ui.newsFlashTimer = setTimeout(() => (el.newsflash.hidden = true), 3200);
   }
 
-  // ---------- board ----------
+  // ---------- 「앞으로 n칸」 + the wheel's place ----------
+  /** hooks.onSteps: tiles left of the running move (null = the piece has arrived). */
+  function showSteps(remaining) {
+    const n = Number(remaining);
+    if (remaining == null || !Number.isFinite(n) || n <= 0) {
+      clearTimeout(ui.stepsTimer);
+      ui.stepsTimer = setTimeout(() => (el.steps.hidden = true), n === 0 ? 260 : 0);
+      if (n === 0) setHtml(el.steps, '<span>도착!</span>');
+      return;
+    }
+    clearTimeout(ui.stepsTimer);
+    const fresh = el.steps.hidden;
+    el.steps.hidden = false;
+    setHtml(el.steps, `<span>앞으로</span><b>${n}</b><span>칸</span>`);
+    replay(el.steps, fresh ? 'in' : 'tick');
+  }
+  /** hooks.onRoulette: 'hidden' | 'idle' (my turn, waiting) | 'active' (spinning): the character list makes room. */
+  function setWheel(mode) {
+    if (root.dataset.wheel === mode) return;
+    root.dataset.wheel = mode;
+    placeKeys();
+    applyBoardCover();
+    setTimeout(applyBoardCover, 320); // the list has slid away
+  }
+  /** Keep the key hints left of the wheel while it is out (wide screens; `rouletteRegion` is the wheel's own box). */
+  function placeKeys() {
+    const mode = root.dataset.wheel ?? 'hidden';
+    let right = 0;
+    if (mode !== 'hidden' && ui.layout.mode !== 'port') {
+      const r = rouletteRegion(mode, innerWidth, innerHeight);
+      if (r.y + r.size > innerHeight - 70 * ui.layout.zoom) right = Math.max(0, innerWidth - r.x);
+    }
+    root.style.setProperty('--wheel-w', `${Math.round(right / ui.layout.zoom)}px`);
+    document.documentElement.style.setProperty('--wheel-px', `${Math.round(right)}px`); // the MC corner stands beside the wheel
+  }
+
+  // ---------- life progress strip (map view) ----------
   /**
-   * Era tabs = the life's progress (loop maps: everyone is in the same era): past eras ✓, the current one with its
-   * round counter (「7/15」, the final race 🏁), later ones dimmed. In 2D a tab previews that era's map.
+   * The life as stepping stones (loop maps: everyone is in the same era): past eras ✓, the current one with its round, later ones
+   * dimmed. Shown with the map; in 2D a stone previews that era's map.
    */
   function renderTabs(room, shownEra) {
-    const now = currentEraIndex(room);
-    const clock = eraClock(room);
-    const loop = isLoopBoard(room.board);
-    const counts = room.board.eras.map(() => 0);
-    if (!loop) for (const c of chars()) if (!c.finished) counts[c.position?.eraIndex ?? 0]++;
-    const html = room.board.eras
-      .map((e, i) => {
-        const state = !loop ? '' : i < now ? ' past' : i === now ? ' now' : ' next';
-        const badge = !loop ? (counts[i] ? String(counts[i]) : '') : i < now ? '✓' : i === now ? (clock.race ? '🏁' : clock.round != null ? `${Math.min(clock.round, clock.turns)}/${clock.turns}` : '●') : '';
-        return `<button type="button" role="tab" class="era-tab${state}${i === shownEra ? ' on' : ''}" data-era="${i}" aria-selected="${i === shownEra}"${
-          i === now && loop ? ' aria-current="step"' : ''
-        }>${esc(e.name)}${badge ? `<span class="era-count">${esc(badge)}</span>` : ''}</button>`;
-      })
-      .join('');
-    if (el.tabs.dataset.html !== html) {
-      el.tabs.dataset.html = html;
-      el.tabs.innerHTML = html;
-      // keep the shown / current era's tab in view (7 tabs never fit a phone row) + fades on the hidden side
-      const on = el.tabs.querySelector('.era-tab.on') ?? el.tabs.querySelector('.era-tab.now');
-      if (on && el.tabs.scrollWidth > el.tabs.clientWidth + 1) el.tabs.scrollLeft = Math.max(0, on.offsetLeft - el.tabs.offsetLeft - (el.tabs.clientWidth - on.offsetWidth) / 2);
-    }
-    scrollHint(el.tabs);
-  }
-  /** Horizontal strip: fade the side that hides more content (no scrollbar hint otherwise). */
-  function scrollHint(strip) {
-    const more = strip.scrollWidth > strip.clientWidth + 1;
-    strip.classList.toggle('fade-l', more && strip.scrollLeft > 2);
-    strip.classList.toggle('fade-r', more && strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2);
-  }
-
-  function pawnsHtml(list, curId) {
-    if (!list?.length) return '';
-    // crowded tile: ≥ 3 overlap in one row; ≥ MAX_TILE_PAWNS → two (current + mine first) and the rest as "+N"
-    // (one row inside the tile: never over the label / past the tile edge)
-    const many = list.length >= MAX_TILE_PAWNS;
-    const crowd = list.length >= 3;
-    const sorted = many ? [...list].sort((a, b) => (b.id === curId) - (a.id === curId) || !!b.isMe - !!a.isMe) : list;
-    const shown = many ? sorted.slice(0, MAX_TILE_PAWNS - 2) : sorted;
-    const rest = list.length - shown.length;
-    return `<div class="pawns${crowd ? ' crowd' : ''}${many ? ' many' : ''}">${shown
+    const html = eraSteps(room)
       .map(
-        (c) =>
-          `<span class="pawn${c.id === curId ? ' cur' : ''}${c.isMe ? ' me' : ''}" title="${esc(c.name)}" data-char="${esc(c.id)}">${charaToken(c, { size: 26, title: c.name })}</span>`,
+        (e) =>
+          `<button type="button" role="tab" class="era-tab ${e.state}${e.index === shownEra ? ' on' : ''}" data-era="${e.index}" data-sfx="select" aria-selected="${e.index === shownEra}"${e.state === 'now' ? ' aria-current="step"' : ''}><i>${
+            ERA_ICON[e.id] ?? '🌱'
+          }</i><span>${esc(e.name)}</span><b class="era-count">${esc(e.badge)}</b></button>`,
       )
-      .join('')}${rest > 0 ? `<span class="pawn-more" title="${esc(sorted.slice(shown.length).map((c) => c.name).join(', '))}">+${rest}</span>` : ''}</div>`;
+      .join('');
+    setHtml(el.tabs, html);
   }
 
-  function tileHtml(t, pawns, curId, style = '', extraClass = '') {
-    const meta = tileTypeMeta(t.type);
-    const amt =
-      t.type === 'money'
-        ? `<span class="t-amt plus">+${won(t.amount)}</span>`
-        : t.type === 'loss'
-          ? `<span class="t-amt minus">-${won(t.amount)}</span>`
-          : '';
-    return `<div class="tile t-${esc(t.type)}${t.route ? ` r-${esc(t.route)}` : ''}${pawns?.length ? ' occupied' : ''}${extraClass}" data-tile="${esc(t.id)}" style="--tc:${esc(meta.color ?? '#ccc')};${style}" title="${esc(t.label)}">
-      <span class="t-icon">${esc(t.icon || meta.icon || '')}</span>
-      <span class="t-label">${esc(t.label)}</span>${amt}${pawnsHtml(pawns, curId)}</div>`;
+  // ---------- commands ----------
+  const cmdInner = (c) => `<span class="cmd-hand" aria-hidden="true">👉</span><span class="cmd-ic" aria-hidden="true">${c.id === 'spin' ? wheelSvg() : c.icon}</span><span class="cmd-l">${esc(c.label)}</span>${c.n != null ? `<b class="cmd-n">${c.n}</b>` : ''}`;
+  /** My-turn pills + the key hints of the corner (`hudCommands` / `hudKeys`). */
+  function renderCommands(room) {
+    const view = mapOn() ? 'overview' : 'follow';
+    const map = !ui.b3 || !!QUALITY_PRESETS[ui.quality]?.controls;
+    const who = handOwner(room);
+    const cards = who ? handOf(who, getMeta()).length : null;
+    const list = hudCommands({ canSpin: !!ui.canSpin, skill: isSkillRoom(room), cards: cards ?? 0, view, map });
+    const nodes = { spin: el.spin, cards: el.cardbtn, status: el.statusbtn, map: el.viewbtn, menu: el.menubtn };
+    const wasHidden = el.cmds.hidden;
+    el.cmds.hidden = !list.length;
+    root.classList.toggle('my-turn', !!list.length); // (CSS: where the key hints go on phones)
+    for (const [id, node] of Object.entries(nodes)) {
+      const c = list.find((x) => x.id === id);
+      node.hidden = !c;
+      if (c) setHtml(node, cmdInner(c));
+    }
+    el.viewbtn.setAttribute('aria-pressed', String(view === 'overview'));
+    ui.cmdIds = list.map((c) => c.id);
+    if (wasHidden && list.length) {
+      ui.cmdSel = 'spin';
+      replay(el.cmds, 'in');
+    }
+    paintSel();
+    const keys = room.status === 'playing' ? hudKeys({ canSpin: !!ui.canSpin, spectator: isSpectator(), cards, view, map }) : [];
+    setHtml(
+      el.keys,
+      keys
+        .map((k) => `<button type="button" class="hkey k-${k.id}" data-cmd="${k.id}" data-sfx="open" aria-label="${esc(k.label)}"><kbd>${k.key}</kbd><i aria-hidden="true">${k.icon}</i><span>${esc(k.label)}</span>${k.n != null ? `<b>${k.n}</b>` : ''}</button>`)
+        .join(''),
+    );
+  }
+  function paintSel() {
+    for (const b of el.cmds.children) b.classList.toggle('sel', b.dataset.cmd === ui.cmdSel);
+  }
+  function selectCommand(id, { focus = false } = {}) {
+    if (!id || !ui.cmdIds.includes(id)) return;
+    const moved = ui.cmdSel !== id;
+    ui.cmdSel = id;
+    paintSel();
+    const node = el.cmds.querySelector(`[data-cmd="${id}"]`);
+    if (focus) node?.focus({ preventScroll: true });
+    if (moved && focus) audio.ui('hover');
+  }
+  function runCommand(id) {
+    if (id !== 'stamp') toggleStamp(false);
+    if (id !== 'log') toggleLog(false);
+    if (id !== 'cards') toggleTray(false);
+    if (id === 'spin') return spinNow();
+    if (id === 'cards') return toggleTray();
+    if (id === 'status') return openStatus((ui.canSpin || !isSpectator() ? currentChar()?.id : null) ?? currentChar()?.id);
+    if (id === 'map') return toggleMap();
+    if (id === 'menu') return openSettings();
+    if (id === 'stamp') return toggleStamp();
+    if (id === 'log') return toggleLog();
   }
 
-  /**
-   * 2D board: the era's loop as a hairpin racetrack (shared/loop.js `racetrack`): top row → right turn → bottom row ←
-   * → left turn back to 🚩 출발; route eras put the three-lane branch zone (fork → 💕/💼/💰 → rejoin) in the top row.
-   * The final race (노년) has no closing turn: the bottom row ends at the goal.
-   */
-  function renderTrack(room, e) {
-    const era = room.board.eras[e];
-    if (!era) return;
-    const cur = currentChar();
-    const at = new Map();
-    for (const c of chars()) {
-      if ((c.position?.eraIndex ?? 0) !== e) continue;
-      const id = tileIdAt(room.board, c.position);
-      if (!at.has(id)) at.set(id, []);
-      at.get(id).push(c);
+  /** Either board (3D animator / 2D strip) still plays events. */
+  const boardBusy = () => !!(ui.b3 ? ui.b3.isBusy() : ui.b2?.isBusy());
+  const mapOn = () => (ui.b3 ? ui.b3.view === 'overview' : !!ui.b2?.map);
+  /** 「지도」: the whole map of this era ↔ following the piece. */
+  function toggleMap(on = !mapOn()) {
+    if (ui.b3) ui.b3.setView(on ? 'overview' : 'follow');
+    else {
+      ui.b2?.setMap(on);
+      if (!on) ui.viewEra = null;
+      viewChanged(on ? 'overview' : 'follow');
+      if (ui.room) render(ui.room);
     }
-    const curId = cur?.id;
-    const byTile = new Map([...(era.tiles ?? []), ...Object.values(era.routes ?? {}).flatMap((r) => r.tiles ?? [])].map((t) => [t.id, t]));
-    const g = racetrack(era);
-    el.track.className = `track loop${g.laneRows ? ' has-routes' : ''}${g.linear ? ' linear' : ''}`;
-    el.track.style.setProperty('--cols', String(g.cols - 2));
-    el.track.style.setProperty('--rows', String(g.rows));
-    let html = '';
-    for (const cap of g.caps) {
-      const style = `grid-column:${cap.col};grid-row:${cap.row} / span ${cap.rowSpan}`;
-      html += `<div class="loop-cap ${cap.side}" style="${style}" aria-hidden="true"><span>${cap.side === 'right' ? '⤵' : '⤴'}</span>${cap.side === 'left' ? '<small>🔁</small>' : ''}</div>`;
-    }
-    if (g.road) html += `<div class="loop-road" style="grid-column:${g.road.col} / span ${g.road.colSpan};grid-row:${g.road.row}" aria-hidden="true"><span>${g.linear ? '' : '← ← 🚩 출발로'}</span></div>`;
-    for (const l of g.labels) {
-      const info = routes()[l.route] ?? { name: l.route, icon: '' };
-      html += `<div class="route-label r-${esc(l.route)}" style="grid-column:${l.col};grid-row:${l.row}"><span class="rl-ic">${esc(info.icon)}</span><span class="rl-n">${esc(info.name)}</span></div>`;
-    }
-    for (const cell of g.cells) {
-      const t = byTile.get(cell.id);
-      if (!t) continue;
-      const style = `grid-column:${cell.col};grid-row:${cell.row}${cell.rowSpan ? ` / span ${cell.rowSpan}` : ''}`;
-      const cls = `${cell.dir === 'l' ? ' dir-l' : ''}${cell.start ? ' is-start' : ''}${cell.fork ? ' is-fork' : ''}${cell.rejoin ? ' is-rejoin' : ''}`;
-      html += tileHtml(cell.start && t.type !== 'start' ? { ...t } : t, at.get(t.id), curId, style, cls);
-    }
-    el.track.innerHTML = html;
   }
-
-  function scrollToCurrent(room) {
-    const cur = currentChar();
-    if (!cur) return;
-    const key = `${room.turn.turnNo}:${tileIdAt(room.board, cur.position)}:${ui.viewEra}`;
-    if (key === ui.lastScrollKey) return;
-    ui.lastScrollKey = key;
-    const tile = el.track.querySelector(`[data-tile="${CSS.escape(tileIdAt(room.board, cur.position))}"]`);
-    if (!tile) return;
-    const left = tile.offsetLeft - el.scroll.clientWidth / 2 + tile.offsetWidth / 2;
-    el.scroll.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  function viewChanged(mode) {
+    root.classList.toggle('map-on', mode === 'overview');
+    if (ui.room?.turn) renderCommands(ui.room);
+    applyBoardCover();
+  }
+  function toggleTray(on = el.tray.hidden) {
+    if (on === !el.tray.hidden) return;
+    el.tray.hidden = !on;
+    document.body.classList.toggle('tray-open', on);
+    if (on && ui.room) renderHand(ui.room, ui.handHold);
+    applyBoardCover();
+  }
+  /** 「스탬프」: the reaction row (app shell `#reaction-bar`) opens as a tray over the corner. */
+  /** The reaction row of the app shell as a tray above the 「스탬프」 key (`--stamp-r` = its right edge). */
+  function toggleStamp(on = !document.body.classList.contains('stamp-open')) {
+    if (on && reactBar) {
+      for (const b of reactBar.children) b.classList.toggle('txt', !/\p{Extended_Pictographic}/u.test(b.textContent));
+      const r = el.keys.querySelector('.k-stamp')?.getBoundingClientRect();
+      if (r) reactBar.style.setProperty('--stamp-r', `${Math.max(12, Math.round(innerWidth - r.right - 40))}px`);
+    }
+    document.body.classList.toggle('stamp-open', on);
+  }
+  function toggleLog(on = el.logbox.hidden) {
+    if (on === !el.logbox.hidden) return;
+    el.logbox.hidden = !on;
+    applyBoardCover();
+    if (on && ui.room) renderLog(ui.room);
   }
 
   // ---------- spin + bets ----------
   /**
-   * Spin dock. `hold` (3D board still animating the previous state): the HUD shows the old turn, so the button
-   * is hidden (never "지영의 차례" above a "민수 룰렛 돌리기" button) until the board is idle again.
+   * My-turn commands / the 「○○의 차례」 card. `hold` (3D board still animating the previous state): the HUD shows the old turn, so
+   * the commands stay hidden (never "지영의 차례" next to a "민수" roulette) until the board is idle again.
    */
   function renderSpin(room, { hold = false } = {}) {
     const cur = currentChar();
@@ -798,57 +878,73 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     el.spin.hidden = !canSpin;
     el.spin.disabled = !canSpin; // in-flight requests are blocked via the .busy class
     el.dock.classList.toggle('can-spin', canSpin);
-    document.body.classList.toggle('spin-docked', canSpin); // the MC corner moves above the sticky dock
+    document.body.classList.toggle('spin-docked', canSpin); // the MC corner moves out of the commands' way
     const skill = isSkillRoom(room);
-    if (!hold) el.spin.textContent = cur ? `${skill ? '🎯' : '🎡'} ${cur.name} 룰렛 돌리기` : '🎡 룰렛 돌리기';
     // 룰렛 실력 모드: the aim panel follows the turn (closed when it's no longer my roulette)
     if (skillPanel.isOpen) {
       if (!canSpin && !hold) skillPanel.close();
       else if (cur?.id !== skillPanel.charId) skillPanel.close();
       else skillPanel.update({ deadlineAt: turn.spinDeadlineAt ?? null, limit: rollConstraint(cur?.spinMods) });
     }
-    ui.canSpin = canSpin;
-    if (canSpin) el.spinfab.textContent = el.spin.textContent;
-    applyFab();
-    const last = turn.lastSpin;
-    if (!el.dial.classList.contains('rolling') && !hold) el.dial.textContent = last ? String(last.value) : '?';
-    if (hold) {
-      el.hint.innerHTML = ui.b3 ? '🎲 말이 움직이는 중…' : '⏳ 이벤트 진행 중…';
-      return;
+    if (canSpin && !ui.canSpin && ui.turnChime !== turn.turnNo) {
+      ui.turnChime = turn.turnNo;
+      audio.play('myturn');
     }
+    ui.canSpin = canSpin;
+    el.spin.setAttribute('aria-label', cur ? `${cur.name} 룰렛 돌리기` : '룰렛 돌리기');
+    renderCommands(room);
+    renderWait(room, { hold, canSpin, skill, cur });
+  }
+
+  /** Who is playing and what everybody waits for; on my turn only what I need (time, card limits). */
+  function renderWait(room, { hold, canSpin, skill, cur }) {
+    const turn = room.turn;
+    const last = turn.lastSpin;
+    const lim = rollConstraint(cur?.spinMods);
+    let kind = 'turn';
+    let title = cur ? `${nameHtml(cur.name)}의 차례` : '';
     let hint = '';
-    if (room.status !== 'playing') {
-      hint = '🏁 게임 종료! 결과를 준비하는 중…';
+    if (hold) kind = 'hold';
+    else if (room.status !== 'playing') {
+      kind = 'over';
+      title = '🏁 게임 종료!';
+      hint = '결과를 준비하는 중…';
     } else if (turn.pending) {
       const waiting = turn.pending.forCharacterIds.filter((id) => !turn.pending.answered?.includes(id)).map((id) => byId(id)?.name ?? id);
-      hint = `⏳ ${esc(turn.pending.title ?? '선택')} — ${esc(waiting.join(', '))} 선택 기다리는 중${deadlineHtml(turn.pending.deadlineAt)}`;
+      kind = 'pending';
+      title = esc(turn.pending.title ?? '선택');
+      hint = `${esc(waiting.length > 2 ? `${waiting[0]} 외 ${waiting.length - 1}명` : waiting.join(', '))} 고르는 중…${deadlineHtml(turn.pending.deadlineAt, '⏱')}`;
     } else if (canSpin) {
-      hint = skill
-        ? `내 차례예요! 🎯 흔들기나 버튼으로 목표 숫자를 정해요.${deadlineHtml(turn.spinDeadlineAt, '⏱')}`
-        : `내 차례예요! 룰렛을 돌리세요.${deadlineHtml(turn.spinDeadlineAt, '⏱')}`;
-      if (cur?.finished) hint = `🏁 골인했어요! 보너스 룰렛으로 상금을 더 받아요.${deadlineHtml(turn.spinDeadlineAt, '⏱')}`;
-      // 큰 수 / 작은 수 / 딱 그 칸 / 월급날 직행 카드
-      const lim = rollConstraint(cur?.spinMods);
-      if (lim) hint = `<span class="roll-lim${lim.rush ? ' rush' : ''}">${esc(lim.text)}</span><br>${hint}`;
+      kind = 'mine';
+      const bits = [];
+      if (cur?.finished) bits.push('🏁 골인! 보너스 룰렛으로 상금을 더 받아요');
+      if (lim) bits.push(`<span class="roll-lim${lim.rush ? ' rush' : ''}">${esc(ui.layout.mode === 'land' ? lim.short : lim.text)}</span>`);
+      if (turn.spinDeadlineAt) bits.push(deadlineHtml(turn.spinDeadlineAt, '⏱'));
+      hint = bits.join('');
     } else if (cur) {
-      const lim = rollConstraint(cur.spinMods);
-      if (lim) hint = `<span class="roll-lim${lim.rush ? ' rush' : ''}">${esc(cur.name)} · ${esc(lim.short)}</span> `;
-      hint += `${esc(cur.ownerName)}님이 「${esc(cur.name)}」의 룰렛을 ${skill ? '🎯 조준하는' : '돌리기를 기다리는'} 중…${deadlineHtml(turn.spinDeadlineAt, '⏱')}`;
+      if (lim) hint = `<span class="roll-lim${lim.rush ? ' rush' : ''}">${esc(lim.short)}</span> `;
+      hint += `${cur.isMe ? '' : isCpu(cur) ? '🤖 ' : `${esc(cur.ownerName)} 님이 `}${skill ? '🎯 조준하는 중…' : '룰렛을 돌리려는 중…'}${deadlineHtml(turn.spinDeadlineAt, '⏱')}`;
     }
     // 3D: don't spoil the roulette result before the wheel stops (render again on idle)
-    const spoiler = ui.b3 && (ui.b3.isBusy() || performance.now() - ui.lastStateAt < 400);
-    if (last && !spoiler) {
-      const who = byId(last.charId);
-      // Stage 6: while serving, the pawn moves `steps` (half), not the roulette value
-      const note = spinNote(last);
-      const steps = last.halved && Number.isFinite(last.steps) && last.steps !== last.value ? ` <small>(🪖 복무 중 ${last.steps}칸 이동)</small>` : note ? ` <small>(${esc(note.text)} 이동)</small>` : '';
-      const aim = aimText(last); // 룰렛 실력 모드: 「🎯 목표 7 → 결과 8」
-      hint = `<span class="last-spin">최근 룰렛: ${esc(who?.name ?? '')} ${aim ? `<span class="aim-note">${esc(aim)}</span>` : last.value}${steps}</span><br>${hint}`;
-    }
-    // loop maps: the era's last round (everyone moves to the next map after it)
-    const lastHint = room.status === 'playing' ? lastTurnHint(eraClock(room)) : '';
-    if (lastHint) hint = `<span class="era-last">${esc(lastHint)}</span><br>${hint}`;
-    el.hint.innerHTML = hint;
+    const spoiler = boardBusy() || performance.now() - ui.lastStateAt < 400;
+    const note = last && !spoiler && kind !== 'mine' ? lastSpinNote(last) : '';
+    el.wait.hidden = kind === 'hold' || (kind === 'mine' && !hint) || !cur;
+    el.wait.dataset.kind = kind;
+    el.wait.style.cssText = cur ? colorVars(cur) : '';
+    setHtml(el.waitface, cur && kind !== 'mine' ? portraitHtml(cur, { size: 44 }) : '', true);
+    setHtml(el.waitname, title);
+    if (setHtml(el.hint, `${hint}${note}`)) tickDeadlines();
+    if (!hold) el.dial.textContent = last && !spoiler ? String(last.value) : '?';
+    el.dial.hidden = !last || kind === 'mine' || !byId(last.charId);
+  }
+  /** 「최근 룰렛」 line: who rolled what, with the aim / card / 복무 notes. */
+  function lastSpinNote(last) {
+    const who = byId(last.charId);
+    if (!who) return '';
+    const n = spinNote(last);
+    const steps = last.halved && Number.isFinite(last.steps) && last.steps !== last.value ? `🪖 복무 중 ${last.steps}칸` : n ? n.text : '';
+    const aim = aimText(last); // 룰렛 실력 모드: 「🎯 목표 7 → 결과 8」
+    return `<span class="last-spin">${nameHtml(who.name)} ${aim ? `<span class="aim-note">${esc(aim)}</span>` : `${last.value}칸`}${steps ? ` <small>(${esc(steps)})</small>` : ''}</span>`;
   }
 
   /** Countdown to a server deadline (ms epoch; `turn.spinDeadlineAt` / `pending.deadlineAt`). */
@@ -865,6 +961,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     // a red roulette card (큰 수 / 작은 수 / 딱 그 칸 / 월급날 직행) fixes this spin, a 🚕 택시 / 📢 층간소음 rolls twice → no side
     // bets (the server refuses new ones and refunds earlier ones: `betBlockReason`)
     const open = room.status === 'playing' && !hold && !isSkillRoom(room) && cur && !cur.isMe && turn.phase === 'awaitSpin' && !turn.pending && mine.length > 0 && !betBlockReason(cur.spinMods);
+    if (el.bet.hidden === open) requestAnimationFrame(applyBoardCover);
     el.bet.hidden = !open;
     if (!open) {
       el.bet.innerHTML = '';
@@ -889,34 +986,41 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (ui.bet.amount < cfg.minAmount) ui.bet.amount = cfg.minAmount;
     const others = Object.entries(slot).filter(([id]) => !byId(id)?.isMe).length;
     const pickObj = PICKS.find((p) => p.pick === ui.bet.pick) ?? PICKS[0];
+    // the panel is open while a person plays on a big screen; CPU turns / phones show the pill until it's tapped (remembered)
+    const unfold = ui.betOpen ?? (ui.layout.mode === 'wide' && !isCpu(cur));
     // A4: rebuilt only when something shown changed (the slider / select keep focus and position otherwise;
     // the amount label and button follow the slider through the input handler)
-    const key = JSON.stringify([ui.bet.turnKey, mine.map((c) => [c.id, c.name, Math.floor(c.money)]), bettor.id, ui.bet.pick, placed ?? null, others, maxAmt, canAfford, cfg.minAmount, PICKS.map((p) => p.pick)]);
+    const key = JSON.stringify([ui.bet.turnKey, unfold, mine.map((c) => [c.id, c.name, Math.floor(c.money)]), bettor.id, ui.bet.pick, placed ?? null, others, maxAmt, canAfford, cfg.minAmount, PICKS.map((p) => p.pick)]);
     if (el.bet.dataset.key === key && el.bet.childElementCount) return;
+    if (el.bet.dataset.key && el.bet.classList.contains('open') !== unfold) requestAnimationFrame(applyBoardCover);
     el.bet.dataset.key = key;
-    el.bet.innerHTML = `
-      <h3>🎲 훈수 베팅 <span class="muted small">— ${esc(cur.name)}의 룰렛 결과 맞히기</span></h3>
+    el.bet.classList.toggle('open', unfold);
+    const status = placed ? `✅ ${esc(PICK_LABEL[placed.pick] ?? placed.pick)}에 ${won(placed.amount)}` : '';
+    const head = `<button type="button" class="bet-head" data-bet="toggle" data-sfx="${unfold ? 'close' : 'open'}" aria-expanded="${unfold}"><i aria-hidden="true">🎲</i><b>훈수 베팅</b><small>${status || (unfold ? `${nameHtml(cur.name)}의 룰렛 맞히기` : `최대 ×${Math.max(...PICKS.map((p) => Number(p.payout) || 0))}`)}</small><span class="bet-chev" aria-hidden="true">${unfold ? '▾' : '▴'}</span></button>`;
+    if (!unfold) {
+      el.bet.innerHTML = head;
+      return;
+    }
+    el.bet.innerHTML = `${head}
       ${
         mine.length > 1
-          ? `<label class="bet-row">베팅할 캐릭터
+          ? `<label class="bet-row"><span>거는 캐릭터</span>
               <select data-bet="bettor">${mine
                 .map((c) => `<option value="${esc(c.id)}"${c.id === bettor.id ? ' selected' : ''}>${esc(c.name)} (${won(c.money)})</option>`)
                 .join('')}</select></label>`
-          : `<p class="small muted">베팅: ${esc(bettor.name)} (보유 ${won(bettor.money)})</p>`
+          : ''
       }
       <div class="bet-picks" role="group" aria-label="베팅 선택" style="--n:${PICKS.length}">${PICKS.map(
         (p) =>
-          `<button type="button" class="bet-pick${p.pick === ui.bet.pick ? ' on' : ''}" data-pick="${esc(p.pick)}" data-kind="${esc(p.kind)}">${esc(p.label)}${
+          `<button type="button" class="bet-pick${p.pick === ui.bet.pick ? ' on' : ''}" data-pick="${esc(p.pick)}" data-kind="${esc(p.kind)}" data-sfx="select" aria-pressed="${p.pick === ui.bet.pick}">${esc(p.label)}${
             p.payout != null ? `<small>×${esc(p.payout)}</small>` : ''
           }</button>`,
       ).join('')}</div>
-      <label class="bet-row">금액 <b data-bet="amt-label">${won(ui.bet.amount)}</b>
+      <label class="bet-row"><span>금액 <b data-bet="amt-label">${won(ui.bet.amount)}</b></span>
         <input type="range" data-bet="amount" min="${cfg.minAmount}" max="${Math.max(cfg.minAmount, maxAmt)}" step="1" value="${ui.bet.amount}" ${canAfford ? '' : 'disabled'}>
       </label>
-      <button type="button" class="btn primary small bet-go" data-bet="go" ${canAfford ? '' : 'disabled'}>${placed ? '베팅 바꾸기' : '베팅하기'} (${esc(pickObj.label)} · ${won(ui.bet.amount)})</button>
-      <p class="small muted bet-status">${
-        placed ? `✅ ${esc(bettor.name)}: ${esc(PICK_LABEL[placed.pick] ?? placed.pick)}에 ${won(placed.amount)} 베팅함` : canAfford ? '룰렛이 돌기 전까지 베팅할 수 있어요.' : '돈이 부족해 베팅할 수 없어요.'
-      }${others ? ` · 다른 가문 ${others}명 베팅 중` : ''}</p>`;
+      <button type="button" class="btn primary bet-go" data-bet="go" data-sfx="coin" ${canAfford ? '' : 'disabled'}>${placed ? '베팅 바꾸기' : '베팅하기'} (${esc(pickObj.label)} · ${won(ui.bet.amount)})</button>
+      ${canAfford ? '' : '<p class="bet-status">돈이 부족해 베팅할 수 없어요.</p>'}${others ? `<p class="bet-status">다른 가문 ${others}명도 베팅 중</p>` : ''}`;
   }
 
   // ---------- Stage 7: hand, card sheet, trade / gift, inbox ----------
@@ -934,7 +1038,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   };
   const serverNow = () => Date.now() + clockOffset();
 
-  /** Whose hand the dock shows: the current character when it's mine, else my chosen / first character. */
+  /** Whose hand the tray shows: the current character when it's mine, else my chosen / first character. */
   function handChar() {
     const mine = chars().filter((c) => c.isMe);
     if (!mine.length) return null;
@@ -942,14 +1046,14 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (cur?.isMe && !cur.finished) return cur;
     return mine.find((c) => c.id === ui.handFor) ?? mine.find((c) => !c.finished) ?? mine[0];
   }
+  const handOwner = (room) => (room.status === 'playing' && !isSpectator() && hasCards() ? handChar() : null);
 
+  /** The hand as a fan of big cards (bottom tray, opened with 「카드」). */
   function renderHand(room, { hold = false } = {}) {
-    const who = room.status === 'playing' && !isSpectator() && hasCards() ? handChar() : null;
-    el.hand.hidden = !who;
-    if (!who) {
-      el.hand.innerHTML = '';
-      return;
-    }
+    ui.handHold = { hold };
+    const who = handOwner(room);
+    if (!who) toggleTray(false);
+    if (el.tray.hidden || !who) return;
     const meta = getMeta();
     const hand = handOf(who, meta);
     const stacks = handStacks(hand); // status → blue (held, 🏅 stacked) → red
@@ -958,62 +1062,55 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const cur = currentChar();
     const myTurn = cur?.id === who.id;
     const cards = stacks
-      .map((card) => {
+      .map((card, i) => {
         const kind = card.info.kind;
-        const attrs = `data-card-uid="${esc(card.uid)}" data-card-char="${esc(who.id)}" role="listitem"`;
-        // the 🤕 status card is not clickable (nothing to read beyond its title)
-        if (kind === 'status') return cardHtml(card, { art: artFor('card', card.id), meta, tag: 'div', cls: 'status', attrs: `role="listitem"`, note: '쓸 수 없어요 · 부상이 나으면 사라져요' });
         const pl = hold ? { playable: false, reason: '이벤트 진행 중이에요.', kind } : cardPlayability(room, who, card, { meta });
         const blue = card.info.color === 'blue';
-        const cls = [pl.playable ? 'can' : blue ? 'held' : 'dim', kind === 'passive' ? 'passive' : ''].filter(Boolean).join(' ');
-        return cardHtml(card, { art: artFor('card', card.id), meta, cls, attrs, note: blue ? card.info.desc : pl.reason ?? '' });
+        const cls = ['big', kind === 'status' ? 'status' : pl.playable ? 'can' : blue ? 'held' : 'dim', kind === 'passive' ? 'passive' : ''].filter(Boolean).join(' ');
+        const attrs = `data-card-uid="${esc(card.uid)}" data-card-char="${esc(who.id)}" data-sfx="card" style="--i:${i}"`;
+        return `<li>${cardHtml(card, { art: artFor('card', card.id), meta, cls, attrs, note: kind === 'status' ? '부상이 나으면 사라져요' : blue ? card.info.desc : pl.reason ?? '' })}</li>`;
       })
       .join('');
     const hasRed = hand.some((c) => c.info.color === 'red' && c.info.kind !== 'passive');
     let hint;
-    if (!hand.length) hint = '카드가 없어요 · 🃏 카드 칸이나 🛍️ 상점에서 얻어요';
-    else if (myTurn && room.turn.cardUsed) hint = '✅ 이번 턴 카드 사용 완료';
-    else if (!hasRed) hint = '🔵 보유 카드는 가지고만 있어도 효과가 있어요';
-    else if (myTurn && room.turn.phase === 'awaitSpin' && !room.turn.pending) hint = '🔴 사용 카드는 룰렛 전에 1장 · 카드를 눌러 보세요';
-    else hint = '🔴 사용 카드는 내 차례 룰렛 전에 1장 · 🔵 보유 카드는 가지고만 있어도 효과';
+    if (!hand.length) hint = '카드가 없어요 · 카드 칸이나 상점에서 얻어요';
+    else if (myTurn && room.turn.cardUsed) hint = '이번 턴에는 이미 카드를 썼어요';
+    else if (!hasRed) hint = '파란 카드는 가지고만 있어도 효과가 있어요';
+    else if (myTurn && room.turn.phase === 'awaitSpin' && !room.turn.pending) hint = '빨간 카드를 룰렛 전에 1장 쓸 수 있어요';
+    else hint = '빨간 카드는 내 차례, 룰렛을 돌리기 전에 1장';
     const tabs =
       mine.length > 1 && !(cur?.isMe && !cur.finished)
         ? `<span class="hand-tabs" role="group" aria-label="손패 볼 캐릭터">${mine
-            .map((c) => `<button type="button" class="hand-tab${c.id === who.id ? ' on' : ''}" data-hand-for="${esc(c.id)}" aria-pressed="${c.id === who.id}">${esc(c.name)}</button>`)
+            .map((c) => `<button type="button" class="hand-tab${c.id === who.id ? ' on' : ''}" data-hand-for="${esc(c.id)}" data-sfx="select" aria-pressed="${c.id === who.id}">${esc(c.name)}</button>`)
             .join('')}</span>`
         : '';
     const full = hand.length >= lim ? ' full' : '';
-    const html = `<div class="hand-head"><span class="hand-t">🃏 <b>${esc(who.name)}</b>의 손패 <small class="hand-n${full}" title="${full ? '손패가 가득 찼어요 · 새 카드가 오면 오래된 카드가 버려져요' : ''}">${hand.length}/${lim}</small></span>${tabs}<span class="hand-hint">${esc(hint)}</span></div>
-      <div class="hand-row" role="list" data-n="${stacks.length}">${cards}</div>`;
-    if (el.hand.dataset.html !== html) {
-      const scroll = el.hand.querySelector('.hand-row')?.scrollLeft ?? 0;
-      el.hand.innerHTML = html;
-      el.hand.dataset.html = html;
-      const row = el.hand.querySelector('.hand-row');
-      if (row && scroll) row.scrollLeft = scroll;
-    }
+    el.tray.style.cssText = colorVars(who);
+    setHtml(
+      el.hand,
+      `<div class="hand-head"><span class="hand-t">🃏 <b>${nameHtml(who.name)}</b>의 카드 <small class="hand-n${full}" title="${full ? '손패가 가득 찼어요 · 새 카드가 오면 오래된 카드가 버려져요' : ''}">${hand.length}/${lim}</small></span>${tabs}<button type="button" class="hud-x" data-close="tray" data-sfx="close" aria-label="손패 닫기">✕</button></div>
+      <ul class="hand-row" data-n="${stacks.length}">${cards}</ul><p class="hand-hint">${esc(hint)}</p>`,
+    );
     fitHand();
   }
 
-  /** Card width of the hand row (`handLayout`): six cards fit a 390 px phone before the row scrolls. */
+  /** Card size, overlap and tilt of the fan (`fanLayout`): six cards fit a 360 px phone. */
   function fitHand() {
     const row = el.hand.querySelector('.hand-row');
-    if (!row || el.hand.hidden) return;
+    if (!row || el.tray.hidden) return;
     const n = Number(row.dataset.n) || 0;
     const cs = getComputedStyle(row);
     const w = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
     if (!n || w <= 0) return;
-    // the CSS caps per breakpoint (62 / 54 phones / 56 desktop dock / 44 sticky phone dock): six cards fit 320 px too
-    const vw = globalThis.innerWidth ?? 1024;
-    const cap = vw < 700 && el.dock.classList.contains('can-spin') ? 44 : vw >= 700 ? 56 : vw <= 480 ? 54 : 62;
-    const L = handLayout(n, w, { max: cap, min: Math.min(cap, 38), gap: 6, minGap: 3 });
-    const key = `${L.cardW}:${L.gap}`;
-    if (row.dataset.fit === key) return;
-    row.dataset.fit = key;
-    row.style.setProperty('--hand-cw', `${L.cardW}px`);
-    row.style.setProperty('--hand-gap', `${L.gap}px`);
+    const F = fanLayout(n, w - 8, { max: { wide: 136, port: 112, land: 88 }[ui.layout.mode], min: 62 });
+    row.style.setProperty('--cw', `${F.cardW}px`);
+    row.style.setProperty('--fan-w', `${F.total}px`);
+    [...row.children].forEach((li, i) => {
+      li.style.setProperty('--x', `${F.cards[i].x}px`);
+      li.style.setProperty('--r', `${F.cards[i].deg}deg`);
+      li.style.setProperty('--y', `${F.cards[i].y}px`);
+    });
   }
-  window.addEventListener('resize', () => fitHand(), { passive: true });
 
   function openCardSheet(charId, uid) {
     ui.cardSheet = { charId, uid, targetId: null, value: null };
@@ -1114,6 +1211,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const ok = await run(body.body);
     if (ok) {
       closeCardSheet();
+      toggleTray(false); // one card per turn → back to 「룰렛」
       if (card.info.kind !== 'sabotage' && card.id !== 'pledge') toast(`${card.info.icon} ${card.info.name} 카드를 썼어요!${body.body.value ? ` (딱 ${body.body.value}칸)` : ''}`);
     }
   }
@@ -1262,65 +1360,51 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     tickDeadlines();
   }
 
-  // ---------- character panel / log ----------
+  // ---------- character list (pins) / status sheet / log ----------
+  const cashHtml = (c, short = false) => {
+    const m = cashLine(c, { short });
+    return `<span class="gc-money${m.bad ? ' debt' : ''}">${esc(m.text)}${m.debt ? ` <small class="gc-debt">${esc(m.debt)}</small>` : ''}</span>`;
+  };
   function renderChars(room) {
-    const cur = currentChar();
+    const cur = actingChar();
     const order = room.turn.order.map(byId).filter(Boolean);
-    const eraName = (c) => room.board.eras[c.position?.eraIndex ?? 0]?.name ?? '';
-    const loop = isLoopBoard(room.board);
     const race = eraClock(room).race;
     const jobs = getMeta()?.jobs;
-    const cap = statCap(getMeta());
-    if (ui.openChar && !order.some((c) => c.id === ui.openChar)) ui.openChar = null;
-    // A4: keyed per row — only the parts whose markup changed are touched, so an open detail card never replays its
-    // animation and a tap on 「🎁 선물」/「🤝 거래 제안」 is never swallowed by a state push re-creating the button
+    const rank = standings(order, getMeta());
+    // A4: keyed per row — only the parts whose markup changed are touched, so a tap is never swallowed by a state push
+    // re-creating the button
     const existing = new Map([...el.chars.children].filter((li) => li.dataset.id).map((li) => [li.dataset.id, li]));
     const keep = new Set();
     let prev = null;
     for (const c of order) {
-      const r = c.route ? routes()[c.route] : null;
-      // loop maps: everyone shares the era → the row shows laps on this map (+ the lap's route); the final race: goal order
-      const done = c.finished ? (c.retired === 'early' ? `🏖️ 조기 은퇴${c.place ? ` (${c.place}등)` : ''}` : c.retired === 'late' ? `⏰ 노년 마감${c.place ? ` (${c.place}등)` : ''}` : c.retired === 'bust' ? '🌾 빈곤 농장' : c.place ? `🏁 ${c.place}등 골인` : '🏁 완주') : '';
-      const where = loop ? (race ? '🏁 골인 경쟁 중' : lapsOf(c) ? `🔁 ${lapsOf(c)}바퀴` : '🚶 첫 바퀴') : esc(eraName(c));
-      const status = done || `${where}${r ? ` · ${esc(r.icon)} ${esc(r.name)}` : ''}`;
-      const open = ui.openChar === c.id;
-      const stats = statRows(c, cap);
-      const tags = charTagsHtml(c, jobs);
+      const place = rank.get(c.id)?.rank ?? 0;
+      const jb = jobBadge(c, jobs);
+      const hurt = !!jb?.injured || statusCards(c, getMeta()).length > 0;
+      // the final race: goal order / retirement instead of the worth medal
+      const done = c.finished ? (c.retired === 'early' ? '🏖️' : c.retired === 'late' ? '⏰' : c.retired === 'bust' ? '🌾' : '🏁') : '';
+      const status = c.finished
+        ? c.retired === 'early' ? '조기 은퇴' : c.retired === 'late' ? '노년 마감' : c.retired === 'bust' ? '빈곤 농장' : `${c.place ? `${c.place}등 ` : ''}골인`
+        : race ? '' : jb?.name ?? '';
       let li = existing.get(c.id);
       if (!li) {
         li = document.createElement('li');
         li.dataset.id = c.id;
-        li.innerHTML = `<button type="button" class="gc-row" data-char-detail="${esc(c.id)}" aria-controls="gcd-${esc(c.id)}" title="능력치·직업 자세히 보기"><span class="gc-portrait"></span><span class="gc-body"></span><span class="gc-money"></span></button>`;
+        li.innerHTML = `<button type="button" class="gc-row" data-char-detail="${esc(c.id)}" data-sfx="open"><span class="gc-pin"><span class="gc-portrait"></span><i class="gc-ic"></i></span><span class="gc-body"></span><span class="gc-rank"></span></button>`;
+        li.style.cssText = colorVars(c);
       }
       keep.add(c.id);
-      li.className = `g-char${c.id === cur?.id ? ' cur' : ''}${c.isMe ? ' me' : ''}${c.finished ? ' done' : ''}${open ? ' open' : ''}`;
+      li.className = `g-char${c.id === cur?.id ? ' cur' : ''}${c.isMe ? ' me' : ''}${c.finished ? ' done' : ''}`;
       const btn = li.firstElementChild;
-      btn.setAttribute('aria-expanded', String(open));
-      const [pt, body, money] = btn.children;
-      setHtml(pt, portraitHtml(c, { size: 40 }), true);
+      btn.title = `${c.name}${isCpu(c) ? ' (CPU)' : c.ownerName ? ` (${c.ownerName})` : ''}${status ? ` · ${status}` : ''} · 눌러서 자세히 보기`;
+      const [pin, body, medal] = btn.children;
+      setHtml(pin.firstElementChild, portraitHtml(c, { size: 44 }), true);
+      setHtml(pin.lastElementChild, done || (hurt ? '🤕' : jb ? jbIcon(jb) : ''));
       setHtml(
         body,
-        `<span class="gc-name">${nameHtml(c.name)} <small class="muted">${ownerHtml(c)}${cpuPersonalityHtml(c, { short: true }) ? ` ${cpuPersonalityHtml(c, { short: true })}` : ''}${c.isMe ? ' · 나' : ''}</small></span>
-            <span class="gc-status small">${status}</span>
-            ${tags ? `<span class="gc-tags">${tags}</span>` : ''}
-            ${stats.length ? `<span class="gc-mini" aria-hidden="true">${stats.map((st) => `<i style="--p:${st.pct}%;--c:${st.color}" title="${esc(st.label)} ${st.value}"></i>`).join('')}</span>` : ''}`,
+        `<span class="gc-name">${nameHtml(c.name)}</span>${cashHtml(c, ui.layout.mode !== 'wide')}`,
       );
-      setHtml(money, `<b>${won(c.money)}</b>${c.debt > 0 ? `<small class="debt">빚 ${won(c.debt)}</small>` : ''}`);
-      let det = li.querySelector(':scope > .gc-detail');
-      if (open) {
-        const parts = charDetailParts(c, { jobs, cap });
-        if (!det) {
-          det = document.createElement('div');
-          det.className = 'gc-detail';
-          det.id = `gcd-${c.id}`;
-          det.innerHTML = '<div class="gd-body"></div><div class="gd-acts"></div>';
-          li.appendChild(det);
-        }
-        setHtml(det.firstElementChild, parts.body, true);
-        const acts = det.lastElementChild;
-        setHtml(acts, parts.acts);
-        acts.hidden = !parts.acts;
-      } else if (det) det.remove();
+      medal.className = `gc-rank r${place}`;
+      setHtml(medal, `${place}<small>위</small>`);
       if ((prev ? prev.nextElementSibling : el.chars.firstElementChild) !== li) {
         if (prev) prev.after(li);
         else el.chars.prepend(li);
@@ -1328,7 +1412,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       prev = li;
     }
     for (const [id, li] of existing) if (!keep.has(id)) li.remove();
-    for (const n of [...el.chars.children]) if (!n.dataset.id) n.remove();
+    el.chars.dataset.n = String(order.length);
+    if (ui.openChar) renderStatus(room);
   }
 
   /** Replace an element's markup only when it changed (+ hydrate its portraits). */
@@ -1340,92 +1425,63 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     return true;
   }
 
-  /** Compact tags of a side-list row: job badge (icon · name · ★), 부상, 학력, 군 복무. */
-  function charTagsHtml(c, jobs) {
-    const out = [];
-    const jb = jobBadge(c, jobs);
-    if (jb) {
-      out.push(
-        `<span class="job-badge${jb.partTime ? ' parttime' : ''}${jb.hidden ? ' hidden-job' : ''}" title="${esc(`${jb.name}${jb.rankName ? ` · ${jb.rankName}` : ''} (${jb.rank}/${jb.maxRank})`)}"><span class="jb-ic">${jbIcon(jb)}</span><span class="jb-n">${esc(jb.name)}</span>${
-          jb.stars ? `<span class="jb-stars">${esc(jb.stars)}</span>` : ''
-        }</span>`,
-      );
-      if (jb.injured) out.push(`<span class="gc-tag bad injury" title="부상 · 🤕 부상 카드가 손패 한 칸을 차지해요">🤕 ${jb.injured}턴</span>`);
+  function openStatus(id) {
+    if (!byId(id)) return;
+    ui.openChar = id;
+    renderStatus(ui.room);
+    el.status.hidden = false;
+    el.ssbody.scrollTop = 0;
+    el.sstabs.querySelector('.on')?.focus({ preventScroll: true });
+  }
+  function closeStatus() {
+    ui.openChar = null;
+    el.status.hidden = true;
+  }
+  /** Status sheet: every character as a tab, the chosen one's card (figure, stats, money) and all facts; keyed like the list. */
+  function renderStatus(room) {
+    const order = room?.turn?.order?.map(byId).filter(Boolean) ?? [];
+    const c = byId(ui.openChar);
+    if (!c) return closeStatus();
+    const meta = getMeta();
+    const rank = standings(order, meta);
+    const jobs = meta?.jobs;
+    el.status.style.cssText = colorVars(c);
+    const curId = currentChar()?.id;
+    if (
+      setHtml(
+        el.sstabs,
+        order
+          .map(
+            (x) =>
+              `<button type="button" role="tab" class="ss-tab${x.id === c.id ? ' on' : ''}${x.id === curId ? ' cur' : ''}" data-char-detail="${esc(x.id)}" data-sfx="select" aria-selected="${x.id === c.id}" style="${colorVars(x)}"><span class="gc-pin"><span class="gc-portrait">${portraitHtml(x, { size: 44 })}</span></span><span class="gc-body"><span class="gc-name">${nameHtml(x.name)}</span>${cashHtml(x)}</span><span class="gc-rank r${rank.get(x.id)?.rank}">${rank.get(x.id)?.rank}<small>위</small></span></button>`,
+          )
+          .join(''),
+        true,
+      )
+    ) {
+      const on = el.sstabs.querySelector('.on');
+      if (on && el.sstabs.scrollWidth > el.sstabs.clientWidth + 1) el.sstabs.scrollLeft = on.offsetLeft - (el.sstabs.clientWidth - on.offsetWidth) / 2;
     }
-    // blue / red cards: the 🤕 status card (when the job badge doesn't show it), 🔵 held-card icons (effects everyone should
-    // know about), 🏅 공적 카드 count
-    const meta0 = getMeta();
-    if (!jb?.injured && statusCards(c, meta0).length) out.push('<span class="gc-tag bad injury" title="🤕 부상 카드 · 부상이 나으면 사라져요">🤕 부상</span>');
-    const held = heldCards(c, meta0);
-    if (held.length) {
-      out.push(
-        `<span class="gc-tag held" title="${esc(`🔵 보유 카드 · ${held.map((h) => `${h.name}${h.count > 1 ? ` ×${h.count}` : ''}: ${h.desc}`).join(' / ')}`)}">${held
-          .map((h) => `<span class="gh-ic${h.requirement ? ' req' : ''}">${esc(h.icon)}</span>`)
-          .join('')}</span>`,
-      );
-    }
-    const merits = meritCount(c, meta0);
-    if (merits) out.push(`<span class="gc-tag merit" title="🏅 공적 카드 ${merits}장">🏅×${merits}</span>`);
-    // loop maps (ADDENDUM A1): the 찬스 광장 buff until the next 찬스 광장
-    if (c.chanceBuff) out.push(`<span class="gc-tag buff" title="${esc(`찬스 버프 · ${c.chanceBuff.desc ?? c.chanceBuff.name ?? ''} (다음 찬스 광장까지)`)}">${esc(buffText(c.chanceBuff))}</span>`);
-    const edu = educationLabel(c.education);
-    if (edu) out.push(`<span class="gc-tag">🎓 ${esc(edu)}</span>`);
-    const mil = militaryLabel(c.military);
-    if (mil && c.military?.status === 'serving') out.push(`<span class="gc-tag mil">🪖 ${esc(mil)}</span>`);
-    if (c.club && !c.job) out.push(`<span class="gc-tag club" title="동아리">${esc(clubLabel(c.club, getMeta()))}</span>`);
-    // Stage 8 (친구·동거 theme): 💕 단짝 후보 / 💞 단짝 + pets, 🏠 house
-    const fam = familyIcons(c, getMeta());
-    if (fam) out.push(`<span class="gc-tag fam" title="${esc(familySummary(c, getMeta()) || '단짝 후보와 친해지는 중')}">${esc(fam)}</span>`);
-    const house = houseOf(c, getMeta());
-    if (house) out.push(`<span class="gc-tag house" title="${esc(`${house.name} · ${won(house.value ?? 0)}`)}">${esc(house.icon)} ${esc(won(house.value ?? 0))}</span>`);
-    // Stage 9: 💎 treasures (values stay hidden until the appraisal)
-    const nTr = treasureCount(c);
-    if (nTr) out.push(`<span class="gc-tag treasure" title="${esc(`보물 ${nTr}개 · ${treasuresOf(c, getMeta()).map((t) => t.info.name).join(', ')}`)}">💎 ${nTr}</span>`);
-    // 세계 설정 (🐹 치이카와 모드): 🌿 풀뽑기 검정 급수 · ⚔️ 토벌 횟수
-    for (const t of worldTags(c)) out.push(`<span class="gc-tag world ${t.key}" title="${esc(t.title)}">${esc(t.text)}</span>`);
-    // Stage 7: roulette modifiers (⚡+2 / ✂️−3 …), hand size, item icons
-    for (const b of spinModBadges(c.spinMods)) out.push(`<span class="gc-tag mod ${b.kind}" title="${esc(b.title)}">${esc(b.text)}</span>`);
-    if (Array.isArray(c.cards)) out.push(`<span class="gc-tag hand-n" title="손패 ${c.cards.length}장">🃏 ${c.cards.length}</span>`);
-    const items = itemsOf(c, getMeta());
-    // 노년 역전: in the final race, the items that still work (👴 노년 활용) get a tag
-    const senior = seniorItemsOf(c, getMeta());
-    if (senior.length && isRaceEra(ui.room?.board?.eras?.[currentEraIndex(ui.room)])) {
-      out.push(`<span class="gc-tag senior" title="${esc(`노년 활용: ${senior.map((x) => `${x.icon} ${x.name} — ${x.senior.desc}`).join(' / ')}`)}">👴 ${senior.length}</span>`);
-    }
-    if (items.length) {
-      out.push(
-        `<span class="gc-items" title="${esc(items.map((i) => `${i.info.name}${i.info.seniorDesc ? ` (👴 ${i.info.seniorDesc})` : ''}`).join(', '))}">${items
-          .slice(0, 4)
-          .map((i) => itemIconHtml(i.id, { art: artFor('item', i.id), meta: getMeta() }))
-          .join('')}${items.length > 4 ? `<small>+${items.length - 4}</small>` : ''}</span>`,
-      );
-    }
-    return out.join('');
+    setHtml(el.sscard, statusCardHtml(c, { room, meta, color: colorOf(c), artFor }), true);
+    const parts = charDetailParts(c, { jobs, cap: statCap(meta), rank: rank.get(c.id) });
+    setHtml(el.ssbody, parts.body, true);
+    setHtml(el.ssacts, parts.acts);
   }
 
-  /** Detail card (tap on a row): stat bars, job + history, education, military, unlocked hidden jobs. → {body, acts} */
-  function charDetailParts(c, { jobs, cap }) {
-    const stats = statRows(c, cap);
+  /** Facts of the status sheet: job + history, education, military, hand, items, family, treasures … → {body, acts} */
+  function charDetailParts(c, { jobs, rank = null }) {
     const jb = jobBadge(c, jobs);
     const edu = educationLabel(c.education);
     const mil = militaryLabel(c.military);
     const hist = Array.isArray(c.jobHistory) ? c.jobHistory : [];
     const hidden = Array.isArray(c.hiddenUnlocked) ? c.hiddenUnlocked : [];
     const eraName = (id) => ui.room?.board?.eras?.find((e) => e.id === id)?.name ?? id ?? '';
-    const rows = [];
-    if (stats.length) {
-      rows.push(
-        `<div class="stat-bars">${stats
-          .map(
-            (st) =>
-              `<div class="stat-row" style="--c:${st.color}"><span class="st-l">${st.icon} ${esc(st.label)}</span><span class="st-bar" role="meter" aria-label="${esc(st.label)}" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${st.value}"><i style="width:${st.pct}%"></i></span><b class="st-v">${st.value}<small>/${cap}</small></b></div>`,
-          )
-          .join('')}</div>`,
-      );
-    }
     const facts = [];
     const pers = cpuPersonalityHtml(c, { desc: true }); // CPU characters: 🐢 신중 / 🙂 보통 / 🔥 대담
-    if (pers) facts.push(`<div class="gd-fact"><span class="gd-k">CPU 성향</span><span class="gd-v">${pers}</span></div>`);
+    facts.push(`<div class="gd-fact"><span class="gd-k">누구</span><span class="gd-v">${ownerHtml(c)}${c.isMe ? ' <span class="gc-tag me">나</span>' : ''}${pers ? ` ${pers}` : ''}</span></div>`);
+    if (rank) facts.push(`<div class="gd-fact"><span class="gd-k">지금 재산</span><span class="gd-v"><b>${esc(won(rank.total))}</b> <small>${rank.rank}위${c.debt > 0 ? ` · 빚 ${won(c.debt)}` : ''}</small></span></div>`);
+    const r = c.route ? routes()[c.route] : null;
+    if (r) facts.push(`<div class="gd-fact"><span class="gd-k">걷는 길</span><span class="gd-v">${esc(r.icon)} ${esc(r.name)}</span></div>`);
     if (jb) {
       facts.push(
         `<div class="gd-fact"><span class="gd-k">직업</span><span class="gd-v"><span class="job-badge big${jb.partTime ? ' parttime' : ''}"><span class="jb-ic">${jbIcon(jb)}</span><span class="jb-n">${esc(jb.name)}</span>${
@@ -1516,19 +1572,98 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (ui.room?.status === 'playing' && !isSpectator() && Array.isArray(c.cards)) {
       const mine = chars().filter((x) => x.isMe);
       const others = mine.filter((x) => x.id !== c.id);
-      if (!c.isMe && mine.some((x) => !x.ownerId || x.ownerId !== c.ownerId)) acts.push(`<button type="button" class="btn tiny" data-trade-open="${esc(c.id)}">🤝 거래 제안</button>`);
-      if (others.length) acts.push(`<button type="button" class="btn tiny" data-gift-open="${esc(c.id)}">🎁 선물</button>`);
+      if (!c.isMe && mine.some((x) => !x.ownerId || x.ownerId !== c.ownerId)) acts.push(`<button type="button" class="btn" data-trade-open="${esc(c.id)}">🤝 거래 제안</button>`);
+      if (others.length) acts.push(`<button type="button" class="btn" data-gift-open="${esc(c.id)}">🎁 선물</button>`);
     }
-    if (!rows.length && !facts.length) facts.push('<p class="muted small">능력치·직업 정보가 아직 없어요.</p>');
-    return { body: `${rows.join('')}${facts.length ? `<div class="gd-facts">${facts.join('')}</div>` : ''}`, acts: acts.join('') };
+    return { body: `<div class="gd-facts">${facts.join('')}</div>`, acts: acts.join('') };
   }
 
   function renderLog(room) {
-    el.log.innerHTML = room.log
-      .slice(-40)
-      .reverse()
-      .map((l) => `<li class="tone-${esc(l.tone ?? 'info')}">${esc(l.text)}</li>`)
-      .join('');
+    if (el.logbox.hidden) return;
+    setHtml(
+      el.log,
+      room.log
+        .slice(-60)
+        .reverse()
+        .map((l) => `<li class="tone-${esc(l.tone ?? 'info')}">${esc(l.text)}</li>`)
+        .join(''),
+    );
+  }
+
+  // ---------- 「기타」: settings sheet ----------
+  function openSettings() {
+    ui.leaveAsk = false;
+    renderSettings();
+    el.settings.hidden = false;
+    el.settings.querySelector('.st-seg .on, button')?.focus({ preventScroll: true });
+  }
+  function closeSettings() {
+    el.settings.hidden = true;
+  }
+  function renderSettings() {
+    const st = audio.state;
+    const on3d = !!(ui.b3 || ui.b3Loading);
+    const seg = (key, icon, label, list, val, { off = false, note = '' } = {}) =>
+      `<div class="st-row${off ? ' off' : ''}"><span class="st-l"><i aria-hidden="true">${icon}</i>${label}${note ? `<small>${note}</small>` : ''}</span><span class="st-seg" role="radiogroup" aria-label="${label}">${list
+        .map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-set="${key}:${v}" data-sfx="toggle"${off ? ' disabled' : ''}>${l}</button>`)
+        .join('')}</span></div>`;
+    const onOff = [['on', '켜기'], ['off', '끄기']];
+    const conn = document.getElementById('conn');
+    const room = ui.room;
+    setHtml(
+      el.settings,
+      `<div class="g-sheet settings-sheet"><header class="sh-head"><h2>⚙️ 기타</h2><button type="button" class="hud-x" data-close="settings" data-sfx="close" aria-label="닫기">✕</button></header>
+      <div class="st-list">
+        ${seg('board', '🗺️', '말판', [['3d', '3D'], ['2d', '2D']], on3d ? '3d' : '2d')}
+        ${seg('quality', '✨', '그래픽', Object.values(QUALITY_PRESETS).map((q) => [q.name, esc(q.label)]), ui.quality, { off: !on3d })}
+        ${seg('cutins', '🎬', '관전 컷인', CUTIN_MODES.map((m) => [m, CUTIN_MODE_LABEL[m]]), ui.cutinMode, { off: !cutinsOn(), note: '다른 사람 이벤트' })}
+        ${seg('ff', '⏩', '빨리 감기', onOff, ui.fastForward ? 'on' : 'off', { off: !cutinsOn(), note: '다른 사람 컷인은 알림만' })}
+        ${seg('sound', '🔊', '소리', onOff, st.muted ? 'off' : 'on')}
+        ${seg('bgm', '🎵', '배경음악', onOff, st.bgm ? 'on' : 'off', { off: st.muted })}
+        <label class="st-row${st.muted ? ' off' : ''}"><span class="st-l"><i aria-hidden="true">🎚️</i>음량</span><input type="range" min="0" max="100" step="5" value="${Math.round((st.volume ?? 1) * 100)}" data-vol aria-label="음량"${st.muted ? ' disabled' : ''}></label>
+      </div>
+      <div class="st-tools">
+        <button type="button" class="btn" data-set="camera:reset"${on3d && QUALITY_PRESETS[ui.quality]?.controls ? '' : ' hidden'}>🎥 카메라 되돌리기</button>
+        <button type="button" class="btn" data-set="log:open">📜 기록 보기</button>
+      </div>
+      <footer class="st-foot"><span class="st-room"><small>방 코드</small><b>${esc(room?.code ?? '')}</b></span><span class="st-conn" data-kind="${esc(conn?.dataset.kind ?? 'ok')}">${esc(conn?.textContent ?? '')}</span>${
+        ui.leaveAsk
+          ? '<span class="st-ask"><b>방에서 나갈까요?</b><button type="button" class="btn" data-set="leave:no">계속하기</button><button type="button" class="btn danger" data-set="leave:yes" data-sfx="cancel">나가기</button></span>'
+          : '<button type="button" class="btn danger" data-set="leave:ask">🚪 나가기</button>'
+      }</footer></div>`,
+    );
+  }
+  /** One tap in the settings sheet (`data-set="key:value"`). */
+  function applySetting(key, value) {
+    if (key === 'board') setBoardMode(value, { explicit: true });
+    else if (key === 'quality') {
+      ui.quality = value;
+      sSet(QUALITY_KEY, ui.quality);
+      ui.b3?.setQuality(ui.quality);
+      applyModeUi(); // TV ↔ others: camera tools and the TV body class follow the preset
+      applyHudLayout();
+      if (ui.room) render(ui.room);
+    } else if (key === 'cutins') setCutinMode(value);
+    else if (key === 'ff') setFastForward(value === 'on');
+    else if (key === 'sound') {
+      if (audio.state.muted === (value === 'on')) audio.toggleMuted();
+    } else if (key === 'bgm') audio.setBgm(value === 'on');
+    else if (key === 'camera') {
+      ui.viewEra = null;
+      ui.b3?.resetCamera();
+      closeSettings();
+    } else if (key === 'log') {
+      closeSettings();
+      toggleLog(true);
+    } else if (key === 'leave') {
+      if (value === 'yes') {
+        closeSettings();
+        document.getElementById('leave-btn')?.click(); // the app owns leaving (stream, history, saved room)
+        return;
+      }
+      ui.leaveAsk = value === 'ask';
+    }
+    if (!el.settings.hidden) renderSettings();
   }
 
   // ---------- decision modal ----------
@@ -1543,12 +1678,12 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     let urgent = false;
     if (cutin.promptId !== p.promptId) {
       if (forMe.length) {
-        // mine: pre-empt queued spectator cut-ins at once (the current one closes within 1.5 s); in 3D give the
-        // board a moment for the roulette / hops, then open over it while it keeps animating
-        const boardBusy = ui.b3 && (ui.b3.isBusy() || performance.now() - ui.lastStateAt < 380);
+        // mine: pre-empt queued spectator cut-ins at once (the current one closes within 1.5 s); the roulette and the walk
+        // that lead to it are watched to the end, a board that lags behind is not (promptWait)
+        const waiting = boardBusy() || performance.now() - ui.lastStateAt < 380;
         cutin.preempt();
         banner.clear();
-        if (boardBusy && performance.now() - seenAt < PROMPT_BOARD_WAIT_MS) {
+        if (waiting && performance.now() - seenAt < promptWait(room, p)) {
           ui.promptTimer = setTimeout(() => ui.room && renderModal(ui.room), 150);
           return;
         }
@@ -1564,7 +1699,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
               key: `prompt:${p.promptId}`,
               tone: p.tone ?? 'neutral',
               tag: `⏳ ${p.title ?? '선택'}`,
-              text: [`${names.length > 2 ? `${names.length}명` : names.join(', ')}의 선택을 기다리는 중…`],
+              text: [names.length > 1 ? `${names.length}명이 고르는 중…` : '고르는 중…'],
               chips: [],
               cast: who ? [{ char: who }] : [],
               speaker: who?.id ?? null,
@@ -1573,8 +1708,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           return;
         }
         // 「전체」: the waiting screen after the board animation and earlier cut-ins have played
-        const boardBusy = ui.b3 && (ui.b3.isBusy() || performance.now() - ui.lastStateAt < 380);
-        if (boardBusy || cutin.busyEvents()) {
+        if (boardBusy() || performance.now() - ui.lastStateAt < 380 || cutin.busyEvents()) {
           ui.promptTimer = setTimeout(() => ui.room && renderModal(ui.room), 250);
           return;
         }
@@ -1619,13 +1753,13 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const who = forMe[0];
     const key = `${p.promptId}:${who.id}`;
     if (key === ui.modalKey && !el.modal.hidden) return;
-    // 3D: open a new decision only after the board animation (spin → hops → landing) has played.
+    // open a new decision only after the board animation (wheel → walk → landing) has played.
     // (Switching to my next character within an already open prompt happens right away.)
     const samePrompt = !el.modal.hidden && ui.modalKey?.startsWith(`${p.promptId}:`);
-    if (ui.b3 && !samePrompt) {
-      // …but never longer than PROMPT_BOARD_WAIT_MS: my prompt opens over a still-animating board
+    if (!samePrompt) {
+      // …but never longer than promptWait: my prompt opens over a board that lags behind
       const age = performance.now() - promptSeenAt(p.promptId);
-      const wait = age >= PROMPT_BOARD_WAIT_MS ? 0 : ui.b3.isBusy() ? 150 : 380 - (performance.now() - ui.lastStateAt);
+      const wait = age >= promptWait(room, p) ? 0 : boardBusy() ? 150 : 380 - (performance.now() - ui.lastStateAt);
       if (wait > 0) {
         el.modal.hidden = true; // never leave a stale prompt clickable meanwhile
         ui.modalKey = null;
@@ -1638,12 +1772,11 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     ui.modalAt = performance.now(); // A5: taps are ignored for PROMPT_GUARD_MS (a late tap meant for the last prompt)
     const subject = byId(p.charId);
     el.modal.innerHTML = `
-      <div class="g-sheet">
-        <div class="sheet-who">${portraitHtml(who, { size: 56 })}<div><b>${esc(who.name)}</b>의 선택${
-          forMe.length > 1 ? ` <span class="muted small">(내 캐릭터 ${forMe.length}명 남음)</span>` : ''
-        }</div></div>
-        <h2>${esc(p.title ?? '선택')}</h2>
-        <p>${esc(p.text ?? '')}</p>
+      <div class="g-sheet dec-sheet" style="${colorVars(who)}">
+        <div class="dec-head">${portraitHtml(who, { size: 62 })}<div><small><b>${esc(who.name)}</b>의 선택${
+          forMe.length > 1 ? ` (내 캐릭터 ${forMe.length}명 남음)` : ''
+        }</small><h2>${esc(p.title ?? '선택')}</h2></div></div>
+        <p class="dec-text">${esc(p.text ?? '')}</p>
         ${subject && subject.id !== who.id ? `<p class="small muted">대상: ${esc(subject.name)}</p>` : ''}
         ${
           seniorOptionsHtml(p, who, { meta: getMeta(), btnClass: 'btn choice', won, artFor }) != null
@@ -1690,72 +1823,49 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     // Stage 7: an offer ran out → drop it from the inbox
     if (!el.inbox.hidden && ui.room?.trades?.some((t) => Number(t.expiresAt) > 0 && Number(t.expiresAt) <= serverNow())) renderInbox(ui.room);
   }
-  /** When this client first saw a prompt (3D: my prompt waits ≤ PROMPT_BOARD_WAIT_MS for the board). */
+  /** How long my prompt may wait for the board (hudModel.promptWaitMs: the live wheel + walk, else PROMPT_BOARD_WAIT_MS). */
+  const promptWait = (room, p) =>
+    promptWaitMs({
+      base: PROMPT_BOARD_WAIT_MS,
+      behind: Math.max(0, (Number(room.turn.turnNo) || 0) - (ui.b3 ? ui.animTurnNo ?? 0 : Number(room.turn.turnNo) || 0)),
+      leftMs: p.deadlineAt ? Number(p.deadlineAt) - serverNow() : null,
+    });
+  /** When this client first saw a prompt (my prompt waits ≤ promptWait for the board). */
   function promptSeenAt(promptId) {
     if (ui.promptSeen.id !== promptId) ui.promptSeen = { id: promptId, at: performance.now(), bannered: null };
     return ui.promptSeen.at;
   }
   const ticker = setInterval(tickDeadlines, 250);
 
-  // ---------- A7: floating 🎡 button when the dock's spin button is scrolled out of view (desktop too) ----------
-  function dockVisible() {
-    if (document.body.classList.contains('cutin-open')) return true; // a cut-in covers everything anyway
-    const r = el.spin.getBoundingClientRect();
-    if (!r.width || !r.height) return false;
-    const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2));
-    const y = r.top + r.height / 2;
-    if (y < 0 || y >= innerHeight) return false;
-    // not under the top bar, the sticky board (desktop), the reaction bar or the inbox
-    const hit = document.elementFromPoint(x, y);
-    return !!hit && (hit === el.spin || el.spin.contains(hit) || hit === el.spinfab);
-  }
-  function applyFab() {
-    ui.dockInView = ui.canSpin ? dockVisible() : true;
-    const show = !!ui.canSpin && !ui.dockInView && !isSpectator() && !ui.gameOver;
-    el.spinfab.hidden = !show;
-    document.body.classList.toggle('spin-fab-on', show);
-  }
-  const dockObserver =
-    typeof IntersectionObserver === 'function'
-      ? new IntersectionObserver(
-          () => applyFab(),
-          // the sticky top bar covers the first ~60 px, the reaction bar the last ~80 px
-          { rootMargin: '-64px 0px -84px 0px', threshold: [0, 0.9, 1] },
-        )
-      : null;
-  dockObserver?.observe(el.spin);
-  let fabRaf = 0;
-  const onScrollFab = () => {
-    if (!ui.canSpin || fabRaf) return;
-    fabRaf = requestAnimationFrame(() => {
-      fabRaf = 0;
-      applyFab();
-    });
-  };
-  window.addEventListener('scroll', onScrollFab, { passive: true });
-  window.addEventListener('resize', onScrollFab, { passive: true });
-
-  // ---------- 3D 🗺️ whole-map view: keep the loop out from under the sticky spin dock / reaction bar / top bar ----------
+  // ---------- HUD boxes → camera insets (the acting piece / the whole map stay in the free part of the canvas) ----------
   function boardCover() {
     if (!ui.b3 || el.wrap3d.hidden) return null;
-    const c = el.wrap3d.getBoundingClientRect();
-    if (c.height < 40) return null;
-    const over = (r) => r.width > 0 && r.height > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top;
-    let top = 0;
-    let bottom = 0;
-    for (const n of [el.dock, document.getElementById('reaction-bar')]) {
-      if (!n || n.hidden) continue;
-      const r = n.getBoundingClientRect();
-      if (over(r) && r.top > c.top + c.height * 0.25) bottom = Math.max(bottom, c.bottom - r.top);
-    }
-    const bar = document.querySelector('.topbar');
-    const rb = bar?.getBoundingClientRect();
-    if (rb && over(rb) && rb.bottom < c.bottom - c.height * 0.25) top = Math.max(0, rb.bottom - c.top);
-    const q = (px) => Math.round(Math.min(0.45, Math.max(0, px / c.height)) * 20) / 20; // 5 % steps: no jitter while scrolling
-    // the 🗺️ toggle floats over the top-left corner of the canvas
-    const vb = el.viewbtn.hidden ? null : el.viewbtn.getBoundingClientRect();
-    const avoid = vb?.width ? [{ x: vb.left - c.left, y: vb.top - c.top, w: vb.width, h: vb.height }] : [];
-    return { top: q(top), bottom: q(bottom), avoid, bottomPx: Math.round(bottom) };
+    const W = innerWidth;
+    const H = innerHeight;
+    const box = (node, kind) => {
+      if (!node || node.hidden) return null;
+      const r = node.getBoundingClientRect();
+      return { kind, x: r.left, y: r.top, w: r.width, h: r.height };
+    };
+    const away = root.dataset.wheel && root.dataset.wheel !== 'hidden' && ui.layout.mode !== 'port';
+    return coverInsets(
+      [
+        box(el.now, 'top'),
+        box(el.badges, 'top'),
+        box(el.tr.firstElementChild, 'top'),
+        away ? null : box(el.chars, 'top'),
+        mapOn() ? box(el.tabs, 'top') : null,
+        skillPanel.isOpen ? box(skillPanel.el, 'left') : box(el.cmds, 'left'),
+        box(el.wait, 'bottom'),
+        box(el.bet, 'left'),
+        box(el.keys, 'box'),
+        el.tray.hidden ? null : box(el.tray, 'bottom'),
+        el.logbox.hidden ? null : box(el.logbox, 'right'),
+      ],
+      W,
+      H,
+      ui.layout.mode,
+    );
   }
   let coverRaf = 0;
   function applyBoardCover() {
@@ -1763,33 +1873,47 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     coverRaf = requestAnimationFrame(() => {
       coverRaf = 0;
       const cv = boardCover();
-      if (cv) ui.b3?.setViewInsets?.(cv);
-      el.wrap3d.style.setProperty('--b3-cover-b', `${cv?.bottomPx ?? 0}px`); // the 3D subtitle sits above it
+      if (!cv) return;
+      const key = JSON.stringify(cv);
+      if (key === ui.coverKey) return;
+      ui.coverKey = key;
+      ui.b3?.setViewInsets?.(cv);
+      el.wrap3d.style.setProperty('--b3-cover-b', `${cv.bottomPx ?? 0}px`); // the 3D subtitle sits above it
     });
   }
-  window.addEventListener('scroll', applyBoardCover, { passive: true });
-  window.addEventListener('resize', applyBoardCover, { passive: true });
-  // the reaction bar (app shell) scrolls on narrow phones: fade the hidden side
+  // the reaction row (app shell) scrolls on narrow phones: fade the hidden side
   if (reactBar) {
-    const hint = () => scrollHint(reactBar);
-    reactBar.addEventListener('scroll', hint, { passive: true });
-    window.addEventListener('resize', hint, { passive: true });
-    setTimeout(hint, 400);
+    const hintBar = () => scrollHint(reactBar);
+    reactBar.addEventListener('scroll', hintBar, { passive: true });
+    window.addEventListener('resize', hintBar, { passive: true });
+    setTimeout(hintBar, 400);
   }
-  queueMicrotask(() => applyModeUi());
+  /** Horizontal strip: fade the side that hides more content (no scrollbar hint otherwise). */
+  function scrollHint(strip) {
+    const more = strip.scrollWidth > strip.clientWidth + 1;
+    strip.classList.toggle('fade-l', more && strip.scrollLeft > 2);
+    strip.classList.toggle('fade-r', more && strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2);
+  }
+  queueMicrotask(() => {
+    applyModeUi();
+    applyHudLayout();
+  });
 
   // ---------- interactions ----------
   root.addEventListener('click', (ev) => {
     const t = ev.target;
     if (stage7Click(t, ev)) return;
-    const detail = t.closest('[data-char-detail]');
-    if (detail) {
-      const id = detail.dataset.charDetail;
-      ui.openChar = ui.openChar === id ? null : id;
-      if (ui.room) renderChars(ui.room);
-      root.querySelector(`[data-char-detail="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
-      return;
+    const close = t.closest('[data-close]');
+    if (close) return closeLayer(close.dataset.close);
+    if (t === el.status) return closeStatus();
+    if (t === el.settings) return closeSettings();
+    const set = t.closest('[data-set]');
+    if (set) {
+      const [key, value] = set.dataset.set.split(':');
+      return applySetting(key, value);
     }
+    const detail = t.closest('[data-char-detail]');
+    if (detail) return openStatus(detail.dataset.charDetail);
     if (t.closest('[data-el="news"]')) {
       ui.newsOpen = !ui.newsOpen;
       el.newspop.hidden = !ui.newsOpen;
@@ -1805,44 +1929,18 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (tab) {
       const i = Number(tab.dataset.era);
       const now = ui.room ? currentEraIndex(ui.room) : 0;
-      ui.lastScrollKey = null;
       if (ui.b3) {
         // loop maps: the 3D board only builds the current era's map
         ui.viewEra = null;
         if (i === now) ui.b3.focusEra(i);
-        else toast('3D 보드는 지금 시대 지도만 보여요. 「2D 보기」에서 다른 시대 지도를 미리 볼 수 있어요.', 'info');
+        else toast('3D 말판은 지금 시대 지도만 보여요. 「기타」에서 2D 말판으로 바꾸면 다른 시대도 미리 볼 수 있어요.', 'info');
       } else ui.viewEra = i === now ? null : i;
       return render(ui.room);
     }
-    if (t.closest('[data-el="modebtn"]')) {
-      setBoardMode(ui.b3 || ui.b3Loading ? '2d' : '3d', { explicit: true });
-      return;
-    }
-    if (t.closest('[data-el="ffbtn"]')) {
-      setFastForward(!ui.fastForward);
-      return;
-    }
-    if (t.closest('[data-el="soundbtn"]')) {
-      audio.toggleMuted();
-      return;
-    }
-    if (t.closest('[data-el="bgmbtn"]')) {
-      audio.setBgm(!audio.state.bgm);
-      return;
-    }
-    if (t.closest('[data-el="camreset"]')) {
-      ui.viewEra = null;
-      ui.b3?.resetCamera();
-      return render(ui.room);
-    }
-    if (t.closest('[data-el="viewbtn"]')) {
-      // 🗺️ 전체 보기 ↔ 🎯 따라가기 (remembered per browser)
-      if (ui.b3) ui.b3.setView(ui.b3.view === 'overview' ? 'follow' : 'overview');
-      return;
-    }
-    if (t.closest('[data-el="spin"], [data-el="spinfab"]')) {
-      spinNow();
-      return;
+    const cmd = t.closest('[data-cmd]');
+    if (cmd) {
+      selectCommand(cmd.dataset.cmd);
+      return runCommand(cmd.dataset.cmd);
     }
     const choice = t.closest('[data-choose]');
     if (choice) {
@@ -1855,11 +1953,26 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       ui.bet.pick = pick.dataset.pick;
       return renderBets(ui.room);
     }
+    if (t.closest('[data-bet="toggle"]')) {
+      ui.betOpen = !el.bet.classList.contains('open');
+      return renderBets(ui.room);
+    }
     if (t.closest('[data-bet="go"]')) {
       const p = betPicks(betCfg()).find((x) => x.pick === ui.bet.pick);
       if (!p || !ui.bet.turnKey) return;
       run({ type: 'bet', characterId: ui.bet.bettor, kind: p.kind, pick: p.pick, amount: ui.bet.amount }).then((ok) => ok && toast('훈수 베팅 완료!'));
     }
+  });
+  // mouse: the pointed command is the selected one (like the stick on a pad)
+  el.cmds.addEventListener('pointerover', (ev) => {
+    if (ev.pointerType === 'mouse') selectCommand(ev.target.closest?.('[data-cmd]')?.dataset.cmd);
+  });
+  el.cmds.addEventListener('focusin', (ev) => selectCommand(ev.target.closest?.('[data-cmd]')?.dataset.cmd));
+  // a tap beside the open corner trays closes them
+  document.addEventListener('pointerdown', (ev) => {
+    const t = ev.target;
+    if (document.body.classList.contains('stamp-open') && !t.closest?.('#reaction-bar, [data-cmd="stamp"]')) toggleStamp(false);
+    if (!el.logbox.hidden && !t.closest?.('[data-el="logbox"], [data-cmd="log"]')) toggleLog(false);
   });
   root.addEventListener('input', (ev) => {
     if (ev.target.dataset.tdMoney && ui.trade) {
@@ -1869,6 +1982,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       if (digits !== ev.target.value) ev.target.value = digits;
       ui.trade[side].money = ev.target.value;
       refreshTradeCheck();
+      return;
+    }
+    if ('vol' in ev.target.dataset) {
+      audio.setVolume(Number(ev.target.value) / 100);
       return;
     }
     if (ev.target.dataset.bet === 'amount') {
@@ -1885,17 +2002,6 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       ui.trade.fromId = ev.target.value;
       ui.trade.give.cardUid = null;
       renderTradeDlg();
-      return;
-    }
-    if (ev.target.dataset.el === 'cutinmode') {
-      setCutinMode(ev.target.value);
-      return;
-    }
-    if (ev.target.dataset.el === 'quality') {
-      ui.quality = ev.target.value;
-      sSet(QUALITY_KEY, ui.quality);
-      ui.b3?.setQuality(ui.quality);
-      applyModeUi(); // TV ↔ others: camera tools (🎥 / 🗺️) and the TV body class follow the preset
       return;
     }
     if (ev.target.dataset.bet === 'bettor') {
@@ -2017,10 +2123,56 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (ui.room) render(ui.room);
   }
 
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
+  /** The layer on top (dialog → drawer → tray → map view) closes first. */
+  function closeTop() {
     if (ui.cardSheet) closeCardSheet();
     else if (ui.trade) closeTrade();
+    else if (!el.settings.hidden) closeSettings();
+    else if (!el.status.hidden) closeStatus();
+    else if (document.body.classList.contains('stamp-open')) toggleStamp(false);
+    else if (!el.logbox.hidden) toggleLog(false);
+    else if (!el.tray.hidden) toggleTray(false);
+    else if (mapOn() && QUALITY_PRESETS[ui.quality]?.controls !== false) toggleMap(false);
+    else return false;
+    audio.ui('close');
+    return true;
+  }
+  function closeLayer(id) {
+    if (id === 'status') closeStatus();
+    else if (id === 'settings') closeSettings();
+    else if (id === 'log') toggleLog(false);
+    else if (id === 'tray') toggleTray(false);
+  }
+  const dialogOpen = () => !!ui.cardSheet || !!ui.trade || !el.settings.hidden || !el.status.hidden || !el.modal.hidden;
+  const KEY_CMD = { KeyC: 'cards', KeyR: 'stamp', KeyM: 'map', KeyL: 'log', KeyX: 'menu', KeyS: 'status' }; // by position: works with the Korean IME too
+
+  // keyboard: ↑↓ (upright phones ←→) pick a command, Enter / Space runs it, Esc closes the top layer, letters = the key hints
+  document.addEventListener('keydown', (ev) => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (document.body.dataset.screen !== 'game' || ui.room?.status !== 'playing' || skillPanel.isOpen) return;
+    const cut = document.body.classList.contains('cutin-open');
+    if (ev.key === 'Escape') {
+      if (cut && !document.body.classList.contains('stamp-open')) return;
+      if (closeTop()) ev.preventDefault();
+      return;
+    }
+    if (ev.target.closest?.('input, select, textarea, [contenteditable]')) return;
+    const letter = KEY_CMD[ev.code];
+    if (letter === 'stamp' && !ev.repeat) return runCommand('stamp');
+    if (cut) return;
+    if (letter && !ev.repeat && !dialogOpen()) return runCommand(letter);
+    if (!ui.canSpin || dialogOpen() || !el.tray.hidden) return;
+    const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+    if (dir) {
+      ev.preventDefault();
+      return selectCommand(moveSelection(ui.cmdIds, ui.cmdSel, dir), { focus: true });
+    }
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    // a focused control handles its own Enter; otherwise it runs the selected command
+    const on = document.activeElement;
+    if (on && on !== document.body && on.matches?.('button, a, [role="button"]') && on.getClientRects().length) return;
+    ev.preventDefault();
+    if (!ev.repeat) runCommand(ui.cmdSel ?? 'spin');
   });
 
   // ---------- main render ----------
@@ -2043,6 +2195,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       ui.roomId = room.id;
       ui.hudShown = false;
       ui.animTurnNo = null;
+      ui.boardChar = null;
       ui.hudHeldAt = null;
       ui.gameOver = false;
       ui.seen = seenFromRoom(raw, { mine: raw.characters?.filter((c) => c.isMe).map((c) => c.id) ?? [] });
@@ -2051,9 +2204,9 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (room.version !== ui.lastVersion) {
       ui.lastVersion = room.version;
       ui.lastStateAt = performance.now();
-      // 3D: re-render once the grace window for the matching SSE `events` has passed
+      // re-render once the grace window for the matching SSE `events` has passed
       clearTimeout(ui.graceTimer);
-      ui.graceTimer = setTimeout(() => ui.room && ui.b3 && !ui.b3.isBusy() && render(ui.room), 420);
+      ui.graceTimer = setTimeout(() => ui.room && !boardBusy() && render(ui.room), 420);
     }
     // a new turn: the previous turn's events / cut-ins are still on their way → the spin button waits for
     // them (2D: TURN_GRACE_MS or until the event cut-ins close) instead of popping up under a cut-in
@@ -2065,16 +2218,19 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       ui.turnTimer = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), TURN_GRACE_MS + 20);
       // my roulette is up: other players' cut-ins / board replays must not keep the button hidden (A3)
       clearTimeout(ui.catchupTimer);
+      clearTimeout(ui.rushTimer);
       clearTimeout(ui.deadlineTimer);
       if (myTurnWaiting()) {
+        ui.showMs = catchUpMs({ base: MY_TURN_CATCHUP_MS, behind: ui.b3 ? (Number(room.turn.turnNo) || 0) - (ui.animTurnNo ?? 0) : 1 });
         ui.catchupTimer = setTimeout(() => catchUp('turn'), MY_TURN_CATCHUP_MS);
+        ui.rushTimer = setTimeout(() => rushBoard(), ui.showMs);
         const at = Number(room.turn.spinDeadlineAt);
         if (at > 0) ui.deadlineTimer = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), Math.max(0, at - (Date.now() + clockOffset()) - DEADLINE_RESERVE_MS + 50));
       }
     }
     const shown = Math.min(ui.viewEra ?? currentEraIndex(room), room.board.eras.length - 1);
     if (!ui.b3 && !ui.b3Loading && !ui.b3Failed && wants3D()) ensureBoard3D();
-    // 3D: keep the header / character panel / log on the previous state until the board has played the
+    // keep the plate / counters / character list / log on the previous state until the board has played the
     // events (no spoilers while the roulette spins); onIdle and the grace timer render again.
     // my turn (A3): only my own cut-ins / the board's last steps may hold the spin button — never other players'
     // cut-ins once caught up, never into the turn deadline; the HUD then shows the new turn at once
@@ -2082,9 +2238,9 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (myTurnWaiting()) {
       const since = performance.now() - (ui.turnAt ?? 0);
       const own = cutin.busyEvents() && !cutin.busyOthers();
-      const boardBusy = !!ui.b3 && (ui.b3.isBusy() || performance.now() - ui.lastStateAt < 400);
-      const caught = since >= MY_TURN_CATCHUP_MS + 1600; // a rushed board is idle by now
-      myTurnFree = since >= TURN_GRACE_MS && !own && (caught || (!boardBusy && !cutin.busyOthers()));
+      const playing = boardBusy() || performance.now() - ui.lastStateAt < 400;
+      const caught = since >= (ui.showMs ?? MY_TURN_CATCHUP_MS) + 1600; // a rushed board is idle by now
+      myTurnFree = since >= TURN_GRACE_MS && !own && (caught || (!playing && !cutin.busyOthers()));
       if (!myTurnFree && deadlineNear(room)) {
         catchUp('deadline');
         myTurnFree = true;
@@ -2092,12 +2248,15 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     // the board several turns behind the state (back-to-back CPU turns while spectating) → it plays its backlog
     // instantly; others' cut-ins on rushed steps become banners
+    ui.myTurnFree = myTurnFree;
     if (ui.b3 && !ui.gameOver) {
       const tn = Number(room.turn.turnNo) || 0;
-      if (ui.animTurnNo == null || tn < ui.animTurnNo) ui.animTurnNo = tn;
-      else if (boardBehind({ stateTurn: tn, boardTurn: ui.animTurnNo }) && !ui.b3.animator?.rushing) ui.b3.animator?.rush();
+      if (ui.animTurnNo == null || tn < ui.animTurnNo) {
+        ui.animTurnNo = tn;
+        ui.boardChar = cur?.id ?? null;
+      } else if (boardBehind({ stateTurn: tn, boardTurn: ui.animTurnNo }) && !ui.b3.animator?.rushing) ui.b3.animator?.rush();
     }
-    let holdHud = !myTurnFree && ui.b3 && ui.hudShown && (ui.b3.isBusy() || cutin.busyEvents() || performance.now() - ui.lastStateAt < 400);
+    let holdHud = !myTurnFree && ui.hudShown && (boardBusy() || cutin.busyEvents() || performance.now() - ui.lastStateAt < 400);
     if (holdHud) {
       // never minutes behind: the HUD follows the state ≤ 3 s late (others' turns, spectators, TV) / ≤ 8 s (mine)
       const now = performance.now();
@@ -2111,7 +2270,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     if (!holdHud) ui.hudHeldAt = null;
     const bgmEra = room.board.eras[currentEraIndex(room)]?.id;
-    if (bgmEra) audio.setEra(bgmEra);
+    if (bgmEra) audio.setEra(bgmEra, { world: worldOf(raw) });
     preloadLayers();
     root.classList.toggle('spectator', isSpectator());
     if (!holdHud) {
@@ -2119,7 +2278,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       renderTabs(room, shown);
     }
     if (ui.b3) sync3D(room);
-    else renderTrack(room, shown);
+    else if (!ui.b3Loading) board2D().render(room, shown, { curId: cur?.id ?? null, preview: ui.viewEra != null });
     const holdSpin = !myTurnFree && (!!holdHud || cutin.busyEvents() || performance.now() - (ui.turnAt ?? 0) < TURN_GRACE_MS);
     renderSpin(room, { hold: holdSpin });
     renderHand(room, { hold: holdSpin });
@@ -2146,7 +2305,6 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     renderModal(room);
     tickDeadlines();
-    if (!ui.b3) requestAnimationFrame(() => scrollToCurrent(room));
   }
 
   // ---------- 3D board ----------
@@ -2163,13 +2321,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     document.body.classList.toggle('q-tv', ui.quality === 'tv'); // TV: bigger cut-ins (cutin.css)
     el.wrap3d.hidden = !on;
     el.scroll.hidden = on;
-    el.camreset.hidden = !on || !QUALITY_PRESETS[ui.quality]?.controls;
-    el.viewbtn.hidden = !on || !QUALITY_PRESETS[ui.quality]?.controls; // TV: always the whole map
-    updateViewBtn(ui.b3?.view ?? 'follow');
-    el.quality.hidden = !on;
-    el.quality.value = ui.quality;
-    el.modebtn.textContent = on ? '2D 보기' : '3D 보기';
-    el.modebtn.setAttribute('aria-pressed', String(!on));
+    if (!el.settings.hidden) renderSettings();
+    applyHudLayout();
   }
 
   function fallback2D(message) {
@@ -2180,12 +2333,28 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (message) toast(message, 'error');
   }
 
-  /** 「🗺️ 전체 보기」 / 「🎯 따라가기」 toggle state (3D camera view). */
-  function updateViewBtn(mode) {
-    const over = mode === 'overview';
-    el.viewbtn.textContent = over ? VIEW_LABEL.overview : VIEW_LABEL.follow;
-    el.viewbtn.title = over ? VIEW_TITLE.overview : VIEW_TITLE.follow;
-    el.viewbtn.setAttribute('aria-pressed', String(over));
+  /** The 2D board (tile strip + pins + SVG wheel), made when it is first shown. */
+  function board2D() {
+    return (ui.b2 ??= createBoard2D({
+      scroll: el.scroll,
+      track: el.track,
+      scene: el.scene,
+      pop: el.pop,
+      getMeta,
+      world: () => worldOf(ui.rawRoom ?? ui.room),
+      colorOf,
+      hooks: {
+        onStep: (e) => feedback(e, false),
+        onSteps: showSteps,
+        onHop: (i, total) => audio.hop(i, { total }),
+        onRoulette: setWheel,
+        onSpinDone: (e) => {
+          const c = e.skill ? byId(e.charId) : null;
+          if (c?.isMe) toast(`${c.name}: ${aimText(e)}`, 'info');
+        },
+        onIdle: () => ui.room?.status === 'playing' && render(ui.room),
+      },
+    }));
   }
 
   function disposeBoard3D() {
@@ -2197,12 +2366,14 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (ui.b3 && window.__board3d === ui.b3) window.__board3d = null;
     ui.b3 = null;
     ui.b3Loading = null;
-    ui.lastFocusEra = null;
     if (!el.canvas3d.isConnected) return;
     // a disposed WebGL canvas cannot get a fresh context reliably → swap in a new element
     const fresh = el.canvas3d.cloneNode(false);
     el.canvas3d.replaceWith(fresh);
     el.canvas3d = fresh;
+    setWheel('hidden');
+    showSteps(null);
+    root.classList.remove('map-on');
   }
 
   function ensureBoard3D() {
@@ -2221,8 +2392,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
             onRouletteTap: () => spinNow(),
             onViewChange: (mode) => {
               sSet(VIEW_KEY, mode === 'overview' ? 'overview' : null);
-              updateViewBtn(mode);
+              viewChanged(mode);
             },
+            onSteps: showSteps,
+            onRoulette: setWheel,
             onSpinResult: (e) => {
               const c = e.skill ? byId(e.charId) : null;
               if (c?.isMe) toast(`${c.name}: ${aimText(e)}`, 'info');
@@ -2238,15 +2411,22 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         applyModeUi();
         if (ui.room) render(ui.room);
         if (auto) {
-          const fps = await b3.measureFps(FPS_PROBE_MS);
+          let fps = await b3.measureFps(FPS_PROBE_MS);
+          // slow: 저사양 first (this session only), 2D when that is not enough either
+          if (ui.b3 === b3 && ui.quality === 'high' && shouldFallback(fps, 1000, fpsMin)) {
+            ui.quality = 'low';
+            b3.setQuality('low');
+            applyModeUi();
+            fps = await b3.measureFps(FPS_PROBE_MS);
+          }
           if (ui.b3 === b3 && shouldFallback(fps, 1000, fpsMin)) {
             sSet(FALLBACK_KEY, '1', 'session');
-            fallback2D(`3D 화면이 느려서(${fps.toFixed(0)}fps) 2D 보드로 바꿨어요. 「3D 보기」로 다시 켤 수 있어요.`);
+            fallback2D(`3D 화면이 느려서(${fps.toFixed(0)}fps) 2D 말판으로 바꿨어요. 「기타」에서 3D를 다시 켤 수 있어요.`);
           }
         }
       } catch (err) {
         console.warn('[board3d] init failed', err);
-        fallback2D('이 기기에서는 3D 보드를 켤 수 없어 2D 보드로 보여 드려요.');
+        fallback2D('이 기기에서는 3D 말판을 켤 수 없어 2D로 보여 드려요.');
       } finally {
         if (ui.b3Loading && !ui.b3) ui.b3Loading = null;
       }
@@ -2263,7 +2443,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     for (const type of CUTIN_TYPES) {
       const orig = anim.getHandler(type);
       anim.setHandler(type, async (e, ctx) => {
-        if (type === 'landed' && !ctx.instant) audio.play('pop');
+        if (type === 'landed' && !ctx.instant) audio.land(e.tileType, { tone: e.tone });
         if (type === 'promptResolved') feedback(e, true);
         if (orig) await orig(e, ctx);
         const g = ui.cutinGroups.get(e);
@@ -2302,12 +2482,12 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const turnStarted = anim.getHandler('turnStarted');
     anim.setHandler('turnStarted', (e, ctx) => {
       if (Number.isFinite(Number(e?.turnNo))) ui.animTurnNo = Math.max(ui.animTurnNo ?? 0, Number(e.turnNo));
+      ui.boardChar = e?.charId ?? null;
+      if (ui.hudShown && ui.room?.status === 'playing' && !ctx.instant) {
+        renderTop(ui.room);
+        renderChars(ui.room);
+      }
       return turnStarted?.(e, ctx);
-    });
-    const moved = anim.getHandler('moved');
-    anim.setHandler('moved', (e, ctx) => {
-      if (!ctx.instant) audio.play('whoosh');
-      return moved?.(e, ctx);
     });
   }
 
@@ -2320,26 +2500,11 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (mode === '2d') {
       disposeBoard3D();
       applyModeUi();
-      ui.lastScrollKey = null;
       if (ui.room) render(ui.room);
     } else {
       ui.b3Failed = false;
       ensureBoard3D();
     }
-  }
-
-  function subtitleFor(room, cur) {
-    if (!cur) return '';
-    const p = room.turn.pending;
-    if (cur.finished) return `🏁 ${cur.name} 골인 · 보너스 룰렛`;
-    const last = lastTurnHint(eraClock(room));
-    if (last && !p) return `${last} · ${cur.isMe ? `⭐ ${cur.name}의 룰렛을 돌리세요` : `${cur.name}의 차례`}`;
-    if (p) {
-      const waiting = p.forCharacterIds.filter((id) => !p.answered?.includes(id)).map((id) => byId(id)?.name ?? id);
-      return `${cur.isMe ? '내 차례' : `${cur.name}의 차례`} · ${p.title ?? '선택'} (${waiting.join(', ')} 선택 중)`;
-    }
-    if (cur.isMe) return `⭐ 내 차례! ${cur.name}의 룰렛을 돌리세요`;
-    return `${cur.name}의 차례 · 룰렛 대기 중`;
   }
 
   function sync3D(room) {
@@ -2350,64 +2515,33 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     // the era's last rounds: build the next era's map in idle time so the transition is a swap (no hitch)
     const clock = eraClock(room);
     if (!clock.race && clock.left != null && clock.left <= 1 && clock.index + 1 < clock.count) b3.prepareEra?.(clock.index + 1);
-    // Stage 7: roulette modifiers ride on the pawn's name tag (「✂️−3」「⚡+2」)
+    // Stage 7: roulette modifiers ride on the pin's name tag (「✂️−3」「⚡+2」)
     // Stage 8: 💍 / 👶n / 🏠 ride on it too (no extra draw calls: the name tag is one sprite); loop maps: 찬스 버프 icon
     b3.setCharacters(
       chars().map((c) => {
         const badge = [...spinModBadges(c.spinMods).map((b) => b.text), familyTagBadge(c), c.chanceBuff?.icon ?? ''].filter(Boolean).join(' ');
-        return badge ? { ...c, tagBadge: badge } : c;
+        return { ...c, color: colorOf(c), ...(badge ? { tagBadge: badge } : null) };
       }),
     );
+    // the HUD says whose turn it is (plate, wait card); the wheel waits on screen only for my own roulette
     const canSpin = !!cur?.isMe && room.turn.phase === 'awaitSpin' && !room.turn.pending;
-    b3.setCurrent(cur?.id ?? null, {
-      mine: !!cur?.isMe,
-      subtitle: subtitleFor(room, cur),
-      rouletteIdle: room.turn.phase === 'awaitSpin' && !room.turn.pending && !cur?.finished,
-      rouletteTappable: canSpin,
-    });
+    b3.setCurrent(cur?.id ?? null, { mine: !!cur?.isMe, subtitle: '', rouletteIdle: canSpin, rouletteTappable: canSpin, limit: rollConstraint(cur?.spinMods) });
     b3.setMascots?.(mcOn());
-    applyBoardCover(); // the dock turns sticky on my turn
-    if (ui.viewEra == null && ui.lastFocusEra != null) b3.resetCamera();
-    ui.lastFocusEra = ui.viewEra;
+    applyBoardCover();
   }
 
   // ---------- engine events → feedback ----------
+  /** Small result text that rises from the plate (the acting character) or its row / pin of the list. */
   function floatOn(charId, text, kind) {
-    const row = el.chars.querySelector(`[data-id="${CSS.escape(charId)}"]`);
-    if (!row) return;
+    const away = root.dataset.wheel !== 'hidden' && ui.layout.mode !== 'port'; // the list has slid away
+    const host = ui.plate?.id === charId ? el.now : away ? null : el.chars.querySelector(`[data-id="${CSS.escape(charId)}"]`);
+    if (!host) return;
     const f = document.createElement('span');
     f.className = `gc-float ${kind}`;
     f.textContent = text;
-    row.appendChild(f);
+    f.style.setProperty('--k', String(host.querySelectorAll('.gc-float').length));
+    (host === el.now ? host.parentNode : host).appendChild(f);
     f.addEventListener('animationend', () => f.remove());
-  }
-
-  function showRoulette(value, name, e = null) {
-    const pop = el.pop;
-    pop.hidden = false;
-    const aim = e?.skill && Number.isInteger(e.target);
-    // 큰 수 / 작은 수 카드: the range this roulette is limited to; 딱 그 칸 / 월급날 직행 name the move
-    const rng = modRange((Array.isArray(e?.mods) ? e.mods : []).find((m) => m?.kind === 'range'));
-    const cardNote = e && spinNote(e) && (spinNote(e).rush || spinNote(e).icon === '🎯') ? spinNote(e).text : '';
-    pop.innerHTML = `<div class="rp-name">${esc(name)}의 룰렛</div>${aim ? `<div class="rp-aim">🎯 목표 ${e.target}</div>` : ''}${rng ? `<div class="rp-aim rp-range">${esc(rng.icon)} ${esc(rng.text)}만!</div>` : ''}<div class="rp-num">?</div>${cardNote ? `<div class="rp-aim-res rp-card" hidden>${esc(cardNote)}</div>` : ''}${
-      aim ? `<div class="rp-aim-res" hidden>${esc(aimText(e))}</div>` : ''
-    }`;
-    const num = pop.querySelector('.rp-num');
-    el.dial.classList.add('rolling');
-    let n = 0;
-    const iv = setInterval(() => {
-      n++;
-      const v = n < 10 ? 1 + ((n * 7) % 10) : value;
-      num.textContent = String(v);
-      el.dial.textContent = String(v);
-      if (n >= 10) {
-        clearInterval(iv);
-        num.classList.add('final');
-        pop.querySelectorAll('.rp-aim-res').forEach((res) => (res.hidden = false));
-        el.dial.classList.remove('rolling');
-        setTimeout(() => (pop.hidden = true), aim || cardNote ? 1700 : 900);
-      }
-    }, 60);
   }
 
   function onEvents(payload) {
@@ -2453,10 +2587,15 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       ui.b3.playEvents(events);
       return;
     }
-    for (const e of events) feedback(e, false);
-    if (hidden || ui.gameOver) return;
-    for (const g of groups) presentGroup(g); // full / banner / skip (spectator backlog capped by policy)
-    for (const e of corner) mcFeedback(e);
+    const after = () => {
+      if (hidden || ui.gameOver) return;
+      for (const g of groups) presentGroup(g); // full / banner / skip (spectator backlog capped by policy)
+      for (const e of corner) mcFeedback(e);
+    };
+    if (ui.b3Loading || ui.gameOver) {
+      for (const e of events) feedback(e, false);
+      after();
+    } else board2D().playEvents(events).then(after); // wheel → walk → the cut-ins
   }
 
   /** The turn timer runs out soon (≤ DEADLINE_RESERVE_MS): my spin button is shown whatever still plays. */
@@ -2466,8 +2605,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   }
 
   /**
-   * My roulette is waiting (A3): other players' queued cut-ins become banners, the one on screen closes soon, the 3D
-   * board plays its backlog instantly — the spin button shows within ~2 s. `deadline`: my own cut-ins go too.
+   * My roulette is waiting (A3): other players' queued cut-ins become banners, the one on screen closes soon. The board may finish
+   * the turn before mine (`catchUpMs`), then plays any backlog instantly. `deadline`: at once, my own cut-ins go too.
    */
   function catchUp(reason) {
     if (!myTurnWaiting() || ui.gameOver) return;
@@ -2482,8 +2621,14 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         if (!spec?.prompt && spec?.kind !== 'mc') banner.show(spec);
       },
     });
-    ui.b3?.animator?.rush?.();
+    if (!own) rushBoard();
     setTimeout(() => ui.room?.status === 'playing' && render(ui.room), 0);
+  }
+  /** Play the board's backlog instantly (my spin button must not wait for it any longer). */
+  function rushBoard() {
+    if (!myTurnWaiting() || ui.gameOver) return;
+    ui.b3?.animator?.rush?.();
+    ui.b2?.rush();
     clearTimeout(ui.catchupRender);
     ui.catchupRender = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), 1700);
   }
@@ -2505,7 +2650,9 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   function finish() {
     if (ui.gameOver) return;
     ui.gameOver = true;
+    if (ui.hurry) audio.setHurry((ui.hurry = false));
     teardown();
+    ui.b2?.rush();
     // 3D: the backlog plays instantly (no two-turns-old replay after a forced end) and the result screen follows
     // within ~FINISH_BOARD_MS (A8)
     if (ui.b3) {
@@ -2522,11 +2669,11 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
 
   /**
    * Close everything the game screen put on top of the page: cut-ins (event + prompt), banners, the MC corner, the
-   * decision sheet, card sheet, trade dialog, inbox, floating spin button; controls locked. Used by `finish()` (game
+   * decision sheet, card sheet, trade dialog, status / settings sheets, tray, drawer, inbox; controls locked. Used by `finish()` (game
    * over, forced end: A1) and by the app when leaving a room / the room is deleted (A6).
    */
   function teardown() {
-    for (const t of ['promptTimer', 'modalTimer', 'promptCloseTimer', 'catchupTimer', 'catchupRender', 'deadlineTimer', 'turnTimer', 'graceTimer']) clearTimeout(ui[t]);
+    for (const t of ['promptTimer', 'modalTimer', 'promptCloseTimer', 'catchupTimer', 'rushTimer', 'catchupRender', 'deadlineTimer', 'turnTimer', 'graceTimer']) clearTimeout(ui[t]);
     ui.promptCloseTimer = null;
     cutin.hide();
     banner.clear();
@@ -2534,14 +2681,22 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     skillPanel.close();
     el.spin.hidden = true;
     el.spin.disabled = true;
-    el.spinfab.hidden = true;
     el.dock.classList.remove('can-spin');
     document.body.classList.remove('spin-docked');
+    el.cmds.hidden = true;
+    ui.canSpin = false;
+    ui.cmdIds = [];
     el.bet.hidden = true;
     el.modal.hidden = true;
     ui.modalKey = null;
-    el.hand.hidden = true;
     el.pop.hidden = true;
+    toggleTray(false);
+    toggleStamp(false);
+    toggleLog(false);
+    closeStatus();
+    closeSettings();
+    setHtml(el.keys, '');
+    showSteps(null);
     closeCardSheet();
     closeTrade();
     el.inbox.hidden = true;
@@ -2553,18 +2708,17 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   /** Per-event feedback (toasts / side-panel floats); in 3D it is called by the animator in sync. */
   function feedback(e, in3d) {
     const c = e.charId ? byId(e.charId) : null;
-    if (e.type === 'spun') audio.rouletteTicks(in3d ? 2300 : 650);
-    else if (!in3d && (e.type === 'moved' || e.type === 'landed')) audio.play(e.type === 'moved' ? 'whoosh' : 'pop');
-    else audio.playEvent(e);
+    if (!in3d && e.type === 'spun') audio.rouletteTicks(1500);
+    else if (!in3d && e.type === 'landed') audio.land(e.tileType, { tone: e.tone });
+    else if (e.type !== 'moved') audio.playEvent(e);
     {
       switch (e.type) {
         case 'spun':
-          if (!in3d) showRoulette(e.value, c?.name ?? '', e);
+          if (e.auto) toast(`⏰ 시간 초과! ${c?.name ?? ''}의 룰렛을 자동으로 돌렸어요.`);
+          if (ui.b3) break; // the 3D board pops all of this over the piece
           if (e.skill) floatOn(e.charId, aimShort(e), e.value === e.target || e.rolls?.[0] === e.target ? 'plus aim' : 'aim');
-          if (e.skill && c?.isMe && !in3d) toast(`${c.name}: ${aimText(e)}`, 'info');
           if (e.halved && Number.isFinite(e.steps) && e.steps !== e.value) floatOn(e.charId, `🪖 ${e.steps}칸만 이동`, 'minus');
           else if (spinNote(e)) floatOn(e.charId, spinNote(e).text, spinNote(e).steps < e.value ? 'minus' : 'plus');
-          if (e.auto) toast(`⏰ 시간 초과! ${c?.name ?? ''}의 룰렛을 자동으로 돌렸어요.`);
           break;
         case 'moneyChanged':
           floatOn(e.charId, `${EMOTION[e.emotion] ?? ''}${e.delta > 0 ? '+' : ''}${won(e.delta)}`, e.delta > 0 ? 'plus' : 'minus');
@@ -2575,7 +2729,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         // ---------- loop maps ----------
         case 'moved': {
           const note = haltNote(e);
-          if (note) floatOn(e.charId, note.text, note.kind);
+          if (note && !ui.b3) floatOn(e.charId, note.text, note.kind); // the 3D board pops it over the piece
           break;
         }
         case 'eraTransition': {
@@ -2622,7 +2776,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         case 'newsFlash':
           noteNews(e);
           flashNews(e);
-          if (ui.room) renderNews(ui.room, characterEra(currentChar(), ui.room));
+          if (ui.room) renderNews(ui.room, ui.room.board?.eras?.[currentEraIndex(ui.room)]?.id);
           break;
         case 'jobChanged':
         case 'rankUp':
@@ -2955,7 +3109,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     /** Stage 9: the result screen / show (play, skip, reset on leave). */
     result: resultScreen,
     /** True while the 3D board is still animating events (result screen waits for it). */
-    isBusy: () => !!ui.b3?.isBusy() || cutin.busyEvents(),
+    isBusy: () => boardBusy() || cutin.busyEvents(),
     /**
      * Resolves once the board animation and the event cut-ins have finished (prompt cut-ins are closed), or after
      * `maxMs` at the latest (A8: the result screen never waits long for the board).
@@ -2964,9 +3118,9 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       cutin.closePrompt();
       const wait = (async () => {
         for (let i = 0; i < 20; i++) {
-          await (ui.b3?.whenIdle() ?? Promise.resolve());
+          await ((ui.b3 ?? ui.b2)?.whenIdle() ?? Promise.resolve());
           if (cutin.busy()) await cutin.whenIdle();
-          if (!ui.b3?.isBusy() && !cutin.busy()) return;
+          if (!boardBusy() && !cutin.busy()) return;
         }
       })();
       await Promise.race([wait, new Promise((r) => setTimeout(r, maxMs))]);
@@ -2982,6 +3136,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       ui.rawRoom = null;
       ui.lastVersion = null;
       ui.turnKey = null;
+      ui.b2?.clear();
+      ui.plate = null;
       ui.b3?.animator?.clear();
       ui.b3?.animator?.resume();
     },
@@ -2996,6 +3152,9 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     },
     get board3d() {
       return ui.b3;
+    },
+    get board2d() {
+      return ui.b2;
     },
     setBoardMode,
     destroy() {

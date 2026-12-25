@@ -1,74 +1,8 @@
-// Stage 9 art (string builders, no DOM; node-tested): submap scenes (시골집 · 산사 · 제주도 · 인생역전 경마장),
-// horse race, treasure chest, submap prompt option cards, treasure lists. Generated art wins when accepted:
-// `findAsset({kind:'bg', scene})` (cut-in background), `findAsset({kind:'treasure', treasure: id})`.
+// Stage 9 art (string builders, no DOM; node-tested): horse race, treasure chest, submap prompt option cards, treasure lists.
+// Generated art wins when accepted: `findAsset({kind:'treasure', treasure: id})`.
 import { esc } from '../format.js';
 import { HORSES, racePlan, submapOptions, treasureInfo } from '../shared/submaps.js';
 import { lottoBallHtml } from './cardArt.js';
-
-/** Scenes drawn here (their own SVG wins over a sceneFallbacks background). */
-export const SUBMAP_SCENES = ['hometown', 'temple', 'jeju', 'casino'];
-
-/** Body of a submap scene SVG (viewBox 1600×900, drawn over the tone sky by cutin2d). null for other scenes. */
-export function submapSceneBody(scene) {
-  switch (scene) {
-    case 'hometown': {
-      // 고향 시골집: 기와집 + 감나무 + 장독대 + 논
-      const tiles = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `<path d="M${470 + i * 60} 330 q30 -18 60 0" fill="none" stroke="#3e4a5c" stroke-width="10"/>`).join('');
-      const jars = [0, 1, 2].map((i) => `<ellipse cx="${1180 + i * 90}" cy="660" rx="42" ry="50" fill="#7b4a2a"/><ellipse cx="${1180 + i * 90}" cy="614" rx="30" ry="10" fill="#5d341c"/>`).join('');
-      const persimmons = [[300, 330], [350, 290], [260, 280], [390, 350], [230, 360], [330, 380]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="16" fill="#ff7a1a"/>`).join('');
-      return `<path d="M0 520 Q400 420 800 500 T1600 480 L1600 900 L0 900 Z" fill="#9ccc65"/><path d="M0 600 Q500 540 1000 610 T1600 600 L1600 900 L0 900 Z" fill="#c5a15a"/>
-        ${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M0 ${660 + i * 40} L1600 ${650 + i * 40}" stroke="#a88a44" stroke-width="4" opacity=".6"/>`).join('')}
-        <rect x="500" y="360" width="600" height="250" fill="#f3e2c0"/><rect x="560" y="420" width="130" height="150" fill="#b98b5a"/><rect x="760" y="420" width="130" height="150" fill="#e8d4a8" stroke="#8d6e4a" stroke-width="8"/><rect x="940" y="420" width="110" height="110" fill="#e8d4a8" stroke="#8d6e4a" stroke-width="8"/>
-        <path d="M420 370 Q800 250 1180 370 L1120 330 Q800 220 480 330 Z" fill="#4a5568"/>${tiles}<rect x="480" y="600" width="640" height="26" fill="#a1887f"/>
-        <rect x="286" y="340" width="28" height="300" fill="#6d4c2f"/><circle cx="300" cy="320" r="120" fill="#558b2f"/>${persimmons}
-        ${jars}<path d="M1450 200 q30 -20 60 0 q-30 -10 -60 0" fill="#555"/><path d="M1360 160 q24 -16 48 0 q-24 -8 -48 0" fill="#555"/>`;
-    }
-    case 'temple': {
-      // 산사: 겹겹 산 + 오층 석탑 + 종각(범종) + 계단
-      const pagoda = [0, 1, 2, 3, 4]
-        .map((i) => {
-          const w = 150 - i * 22;
-          const y = 600 - i * 70;
-          return `<rect x="${760 - w / 2 + 20}" y="${y - 44}" width="${w - 40}" height="44" fill="#b0a898"/><path d="M${760 - w / 2 - 14} ${y - 44} L${760 + w / 2 + 14} ${y - 44} L${760 + w / 2 - 4} ${y - 62} L${760 - w / 2 + 4} ${y - 62} Z" fill="#8f8779"/>`;
-        })
-        .join('');
-      return `<path d="M0 520 L260 300 L520 470 L800 250 L1080 460 L1340 290 L1600 470 L1600 900 L0 900 Z" fill="#6f8f9f" opacity=".8"/>
-        <path d="M0 620 L300 460 L640 610 L980 470 L1300 600 L1600 500 L1600 900 L0 900 Z" fill="#4e7a52"/>
-        <rect y="680" width="1600" height="220" fill="#8d7b62"/>${[0, 1, 2, 3].map((i) => `<rect x="${620 - i * 30}" y="${680 + i * 50}" width="${280 + i * 60}" height="18" fill="#a89478"/>`).join('')}
-        <rect x="690" y="600" width="140" height="30" fill="#8f8779"/>${pagoda}<path d="M752 250 L768 250 L760 200 Z" fill="#8f8779"/>
-        <rect x="1110" y="360" width="16" height="330" fill="#7b3f1d"/><rect x="1380" y="360" width="16" height="330" fill="#7b3f1d"/>
-        <path d="M1060 370 Q1253 290 1446 370 L1420 340 Q1253 260 1086 340 Z" fill="#2f5d50"/><rect x="1090" y="360" width="326" height="18" fill="#c0392b"/>
-        <path d="M1253 380 L1253 420" stroke="#5d4037" stroke-width="6"/><g class="sm-bell"><path d="M1200 420 Q1200 400 1253 400 Q1306 400 1306 420 L1318 560 L1188 560 Z" fill="#b7892f"/><rect x="1180" y="552" width="146" height="16" rx="6" fill="#8a6520"/><circle cx="1253" cy="480" r="16" fill="#8a6520"/></g>
-        <circle cx="1400" cy="150" r="60" fill="#fff4c2" opacity=".85"/>`;
-    }
-    case 'jeju': {
-      // 제주도: 한라산 + 바다 + 유채꽃 + 돌하르방
-      const flowers = [...Array(26).keys()].map((i) => `<circle cx="${40 + i * 60}" cy="${760 + ((i * 37) % 60)}" r="${16 + (i % 3) * 4}" fill="#ffd600"/>`).join('');
-      return `<path d="M200 420 Q600 180 1000 420 Z" fill="#6d8f6a"/><path d="M520 250 Q600 200 680 250 Z" fill="#fff" opacity=".7"/>
-        <rect y="420" width="1600" height="200" fill="#1e88e5"/><rect y="420" width="1600" height="20" fill="#90caf9"/>
-        ${[0, 1, 2, 3].map((i) => `<path d="M${i * 420} ${500 + (i % 2) * 40} q60 -20 120 0 t120 0" fill="none" stroke="#e3f2fd" stroke-width="6"/>`).join('')}
-        <path d="M0 620 Q800 560 1600 620 L1600 900 L0 900 Z" fill="#8bc34a"/>${flowers}
-        <g><rect x="1210" y="470" width="150" height="300" rx="60" fill="#5f5f66"/><ellipse cx="1285" cy="440" rx="80" ry="40" fill="#4f4f55"/><rect x="1215" y="420" width="140" height="30" rx="14" fill="#4f4f55"/>
-        <circle cx="1255" cy="540" r="16" fill="#3a3a40"/><circle cx="1315" cy="540" r="16" fill="#3a3a40"/><path d="M1270 590 Q1285 620 1300 590" stroke="#3a3a40" stroke-width="10" fill="none"/>
-        <rect x="1230" y="650" width="110" height="26" rx="12" fill="#48484e"/><rect x="1190" y="770" width="190" height="30" rx="10" fill="#6b6b72"/></g>
-        <g><rect x="170" y="560" width="14" height="160" fill="#795548"/><path d="M177 560 q-90 -30 -120 10 M177 560 q90 -40 120 0 M177 560 q-40 -80 -90 -70 M177 560 q50 -80 100 -60" stroke="#2e7d32" stroke-width="16" fill="none" stroke-linecap="round"/></g>`;
-    }
-    case 'casino': {
-      // 인생역전: 경마장 + 전광판 + 조명
-      const lights = [...Array(18).keys()].map((i) => `<circle cx="${60 + i * 88}" cy="60" r="12" fill="${i % 2 ? '#ffd23f' : '#ff5c8a'}"/>`).join('');
-      const crowd = [...Array(24).keys()].map((i) => `<circle cx="${40 + i * 66}" cy="${330 + (i % 3) * 8}" r="22" fill="${['#e57373', '#64b5f6', '#ffd54f', '#81c784', '#ba68c8'][i % 5]}"/>`).join('');
-      return `<rect width="1600" height="900" fill="#2b1d4d"/><rect y="0" width="1600" height="110" fill="#1b1133"/>${lights}
-        <rect class="sm-sign" x="1070" y="8" width="500" height="94" rx="16" fill="#111" stroke="#ffd23f" stroke-width="8"/>
-        <text x="1320" y="78" text-anchor="middle" font-size="60" font-weight="900" fill="#ffd23f" font-family="system-ui,sans-serif">인생역전</text>
-        <rect y="300" width="1600" height="80" fill="#3c2a66"/>${crowd}
-        <rect y="380" width="1600" height="520" fill="#6aa84f"/><rect y="400" width="1600" height="14" fill="#fff" opacity=".8"/><rect y="860" width="1600" height="14" fill="#fff" opacity=".8"/>
-        ${[0, 1, 2].map((i) => `<rect y="${540 + i * 110}" width="1600" height="6" fill="#fff" opacity=".35"/>`).join('')}
-        <rect x="1380" y="400" width="16" height="474" fill="#fff"/><rect x="1396" y="400" width="16" height="474" fill="#111"/>`;
-    }
-    default:
-      return null;
-  }
-}
 
 /** Side-view horse with a jockey (viewBox 0 0 120 80), facing right. */
 export function horseSvg(color = '#e2504c', { num = '' } = {}) {

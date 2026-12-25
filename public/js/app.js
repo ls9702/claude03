@@ -1,4 +1,4 @@
-// Game page controller: join → lobby → game (game2d.js: 3D board with 2D fallback) → result.
+// Game page controller: title + join (ui/title.js) → 대기실 (ui/lobbyView.js) → game (game2d.js) → result.
 import {
   api,
   connectEvents,
@@ -14,17 +14,23 @@ import {
   setSavedName,
   setSavedRoomId,
 } from './api.js';
-import { NAME_MAX, cleanName, cpuHandicapText, cpuLevelOf, cpuLevelOptions, cpuPersonalityHtml, cpuPersonalityOptions, josa, nameFits, ownerHtml } from './format.js';
+import { NAME_MAX, cleanName, cpuHandicapText, cpuLevelOf, cpuLevelOptions, cpuPersonalityOptions, josa, nameFits } from './format.js';
 import { bindNameInput } from './ui/nameInput.js';
-import { worldInfo, worldMeta, worldOf } from './shared/world.js';
-import { modeSummary, scrollCue } from './ui/lobbyText.js';
+import { worldMeta, worldOf } from './shared/world.js';
+import { scrollCue } from './ui/lobbyText.js';
+import { createLobbyView } from './ui/lobbyView.js';
+import { createTitle } from './ui/title.js';
+import { stageBackHtml } from './ui/resultStage.js';
+import { sfx, soundScene } from './ui/menuKit.js';
+import { playerColor, playerColorVars } from './shared/playerColors.js';
+import { audio } from './audio.js';
 import { createGameUI } from './game2d.js';
 // Chiikawa conversion (CH-1): roster characters + props (ui/chara.js renderer, ui/picker.js); the human paper-doll /
 // AI-art modules (ui/avatar2d.js, avatarCompose.js, customize.js, charArt.js) are legacy and no longer called here.
-import { hydratePortraits, portraitHtml, setCharaMeta } from './ui/chara.js';
+import { setCharaMeta } from './ui/chara.js';
 import { openCharaPicker } from './ui/picker.js';
 import { loadAssetIndex } from './assets.js';
-import { MC_NAMES, mcLinesFrom, renderMc } from './ui/mc.js';
+import { renderMc } from './ui/mc.js';
 import { closePhotoDialogs } from './ui/groupPhoto.js';
 import { repairScrollLock } from './ui/scrollLock.js';
 
@@ -38,8 +44,8 @@ const state = {
   closeEvents: null,
   customizer: null, // { destroy, charId|null }
   screen: null,
-  sheetAutoOpened: false,
-  seenChars: new Set(), // ids already rendered → no pop-in replay on re-render
+  title: null, // title scene (createTitle)
+  lobby: null, // 대기실 view (createLobbyView)
   game: null, // 2D board UI (createGameUI)
 };
 
@@ -88,6 +94,15 @@ function showScreen(name) {
   $('#leave-btn').hidden = !inRoom;
   $('#reaction-bar').hidden = !(name === 'lobby' || name === 'game');
   document.body.dataset.screen = name;
+  if (name === 'join') {
+    state.title?.start();
+    refreshResume();
+  } else {
+    state.title?.stop();
+    openJoin(false);
+  }
+  if (name !== 'lobby') state.lobby?.leave();
+  if (name !== 'game') soundScene(name === 'join' ? 'title' : name); // the board / result show set their own scenes
   applyRole();
 }
 
@@ -201,7 +216,6 @@ function tearDownRoomUi() {
   state.game?.cutin?.setExit?.(null);
   closePhotoDialogs();
   closeCustomizer();
-  setSheet(false);
   state.waitingResult = false;
   state.resultWait = null;
   document.body.classList.remove('spin-docked', 'has-inbox', 'spin-fab-on');
@@ -217,6 +231,7 @@ function leaveRoom(message) {
   state.closeEvents = null;
   clearTimeout(state.reconnectTimer);
   tearDownRoomUi();
+  if (state.room) rememberRoom(message === '방이 삭제되었습니다.' ? null : state.room);
   state.room = null;
   setSavedRoomId(null);
   if (history.state?.jinseiRoom) history.back(); // drop the back-guard entry (popstate is a no-op without a room)
@@ -305,157 +320,24 @@ function render() {
 }
 
 // ---------- lobby ----------
-/**
- * Lobby mode line (Fix-B2): 「<b>인생 전체</b> · 초기 자금 1,000만원 · 🎯 룰렛 실력 모드」 + a small era line 「아기 3턴 · … · 노년
- * 🏁 40칸」. The world (🐹 치이카와 모드 / 🏙️ 현실 모드) has its own line right below (#lobby-world).
- */
-function modeLabelHtml(room) {
-  const m = modeSummary(room, roomMeta(room));
-  const head = [`<b>${esc(m.title)}</b>`, ...m.extras.map((x) => `<span class="lm-x">${esc(x)}</span>`)].join(' · ');
-  const eras = m.eras.length ? `<span class="lm-eras">${m.eras.map((e) => `<span class="lm-era">${esc(e)}</span>`).join(' · ')}</span>` : '';
-  return head + eras;
-}
-
-function charCard(c, { mine = false } = {}) {
-  return `
-    <div class="char-card${c.isMe ? ' mine' : ''}${state.seenChars.has(c.id) ? '' : ' pop'}" data-id="${esc(c.id)}">
-      <div class="portrait">${portraitHtml(c, { size: 72, crop: 'bust' })}</div>
-      <div class="char-name">${esc(c.name)}</div>
-      ${mine ? '' : `<div class="char-owner">${ownerHtml(c)}${cpuPersonalityHtml(c) ? ` ${cpuPersonalityHtml(c, { short: true })}` : ''}${c.isMe ? ' (나)' : ''}</div>`}
-      ${
-        mine
-          ? `<div class="char-actions">
-              <button class="btn tiny" data-act="edit" data-id="${esc(c.id)}">편집</button>
-              <button class="btn tiny danger" data-act="delete" data-id="${esc(c.id)}">삭제</button>
-            </div>`
-          : ''
-      }
-    </div>`;
-}
-
-// Stage 5.6: 호야 & 봄이 welcome banner (a random greeting dialogue; hidden with mcFrequency off / ✕)
-const MC_WELCOME_KEY = 'jinsei.mcWelcomeClosed';
-function renderMcWelcome(room) {
-  let box = $('#mc-welcome');
-  let closed = null;
-  try {
-    closed = sessionStorage.getItem(MC_WELCOME_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-  const off = (room.config.mcFrequency ?? 'normal') === 'off' || closed === room.id || !roomMeta(room)?.mc;
-  if (off) {
-    if (box) box.hidden = true;
-    return;
-  }
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'mc-welcome';
-    box.className = 'mc-welcome';
-    box.setAttribute('role', 'note');
-    box.setAttribute('aria-label', 'MC 호야와 봄이의 인사');
-    $('.lobby-main').prepend(box);
-  }
-  box.hidden = false;
-  if (box.dataset.room === room.id) return; // keep the same greeting while the lobby re-renders
-  box.dataset.room = room.id;
-  const lines = mcLinesFrom(roomMeta(room).mc, 'gameStart', { duo: true, seed: `${room.id}:${Math.floor(Math.random() * 1e6)}` });
-  const pair = document.createElement('div');
-  pair.className = 'mc-pair';
-  pair.append(renderMc('hoya', { expression: 'joy', pose: 'wave', size: 0 }), renderMc('bomi', { expression: 'neutral', pose: 'mic', size: 0 }));
-  const say = document.createElement('div');
-  say.className = 'mc-say';
-  say.innerHTML = lines.map((l) => `<p><b class="${esc(l.speaker)}">${esc(MC_NAMES[l.speaker] ?? '')}</b>${esc(l.line)}</p>`).join('');
-  const x = document.createElement('button');
-  x.type = 'button';
-  x.className = 'mc-x';
-  x.setAttribute('aria-label', 'MC 인사 닫기');
-  x.textContent = '✕';
-  x.addEventListener('click', () => {
-    box.hidden = true;
-    try {
-      sessionStorage.setItem(MC_WELCOME_KEY, room.id);
-    } catch {
-      /* ignore */
-    }
-  });
-  box.replaceChildren(pair, say, x);
-}
-
 function renderLobby(room) {
-  renderMcWelcome(room);
-  $('#lobby-code').textContent = room.code;
-  const modeEl = $('#lobby-mode');
-  const modeHtml = modeLabelHtml(room);
-  if (modeEl.dataset.html !== modeHtml) {
-    modeEl.dataset.html = modeHtml;
-    modeEl.innerHTML = modeHtml;
-  }
-  // 세계 설정: one line about the room's world (🐹 치이카와 모드: 토벌·풀뽑기 검정·쿠지 / 🏙️ 현실 모드)
-  const wl = $('#lobby-world');
-  if (wl) {
-    const w = worldInfo(worldOf(room));
-    wl.hidden = false;
-    wl.dataset.world = w.id;
-    wl.innerHTML = `<b>${esc(w.icon)} ${esc(w.name)}</b> · ${esc(w.desc)}`;
-  }
-
-  const players = playersOnly(room);
-  const spectators = room.players.filter((p) => p.role === 'spectator');
-  $('#player-count').textContent = `${players.length}/4${spectators.length ? ` · 👀 ${spectators.length}` : ''}`;
-  $('#player-list').innerHTML = players
-    .map(
-      (p) => `
-      <li class="player${p.isMe ? ' me' : ''}">
-        <span class="dot ${p.connected ? 'on' : 'off'}" title="${p.connected ? '접속 중' : '오프라인'}"></span>
-        <span class="pname" title="${esc(p.name)}">${esc(p.name)}</span>
-        ${p.isMe ? '<span class="tag">나</span>' : ''}
-        <span class="pchars">${room.characters.filter((c) => c.ownerId === p.id).length}명</span>
-        ${p.ready ? '<span class="tag ready">준비</span>' : '<span class="tag wait">대기</span>'}
-      </li>`,
-    )
-    .join('') +
-    (spectators.length
-      ? `<li class="spec-list">👀 관전: ${spectators.map((p) => `${esc(p.name)}${p.isMe ? ' (나)' : ''}`).join(', ')}</li>`
-      : '');
-
-  const max = room.config.maxCharacters;
-  $('#char-count').textContent = `${room.characters.length}/${max}`;
-  $('#char-grid').innerHTML = room.characters.length
-    ? room.characters.map((c) => charCard(c)).join('')
-    : '<p class="muted empty-hint">아직 캐릭터가 없어요.</p>';
+  state.lobby.render(room);
+  renderCpuTools(room);
 
   const mine = room.characters.filter((c) => c.isMe);
-  $('#my-chars').innerHTML = mine.length
-    ? mine.map((c) => charCard(c, { mine: true })).join('')
-    : '<p class="muted empty-hint">내 캐릭터를 만들어 보세요. 여러 명을 조종할 수 있어요!</p>';
-  hydratePortraits($('#char-grid'));
-  hydratePortraits($('#my-chars'));
-  renderCpuTools(room);
-  for (const c of room.characters) state.seenChars.add(c.id);
-  $('#sheet-title').textContent = `내 캐릭터 (${mine.length})`;
-  // Mobile: open the bottom sheet once when I have no characters yet (players only).
-  if (!state.sheetAutoOpened && mine.length === 0 && !isSpectator(room)) {
-    state.sheetAutoOpened = true;
-    setSheet(true);
-  }
-
+  const max = room.config.maxCharacters;
   const full = room.characters.length >= max;
   const addBtn = $('#add-char-btn');
   addBtn.disabled = full;
-  addBtn.textContent = full ? `캐릭터 슬롯이 가득 찼어요 (${max})` : `+ 캐릭터 만들기 (남은 슬롯 ${max - room.characters.length})`;
+  addBtn.textContent = full ? `자리가 꽉 찼어요 (${max}명)` : mine.length ? '+ 캐릭터 더 만들기' : '캐릭터 만들기';
+  addBtn.classList.toggle('primary', !mine.length && !full);
 
   const ready = !!room.me?.ready;
   const readyBtn = $('#ready-btn');
-  readyBtn.textContent = ready ? '준비 취소' : '준비 완료';
+  readyBtn.textContent = ready ? '준비 취소' : '준비 완료!';
   readyBtn.classList.toggle('on', ready);
+  readyBtn.classList.toggle('primary', !ready && mine.length > 0);
   readyBtn.disabled = mine.length === 0 && !ready;
-
-  $('#log-list').innerHTML = room.log
-    .slice(-12)
-    .reverse()
-    .map((l) => `<li><time>${new Date(l.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</time> ${esc(l.text)}</li>`)
-    .join('');
 
   // Editing a character that no longer exists → close the editor.
   if (state.customizer?.charId && !room.characters.some((c) => c.id === state.customizer.charId)) closeCustomizer();
@@ -465,18 +347,15 @@ function renderLobby(room) {
 // personality for a new one (🎲 무작위 / 🐢 신중 / 🙂 보통 / 🔥 대담) and changes it per CPU chip (lobby only); the room's
 // CPU 난이도 (😊 쉬움 / 🙂 보통 / 😈 어려움) has its own picker (PATCH /api/rooms/:id/cpu-level).
 function renderCpuTools(room) {
-  let box = $('#cpu-tools');
+  const box = $('#cpu-tools');
   const host = playersOnly(room)[0];
   const on = room.status === 'lobby' && room.config.allowCpu && !!host?.isMe && !isSpectator(room);
   if (!on) {
-    if (box) box.hidden = true;
+    box.hidden = true;
     return;
   }
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'cpu-tools';
-    box.className = 'cpu-tools';
-    $('#char-grid').after(box);
+  if (!box.wired) {
+    box.wired = true;
     box.addEventListener('click', async (ev) => {
       const btn = ev.target.closest('[data-cpu]');
       if (!btn || btn.disabled) return;
@@ -534,11 +413,9 @@ function renderCpuTools(room) {
     ${cpus.length ? `<div class="cpu-list">${cpus.map(cpuChipHtml).join('')}</div>` : ''}
     <div class="cpu-add">
       <select data-cpu-new aria-label="새 CPU 성향" title="새 CPU의 성향">${cpuPersonalityOptions(pick)}</select>
-      <button class="btn tiny" type="button" data-cpu="add" ${full ? 'disabled' : ''}>🤖 CPU 추가</button>
+      <button class="btn tiny primary" type="button" data-cpu="add" ${full ? 'disabled' : ''}>🤖 CPU 추가</button>
     </div>
-    <small class="muted cpu-hint">🐢 신중 = 돈을 아끼고 모험을 피해요 · 🙂 보통 · 🔥 대담 = 도박·투자를 좋아해요</small>
-    ${handicap ? `<small class="muted cpu-hint">${esc(handicap)}</small>` : ''}
-    <small class="muted">방장만 CPU를 넣고 빼거나 성향·난이도를 바꿀 수 있어요</small>`;
+    <small class="cpu-hint">🐢 돈을 아끼고 모험을 피해요 · 🔥 도박·투자를 좋아해요${handicap ? `<br>${esc(handicap)}` : ''}</small>`;
   // re-render only when something changed (an open picker would close on every lobby update)
   if (box.cpuHtml !== html) {
     box.cpuHtml = html;
@@ -552,30 +429,22 @@ function cpuChipHtml(c) {
 }
 
 function closeCustomizer() {
+  if (state.customizer && state.screen === 'lobby') soundScene('lobby');
   state.customizer?.destroy();
   state.customizer = null;
-  const wrap = $('#my-list-wrap');
-  if (wrap) wrap.hidden = false;
-}
-
-function setSheet(open) {
-  const panel = $('#my-panel');
-  panel.classList.toggle('open', open);
-  document.body.classList.toggle('sheet-open', open);
-  $('#sheet-toggle').setAttribute('aria-expanded', String(open));
 }
 
 function startCustomizer(charId = null) {
   const room = state.room;
   const existing = charId ? room.characters.find((c) => c.id === charId) : null;
   closeCustomizer();
-  $('#my-list-wrap').hidden = true;
-  setSheet(true);
   const ui = openCharaPicker($('#customizer-host'), {
     title: existing ? `「${existing.name}」 꾸미기` : '새 캐릭터 고르기',
     submitLabel: existing ? '저장' : '만들기',
     initial: existing ? { name: existing.name, avatar: existing.avatar } : {},
     meta: roomMeta(room),
+    mc: (room.config.mcFrequency ?? 'normal') !== 'off',
+    color: playerColorVars(charId ? playerColor(room, charId) : playerColor(room.characters.length)),
     onSave: async ({ name, avatar }) => {
       const res = existing
         ? await api('PATCH', `/api/rooms/${room.id}/characters/${existing.id}`, { name, avatar })
@@ -588,23 +457,39 @@ function startCustomizer(charId = null) {
     onCancel: () => closeCustomizer(),
   });
   state.customizer = { ...ui, charId };
+  soundScene('picker');
 }
 
-async function onMyCharsClick(ev) {
-  const btn = ev.target.closest('[data-act]');
-  if (!btn) return;
-  const id = btn.dataset.id;
-  if (btn.dataset.act === 'edit') startCustomizer(id);
-  if (btn.dataset.act === 'delete') {
-    const c = state.room.characters.find((x) => x.id === id);
-    if (!c || !confirm(`「${c.name}」${josa(c.name, '을/를').slice(c.name.length)} 삭제할까요?`)) return;
-    try {
-      const res = await api('DELETE', `/api/rooms/${state.room.id}/characters/${id}`);
-      state.room = res.room;
-      render();
-    } catch (err) {
-      toast(err.message, 'error');
+async function deleteCharacter(id) {
+  const c = state.room?.characters.find((x) => x.id === id);
+  if (!c || !confirm(`「${c.name}」${josa(c.name, '을/를').slice(c.name.length)} 삭제할까요?`)) return;
+  try {
+    const res = await api('DELETE', `/api/rooms/${state.room.id}/characters/${id}`);
+    state.room = res.room;
+    render();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+/** Invite link of the room (the ticket in the 대기실): the address other phones on the same network open. */
+async function copyInvite() {
+  const url = `${location.origin}/?code=${state.room?.code ?? ''}`;
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+    else {
+      const t = document.createElement('textarea'); // http:// on a LAN address: no clipboard API
+      t.value = url;
+      t.style.cssText = 'position:fixed;opacity:0';
+      document.body.append(t);
+      t.select();
+      const ok = document.execCommand('copy');
+      t.remove();
+      if (!ok) throw new Error('copy');
     }
+    toast(`초대 링크를 복사했어요! ${url.replace(/^https?:\/\//, '')}`, 'info', 4000);
+  } catch {
+    toast(`이 주소로 들어오면 돼요: ${url}`, 'info', 7000);
   }
 }
 
@@ -686,19 +571,122 @@ function floatReaction(r) {
   if (layer.childElementCount > 30) layer.firstElementChild.remove();
 }
 
-// ---------- join ----------
+// ---------- title / join ----------
+const LAST_ROOM_KEY = 'jinsei.lastRoom';
+/** Remember the room we just left → 「이어하기」 on the title. */
+function rememberRoom(room) {
+  try {
+    if (room) localStorage.setItem(LAST_ROOM_KEY, JSON.stringify({ id: room.id, code: room.code }));
+    else localStorage.removeItem(LAST_ROOM_KEY);
+  } catch {
+    /* no storage */
+  }
+}
+function lastRoom() {
+  try {
+    const r = JSON.parse(localStorage.getItem(LAST_ROOM_KEY) ?? 'null');
+    return r && typeof r.id === 'string' && /^[A-Z0-9]{4,8}$/.test(r.code ?? '') ? r : null;
+  } catch {
+    return null;
+  }
+}
+/** 「이어하기」: shown when the last room still exists and this browser still has a seat in it. */
+async function refreshResume() {
+  const btn = $('#title-resume');
+  btn.hidden = true;
+  const last = lastRoom();
+  if (!last) return;
+  try {
+    const room = await api('GET', `/api/rooms/${last.id}`);
+    if (state.screen !== 'join') return;
+    btn.innerHTML = `이어하기 · 방 <b>${esc(room.code)}</b> <small>${room.status === 'lobby' ? '대기실' : room.status === 'playing' ? '게임 중' : '결과 발표'}</small>`;
+    btn.hidden = false;
+    btn.onclick = () => enterRoom(room);
+  } catch (err) {
+    if (err.status === 403 || err.status === 404) rememberRoom(null);
+  }
+}
+
+const JOIN_HINTS = [
+  '방 코드 여섯 글자를 넣어라멍! 관리자 화면에 나와 있다멍!',
+  '좋다멍! 이제 이름을 알려달라멍!',
+  '준비 끝이다멍! 「입장하기」를 눌러라멍!',
+];
+/** What the server says → what 봄이 says. */
+function friendlyJoinError(err) {
+  const m = String(err?.message ?? '');
+  if (err?.status === 404) return '그런 방은 없습니다. 방 코드를 다시 확인해 주십시오.';
+  if (err?.status === 429) return m || '너무 자주 시도했습니다. 잠시 뒤에 다시 눌러 주십시오.';
+  if (!err?.status) return '방송국 서버에 연결되지 않습니다. 같은 와이파이에 있는지 확인해 주십시오.';
+  return m || '입장하지 못했습니다. 다시 시도해 주십시오.';
+}
+let joinDogs = null; // 호야 gives the hints, 봄이 reads the errors
+function setJoinError(text) {
+  const form = $('#join-form');
+  form.querySelector('.form-error').textContent = text ?? '';
+  const say = form.querySelector('[data-tt="say"]');
+  say.classList.remove('bad');
+  if (text) {
+    void say.offsetWidth; // replay the shake
+    say.classList.add('bad');
+    sfx('ui_error');
+  }
+  if (joinDogs) {
+    joinDogs.hoya.hidden = !!text;
+    joinDogs.bomi.hidden = !text;
+    if (text) joinDogs.bomi.talk(700);
+  }
+}
+function updateJoinForm() {
+  const form = $('#join-form');
+  const code = form.code.value;
+  const focused = document.activeElement === form.code;
+  form.querySelectorAll('.cb').forEach((b, i) => {
+    const ch = code[i] ?? '';
+    if ((b.dataset.ch ?? '') !== ch) {
+      b.dataset.ch = ch;
+      b.innerHTML = ch ? `<b>${esc(ch)}</b>` : '';
+    }
+    b.classList.toggle('cur', focused && i === Math.min(5, code.length) && code.length < 6);
+  });
+  const step = code.length < 6 ? 0 : cleanName(form.name.value) ? 2 : 1;
+  form.querySelector('[data-tt="hint"]').textContent = JOIN_HINTS[step];
+}
+function openJoin(open, { focus = true } = {}) {
+  const dlg = $('#join-dialog');
+  if (dlg.hidden === !open) return;
+  dlg.hidden = !open;
+  $('#screen-join').classList.toggle('joining', open);
+  if (!open) return;
+  if (!joinDogs) {
+    joinDogs = { hoya: renderMc('hoya', { size: 0, expression: 'joy' }), bomi: renderMc('bomi', { size: 0, expression: 'neutral' }) };
+    $('[data-tt="say-dog"]').append(joinDogs.hoya, joinDogs.bomi);
+  }
+  setJoinError('');
+  updateJoinForm();
+  state.title?.mood({ hoya: { expression: 'joy', pose: 'clap' }, bomi: { expression: 'neutral', pose: 'mic' } });
+  const form = $('#join-form');
+  if (focus) (form.code.value.length === 6 ? form.name : form.code).focus({ preventScroll: true });
+  updateJoinForm();
+}
+
 async function onJoin(ev) {
   ev.preventDefault();
   const form = ev.currentTarget;
-  const errEl = form.querySelector('.form-error');
   const spectator = ev.submitter?.value === 'spectator';
   const code = form.code.value.trim().toUpperCase();
   let name = cleanName(form.name.value); // same cleaning as the server: invisible / bidi characters vanish (A10)
-  errEl.textContent = '';
-  if (code.length !== 6) return (errEl.textContent = '방 코드는 6자리예요.');
+  setJoinError('');
+  if (code.length !== 6) {
+    form.code.focus();
+    return setJoinError('방 코드는 6자리입니다. 빈칸을 모두 채워 주십시오.');
+  }
   if (!name && spectator) name = '관전자';
-  if (!name) return (errEl.textContent = '이름을 입력하세요.');
-  if (!nameFits(name)) return (errEl.textContent = `이름은 ${NAME_MAX}자까지 쓸 수 있어요.`);
+  if (!name) {
+    form.name.focus();
+    return setJoinError('이름을 입력해 주십시오. 방송에 이름이 나갑니다.');
+  }
+  if (!nameFits(name)) return setJoinError(`이름은 ${NAME_MAX}자까지 쓸 수 있습니다.`);
   const btns = [...form.querySelectorAll('button[type=submit]')];
   for (const b of btns) b.disabled = true;
   try {
@@ -707,23 +695,60 @@ async function onJoin(ev) {
     if (spectator && res.room?.me && res.room.me.role !== 'spectator') toast('이 서버는 관전 입장을 지원하지 않아 참가자로 들어왔어요.', 'error');
     enterRoom(res.room);
   } catch (err) {
-    errEl.textContent = err.message;
+    setJoinError(friendlyJoinError(err));
   } finally {
     for (const b of btns) b.disabled = false;
   }
 }
 
+function wireTitle() {
+  const form = $('#join-form');
+  form.addEventListener('submit', onJoin);
+  form.code.addEventListener('input', () => {
+    const v = form.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (v.length > (form.code.lastLen ?? 0)) sfx('pop');
+    form.code.lastLen = v.length;
+    form.code.value = v;
+    setJoinError('');
+    if (v.length === 6 && !cleanName(form.name.value)) form.name.focus({ preventScroll: true });
+    updateJoinForm();
+  });
+  for (const t of ['focus', 'blur']) form.code.addEventListener(t, updateJoinForm);
+  form.name.addEventListener('input', () => {
+    setJoinError('');
+    updateJoinForm();
+  });
+  $('#title-start').addEventListener('click', () => openJoin(true));
+  $('#join-close').addEventListener('click', () => openJoin(false));
+  $('#join-dialog').addEventListener('click', (ev) => ev.target === ev.currentTarget && openJoin(false));
+  window.addEventListener('keydown', (ev) => {
+    if (state.screen !== 'join' || ev.isComposing) return;
+    if (ev.key === 'Escape') openJoin(false);
+    const idle = $('#join-dialog').hidden && (document.activeElement === document.body || !document.activeElement);
+    if ((ev.key === 'Enter' || ev.key === ' ') && idle) {
+      ev.preventDefault();
+      sfx('ui_confirm');
+      openJoin(true);
+    }
+  });
+}
 
 // ---------- boot ----------
 async function boot() {
-  $('#join-form').addEventListener('submit', onJoin);
-  $('#join-form').code.addEventListener('input', (e) => (e.target.value = e.target.value.toUpperCase()));
-  $('#join-form').name.value = savedName();
-  bindNameInput($('#join-form').name, $('#join-form [data-name-count]'));
+  const form = $('#join-form');
+  wireTitle();
+  form.name.value = savedName();
+  bindNameInput(form.name, form.querySelector('[data-name-count]'));
   const params = new URLSearchParams(location.search);
-  if (params.get('code')) $('#join-form').code.value = params.get('code').toUpperCase().slice(0, 6);
+  if (params.get('code')) form.code.value = params.get('code').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  audio.install();
+  audio.bindUi?.(document);
 
-  $('#my-chars').addEventListener('click', onMyCharsClick);
+  $('[data-result="back"]').innerHTML = stageBackHtml({ audience: false });
+  state.title = createTitle($('#screen-join'), { getMeta: () => state.meta });
+  state.lobby = createLobbyView($('#screen-lobby'), { getMeta: () => roomMeta(), onEdit: startCustomizer, onDelete: deleteCharacter, onAdd: () => startCustomizer(null) });
+  window.addEventListener('resize', () => state.screen === 'lobby' && state.lobby.relayout(state.room));
+
   $('#add-char-btn').addEventListener('click', () => startCustomizer(null));
   $('#ready-btn').addEventListener('click', async () => {
     try {
@@ -734,7 +759,18 @@ async function boot() {
       toast(err.message, 'error');
     }
   });
-  $('#sheet-toggle').addEventListener('click', () => setSheet(!$('#my-panel').classList.contains('open')));
+  $('#lobby-ticket').addEventListener('click', copyInvite);
+  const toggleLog = (open = $('#log-drawer').hidden) => {
+    $('#log-drawer').hidden = !open;
+    $('#log-open').setAttribute('aria-expanded', String(open));
+  };
+  $('#log-open').addEventListener('click', () => toggleLog());
+  window.addEventListener('keydown', (ev) => {
+    if (state.screen !== 'lobby' || document.body.classList.contains('cz-open') || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.target.closest?.('input, select, textarea')) return;
+    if (ev.key === 'l' || ev.key === 'L') toggleLog();
+    if (ev.key === 'Escape') toggleLog(false);
+  });
   $('#leave-btn').addEventListener('click', () => leaveRoom('방에서 나왔어요. 코드로 다시 들어올 수 있어요.'));
   $('#conn').addEventListener('click', reclaimStream);
   $('#conn').addEventListener('keydown', (ev) => {
@@ -748,7 +784,7 @@ async function boot() {
   try {
     state.meta = await getMeta();
     setCharaMeta(state.meta); // roster / props / NPC friends / pets for every character drawing
-    loadAssetIndex(); // raster character art (ch-<id>-…) replaces the SVG rigs once accepted
+    await Promise.race([loadAssetIndex(), new Promise((r) => setTimeout(r, 1500))]); // raster art (ch-<id>-…, the MCs) before the first drawing
     buildReactionBar();
     state.game = createGameUI($('#game-root'), { getMeta: () => roomMeta(), act, toast, resync });
     await ensureSession();
@@ -770,6 +806,7 @@ async function boot() {
     }
   }
   showScreen('join');
+  if (params.get('code')) openJoin(true); // an invite link lands right in the dialog
 }
 
 boot();

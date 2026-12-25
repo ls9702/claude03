@@ -1,9 +1,14 @@
-// 3D MC dog mascots (Stage 5.6): 호야 & 봄이 sit beside the track at the start of the current era.
-// Per dog 3 merged vertex-coloured meshes (body / head / tail = 3 draw calls, ≤ 1.5k triangles), idle tail wag +
-// breathing, `react('hop'|'spin')` on big events, `look(ms)` turns the heads to the camera (emoji reactions).
+// The MC dogs 호야 & 봄이. On the board they comment from the 「인생 방송국」 booth, a flying roulette plate with the station's sign that
+// hovers at the roadside ahead of the acting piece (`booth` → `boothSpot`); on the podium they stand on the floor. The dogs are
+// standees of the accepted MC pictures (standees.js: `cast()` / `figures(camera)`); only without a picture the primitive dog of
+// mascotParts.js stands there (body / head / tail = 3 draw calls, ≤ 1.5k triangles, idle tail wag + breathing).
+// `react('hop'|'spin')` on big events, `look(ms)` turns the primitive heads to the camera (emoji reactions).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MASCOT_IDS, MASCOT_PIVOTS, mascotSpecs } from './mascotParts.js';
+import { canvasTexture, outlinedCanvas } from './sprites.js';
+import { mcArt } from './standees.js';
+import { COLORS, FONT_DISPLAY, fontsReady, ROULETTE_COLORS } from '../shared/theme.js';
 
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
@@ -60,35 +65,133 @@ export function buildMascotGeometry(id) {
   return out;
 }
 
+/** Height of the booth's disc over the ground. */
+export const BOOTH_LIFT = 1.15;
+/** Roadside places for the booth: [cells to the side (+ = left of the view), cells ahead]. */
+const BOOTH_PLACES = [[1.75, 1.9], [1.75, 0.9], [2.4, 2.4], [2.4, 1.2], [-1.75, 1.9], [-1.75, 0.9], [-2.4, 2.4], [-2.4, 1.2], [2.6, 3.4], [-2.6, 3.4]];
+/**
+ * Where the booth hovers for a piece on `tile`, seen along `yaw` (pure): beside the road, over as few tiles as possible — above all
+ * not over the piece or the road ahead of it (`ahead` tile ids) — clear of tall things, rather on the left (the wheel and the list of
+ * players use the right).
+ * @param {object} layout  layoutBoard() result
+ * @param {{tile: {x, z}, yaw: number, ahead?: string[], items?: {x, z, r, h}[], narrow?: boolean}} o  items = things standing around
+ *   (radius, height); narrow = a tall phone picture: closer to the road
+ */
+export function boothSpot(layout, { tile, yaw, ahead = [], items = [], narrow = false }) {
+  const step = layout.spacing || 1.95;
+  const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
+  const tiles = Object.values(layout.tiles);
+  const road = new Set(ahead);
+  let best = null;
+  for (const [wide, on] of BOOTH_PLACES) {
+    const side = narrow ? Math.sign(wide) * (Math.abs(wide) * 0.45 + 0.6) : wide;
+    const x = tile.x + (fz * side + fx * on) * step;
+    const z = tile.z + (-fx * side + fz * on) * step;
+    let cost = (side < 0 ? 1.1 : 0) + Math.abs(on - 1.9) * 0.25 + (Math.abs(wide) - 1.75) * (narrow ? 1.5 : 0.5);
+    // on the screen the booth covers what lies under and up to two cells behind it
+    for (const t of tiles) {
+      const [dx, dz] = [t.x - x, t.z - z];
+      const f = dx * fx + dz * fz;
+      const s = dx * fz - dz * fx;
+      if (f < -0.9 || f > 2.6 * step || Math.abs(s) > 1.7) continue;
+      cost += t === tile || road.has(t.id) ? 4 : 0.55;
+    }
+    for (const it of items) {
+      if (it.h <= 0.9) continue;
+      const [dx, dz] = [it.x - x, it.z - z];
+      if (Math.hypot(dx, dz) < it.r + 1.15) cost += it.h > 2.2 ? 3 : 0.8;
+      // a roof between the camera and the booth would hide it
+      const f = -(dx * fx + dz * fz);
+      if (f > 0 && f < it.r + 4 && it.h > BOOTH_LIFT + f * 0.8 && Math.abs(dx * fz - dz * fx) < it.r + 0.9) cost += 3;
+    }
+    if (!best || cost < best.cost - 1e-9) best = { x, z, cost, side, on };
+  }
+  return best;
+}
+
+/** The booth: a round plate with the ten roulette colours as its rim and a red front panel for the sign. */
+function boothGeometry(fine = true) {
+  const parts = [];
+  const put = (g, hex) => {
+    const n = g.index ? g.toNonIndexed() : g;
+    n.deleteAttribute('uv');
+    tmpC.set(hex);
+    const col = new Float32Array(n.attributes.position.count * 3);
+    for (let i = 0; i < col.length; i += 3) col.set([tmpC.r, tmpC.g, tmpC.b], i);
+    n.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    parts.push(n);
+  };
+  const seg = (Math.PI * 2) / 10;
+  put(new THREE.CylinderGeometry(1.42, 1.3, 0.16, fine ? 30 : 18).translate(0, -0.05, 0), '#ffffff');
+  ROULETTE_COLORS.forEach((c, i) => put(new THREE.TorusGeometry(1.45, 0.085, fine ? 7 : 5, fine ? 4 : 2, seg).rotateX(-Math.PI / 2).rotateY(i * seg), c));
+  put(new THREE.CylinderGeometry(1.2, 1.2, 0.46, 18, 1, true, -1.05, 2.1).translate(0, 0.27, 0), COLORS.red);
+  put(new THREE.CylinderGeometry(1.205, 1.205, 0.05, 18, 1, true, -1.05, 2.1).translate(0, 0.49, 0), '#ffffff');
+  const g = mergeGeometries(parts, false);
+  for (const p of parts) p.dispose();
+  return g;
+}
+
+/** Height of a dog's standee picture. */
+const DOG_H = 1.72;
 /**
  * @param {THREE.Scene} scene
- * @param {{material?: THREE.Material}} opts
+ * @param {{material?: THREE.Material, booth?: false|'high'|'lite'}} opts  booth = the flying 「인생 방송국」 desk
  */
-export function createMascots(scene, { material = new THREE.MeshLambertMaterial({ vertexColors: true }) } = {}) {
+export function createMascots(scene, { material = new THREE.MeshLambertMaterial({ vertexColors: true }), booth = false } = {}) {
   const group = new THREE.Group();
   group.name = 'mc-mascots';
   group.visible = false;
   scene.add(group);
+  const extra = [];
+  if (booth) {
+    const geo = boothGeometry(booth === 'high');
+    group.add(new THREE.Mesh(geo, material));
+    // the sign, bent around the front panel
+    const signGeo = new THREE.CylinderGeometry(1.215, 1.215, 0.4, 14, 1, true, -0.84, 1.68).translate(0, 0.25, 0);
+    const paint = () => {
+      const c = outlinedCanvas('인생 방송국', { size: 72, color: '#ffffff', rim: null, stroke: '#7a0d16', strokeWidth: 0.2, font: FONT_DISPLAY });
+      const out = document.createElement('canvas');
+      out.width = 512;
+      out.height = 128;
+      const x = out.getContext('2d');
+      const k = Math.min(480 / c.width, 124 / c.height);
+      x.drawImage(c, 256 - (c.width * k) / 2, 64 - (c.height * k) / 2, c.width * k, c.height * k);
+      return canvasTexture(out);
+    };
+    const signMat = new THREE.MeshBasicMaterial({ map: paint(), transparent: true, toneMapped: false });
+    group.add(new THREE.Mesh(signGeo, signMat));
+    fontsReady({ text: '인생방송국' }).then((ok) => {
+      if (!ok || S.disposed) return;
+      signMat.map.dispose();
+      signMat.map = paint();
+    });
+    extra.push(geo, signGeo, signMat);
+  }
   const dogs = MASCOT_IDS.map((id, i) => {
-    const geo = buildMascotGeometry(id);
     const root = new THREE.Group();
-    root.position.x = i === 0 ? -0.5 : 0.5;
+    root.position.set(i === 0 ? -0.52 : 0.52, booth ? 0.04 : 0, booth ? 0.25 : 0);
     root.rotation.y = i === 0 ? 0.18 : -0.18; // slightly towards each other
-    const body = new THREE.Mesh(geo.body, material);
-    const head = new THREE.Group();
-    head.position.set(...MASCOT_PIVOTS.head);
-    head.add(new THREE.Mesh(geo.head, material));
-    const tail = new THREE.Group();
-    tail.position.set(...MASCOT_PIVOTS.tail);
-    tail.add(new THREE.Mesh(geo.tail, material));
     const hop = new THREE.Group(); // jump/spin offset
+    const head = new THREE.Group();
+    const tail = new THREE.Group();
+    // the accepted MC picture as a standee; without one the primitive dog
+    const art = !!mcArt(id);
+    const geo = art ? null : buildMascotGeometry(id);
+    const body = art ? new THREE.Group() : new THREE.Mesh(geo.body, material);
+    if (!art) {
+      head.position.set(...MASCOT_PIVOTS.head);
+      head.add(new THREE.Mesh(geo.head, material));
+      tail.position.set(...MASCOT_PIVOTS.tail);
+      tail.add(new THREE.Mesh(geo.tail, material));
+    }
     hop.add(body, head, tail);
     root.add(hop);
     group.add(root);
-    return { id, geo, root, hop, body, head, tail, baseYaw: root.rotation.y, jump: null, phase: i * 1.7 };
+    return { id, art, geo, root, hop, body, head, tail, baseYaw: root.rotation.y, jump: null, joyUntil: 0, phase: i * 1.7 };
   });
-  const S = { target: new THREE.Vector3(), yaw: 0, travel: null, lookUntil: 0, time: 0, placed: false };
+  const S = { target: new THREE.Vector3(), yaw: 0, travel: null, lookUntil: 0, time: 0, placed: false, lift: booth ? BOOTH_LIFT : 0 };
 
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function startJump(d, kind, delay = 0) {
     d.jump = { t: -delay, dur: kind === 'spin' ? 0.9 : 0.55, kind, h: kind === 'spin' ? 0.75 : 0.45 };
   }
@@ -97,7 +200,7 @@ export function createMascots(scene, { material = new THREE.MeshLambertMaterial(
     group,
     dogs,
     get triangles() {
-      return dogs.reduce((n, d) => n + d.geo.triangles, 0);
+      return dogs.reduce((n, d) => n + (d.geo?.triangles ?? 2), 0);
     },
     setVisible(v) {
       group.visible = !!v && S.placed;
@@ -105,8 +208,8 @@ export function createMascots(scene, { material = new THREE.MeshLambertMaterial(
     },
     /** Sit at (x, z) facing `yaw`; far moves hop over there (snap = teleport). */
     setTarget(x, z, yaw, snap = false) {
-      const far = group.position.distanceTo(tmpV.set(x, 0, z));
-      S.target.set(x, 0, z);
+      const far = group.position.distanceTo(tmpV.set(x, S.lift, z));
+      S.target.set(x, S.lift, z);
       S.yaw = yaw;
       if (snap || !S.placed) {
         group.position.copy(S.target);
@@ -115,15 +218,37 @@ export function createMascots(scene, { material = new THREE.MeshLambertMaterial(
         group.visible = !!S.wantVisible;
         return;
       }
-      if (far > 0.05) S.travel = { from: group.position.clone(), t: 0, dur: Math.min(1.6, 0.5 + far * 0.04) };
+      if (far > (booth ? 0.4 : 0.05)) S.travel = { from: group.position.clone(), t: 0, dur: Math.min(1.6, 0.5 + far * (booth ? 0.07 : 0.04)) };
+    },
+    setScale(k) {
+      group.scale.setScalar(k);
+    },
+    /** Turn to `yaw` (the booth keeps facing the camera). */
+    face(yaw) {
+      S.yaw = yaw;
     },
     /** Big-event reaction: 'hop' (both hop) or 'spin' (jump + full turn, staggered). */
     react(kind = 'hop') {
-      dogs.forEach((d, i) => startJump(d, kind, i * 0.12));
+      dogs.forEach((d, i) => {
+        startJump(d, kind, i * 0.12);
+        d.joyUntil = S.time + 1.8;
+      });
     },
     /** Turn the heads to the camera for `ms`. */
     look(ms = 2200) {
       S.lookUntil = S.time + ms / 1000;
+    },
+    /** The dogs for `standees.set` / `standees.update` (only those with a picture). */
+    cast: () => dogs.filter((d) => d.art).map((d) => ({ key: `mc:${d.id}`, mc: d.id })),
+    figures(camera) {
+      group.updateWorldMatrix(true, true);
+      const k = group.scale.x;
+      return dogs.filter((d) => d.art).map((d) => {
+        d.hop.getWorldPosition(tmpV);
+        const br = still ? 1 : 1 + Math.sin(S.time * 2.3 + d.phase) * 0.02;
+        const spin = d.jump?.kind === 'spin' ? Math.cos(Math.max(0, Math.min(1, d.jump.t / d.jump.dur)) * Math.PI * 2) : 1;
+        return { key: `mc:${d.id}`, x: tmpV.x, y: tmpV.y, z: tmpV.z, h: DOG_H, sx: k * br * spin, sy: k * (2 - br), roll: still ? 0 : Math.sin(S.time * 1.3 + d.phase) * 0.05, mood: d.joyUntil > S.time ? 'joy' : 'neutral' };
+      });
     },
     update(dt, t, camera) {
       S.time = t;
@@ -132,9 +257,22 @@ export function createMascots(scene, { material = new THREE.MeshLambertMaterial(
         const tr = S.travel;
         tr.t += dt;
         const k = Math.min(1, tr.t / tr.dur);
-        group.position.lerpVectors(tr.from, S.target, k);
-        group.position.y = Math.sin(k * Math.PI) * 0.8;
+        const e = booth ? k * k * (3 - 2 * k) : k;
+        const [px, pz] = [group.position.x, group.position.z];
+        group.position.lerpVectors(tr.from, S.target, e);
+        group.position.y = S.lift + Math.sin(k * Math.PI) * 0.8;
+        if (booth) {
+          // leans into the flight
+          const [vx, vz] = [(group.position.x - px) / Math.max(dt, 1e-3), (group.position.z - pz) / Math.max(dt, 1e-3)];
+          const [sn, cs] = [Math.sin(group.rotation.y), Math.cos(group.rotation.y)];
+          group.rotation.z = Math.max(-0.3, Math.min(0.3, -(vx * cs - vz * sn) * 0.03));
+          group.rotation.x = Math.max(-0.2, Math.min(0.2, (vx * sn + vz * cs) * 0.02));
+        }
         if (k >= 1) S.travel = null;
+      } else if (booth) {
+        group.position.y = S.lift + (still ? 0 : Math.sin(t * 1.7) * 0.07);
+        group.rotation.z *= 1 - Math.min(1, dt * 6);
+        group.rotation.x *= 1 - Math.min(1, dt * 6);
       }
       let dy = S.yaw - group.rotation.y;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -178,9 +316,14 @@ export function createMascots(scene, { material = new THREE.MeshLambertMaterial(
     },
     dispose() {
       for (const d of dogs) {
-        d.geo.body.dispose();
-        d.geo.head.dispose();
-        d.geo.tail.dispose();
+        d.geo?.body.dispose();
+        d.geo?.head.dispose();
+        d.geo?.tail.dispose();
+      }
+      S.disposed = true;
+      for (const x of extra) {
+        x.map?.dispose();
+        x.dispose();
       }
       group.removeFromParent();
     },

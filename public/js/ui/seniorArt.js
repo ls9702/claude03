@@ -1,11 +1,8 @@
 // 노년 역전 art (string builders, no DOM; node-tested in test/client-senior.test.js): the 🏝️ 한방역전섬 stake cards and the
 // 행운의 숫자 pad, the 🏆 노년 대회 entry card, the 🔨 골동품 경매 lots (cut-in options and the 2D decision sheet), the result
-// panels (number wheel, hammer board, trophy) and the SVG scenes 한방역전섬 · 빈곤 농장 · 경매장.
+// panels (number wheel, hammer board, trophy).
 import { esc } from '../format.js';
 import { auctionPrompt, contestPrompt, islandPickPrompt, islandPrompt, standingText } from '../shared/seniorPlay.js';
-
-/** Scenes drawn here (their own SVG wins over a sceneFallbacks background until the bg art is accepted). */
-export const SENIOR_SCENES = ['island', 'farm', 'auction'];
 
 const attrs = (p, who, o) => `data-choose="${esc(o.id)}" data-prompt="${esc(p.promptId)}" data-char="${esc(who?.id ?? '')}"${o.disabled ? ' disabled' : ''}`;
 const whoHead = (p, who) => (who && (p.forCharacterIds?.length > 1 || who.id !== p.charId) ? `<p class="ci-opt-who">${esc(who.name)}의 선택</p>` : '');
@@ -147,53 +144,3 @@ export function hammerBoardHtml(o, hammer = []) {
 
 /** 노년 대회 trophy / medal for the window. */
 export const trophyHtml = (place) => `<div class="ct-trophy p-${place ?? 0}" aria-hidden="true"><span class="ct-glow"></span><span class="ct-cup">${place === 1 ? '🏆' : place === 2 ? '🥈' : '🎗️'}</span></div>`;
-
-// ---------- scenes (viewBox 1600×900, drawn over the tone sky by cutin2d) ----------
-
-/** Body of a 노년 역전 scene SVG; null for other scenes. */
-export function seniorSceneBody(scene) {
-  switch (scene) {
-    case 'island': {
-      // 한방역전섬: a sunset sea, a sandy island with palms, a giant roulette on the beach, a pier with a little boat
-      const palms = [[260, 560, 1], [1340, 540, -1], [1460, 600, -1]].map(([x, y, s]) => `<path d="M${x} ${y} q${8 * s} -120 ${-20 * s} -230" stroke="#8a5a3c" stroke-width="22" fill="none" stroke-linecap="round"/>${[-70, -20, 30, 80].map((a) => `<path d="M${x - 20 * s} ${y - 230} q${Math.cos((a * Math.PI) / 180) * 90} ${-40 + Math.sin((a * Math.PI) / 180) * 30} ${Math.cos((a * Math.PI) / 180) * 170} ${40 + Math.sin((a * Math.PI) / 180) * 60}" stroke="#2fa35a" stroke-width="26" fill="none" stroke-linecap="round"/>`).join('')}`).join('');
-      const wheel = Array.from({ length: 10 }, (_, i) => {
-        const a0 = ((i * 36 - 90) * Math.PI) / 180;
-        const a1 = (((i + 1) * 36 - 90) * Math.PI) / 180;
-        return `<path d="M800 300 L${(800 + Math.cos(a0) * 170).toFixed(0)} ${(300 + Math.sin(a0) * 170).toFixed(0)} A170 170 0 0 1 ${(800 + Math.cos(a1) * 170).toFixed(0)} ${(300 + Math.sin(a1) * 170).toFixed(0)} Z" fill="${['#ffd23f', '#ff6b3d', '#7cc4ff', '#ff8fb1', '#6cc070'][i % 5]}" stroke="#3d2b52" stroke-width="6"/>`;
-      }).join('');
-      return `<rect width="1600" height="900" fill="#ffb36b" opacity=".35"/><circle cx="1260" cy="230" r="110" fill="#ffe08a" opacity=".9"/>
-        <rect y="520" width="1600" height="380" fill="#3fa9d6"/><path d="M0 560 Q400 530 800 560 T1600 550" stroke="#9fdcf2" stroke-width="10" fill="none" opacity=".7"/>
-        <ellipse cx="800" cy="700" rx="760" ry="170" fill="#f4d58d"/><ellipse cx="800" cy="690" rx="640" ry="120" fill="#ffe3a8"/>
-        <g class="sb-wheel"><rect x="786" y="300" width="28" height="330" fill="#6b4a33"/>${wheel}<circle cx="800" cy="300" r="26" fill="#3d2b52"/><path d="M800 104 L780 140 L820 140 Z" fill="#e2504c" stroke="#3d2b52" stroke-width="5"/></g>
-        ${palms}
-        <rect x="40" y="610" width="300" height="24" fill="#a0724a"/>${[60, 140, 220, 300].map((x) => `<rect x="${x}" y="610" width="14" height="90" fill="#7a5233"/>`).join('')}
-        <path d="M60 600 L200 600 L180 640 L80 640 Z" fill="#fff" stroke="#3d2b52" stroke-width="5"/><path d="M130 600 L130 520 L190 590 Z" fill="#ff6b3d" stroke="#3d2b52" stroke-width="4"/>
-        ${[[480, 160], [1080, 120], [620, 90], [1400, 380]].map(([x, y]) => `<path d="M${x} ${y - 20}l6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2z" fill="#fff6c8" opacity=".85"/>`).join('')}`;
-    }
-    case 'farm': {
-      // 빈곤 농장: a grey drizzly sky, a little shack, a muddy potato field with sprouts, a scarecrow and a rusty watering can
-      const rows = [0, 1, 2, 3].map((r) => `<path d="M${120 + r * 40} ${640 + r * 60} Q800 ${610 + r * 60} ${1480 - r * 40} ${640 + r * 60}" stroke="#7a5a3c" stroke-width="30" fill="none" stroke-linecap="round"/>${[...Array(9).keys()].map((i) => `<path d="M${260 + i * 130 + (r % 2) * 50} ${628 + r * 60} q-10 -26 -22 -30 M${260 + i * 130 + (r % 2) * 50} ${628 + r * 60} q10 -28 24 -30" stroke="#6cc070" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}`).join('');
-      const rain = [...Array(26).keys()].map((i) => `<path d="M${(i * 137) % 1600} ${(i * 71) % 520} l-14 34" stroke="#9fb6c9" stroke-width="5" stroke-linecap="round" opacity=".6"/>`).join('');
-      return `<rect width="1600" height="900" fill="#9aa5b1" opacity=".55"/>${[[300, 120], [800, 90], [1260, 140]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="210" ry="66" fill="#7d8996"/>`).join('')}
-        <rect y="560" width="1600" height="340" fill="#8a6b4a"/>${rows}
-        <g><path d="M1130 560 L1130 400 L1260 330 L1390 400 L1390 560 Z" fill="#b08a5a" stroke="#5a3f28" stroke-width="8"/><path d="M1110 410 L1260 320 L1410 410" fill="none" stroke="#6b4a33" stroke-width="22" stroke-linecap="round"/><rect x="1230" y="460" width="60" height="100" fill="#5a3f28"/><rect x="1160" y="430" width="44" height="40" fill="#cfe3f0" stroke="#5a3f28" stroke-width="6"/></g>
-        <g><rect x="372" y="380" width="14" height="230" fill="#7a5233"/><rect x="300" y="430" width="160" height="12" fill="#7a5233"/><circle cx="379" cy="368" r="34" fill="#f4d58d" stroke="#7a5233" stroke-width="6"/><path d="M340 350 L418 350 L404 322 L354 322 Z" fill="#c9a06a"/><path d="M364 372 q15 10 30 0" stroke="#5a3f28" stroke-width="5" fill="none"/><path d="M330 446 L430 446 L420 540 L340 540 Z" fill="#8fb7d9" stroke="#5a3f28" stroke-width="5"/></g>
-        <g><path d="M620 760 L700 760 L690 820 L630 820 Z" fill="#9aa5b1" stroke="#5a5f66" stroke-width="5"/><path d="M700 770 L760 740" stroke="#5a5f66" stroke-width="8" stroke-linecap="round"/></g>${rain}`;
-    }
-    case 'auction': {
-      // 경매장: velvet curtains, a wooden podium with a gavel, chairs, display stands (a vase, a clock, a painting)
-      const chairs = [...Array(10).keys()].map((i) => `<rect x="${110 + i * 145}" y="${760 + (i % 2) * 14}" width="90" height="70" rx="12" fill="#8b2e3c"/>`).join('');
-      return `<rect width="1600" height="900" fill="#f6e9d8"/><path d="M0 0 L280 0 Q240 300 290 900 L0 900Z" fill="#9b2335"/><path d="M1600 0 L1320 0 Q1360 300 1310 900 L1600 900Z" fill="#9b2335"/>
-        <rect x="280" y="0" width="1040" height="60" fill="#7a1b2a"/>${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${280 + i * 173} 60 q86 50 173 0" fill="#9b2335"/>`).join('')}
-        <rect y="680" width="1600" height="220" fill="#a8774c"/>
-        <g><rect x="700" y="470" width="200" height="220" rx="12" fill="#7a5233" stroke="#4a3220" stroke-width="8"/><rect x="680" y="450" width="240" height="40" rx="10" fill="#8f6440"/>
-        <rect x="860" y="400" width="80" height="34" rx="10" fill="#5a3f28" transform="rotate(-24 900 417)"/><rect x="826" y="420" width="16" height="70" rx="6" fill="#c69c6d" transform="rotate(-24 834 455)"/></g>
-        <g><rect x="360" y="420" width="140" height="260" fill="#fff" stroke="#c9a06a" stroke-width="6"/><path d="M400 420 q-20 -70 30 -110 q50 40 30 110 Z" fill="#5aa0d8" stroke="#2d5f8a" stroke-width="5"/></g>
-        <g><rect x="1100" y="420" width="140" height="260" fill="#fff" stroke="#c9a06a" stroke-width="6"/><circle cx="1170" cy="350" r="56" fill="#ffd23f" stroke="#7a5233" stroke-width="6"/><path d="M1170 350 L1170 316 M1170 350 L1196 360" stroke="#3d2b52" stroke-width="6" stroke-linecap="round"/></g>
-        <rect x="660" y="120" width="280" height="200" fill="#c9a06a"/><rect x="680" y="140" width="240" height="160" fill="#7cc4ff"/><circle cx="740" cy="210" r="30" fill="#ffd23f"/><path d="M680 300 L780 220 L860 290 L920 240 L920 300 Z" fill="#6cc070"/>
-        ${chairs}`;
-    }
-    default:
-      return null;
-  }
-}

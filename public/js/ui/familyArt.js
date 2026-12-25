@@ -54,7 +54,7 @@ export function dateOptionsHtml(p, who, { btnClass = 'ci-opt', won = wonFmt } = 
       // the server's desc repeats cost / gain → only its extra (disabled reason) is shown next to the badges
       const desc = o.disabled ? (String(o.desc ?? '').split('·').pop().trim() || '지금은 고를 수 없어요') : badges.length ? '' : o.desc ?? '';
       return `<button type="button" class="${btnClass} date-opt${pass ? ' fam-pass' : ''}${o.desc || badges.length ? ' has-desc' : ''}" ${attrs(p, o, who)}${o.disabled ? ' disabled' : ''}>
-        <span class="c-icon">${esc(o.icon ?? (pass ? '🙅' : '💑'))}</span><span class="ci-opt-l">${esc(optionLabel(o))}${desc ? `<small class="ci-opt-desc">${esc(desc)}</small>` : ''}${
+        <span class="c-icon">${esc(o.icon ?? (pass ? '🙅' : '💑'))}</span><span class="ci-opt-l"><b class="do-name">${esc(optionLabel(o))}</b>${desc ? `<small class="ci-opt-desc">${esc(desc)}</small>` : ''}${
           badges.length ? `<span class="ci-opt-badges">${badges.map((b) => `<span class="ci-opt-badge${b.startsWith('❤️') || b.startsWith('🎯') ? ' heart' : ''}">${esc(b)}</span>`).join('')}</span>` : ''
         }</span></button>`;
     })

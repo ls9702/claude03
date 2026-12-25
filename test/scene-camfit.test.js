@@ -8,7 +8,7 @@ import {
   orbitBasis, cameraPosition, projectPoint, fitPoints, viewPoints, viewExtent, overviewView, zoneView, fogRange, ndcBox,
   defaultOrbit, followRadius, isPortrait, coverInset, OVERVIEW_ALIGN, DEFAULT_ORBIT, TV_ORBIT, OVERVIEW_INSET, BASE_FOG, LOOK_Y, CAMERA_FOV,
 } from '../public/js/scene/camfit.js';
-import { runSteps, stepStats } from '../public/js/scene/chunks.js';
+import { AGAIN, runSteps, stepStats } from '../public/js/scene/chunks.js';
 import { rouletteRegion } from '../public/js/scene/math.js';
 
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
@@ -126,19 +126,26 @@ test('camfit: align puts the slack at the requested side; avoid boxes slide the 
   assert.equal(ndcBox(null, 10, 10), null);
 });
 
-test('camfit: viewPoints covers tiles, lanes, pawns, signs and route labels of the shown era', () => {
+test('camfit: viewPoints covers tiles, lanes, pawns, route labels and the goal gate of the shown era', () => {
   const board = makeLoopBoard({ seed: 5 });
   const L = layoutBoard(board, { eraIndex: 4 }); // young: 81-tile loop + three lanes
   const pts = viewPoints(L);
   const tiles = Object.values(L.tiles);
   assert.ok(pts.length >= tiles.length * 5);
-  for (const t of tiles) assert.ok(pts.some((p) => near(p.x, t.x + 1.05, 1e-9) && near(p.z, t.z + 1.05, 1e-9)), `${t.id} footprint`);
-  const st = L.tiles[L.startId];
-  assert.ok(pts.some((p) => p.y >= 3.8 && near(p.z, st.z, 1e-9)), 'era sign above the start');
-  for (const r of Object.values(L.era.routes)) assert.ok(pts.some((p) => p.y >= 2.5 && near(p.z, r.label.z, 1e-9)), 'route label');
-  assert.ok(pts.some((p) => p.y >= 2 && p.y < 3), 'pawn + name tag height');
+  // the real footprint of every tile (long / STOP tiles are bigger), with the kerb around it
+  for (const t of tiles) {
+    const own = pts.filter((p) => p.y < 1 && Math.abs(p.x - t.x) < t.w / 2 + 0.6 && Math.abs(p.z - t.z) < t.d / 2 + 0.6);
+    assert.ok(own.some((p) => p.x >= t.x + t.w / 2 + 0.17 && p.z >= t.z + t.d / 2 + 0.17) && own.some((p) => p.x <= t.x - t.w / 2 - 0.17 && p.z <= t.z - t.d / 2 - 0.17), `${t.id} footprint`);
+  }
+  for (const r of Object.values(L.era.routes)) assert.ok(pts.some((p) => p.y >= 2.5 && near(p.z, r.label.z, 1e-9) && p.x > r.label.x + 2), 'route label');
+  assert.ok(pts.some((p) => p.y >= 2 && p.y < 3), 'pawn height');
   const e = viewExtent(L, pts);
   for (const p of pts) assert.ok(Math.hypot(p.x - L.era.center.x, p.z - L.era.center.z) <= e + 1e-9);
+  // the final race: the big gate behind the goal belongs to the key points
+  const F = layoutBoard(board, { eraIndex: board.eras.length - 1 });
+  const goal = F.tiles[F.goalId];
+  const key = viewPoints(F).filter((p) => p.key);
+  assert.ok(key.length >= 5 && key.some((p) => p.y > 4) && key.every((p) => Math.hypot(p.x - goal.x, p.z - goal.z) < 7));
 });
 
 test('camfit: the whole-map view shows every era (81-tile loops with lanes, the final race road) on desktop, phone and TV canvases', () => {
@@ -162,8 +169,9 @@ test('camfit: the whole-map view shows every era (81-tile loops with lanes, the 
         const tag = `${L.era.id} ${c.name}`;
         assert.ok(b.minDepth > 0, tag);
         assert.ok(b.minX >= w.left - 1e-6 && b.maxX <= w.right + 1e-6 && b.minY >= w.bottom - 1e-6 && b.maxY <= w.top + 1e-6, `${tag} ${JSON.stringify(b)}`);
-        // tight: the binding axis reaches its edges (the loop fills the canvas)
-        if (v.axis === 'width') assert.ok(b.maxX - b.minX > w.right - w.left - 1e-6, tag);
+        // tight: the binding axis reaches its edges (the loop fills the canvas) unless the smallest camera distance (12) keeps it farther
+        if (v.radius <= 12 + 1e-9) assert.ok(Object.keys(L.tiles).length <= 20, tag);
+        else if (v.axis === 'width') assert.ok(b.maxX - b.minX > w.right - w.left - 1e-6, tag);
         else assert.ok(b.maxY - b.minY > w.top - w.bottom - 1e-6, tag);
         assert.ok(v.radius >= 12 && v.radius < 200, `${tag} r=${v.radius}`);
         // the fog starts behind the farthest drawn point → the whole loop stays clear
@@ -287,4 +295,31 @@ test('chunks: idle steps run one per timed-out slice, several per roomy idle sli
   const ran = [];
   assert.equal(await runSteps([{ name: 'x', fn: () => ran.push(1) }, { name: 'y', fn: () => ran.push(2) }]).promise, true);
   assert.deepEqual(ran, [1, 2]);
+});
+
+test('chunks: long steps cut themselves into pieces (AGAIN); a machine that is never idle still gets a bounded piece per slice', async () => {
+  let clock = 0;
+  const queue = [];
+  const log = [];
+  let left = 3;
+  const steps = [
+    { name: 'plan', fn: () => ((clock += 8), log.push('plan'), --left > 0 ? AGAIN : undefined) },
+    ...['a', 'b', 'c'].map((name) => ({ name, fn: () => ((clock += 4), log.push(name)) })),
+  ];
+  const job = runSteps(steps, { schedule: (cb) => queue.push(cb), now: () => clock, busyMs: 10 });
+  const slices = [];
+  while (queue.length) {
+    const before = log.length;
+    queue.shift()({ didTimeout: true, timeRemaining: () => 0 });
+    slices.push(log.slice(before).join());
+  }
+  assert.equal(await job.promise, true);
+  assert.deepEqual(log, ['plan', 'plan', 'plan', 'a', 'b', 'c']);
+  assert.deepEqual(slices, ['plan,plan', 'plan,a', 'b,c'], 'about 10 ms per slice');
+  // flush() finishes a self-repeating step too
+  let n = 4;
+  const j2 = runSteps([{ name: 'x', fn: () => (--n > 0 ? AGAIN : undefined) }], { schedule: () => {} });
+  j2.flush();
+  assert.equal(n, 0);
+  assert.equal(j2.done, true);
 });

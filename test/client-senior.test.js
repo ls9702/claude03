@@ -26,8 +26,8 @@ import {
   standingText,
   themeInfo,
 } from '../public/js/shared/seniorPlay.js';
-import { SENIOR_SCENES, auctionOptionsHtml, contestOptionsHtml, hammerBoardHtml, islandOptionsHtml, islandPickHtml, islandWheelHtml, seniorOptionsHtml, seniorSceneBody } from '../public/js/ui/seniorArt.js';
-import { DEFAULT_SCENE_FALLBACKS, PREFER_SVG_SCENES, SENIOR_ANCHORS, SVG_SCENES, fallbackText, planCutins, tagLabel } from '../public/js/ui/cutinMap.js';
+import { auctionOptionsHtml, contestOptionsHtml, hammerBoardHtml, islandOptionsHtml, islandPickHtml, islandWheelHtml, seniorOptionsHtml } from '../public/js/ui/seniorArt.js';
+import { DEFAULT_SCENE_FALLBACKS, SENIOR_ANCHORS, fallbackText, planCutins, tagLabel } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBannerGroup, isBigGroup } from '../public/js/ui/cutinPolicy.js';
 import { eraClock, eraClockText, haltNote, lastTurnHint } from '../public/js/shared/loop.js';
 import { makeLoopRoom } from './client-loopFixture.js';
@@ -92,14 +92,7 @@ test('data mirrors: tile types, item senior fallbacks, theme names (both worlds)
   assert.equal(themeInfo('sing', META).name, '노래자랑');
   assert.equal(themeInfo('baduk', META).statLabel, '지력');
   assert.ok(itemInfo('lucky_cat', null).seniorDesc && itemInfo('lucky_cat', CW).seniorDesc.includes('행운의 숫자'));
-  for (const s of SENIOR_SCENES) {
-    assert.ok(SVG_SCENES.has(s) && PREFER_SVG_SCENES.has(s), s);
-    assert.equal(DEFAULT_SCENE_FALLBACKS[s], tones.sceneFallbacks[s], s);
-    const body = seniorSceneBody(s);
-    assert.ok(body && body.length > 200 && !/id="/.test(body), s);
-    noNaN(body, s);
-  }
-  assert.equal(seniorSceneBody('office'), null);
+  for (const s of ['island', 'farm', 'auction']) assert.equal(DEFAULT_SCENE_FALLBACKS[s], tones.sceneFallbacks[s], s);
 });
 
 test('한방역전섬 view model + stake cards + 행운의 숫자 pad from a real prompt (🍀 lucky item)', () => {

@@ -4,36 +4,40 @@
 import { esc, won as wonFmt } from '../format.js';
 import { CARD_COLORS, CARD_KINDS, cardColor, cardInfo, cardTag, itemInfo } from '../shared/cards.js';
 
-// diagonal stripes of the 🤕 status card, clipped by hand to the inner panel (x 5..55, y 5..79) — no SVG ids needed
-const STATUS_STRIPES = (() => {
-  const [x0, x1, y0, y1] = [5, 55, 5, 79];
-  let d = '';
-  for (let c = x0 + y0 + 8; c < x1 + y1; c += 9) {
-    // segment of x + y = c inside the box
-    const ax = Math.max(x0, c - y1);
-    const bx = Math.min(x1, c - y0);
-    if (bx - ax < 1) continue;
-    d += `M${ax} ${c - ax}L${bx} ${c - bx}`;
-  }
-  return d;
-})();
+// Card face geometry (viewBox 60×84), drawn by hand — no SVG ids needed: white rim → colour field with sun rays from the
+// picture window → white disc for the picture → dark name band.
+const pt = (cx, cy, r, deg) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return `${Math.round((cx + r * Math.cos(a)) * 10) / 10} ${Math.round((cy + r * Math.sin(a)) * 10) / 10}`;
+};
+/** 12 rays from the picture's centre (cut by the nested svg box, corners under the white rim). */
+const RAYS = Array.from({ length: 12 }, (_, i) => `M30 30L${pt(30, 30, 62, i * 30 - 7.5)}L${pt(30, 30, 62, i * 30 + 7.5)}Z`).join('');
+/** Diagonal stripes of the 🤕 status card. */
+const STRIPES = Array.from({ length: 12 }, (_, i) => `M${-30 + i * 11} 84L${-30 + i * 11 + 84} 0`).join('');
+const STAR = 'M0 -4.2L1.2 -1.5L4.1 -1.2L1.9 .8L2.6 3.7L0 2.2L-2.6 3.7L-1.9 .8L-4.1 -1.2L-1.2 -1.5Z';
+
+/** Face colours per card look: [field, light, dark band]. */
+const FACE = {
+  red: ['#f0323a', '#ff6d5e', '#8d0f1b'],
+  sabotage: ['#ee6a12', '#ff9a3c', '#86340a'],
+  blue: ['#2468ee', '#4f93ff', '#123a9a'],
+  merit: ['#eda10a', '#ffcb3d', '#8a5300'],
+  status: ['#9a93a8', '#b4aebf', '#e7e4ec'],
+};
 
 /**
- * SVG card frame (viewBox 60×84) by colour: 🔵 blue (보유) / 🔴 red (사용 · 자동; sabotage a deeper orange-red) / grey
- * striped status (부상). `kind` may be a card kind or a colour id.
+ * SVG card frame by colour: 🔵 blue (보유) / 🔴 red (사용 · 자동; sabotage orange) / gold merit / grey striped status (부상).
+ * `kind` may be a card kind or a colour id.
  */
 export function cardFrameSvg(kind = 'instant', color = null) {
   const colorId = kind === 'status' ? 'status' : CARD_COLORS[color] ? color : CARD_COLORS[kind] ? kind : CARD_KINDS[kind]?.colorId ?? 'red';
-  const col = kind === 'sabotage' && colorId === 'red' ? CARD_KINDS.sabotage : kind === 'merit' && colorId === 'blue' ? CARD_KINDS.merit : CARD_COLORS[colorId];
-  const status = colorId === 'status';
-  const blue = colorId === 'blue';
-  // blue cards get a double inner ring (the 「보유」 look), status cards stripes
+  const face = kind === 'sabotage' && colorId === 'red' ? 'sabotage' : kind === 'merit' && colorId === 'blue' ? 'merit' : colorId;
+  const [field, light, band] = FACE[face] ?? FACE.red;
+  const status = face === 'status';
   const deco = status
-    ? `<path d="${STATUS_STRIPES}" stroke="#c4c8cf" stroke-width="3" opacity="0.7"/>`
-    : blue
-      ? `<rect x="7.5" y="7.5" width="45" height="69" rx="3.5" fill="none" stroke="${col.color}" stroke-width="0.8" opacity="0.55"/>`
-      : '';
-  return `<svg class="cf-frame" viewBox="0 0 60 84" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="58" height="82" rx="7" fill="${col.color}" stroke="${col.dark}" stroke-width="2"/><rect x="5" y="5" width="50" height="74" rx="4.5" fill="${status ? '#f3f4f6' : '#fffdf7'}"/><rect x="5" y="5" width="50" height="46" rx="4.5" fill="${col.soft}"/>${deco}<path d="M5 51 H55" stroke="${col.color}" stroke-width="1.5" stroke-dasharray="2 2"/><circle cx="50" cy="10" r="3" fill="${col.color}"/></svg>`;
+    ? `<path d="${STRIPES}" stroke="${light}" stroke-width="4"/>`
+    : `<path d="${RAYS}" fill="${light}"/>${[[10.5, 11.5], [49.5, 11.5], [10.5, 48], [49.5, 48]].map(([x, y]) => `<path d="${STAR}" transform="translate(${x} ${y})" fill="#fff" opacity="0.85"/>`).join('')}`;
+  return `<svg class="cf-frame" viewBox="0 0 60 84" aria-hidden="true"><path d="M7 1H53a6 6 0 0 1 6 6V77a6 6 0 0 1 -6 6H7a6 6 0 0 1 -6 -6V7a6 6 0 0 1 6 -6Z" fill="${field}"/><svg x="2.4" y="2.4" width="55.2" height="${status ? 79.2 : 54}" viewBox="2.4 2.4 55.2 ${status ? 79.2 : 54}" overflow="hidden">${deco}</svg><circle cx="30" cy="30" r="20.5" fill="#fff"/><circle cx="30" cy="30" r="20.5" fill="none" stroke="${status ? '#7b7388' : band}" stroke-opacity="0.25" stroke-width="1.4"/><path d="M1 56.5H59V77a6 6 0 0 1 -6 6H7a6 6 0 0 1 -6 -6Z" fill="${band}"/><path d="M1 56.5H59" stroke="#fff" stroke-width="1.8"/><rect x="1.4" y="1.4" width="57.2" height="81.2" rx="6.2" fill="none" stroke="#fff" stroke-width="2.8"/></svg>`;
 }
 
 /**
@@ -173,7 +177,7 @@ export function shopOptionsHtml(p, who, { meta = null, artFor = () => null, btnC
     })
     .join('');
   const leaveBtn = leave
-    ? `<button type="button" class="${btnClass} shop-leave" ${attrs(leave)}><span class="c-icon">${esc(leave.icon ?? '👋')}</span><span class="ci-opt-l">${esc(leave.label ?? '그냥 지나가기')}</span></button>`
+    ? `<button type="button" class="${btnClass} shop-leave" ${attrs(leave)}><span class="c-icon">${esc(leave.icon ?? '👋')}</span><span class="ci-opt-l">${esc(String(leave.label ?? '그냥 지나가기').replace(`${leave.icon ?? '👋'} `, ''))}</span></button>`
     : '';
   return `<div class="shop-grid" style="--n:${Math.max(1, products.length)}">${cardsHtml}</div>${leaveBtn}`;
 }

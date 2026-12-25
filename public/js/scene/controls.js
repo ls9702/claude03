@@ -9,13 +9,15 @@ export const ORBIT_LIMITS = { minPolar: 0.28, maxPolar: 1.32, minRadius: 6, maxR
 
 /**
  * @param {HTMLElement} dom
- * @param {{ state: {azimuth, polar, radius, panX, panZ}, onInput?: (kind) => void, onTap?: (x, y) => void }} opts
+ * @param {{ state: {azimuth, polar, radius, panX, panZ}, onInput?: (kind) => void, onTap?: (x, y) => void,
+ *   onGrab?: (x, y) => ({move(x, y), up(tap)}|null) }} opts  onGrab: something under the finger takes this gesture (the roulette ball)
  */
-export function createOrbitControls(dom, { state, onInput = () => {}, onTap = () => {} }) {
+export function createOrbitControls(dom, { state, onInput = () => {}, onTap = () => {}, onGrab = () => null }) {
   const pts = new Map();
   let enabled = true;
   let start = null; // { x, y, t, moved }
   let lastPinch = null;
+  let grabbed = null; // {id, h}: a gesture taken by onGrab
 
   const maxRadius = () => Math.max(ORBIT_LIMITS.maxRadius, Number(state.maxRadius) || 0);
 
@@ -40,6 +42,13 @@ export function createOrbitControls(dom, { state, onInput = () => {}, onTap = ()
   function down(ev) {
     dom.setPointerCapture?.(ev.pointerId);
     const p = rel(ev);
+    if (!pts.size && !grabbed && ev.button === 0) {
+      const h = onGrab(p.x, p.y);
+      if (h) {
+        grabbed = { id: ev.pointerId, h, x: p.x, y: p.y, moved: false };
+        return;
+      }
+    }
     pts.set(ev.pointerId, { ...p, button: ev.button, shift: ev.shiftKey });
     if (pts.size === 1) start = { ...p, t: performance.now(), moved: false };
     else start = null;
@@ -47,6 +56,12 @@ export function createOrbitControls(dom, { state, onInput = () => {}, onTap = ()
   }
 
   function move(ev) {
+    if (grabbed?.id === ev.pointerId) {
+      const p = rel(ev);
+      if (Math.hypot(p.x - grabbed.x, p.y - grabbed.y) > 8) grabbed.moved = true;
+      grabbed.h.move(p.x, p.y);
+      return;
+    }
     if (!pts.has(ev.pointerId)) return;
     const prev = pts.get(ev.pointerId);
     const p = rel(ev);
@@ -80,6 +95,12 @@ export function createOrbitControls(dom, { state, onInput = () => {}, onTap = ()
   }
 
   function up(ev) {
+    if (grabbed?.id === ev.pointerId) {
+      const g = grabbed;
+      grabbed = null;
+      g.h.up(!g.moved && ev.type !== 'pointercancel');
+      return;
+    }
     if (!pts.has(ev.pointerId)) return;
     pts.delete(ev.pointerId);
     if (start && !start.moved && pts.size === 0 && performance.now() - start.t < 450) {

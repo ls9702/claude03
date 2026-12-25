@@ -1,92 +1,98 @@
 // Cut-in fit math (pure: no DOM; node-tested in test/client-cutinFit.test.js).
 //
-// The cut-in stage (16:9 illustration window + dialogue box + character tabs) must fit the viewport above the
-// reaction bar at every size (320×568 … 1920×1080, phone landscape, TV): the window takes what the box and the tabs
-// leave, between a minimum and the design maximum. When even the minimum window doesn't leave room, a wide screen
-// puts the window beside the box (`side`), else the box body (chips / text / options) scrolls inside the box with ▼
-// and the tabs still on screen (`scroll`, last resort).
-// cutin2d.js measures the DOM (stage / window / box heights) and applies the plan as CSS variables:
-//   --ci-winw (window width), --ci-boxw (box / tabs width), --ci-body-max (body cap in `scroll` mode).
+// Layout (console party game): an illustration window on top, the dialogue box below it (narrower than the window), both always inside the
+// screen beside / above the reaction bar at every size (320×568 … 1920×1080, phone landscape, TV). Sizes are written for a 1280×720 screen
+// and multiplied by `uiScale` (css: calc(var(--u) * n)). The box keeps the height its text needs, the window takes the rest; decision
+// buttons lie over the window (`optionLayout`). When even the smallest window leaves too little room the box body scrolls (`bodyCap`), and
+// options that do not fit the window scroll inside it.
+// cutin2d.js measures the DOM and applies the plan as css variables: --u, --ci-z, --ci-winw, --ci-winh, --ci-boxw, --ci-body-max,
+// --ci-opt-max, --cast-h, --cast-b.
 
-export const WIN_ASPECT = 16 / 9;
 export const FIT = Object.freeze({
-  minWinPx: 240, // the window never gets narrower than this (or the stage width when that is smaller)
-  minWinFrac: 0.5, // … nor than this share of the widest window
-  minPromptPx: 200, // prompts on short screens (< shortVh)
-  shortVh: 700,
-  sideBelowFrac: 0.62, // a stacked window narrower than this share of the widest one → try the side-by-side layout
-  sideMinVw: 900, // side-by-side only on wide screens (phones in landscape use it through their own media query)
-  sideMinAspect: 1.25, // … that are clearly landscape (vw / vh)
-  eventBoxMinPx: 680, // event cut-ins: the dialogue box is as wide as the window, but never narrower than this
-  minBodyPx: 96, // `scroll` mode: the scrolling body keeps at least this height
+  winW: 1048, // design width of the window (× u)
+  winH: 470, // … tallest event window (landscape, × u)
+  promptH: 560, // … tallest decision window
+  boxW: 900,
+  gap: 26, // window ↔ box
+  maxAspect: 2.75, // a wide but short window stays a picture, not a stripe
+  portraitH: 1.16, // portrait event window: height / width
+  minWinPx: 120, // the window never gets lower than this
+  minPromptPx: 190, // … with options on it
+  minBodyPx: 60, // `bodyCap`: the scrolling body keeps at least this height
+  castMin: 128, // portrait decisions: room for the characters above the options
 });
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-/**
- * Narrowest window width for a stage of `maxW` (px). Prompts on short screens (< 700 px high) may go down to
- * `minPromptPx`: their options matter more than the picture (375×667 찬스 광장).
- */
-export function minWindowWidth(maxW, { prompt = false, vh = Infinity } = {}) {
-  const floor = prompt && vh < FIT.shortVh ? FIT.minPromptPx : FIT.minWinPx;
-  return Math.round(Math.min(maxW, Math.max(floor, maxW * FIT.minWinFrac)));
+/** Tall screens (phones, tablets held upright) stack everything at full width. */
+export const isPortrait = ({ vw, vh }) => vh > vw * 1.05;
+
+/** One design pixel (1280×720) on this screen. */
+export function uiScale({ vw, vh }) {
+  const u = isPortrait({ vw, vh }) ? clamp(vw / 600, 0.54, 1.3) : clamp(Math.min(vw / 1280, vh / 720), 0.52, 3);
+  return Math.round(u * 1000) / 1000;
+}
+
+/** Width of the dialogue box for a window of `winW`: a little narrower than the window, never cramped. */
+export function boxWidth({ winW, availW, u = 1, portrait = false }) {
+  if (portrait) return Math.round(availW);
+  return Math.round(Math.min(availW, Math.max(winW * 0.86, Math.min(FIT.boxW * u, winW), 520)));
 }
 
 /**
- * Window width that makes a stacked stage fit `availH`: the window gets `availH − otherH` of height (everything but
- * the window = box + tabs + gaps), clamped to [minW, maxW].
+ * Size of the illustration window.
+ * @param {{availW: number, availH: number, u?: number, boxH: number, gap?: number, portrait?: boolean, prompt?: boolean, optH?: number, headH?: number}} o
+ *   `optH` = natural height of the options lying over the window, `headH` = height the plate covers at its top,
+ *   `contentH` = height a board inside a portrait event window needs
+ * @returns {{w: number, h: number, over: number}} `over` = px the box must lose (0 = everything fits)
  */
-export function stackedWidth({ availH, otherH, maxW, minW = minWindowWidth(maxW), aspect = WIN_ASPECT }) {
-  const w = Math.floor((availH - otherH) * aspect);
-  return Math.round(clamp(Number.isFinite(w) ? w : maxW, Math.min(minW, maxW), maxW));
+export function windowSize({ availW, availH, u = 1, boxH, gap = FIT.gap * u, portrait = false, prompt = false, optH = 0, headH = 0, contentH = 0 }) {
+  const room = availH - boxH - gap;
+  const min = Math.min(prompt ? FIT.minPromptPx : FIT.minWinPx, availH * 0.5);
+  let want;
+  if (portrait) want = prompt ? Math.max(availW * 0.86, headH + optH + FIT.castMin) : Math.max(availW * FIT.portraitH, contentH);
+  else want = prompt ? Math.max(FIT.winH * u, Math.min(FIT.promptH * u, headH + optH + 24 * u)) : FIT.winH * u;
+  const h = Math.round(Math.max(min, Math.min(room, want)));
+  const w = Math.round(portrait ? availW : Math.min(availW, FIT.winW * u * Math.max(1, Math.min(1.12, h / (FIT.winH * u))), h * FIT.maxAspect));
+  return { w, h, over: Math.max(0, Math.ceil(h - room)) };
+}
+
+/** Last resort: height cap of the scrolling box body so the box loses `over` px; null when nothing overflows. */
+export function bodyCap({ bodyH, over }) {
+  if (!(over > 0.5)) return null;
+  return Math.max(FIT.minBodyPx, Math.floor(bodyH - over - 1));
+}
+
+// ---------- decisions over the window ----------
+
+const CARD_KINDS = new Set(['shop', 'house', 'jobOffer', 'hiddenJobOffer', 'island', 'auction', 'meet', 'reversal']);
+const DUO_KINDS = new Set(['propose', 'hunt', 'date']);
+/**
+ * Where the options lie on the window and the characters stand:
+ *   side  character left, options in the right part (lists of pills, small cards) — the character stays fully visible
+ *   duo   two figures at the edges (partner, chimera), options between them
+ *   over  options along the bottom, characters behind them (card rows; every portrait screen)
+ */
+export function optionLayout(kind, { portrait = false, cards = false } = {}) {
+  if (portrait) return 'over';
+  if (DUO_KINDS.has(kind)) return 'duo';
+  if (CARD_KINDS.has(kind) || cards) return 'over';
+  return 'side';
 }
 
 /**
- * Dialogue box width for a window of `winW`: prompts keep the full stage width (their option cards need it),
- * events match the window but stay at least `eventBoxMinPx` wide (a narrow window with a narrow box would only
- * get taller).
+ * Figure height and floor (px) in a decision window. Portrait / card rows: the characters are lifted so that their faces look over the options.
  */
-export function boxWidth({ winW, maxW, prompt = false }) {
-  if (prompt) return Math.round(maxW);
-  return Math.round(Math.min(maxW, Math.max(winW, FIT.eventBoxMinPx)));
+export function castFit({ winH, optH = 0, headH = 0, layout = 'side', portrait = false }) {
+  if (layout !== 'over') return { h: Math.round(winH * (layout === 'duo' ? 1 : 1.08)), b: Math.round(-winH * 0.05) };
+  const free = Math.max(0, winH - optH - (portrait ? headH * 0.4 : 0));
+  // faces are in the upper 60 % of the figure box: the lower part may hide behind the options
+  const h = clamp(free * (portrait ? 1.45 : 1.75), Math.min(winH * 0.5, 150), winH * (portrait ? 1 : 0.92));
+  const b = clamp(winH - h * 0.94 - (portrait ? headH * 0.3 : 0), -winH * 0.06, optH);
+  return { h: Math.round(h), b: Math.round(b) };
 }
 
-/** Should a stacked window this narrow give way to the side-by-side layout? */
-export function wantsSide({ winW, maxW, vw, vh }) {
-  if (!(vw >= FIT.sideMinVw) || !(vw >= vh * FIT.sideMinAspect)) return false;
-  return winW < maxW * FIT.sideBelowFrac;
-}
-
-/**
- * Last resort: cap the scrolling body so the stage loses `overflow` px; never below `minBodyPx`.
- * @returns {number|null} max-height in px for the body, or null when nothing overflows.
- */
-export function bodyCap({ bodyH, overflow }) {
-  if (!(overflow > 0.5)) return null;
-  return Math.max(FIT.minBodyPx, Math.floor(bodyH - overflow - 2));
-}
-
-/**
- * Iterate a stacked fit: `measure(winW, boxW)` lays the stage out and returns its `{stageH, winH}`; converges in
- * ≤ 4 passes (the box gets taller as it narrows, so the window shrinks a little more).
- * @returns {{winW:number, boxW:number, stageH:number, fits:boolean, passes:number}}
- */
-export function fitStacked({ availH, maxW, prompt = false, measure, minW = minWindowWidth(maxW) }) {
-  let winW = Math.round(maxW);
-  let boxW = boxWidth({ winW, maxW, prompt });
-  let m = measure(winW, boxW);
-  let passes = 1;
-  while (passes < 4) {
-    const otherH = m.stageH - m.winH;
-    const next = stackedWidth({ availH, otherH, maxW, minW });
-    if (Math.abs(next - winW) < 2) break;
-    winW = next;
-    boxW = boxWidth({ winW, maxW, prompt });
-    m = measure(winW, boxW);
-    passes++;
-  }
-  return { winW, boxW, stageH: m.stageH, fits: m.stageH <= availH + 1, passes };
-}
+// ---------- result chips ----------
 
 /** Distinct rows of laid-out chips (`tops` = their offsetTop, ±3 px is one row). */
 export function chipRows(tops) {
@@ -108,8 +114,5 @@ export function chipHideOrder(chips) {
   ];
 }
 
-/** Row cap for the chips in the dialogue box: short screens get fewer rows. */
-export function chipRowCap({ vh, vw }) {
-  if (vh < 500 || vw < 400) return 2;
-  return vh < 760 ? 2 : 3;
-}
+/** Row cap for the chips on the window: one row on wide screens (the picture stays free), two on upright phones. */
+export const chipRowCap = ({ vh, vw }) => (vh > vw ? 2 : 1);

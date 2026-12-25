@@ -162,17 +162,24 @@ export function breathePose(t, phase = 0, amp = 0.025) {
 }
 
 /**
- * Screen region of the roulette overlay inside a w×h canvas (CSS px, y from the top).
- * idle = small corner dial; active = big wheel (right side on wide screens, top-center on narrow ones).
+ * Screen box of the roulette inside a w×h canvas (CSS px, y from the top) = the single source of its place. The square holds
+ * the tilted wheel and its pull ball.
+ *   active = spinning: the giant wheel over the right side (portrait: across the upper half)
+ *   idle   = waiting for my pull: a little smaller, bottom right (portrait: right, above the command row)
+ *   mini   = my turn while the whole-map view is open: a small dial in the bottom-right corner
  */
-export function rouletteRegion(mode, w, h) {
-  const narrow = w < 560 || w < h * 0.9;
+export function rouletteRegion(mode, w, h, { beside = 0 } = {}) {
+  const narrow = w < h * 0.9;
   if (mode === 'active') {
-    const size = Math.round(narrow ? Math.min(w * 0.8, h * 0.66) : Math.min(h * 0.84, w * 0.46));
-    const x = Math.round(narrow ? (w - size) / 2 : w - size - 12);
-    const y = Math.round(narrow ? Math.max(6, h * 0.04) : Math.max(6, (h - size) / 2));
+    const size = Math.round(narrow ? Math.min(w * 0.96, h * 0.5) : Math.min(h * 0.92, w * 0.5));
+    const x = Math.round(narrow ? w - size - Math.max(4, (w - size) * 0.35) : w - size - Math.min(w * 0.015, 24));
+    const y = Math.round(narrow ? Math.max(6, h * 0.15) : (h - size) * 0.55);
     return { x, y, size };
   }
-  const size = Math.round(narrow ? Math.min(w * 0.3, h * 0.32) : Math.min(h * 0.34, w * 0.22));
-  return { x: Math.round(w - size - 8), y: 8, size };
+  if (mode === 'mini') {
+    const size = Math.round(narrow ? Math.min(w * 0.34, h * 0.22) : Math.min(h * 0.3, w * 0.2));
+    return { x: Math.round(w - size - 8 - beside), y: Math.round(h - size - h * (narrow ? 0.13 : 0.085)), size };
+  }
+  const size = Math.round(narrow ? Math.min(w * 0.68, h * 0.36) : Math.min(h * 0.72, w * 0.42));
+  return { x: Math.round(w - size - (narrow ? 0 : Math.min(w * 0.01, 16))), y: Math.round(narrow ? h * 0.87 - size : h - size - Math.max(4, h * 0.02)), size };
 }

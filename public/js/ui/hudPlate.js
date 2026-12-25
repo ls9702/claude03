@@ -71,7 +71,7 @@ export function plateHtml(character, { room = null, meta = null, color = null, c
   return `<div class="plate${compact ? ' compact' : ''}" style="${styleOf(color)}" data-char="${esc(character.id ?? '')}">
     <span class="plate-face">${portraitHtml(character, { size: compact ? 52 : 76 })}</span>
     <span class="plate-band"><b class="plate-name">${nameHtml(character.name)}</b>${role.text ? `<span class="plate-role k-${role.kind}">${roleIcon}<span>${esc(role.text)}</span>${role.stars ? `<u>${esc(role.stars)}</u>` : ''}</span>` : ''}</span>
-    <span class="plate-row"><span class="plate-stats">${stats}</span><span class="plate-cash${character.debt > 0 ? ' debt' : ''}">${character.debt > 0 && !(character.money > 0) ? `<em>빚</em>${moneyHtml(character.debt)}` : moneyHtml(character.money)}</span></span>${slots}
+    <span class="plate-row"><span class="plate-stats">${stats}</span><span class="plate-cash${character.debt > 0 ? ' debt' : ''}">${character.debt > 0 && !(character.money > 0) ? `<em>빚</em>${moneyHtml(character.debt)}` : `${character.debt > 0 ? `<em class="plate-debt">빚 ${esc(moneyParts(character.debt).num)}</em>` : ''}${moneyHtml(character.money)}`}</span></span>${slots}
   </div>`;
 }
 

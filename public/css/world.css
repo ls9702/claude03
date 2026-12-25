@@ -1,5 +1,5 @@
 /* 세계 설정 (🐹 치이카와 모드) — 토벌 battle card + chimera moods, 풀뽑기 field card / 검정 stamp / grade badge, 쿠지 box +
-   tickets, side-list tags. Prompts: the cut-in options (.ci-opt) and the 2D decision sheet (.btn.choice) share the cards. */
+   tickets, side-list tags. (Prompt cards: cutin-cards.css.) */
 
 /* ---------- side list ---------- */
 .gc-tag.world.weed { background: #ecfccb; color: #3f6212; }
@@ -17,166 +17,54 @@
 @keyframes mon-gloat { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-8%) scale(0.96, 1.06); } 60% { transform: translateY(0) scale(1.06, 0.94); } }
 
 /* ---------- cut-in window: the chimera (prompt + result), clash, coins, tumble ---------- */
-.ci-foe {
-  position: absolute; right: 5%; bottom: 6%; z-index: 2; width: clamp(80px, 26cqw, 300px); display: flex; flex-direction: column; align-items: center;
-  animation: ci-foe-in 0.55s 0.15s cubic-bezier(0.3, 1.5, 0.5, 1) both;
-}
-.ci-foe.p-1 { width: clamp(70px, 20cqw, 230px); }
-.ci-foe.p-3 { width: clamp(90px, 30cqw, 340px); }
-.ci-foe.p-4 { width: clamp(100px, 36cqw, 400px); right: 2%; }
-.ci-foe .monster-art { width: 100%; filter: drop-shadow(0 0.6cqw 0.8cqw rgba(0, 0, 0, 0.28)); }
-.ci-foe-name {
-  margin-top: 0.4cqw; white-space: nowrap; font-size: clamp(10px, 1.9cqw, 20px); color: #fff; background: rgba(61, 43, 82, 0.86);
-  border-radius: 999px; padding: 0.1em 0.7em;
-}
-.ci-foe-stars { color: #fde047; font-size: clamp(9px, 1.5cqw, 16px); letter-spacing: 0.08em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.ci-foe { position: absolute; right: 6%; bottom: 4%; z-index: 2; width: 29cqw; display: flex; flex-direction: column; align-items: center; animation: ci-foe-in 0.5s 0.15s var(--ease-pop) both; }
+.ci-foe.p-1 { width: 24cqw; } .ci-foe.p-3 { width: 34cqw; } .ci-foe.p-4 { width: 40cqw; right: 2%; }
+/* prompt: the pills stand between the character (left) and the chimera (right) */
+.cutin[data-world='hunt-prompt'] .ci-foe { right: 1%; bottom: 3%; width: 23cqw; } .cutin[data-world='hunt-prompt'] .ci-foe.p-4 { width: 26cqw; right: -2%; } .cutin[data-world='hunt-prompt'] .ci-foe :is(.ci-foe-name, .ci-foe-stars) { display: none; }
+.ci-foe .monster-art { width: 100%; }
+.ci-foe-name { margin-top: 0.3cqw; padding: 0.16em 1em 0.04em; white-space: nowrap; font: 400 clamp(15px, 2.5cqw, max(32px, calc(var(--u, 1) * 32px)))/1.3 var(--font-display); color: #fff; background: #2b2328; border-radius: 999px; } .ci-foe-stars { font-size: clamp(14px, 2.1cqw, max(26px, calc(var(--u, 1) * 26px))); letter-spacing: 0.08em; color: #ffe83d; -webkit-text-stroke: 4px #2b2328; paint-order: stroke fill; }
 @keyframes ci-foe-in { from { transform: translateX(40%) scale(0.6); opacity: 0; } }
 .ci-foe.win.after .monster-svg, .ci-foe.win.after .monster-art.img img { animation: mon-poof 0.9s ease-in forwards; }
 .ci-foe.win.after .mon-puff { animation: mon-puff 0.9s ease-out forwards; transform-box: fill-box; transform-origin: 50% 50%; }
 .ci-foe.lose.after .mon-body, .ci-foe.lose.after .monster-art.img img { animation: mon-gloat 0.6s ease-in-out 3; }
-.ci-clash {
-  position: absolute; left: 52%; top: 36%; z-index: 3; font-size: clamp(24px, 9cqw, 96px); transform: translate(-50%, -50%) scale(0); opacity: 0;
-  animation: ci-clash 0.7s 0.55s cubic-bezier(0.3, 1.7, 0.5, 1) both;
-}
-@keyframes ci-clash { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 50% { transform: translate(-50%, -50%) scale(1.25) rotate(12deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0; } }
+.ci-clash { position: absolute; left: 52%; top: 42%; z-index: 5; font-size: 22cqw; transform: translate(-50%, -50%) scale(0); opacity: 0; animation: ci-clash 0.7s 0.55s var(--ease-pop) both; }
+@keyframes ci-clash { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 50% { transform: translate(-50%, -50%) scale(1.2) rotate(12deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0; } }
 .ci-coins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
-.ci-coins i {
-  position: absolute; left: calc(55% + (var(--x) - 50%) * 0.45); top: 40%; font-style: normal; font-size: clamp(14px, 3.4cqw, 38px);
-  animation: ci-coin 1.4s calc(var(--i) * 0.06s) cubic-bezier(0.2, 0.8, 0.4, 1) both;
-}
-@keyframes ci-coin { from { transform: translate(0, 0) scale(0.4); opacity: 0; } 30% { opacity: 1; } to { transform: translate(calc((var(--i) - 6) * 2.2cqw), 34cqh) scale(1); opacity: 0; } }
-.ci-slot.tumble { animation: ci-tumble 0.9s cubic-bezier(0.3, 1.2, 0.5, 1) forwards; }
-@keyframes ci-tumble { 0% { transform: translateX(-50%) rotate(0); } 35% { transform: translateX(-62%) translateY(-6%) rotate(-24deg); } 100% { transform: translateX(-58%) translateY(4%) rotate(-12deg); } }
+.ci-coins i { position: absolute; left: calc(55% + (var(--x) - 50%) * 0.45); top: 36%; font-style: normal; font-size: clamp(18px, 4.4cqw, max(54px, calc(var(--u, 1) * 54px))); animation: ci-coin 1.4s calc(var(--i) * 0.06s) cubic-bezier(0.2, 0.8, 0.4, 1) both; }
+@keyframes ci-coin { from { transform: translate(0, 0) scale(0.4); opacity: 0; } 30% { opacity: 1; } to { transform: translate(calc((var(--i) - 6) * 2.2cqw), 40cqh) scale(1); opacity: 0; } }
+.ci-slot.tumble { animation: ci-tumble 0.9s var(--ease-pop) forwards; } @keyframes ci-tumble { 0% { rotate: 0deg; } 35% { translate: -12% -6%; rotate: -24deg; } 100% { translate: -8% 4%; rotate: -12deg; } }
 
 /* ---------- 풀뽑기: stamp, grade badge, work weeds ---------- */
-.ci-weedpanel { position: absolute; right: 5%; top: 12%; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 1cqw; }
-.wd-stamp {
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: clamp(70px, 20cqw, 220px); aspect-ratio: 1; border-radius: 50%;
-  border: clamp(4px, 1cqw, 10px) double currentColor; color: #dc2626; background: rgba(255, 255, 255, 0.82); transform: rotate(-14deg) scale(2.2); opacity: 0;
-  font-weight: 900; line-height: 1.05; text-align: center;
-}
-.wd-stamp b { font-size: clamp(16px, 4.6cqw, 50px); }
-.wd-stamp small { font-size: clamp(9px, 1.8cqw, 20px); }
-.wd-stamp.fail { color: #64748b; }
-.ci-weedpanel.stamped .wd-stamp { animation: wd-stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
-@keyframes wd-stamp { to { transform: rotate(-14deg) scale(1); opacity: 1; } }
-.ci-weedpanel .wd-badge { opacity: 0; }
-.ci-weedpanel.stamped .wd-badge { animation: sm-pop 0.35s 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
-.ci-weedpanel:not(.exam) .wd-badge { opacity: 1; }
-.wd-badge {
-  display: inline-flex; align-items: baseline; gap: 0.3em; white-space: nowrap; font-weight: 800; font-size: clamp(10px, 2cqw, 22px);
-  background: #ecfccb; color: #3f6212; border: 0.3cqw solid #65a30d; border-radius: 999px; padding: 0.15em 0.8em;
-}
-.wd-badge b { font-size: 1.2em; color: #166534; }
-.wd-badge.lv-5 { background: linear-gradient(90deg, #fef08a, #bbf7d0); border-color: #ca8a04; }
-.ci-weedwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
-.ci-weedwork i { position: absolute; left: var(--x); bottom: 8%; font-style: normal; font-size: clamp(14px, 3.4cqw, 36px); animation: wd-pluck 1.3s calc(0.4s + var(--i) * 0.12s) ease-out both; }
-@keyframes wd-pluck { 0% { transform: translateY(0) rotate(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-40cqh) rotate(220deg); opacity: 0; } }
+.ci-weedpanel { position: absolute; right: 7%; top: 20%; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 1.6cqw; } .cutin[data-world='weed-prompt'] .ci-weedpanel { display: none; } /* the field card names the grade */
+.wd-stamp { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 23cqw; aspect-ratio: 1; box-sizing: border-box; color: #e0121f; background: rgba(255, 253, 245, 0.94); border: max(6px, 1.1cqw) double currentColor; border-radius: 50%; transform: rotate(-14deg) scale(2.2); opacity: 0; line-height: 1.05; text-align: center; }
+.wd-stamp b { font: 400 5.4cqw/1.1 var(--font-impact); } .wd-stamp small { font: 400 clamp(13px, 2.6cqw, max(32px, calc(var(--u, 1) * 32px)))/1.2 var(--font-display); } .wd-stamp.fail { color: #5a6a90; } .wd-stamp.fail b { font-size: 4.2cqw; }
+.ci-weedpanel.stamped .wd-stamp { animation: wd-stamp 0.35s var(--ease-pop) forwards; } @keyframes wd-stamp { to { transform: rotate(-14deg) scale(1); opacity: 1; } }
+.ci-weedpanel .wd-badge { opacity: 0; } .ci-weedpanel.stamped .wd-badge { animation: sm-pop 0.35s 0.45s var(--ease-pop) forwards; } .ci-weedpanel:not(.exam) .wd-badge { opacity: 1; }
+.wd-badge { display: inline-flex; align-items: baseline; gap: 0.3em; padding: 0.24em 1em 0.1em; white-space: nowrap; font: 800 clamp(14px, 2.5cqw, max(30px, calc(var(--u, 1) * 30px)))/1.3 var(--font-ui); color: #fff; background: #2f9d1c; border: 3px solid #fff; border-radius: 999px; box-shadow: 0 0 0 2px #1c5f10; } .wd-badge b { font: 400 1.2em/1 var(--font-display); color: #fff27a; } .wd-badge.lv-5 { background: linear-gradient(90deg, #e09400, #2f9d1c); }
+.ci-weedwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; } .ci-weedwork i { position: absolute; left: var(--x); bottom: 8%; font-style: normal; font-size: clamp(18px, 4.4cqw, max(52px, calc(var(--u, 1) * 52px))); animation: wd-pluck 1.3s calc(0.4s + var(--i) * 0.12s) ease-out both; }
+@keyframes wd-pluck { 0% { transform: translateY(0) rotate(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-46cqh) rotate(220deg); opacity: 0; } }
 
 /* ---------- 쿠지 box + tickets ---------- */
-.ci-kuji {
-  position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 4%; z-index: 4; display: flex; align-items: center; gap: 2cqw; max-width: 94%;
-  background: rgba(255, 244, 214, 0.92); border: 0.4cqw solid #e2504c; border-radius: 2cqw; padding: 1cqw 2cqw; box-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.25);
-}
-.ci-kuji-box { width: clamp(56px, 15cqw, 170px); flex: none; }
-.ci-kuji-box .kuji-box-svg { width: 100%; height: auto; display: block; }
-.ci-kuji.go .ci-kuji-box { animation: kuji-shake 0.25s 0.2s 3 ease-in-out; }
-@keyframes kuji-shake { 50% { transform: rotate(-4deg) translateY(-3%); } }
-.ci-kuji-tix { display: flex; flex-wrap: wrap; gap: 1.2cqw; min-width: 0; max-width: 64cqw; }
-.ci-kuji-slot { display: flex; flex-direction: column; align-items: center; gap: 0.3cqw; min-width: 0; }
-.ci-kuji-n { font-size: clamp(9px, 1.6cqw, 16px); max-width: 12cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3d2b52; unicode-bidi: isolate; }
-.ci-kuji-slot.me .ci-kuji-n { color: #c2410c; }
-.kuji-ticket { width: clamp(34px, 9cqw, 96px); aspect-ratio: 0.72; perspective: 400px; }
-.kt-in { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.ci-kuji.go .kt-in, .kuji-ticket.open .kt-in { transform: rotateY(180deg); transition-delay: var(--d, 0ms); }
-.kt-back, .kt-front {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 0.8cqw; backface-visibility: hidden;
-  border: 0.3cqw solid #3d2b52; font-weight: 900;
-}
-.kt-back { background: repeating-linear-gradient(45deg, #ffd2a3 0 0.8cqw, #fff4d6 0.8cqw 1.6cqw); font-size: clamp(14px, 4cqw, 40px); }
-.kt-front { transform: rotateY(180deg); background: #fff; color: var(--kc, #9aa5b1); }
-.kt-front i { font-style: normal; font-size: clamp(14px, 4.4cqw, 46px); line-height: 1; }
-.kt-front b { font-size: clamp(9px, 2cqw, 22px); }
-.kuji-ticket.won .kt-front { box-shadow: 0 0 0 0.4cqw var(--kc) inset; }
-.kuji-ticket.jackpot .kt-front { background: radial-gradient(circle, #fff8c5, #ffd6e5); box-shadow: 0 0 2cqw #ffd23f; }
-.kuji-plush {
-  position: absolute; left: 78%; bottom: 4%; z-index: 4; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%) scale(0);
-  animation: kuji-plush 0.8s cubic-bezier(0.3, 1.7, 0.5, 1) forwards;
-}
-.kp-toy { font-size: clamp(40px, 18cqw, 200px); line-height: 1; filter: drop-shadow(0 0 2cqw #ffe27a); }
-.kp-glow { position: absolute; inset: -20%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 238, 150, 0.9), transparent 65%); z-index: -1; }
-.kp-name { white-space: nowrap; font-size: clamp(10px, 2cqw, 22px); background: #ff5c8a; color: #fff; border-radius: 999px; padding: 0.1em 0.8em; }
-@keyframes kuji-plush { to { transform: translateX(-50%) scale(1); } }
-.ci-chip.kuji-rank { font-weight: 900; }
-.ci-chip.kuji-rank.r-1 { background: #ff5c8a; color: #fff; }
-.ci-chip.kuji-rank.r-2 { background: #ff9f43; color: #fff; }
-.ci-chip.kuji-rank.r-5 { opacity: 0.8; }
-.ci-kuji-prize { font-weight: 800; font-size: 0.82rem; color: #fde68a; }
+.cutin:not(.portrait):has(.ci-kuji) .cs-monitor { visibility: hidden; } /* the prize counter takes the monitor's place */
+.ci-kuji { position: absolute; left: 0; right: 0; top: 5%; z-index: 4; display: flex; align-items: center; gap: 2cqw; width: fit-content; max-width: 92%; box-sizing: border-box; margin: 0 auto; padding: 1.2cqw 2.4cqw; background: #fffdf5; border: max(4px, 0.6cqw) solid var(--g-red); border-radius: 2.4cqw; box-shadow: 0 0 0 3px #fff, 0 0.9cqw 0 3px rgba(30, 14, 26, 0.3); }
+.ci-kuji-box { flex: none; width: 17cqw; } .ci-kuji-box .kuji-box-svg { width: 100%; height: auto; display: block; } .ci-kuji.go .ci-kuji-box { animation: kuji-shake 0.25s 0.2s 3 ease-in-out; } @keyframes kuji-shake { 50% { transform: rotate(-5deg) translateY(-4%); } }
+.ci-kuji-tix { display: flex; flex-wrap: wrap; gap: 1.2cqw; min-width: 0; max-width: 62cqw; } .ci-kuji-slot { display: flex; flex-direction: column; align-items: center; gap: 0.4cqw; min-width: 0; }
+.ci-kuji-n { max-width: 14cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 clamp(13px, 1.9cqw, max(22px, calc(var(--u, 1) * 22px)))/1.3 var(--font-ui); color: #2a2226; unicode-bidi: isolate; } .ci-kuji-slot.me .ci-kuji-n { color: #d3121f; }
+.kuji-ticket { width: 11.5cqw; aspect-ratio: 0.74; perspective: 500px; } .kt-in { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.55s var(--ease-pop); } .ci-kuji.go .kt-in, .kuji-ticket.open .kt-in { transform: rotateY(180deg); transition-delay: var(--d, 0ms); }
+.kt-back, .kt-front { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border: max(2px, 0.36cqw) solid #2b2328; border-radius: 1cqw; backface-visibility: hidden; font-family: var(--font-display); }
+.kt-back { background: repeating-linear-gradient(45deg, #ff9d3d 0 1cqw, #ffe98a 1cqw 2cqw); font-size: 5cqw; } .kt-front { transform: rotateY(180deg); color: var(--kc, #8a7c84); background: #fff; } .kt-front i { font-style: normal; font-size: 5.6cqw; line-height: 1.1; } .kt-front b { font-size: clamp(14px, 2.7cqw, max(32px, calc(var(--u, 1) * 32px))); font-weight: 400; }
+.kuji-ticket.won .kt-front { box-shadow: 0 0 0 0.6cqw var(--kc) inset; } .kuji-ticket.jackpot .kt-front { background: radial-gradient(circle, #fffbd0, #ffc6de); }
+.kuji-plush { position: absolute; left: 80%; bottom: 2%; z-index: 6; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%) scale(0); animation: kuji-plush 0.7s var(--ease-pop) forwards; } .kp-toy { font-size: 20cqw; line-height: 1; } .kp-glow { position: absolute; inset: -20%; z-index: -1; background: radial-gradient(circle, rgba(255, 238, 150, 0.95), transparent 65%); } .kp-name { padding: 0.2em 1em 0.05em; white-space: nowrap; font: 400 clamp(14px, 2.6cqw, max(32px, calc(var(--u, 1) * 32px)))/1.3 var(--font-display); color: #fff; background: #ec3f96; border: 3px solid #fff; border-radius: 999px; } @keyframes kuji-plush { to { transform: translateX(-50%) scale(1); } }
+.ci-chip.kuji-rank { font-weight: 800; } .ci-chip.kuji-rank.r-1 { color: #fff; background: #ec3f96; } .ci-chip.kuji-rank.r-2 { color: #fff; background: #ff8a00; } .ci-kuji-prize { font-weight: 800; color: #ffe83d; }
 .cutin[data-kind='kuji'] .ci-cast { display: none; }
-.cutin.lotto .ci-kuji { z-index: 2; }
 
-/* ---------- prompt cards (cut-in .ci-opt and 2D .btn.choice) ---------- */
-.hw-card, .wd-card { display: grid; gap: 8px; margin-top: 8px; min-width: 0; }
-.hw-foe { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.hw-foe .hw-foe-art { width: 96px; flex: none; }
-.hw-foe-txt { display: flex; flex-direction: column; min-width: 0; }
-.hw-foe-txt b { font-size: 1.05rem; }
-.hw-stars { color: #b45309; font-weight: 800; letter-spacing: 0.04em; }
-.hw-foe.mini { gap: 6px; }
-.hw-foe.danger-hard .hw-stars { color: #b91c1c; }
-.hw-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.hw-opt, .wd-opt { display: flex !important; align-items: center; gap: 10px; text-align: left; min-width: 0; }
-.hw-opt .hw-body, .wd-opt .hw-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.hw-opt .hw-body b, .wd-opt .hw-body b { line-height: 1.2; overflow-wrap: anywhere; }
-.hw-opt small, .wd-opt small { font-size: 0.78rem; font-weight: 700; color: #57534e; }
-.hw-ic { font-size: 1.6rem; line-height: 1; flex: none; }
-.hw-opt.fight { border-color: #c0392b !important; }
-.hw-opt.fight .hw-ic { background: #fee2e2; border-radius: 12px; padding: 6px; }
-.hw-opt.run .hw-ic { background: #e0f2fe; border-radius: 12px; padding: 6px; }
-.hw-opt.fight .sm-chance i { background: linear-gradient(90deg, #f87171, #c0392b); }
-.hw-badges { display: flex; flex-wrap: wrap; gap: 4px; }
-.hw-badge { font-size: 0.72rem; font-weight: 800; background: #fef3c7; color: #92400e; border-radius: 999px; padding: 1px 8px; }
-.hw-reward { color: #a16207 !important; }
-.wd-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.wd-cur { font-weight: 800; }
-.wd-cur b { color: #3f6212; }
-.wd-ladder { display: inline-flex; gap: 3px; }
-.wd-ladder i {
-  font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 0.68rem; font-weight: 900;
-  background: #f1f5f9; color: #94a3b8; border: 2px solid #e2e8f0;
-}
-.wd-ladder i.on { background: #65a30d; color: #fff; border-color: #3f6212; }
-.wd-ladder i.next { border-color: #65a30d; color: #3f6212; border-style: dashed; }
-.wd-opt.work { border-color: #6ab04c !important; }
-.wd-opt.work .hw-ic { background: #ecfccb; border-radius: 12px; padding: 6px; }
-.wd-opt.exam .hw-ic { background: #fef9c3; border-radius: 12px; padding: 6px; }
-.wd-opt.exam .sm-chance i { background: linear-gradient(90deg, #a3e635, #4d7c0f); }
-.wd-why { color: #b91c1c !important; }
-.choice-list.world-choices { display: block; }
-/* cut-in (dark dialogue box): readable small texts */
-.ci-options .hw-opt small, .ci-options .wd-opt small, .ci-options .hw-foe-txt small { color: inherit; opacity: 0.85; }
-.ci-options .wd-cur, .ci-options .hw-foe-txt b { color: inherit; }
-.ci-options .wd-cur b { color: #bef264; }
-.ci-options .hw-stars { color: #fde047; }
-
-@media (max-width: 430px) {
-  .hw-opts { grid-template-columns: 1fr; gap: 8px; }
-  .hw-foe .hw-foe-art { width: 72px; }
-  .wd-ladder i { width: 19px; height: 19px; font-size: 0.62rem; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .monster-svg .mon-body, .ci-foe, .ci-clash, .ci-coins i, .ci-weedwork i, .ci-slot.tumble { animation: none !important; }
-  .ci-clash { display: none; }
-  .wd-stamp, .ci-weedpanel .wd-badge { opacity: 1; transform: rotate(-14deg) scale(1); animation: none !important; }
-  .ci-weedpanel .wd-badge { transform: none; }
-  .kt-in { transition: none; }
-  .kuji-plush { transform: translateX(-50%) scale(1); animation: none; }
+  .monster-svg .mon-body, .ci-foe, .ci-clash, .ci-coins i, .ci-weedwork i, .ci-slot.tumble { animation: none !important; } .ci-clash { display: none; }
+  .wd-stamp, .ci-weedpanel .wd-badge { opacity: 1; transform: rotate(-14deg); animation: none !important; } .ci-weedpanel .wd-badge { transform: none; } .kt-in { transition: none; } .kuji-plush { transform: translateX(-50%); animation: none; }
 }
 
 /* ---------- lobby: the room's world line ---------- */
 .world-line { margin: 4px 0 0; padding: 6px 10px; border-radius: 10px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; background: #f1f5f9; color: #334155; }
 .world-line[data-world='chiikawa'] { background: #fff1f2; color: #9f1239; }
-/* E2E-4: battle / field option text starts at the icon and wraps between words (「풀뽑/기」 in narrow side-by-side boxes) */
-.hw-opt, .wd-opt { justify-content: flex-start !important; }
-.hw-opt .hw-body, .wd-opt .hw-body { flex: 1 1 auto; }
-.hw-opt .hw-body b, .wd-opt .hw-body b, .hw-opt small, .wd-opt small, .wd-cur, .hw-foe-txt { word-break: keep-all; }
+/* upright phones: the chimera faces the character above the choices */
+.cutin.portrait.prompt:has(.ci-foe) .ci-panels { height: 100%; aspect-ratio: auto; } .cutin.portrait.prompt .ci-foe { left: auto; right: 4%; top: auto; bottom: 54%; width: 36%; height: auto; }

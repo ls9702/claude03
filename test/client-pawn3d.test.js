@@ -226,9 +226,10 @@ test('geometry: one merged vertex-coloured mesh with an inverted-hull outline in
   assert.equal(g.userData.triangles - noOutline.userData.triangles, hull);
   const line = meta.roster.characters[0].colors.line;
   const c = g.attributes.color;
-  const hex = (i) => `#${[c.getX(i), c.getY(i), c.getZ(i)].map((v) => Math.round(Math.min(1, Math.max(0, v ** (1 / 2.2))) * 255).toString(16).padStart(2, '0')).join('')}`;
+  const red = parseInt(line.slice(1, 3), 16);
   let hits = 0;
-  for (let i = 0; i < c.count; i += 3) if (hex(i).slice(1, 3) === line.slice(1, 3)) hits++;
+  // linear → display red within a rounding step of the ink
+  for (let i = 0; i < c.count; i += 3) if (Math.abs(Math.min(1, Math.max(0, c.getX(i) ** (1 / 2.2))) * 255 - red) <= 3) hits++;
   assert.ok(hits > 100, `outline vertices in the line colour (${hits})`);
   // flipped faces (cape inner side) and paint give extra colours without breaking the merge
   const cape = buildSpecsGeometry(charaSpecs({ character: 'hachiware', props: { back: 'cape' } }, meta));

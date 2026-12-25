@@ -21,8 +21,8 @@ import {
   treasuresOf,
   wishUnlockAt,
 } from '../public/js/shared/submaps.js';
-import { SUBMAP_SCENES, raceGateHtml, raceHtml, submapOptionsHtml, submapSceneBody, treasureArtHtml, treasureChestSvg, treasureListHtml } from '../public/js/ui/submapArt.js';
-import { PREFER_SVG_SCENES, SVG_SCENES, planCutins, resolveSceneBg, tagLabel, fallbackText } from '../public/js/ui/cutinMap.js';
+import { raceGateHtml, raceHtml, submapOptionsHtml, treasureArtHtml, treasureChestSvg, treasureListHtml } from '../public/js/ui/submapArt.js';
+import { planCutins, resolveSceneBg, tagLabel, fallbackText } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBannerGroup, isBigGroup, mergeGroups } from '../public/js/ui/cutinPolicy.js';
 
 const won = (n) => `${n}만원`;
@@ -178,12 +178,7 @@ test('treasures: info from /api/meta, per character list, value hidden until the
   assert.equal(treasureValueText({ uid: 'tr2', treasureId: 'old_coin', value: 0 }, { won }).fake, true); // no flag: 0 = fake
 });
 
-test('submap art: 4 distinct scene SVGs, race / gate / chest / option cards / treasure list markup', () => {
-  const bodies = SUBMAP_SCENES.map((s) => submapSceneBody(s));
-  assert.equal(new Set(bodies).size, 4);
-  for (const b of bodies) assert.ok(b.length > 300 && !/ id="/.test(b), 'no ids (the cut-in has one SVG gradient id)');
-  assert.match(submapSceneBody('temple'), /sm-bell/);
-  assert.equal(submapSceneBody('office'), null);
+test('submap art: race / gate / chest / option cards / treasure list markup', () => {
   const race = raceHtml(racePlan({ charId: 'c1', optionId: 'horse:2', result: 'horseWin', amount: 100 }));
   assert.equal((race.match(/class="sm-lane/g) ?? []).length, 3);
   assert.equal((race.match(/sm-lane chosen winner/g) ?? []).length, 1);
@@ -241,20 +236,16 @@ test('planCutins: submapEntered is never an anchor (the prompt follows); submapR
   assert.equal(planCutins([{ type: 'mvpDecided', charId: 'c1', cutin: true }]).length, 0);
 });
 
-test('resolveSceneBg: submap scenes draw their own SVG before a fallback background; generated art wins', () => {
-  for (const s of ['hometown', 'temple', 'jeju', 'casino']) {
-    assert.ok(SVG_SCENES.has(s));
-    assert.ok(PREFER_SVG_SCENES.has(s));
-  }
-  const presentation = { scenes: { temple: { bg: 'bg-temple' }, 'mountain-trail': { bg: 'bg-mountain' } }, sceneFallbacks: { temple: 'mountain-trail', casino: 'office' } };
+test('resolveSceneBg: submap scenes borrow a fitting picture until their own is delivered', () => {
+  const presentation = { scenes: { temple: { bg: 'bg-temple' }, 'mountain-trail': { bg: 'bg-mountain' }, stadium: { bg: 'bg-stadium' } }, sceneFallbacks: { temple: 'mountain-trail', casino: 'office' } };
   const only = (ids) => (id) => (ids.includes(id) ? `/a/${id}.webp` : null);
   const r = resolveSceneBg('temple', { presentation, assetUrl: only(['bg-mountain']) });
-  assert.equal(r.url, null);
-  assert.equal(r.svgScene, 'temple');
+  assert.deepEqual(r, { scene: 'mountain-trail', url: '/a/bg-mountain.webp', via: ['temple', 'mountain-trail'] });
   assert.equal(resolveSceneBg('temple', { presentation, assetUrl: only(['bg-temple', 'bg-mountain']) }).url, '/a/bg-temple.webp');
-  assert.equal(resolveSceneBg('casino', { presentation, findBg: (s) => (s === 'office' ? '/o.webp' : null) }).svgScene, 'casino');
+  // a horse race in the stadium, not in the office of the generic chain
+  assert.equal(resolveSceneBg('casino', { presentation, assetUrl: only(['bg-stadium']), findBg: (x) => (x === 'office' ? '/o.webp' : null) }).url, '/a/bg-stadium.webp');
   // Stage 7 behaviour unchanged: shop still borrows the office background
-  assert.equal(resolveSceneBg('shop', { presentation: { sceneFallbacks: { shop: 'office' } }, findBg: (s) => (s === 'office' ? '/o.webp' : null) }).url, '/o.webp');
+  assert.equal(resolveSceneBg('shop', { presentation: { sceneFallbacks: { shop: 'office' } }, findBg: (x) => (x === 'office' ? '/o.webp' : null) }).url, '/o.webp');
 });
 
 test('policy: treasure finds minor unless mine; jackpots / big wins / 산신령 wishes big; passes are banners', () => {

@@ -28,8 +28,8 @@ import {
   weedPrompt,
   worldTags,
 } from '../public/js/shared/worldPlay.js';
-import { WORLD_SCENES, gradeLadderHtml, huntOptionsHtml, kujiBoxSvg, kujiTicketHtml, monsterSvg, passStampHtml, weedOptionsHtml, worldOptionsHtml, worldSceneBody } from '../public/js/ui/worldArt.js';
-import { DEFAULT_SCENE_FALLBACKS, PREFER_SVG_SCENES, SVG_SCENES, WORLD_ANCHORS, fallbackText, planCutins, resolveSceneBg, tagLabel } from '../public/js/ui/cutinMap.js';
+import { gradeLadderHtml, huntOptionsHtml, kujiBoxSvg, kujiTicketHtml, monsterSvg, passStampHtml, weedOptionsHtml, worldOptionsHtml } from '../public/js/ui/worldArt.js';
+import { DEFAULT_SCENE_FALLBACKS, SCENE_STAND_INS, WORLD_ANCHORS, fallbackText, planCutins, resolveSceneBg, tagLabel } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBannerGroup, isBigGroup, isWeedWorkGroup, mergeGroups } from '../public/js/ui/cutinPolicy.js';
 import { WORLD_JOB_FALLBACK, jobInfo, meritNeed, optionExtras, requirementList } from '../public/js/shared/growth.js';
 import { itemInfo, lottoRows } from '../public/js/shared/cards.js';
@@ -232,15 +232,6 @@ test('art: four distinct chimeras (no NaN / ids), battle + field cards (data-cho
   assert.match(passStampHtml(false), /불합격/);
   assert.match(kujiTicketHtml({ rank: 1, jackpot: true, won: true, label: '1등', icon: '🧸' }, { delay: 900 }), /jackpot.*--d:900ms/);
   assert.match(kujiBoxSvg(), /쿠지/);
-  assert.deepEqual(WORLD_SCENES, ['weed-field', 'hunt-forest', 'ramen-shop', 'kuji']);
-  for (const s of WORLD_SCENES) {
-    const body = worldSceneBody(s);
-    assert.ok(body && body.length > 200, s);
-    noNaN(body, s);
-    assert.ok(!/\sid="/.test(body), `${s}: no ids`);
-  }
-  assert.match(worldSceneBody('ramen-shop'), /郎/);
-  assert.equal(worldSceneBody('office'), null);
 });
 
 test('cut-ins: huntResult / weedResult anchors, 토벌 run = a lone banner group, kuji plush folds into the draw, tags, scenes', () => {
@@ -281,13 +272,18 @@ test('cut-ins: huntResult / weedResult anchors, 토벌 run = a lone banner group
   assert.equal(kg[0].treasure.treasureId, 'kuji_plush');
   // a tile treasure stays its own cut-in
   assert.equal(planCutins([{ type: 'treasureFound', charId: 'c1', treasureId: 'gold_crown', source: 'tile' }]).length, 1);
-  // scenes: the 치이카와 SVG scenes beat the fallback chain until their bg art is accepted; the defaults mirror tones.json
-  for (const s of WORLD_SCENES) {
-    assert.ok(SVG_SCENES.has(s) && PREFER_SVG_SCENES.has(s), s);
-    assert.deepEqual(resolveSceneBg(s, { presentation: tones }), { scene: s, url: null, svgScene: s, via: [s] });
-  }
-  for (const k of [...WORLD_SCENES, 'workshop', 'sento', 'bookstore', 'cafe', 'park', 'house']) assert.equal(DEFAULT_SCENE_FALLBACKS[k], tones.sceneFallbacks[k], k);
-  assert.equal(resolveSceneBg('sento', { presentation: tones }).svgScene, 'office', 'sento → house → office');
+  // scenes: a delivered bg wins, else a picture that fits the place (the defaults mirror tones.json), else the tone pattern
+  const pictures = new Set(['park', 'mountain-trail', 'kitchen', 'shop', 'office', 'stadium', 'stage', 'wedding-hall']);
+  const findBg = (x) => (pictures.has(x) ? `/bg/${x}.webp` : null);
+  const shown = (x) => resolveSceneBg(x, { presentation: tones, findBg }).url;
+  assert.equal(shown('weed-field'), '/bg/park.webp');
+  assert.equal(shown('hunt-forest'), '/bg/mountain-trail.webp');
+  assert.equal(shown('ramen-shop'), '/bg/kitchen.webp');
+  assert.equal(shown('kuji'), '/bg/shop.webp');
+  assert.equal(shown('house'), '/bg/park.webp', 'not the office of the generic chain');
+  for (const k of ['workshop', 'sento', 'bookstore', 'holiday']) assert.equal(shown(k), null, `${k}: no picture fits`);
+  for (const [k, v] of Object.entries(SCENE_STAND_INS)) assert.ok(v === null || pictures.has(v), k);
+  for (const k of ['weed-field', 'hunt-forest', 'ramen-shop', 'kuji', 'workshop', 'sento', 'bookstore', 'cafe', 'park', 'house']) assert.equal(DEFAULT_SCENE_FALLBACKS[k], tones.sceneFallbacks[k], k);
   assert.equal(resolveSceneBg('weed-field', { presentation: tones, findBg: (s) => (s === 'weed-field' ? '/bg/weed.webp' : null) }).url, '/bg/weed.webp', 'accepted art wins');
 });
 

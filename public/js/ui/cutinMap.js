@@ -614,44 +614,40 @@ export function resolveCharacterArt(character, { pose = 'idle', expression = nul
 
 // ---------- scenes (Stage 7: scene fallbacks) ----------
 /**
- * Background of a cut-in scene: the scene's own generated bg (tones.json `scenes[scene].bg`, else
- * `findAsset({kind:'bg', scene})`); when missing, follow `sceneFallbacks` (stage→wedding-hall, shop→office, …) up
- * to 4 hops; else the first scene of that chain the cut-in can draw as SVG (`SVG_SCENES`).
+ * Picture of a cut-in scene: the scene's own generated bg (tones.json `scenes[scene].bg`, else `findAsset({kind:'bg', scene})`); while it
+ * is not there yet, the stand-in of `SCENE_STAND_INS`, else the `sceneFallbacks` chain (stage→wedding-hall, shop→office, …), up to 4 hops.
+ * `url: null` = no picture fits → the window shows the tone pattern (we never draw scenes ourselves; a delivered bg shows up on its own).
  * @param {string} scene
  * @param {{presentation?: object, assetUrl?: (id) => string|null, findBg?: (scene) => string|null}} ctx
- * @returns {{scene: string, url: string|null, svgScene: string, via: string[]}}
+ * @returns {{scene: string, url: string|null, via: string[]}} `scene` = whose picture it is
  */
 export function resolveSceneBg(scene, { presentation = {}, assetUrl = () => null, findBg = () => null } = {}) {
-  const none = { scene: scene ?? 'none', url: null, svgScene: 'none', via: [] };
-  if (!scene || scene === 'none') return none;
+  if (!scene || scene === 'none') return { scene: scene ?? 'none', url: null, via: [] };
   const scenes = presentation?.scenes ?? {};
   const fb = presentation?.sceneFallbacks && typeof presentation.sceneFallbacks === 'object' ? presentation.sceneFallbacks : DEFAULT_SCENE_FALLBACKS;
   const via = [];
-  for (let s = scene; s && !via.includes(s) && via.length < 5; s = fb[s]) {
+  for (let s = scene; s && !via.includes(s) && via.length < 5; s = s in SCENE_STAND_INS ? SCENE_STAND_INS[s] : fb[s]) {
     via.push(s);
     const bgId = scenes[s]?.bg;
     const url = (bgId && assetUrl(bgId)) || findBg(s) || null;
-    if (url) return { scene: s, url, svgScene: s, via };
-    if (s === scene && PREFER_SVG_SCENES.has(scene)) return { scene, url: null, svgScene: scene, via };
+    if (url) return { scene: s, url, via };
   }
-  return { scene, url: null, svgScene: via.find((x) => SVG_SCENES.has(x)) ?? scene, via };
+  return { scene, url: null, via };
 }
 /**
- * Stage 9 submap scenes: their own SVG (시골집 · 산사 · 제주도 · 경마장) beats a fallback chain's generic background; 세계 설정:
- * 풀밭 · 토벌 숲 · 라멘 가게 「郎」 · 쿠지 가게 too (ui/worldArt.js).
+ * Better stand-ins than the generic chain (a horse race in an office, 설날 in a wedding hall …) while a scene has no picture of its own;
+ * null = the tone pattern.
  */
-export const PREFER_SVG_SCENES = new Set(['hometown', 'temple', 'jeju', 'casino', 'weed-field', 'hunt-forest', 'ramen-shop', 'kuji', 'island', 'farm', 'auction']);
+export const SCENE_STAND_INS = Object.freeze({ house: 'park', jeju: 'park', farm: 'park', casino: 'stadium', island: 'stage', workshop: null, sento: null, bookstore: null, holiday: null });
 /** Contract default of tones.json `sceneFallbacks` (used when the server doesn't send it). */
 export const DEFAULT_SCENE_FALLBACKS = Object.freeze({
   stage: 'wedding-hall', stadium: 'mountain-trail', gym: 'mountain-trail', army: 'mountain-trail', space: 'mountain-trail',
   campus: 'school', kitchen: 'office', police: 'office', shop: 'office', lab: 'hospital', holiday: 'wedding-hall',
-  // Stage 9 submaps (drawn as SVG here anyway, see PREFER_SVG_SCENES)
+  // Stage 9 submaps
   hometown: 'mountain-trail', temple: 'mountain-trail', jeju: 'mountain-trail', casino: 'studio',
-  // 세계 설정 (치이카와 모드 scenes; weed-field / hunt-forest / ramen-shop / kuji are drawn as SVG here)
+  // 세계 설정 (치이카와 모드 scenes)
   'weed-field': 'park', 'hunt-forest': 'mountain-trail', 'ramen-shop': 'kitchen', workshop: 'office', sento: 'house', bookstore: 'office', cafe: 'kitchen', kuji: 'shop',
   park: 'mountain-trail', house: 'office',
-  // 노년 역전 (한방역전섬 · 빈곤 농장 · 경매장 are drawn as SVG here: ui/seniorArt.js)
+  // 노년 역전 (한방역전섬 · 빈곤 농장 · 경매장)
   island: 'jeju', farm: 'hometown', auction: 'shop',
 });
-/** Scenes the cut-in can draw as SVG without a generated background. */
-export const SVG_SCENES = new Set(['school', 'office', 'hospital', 'wedding-hall', 'mountain-trail', 'studio', 'shop', 'holiday', 'hometown', 'temple', 'jeju', 'casino', 'weed-field', 'hunt-forest', 'ramen-shop', 'kuji', 'island', 'farm', 'auction']);

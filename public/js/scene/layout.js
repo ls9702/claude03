@@ -1,83 +1,44 @@
-// Track layout for the 3D board (pure: no three.js / DOM → unit-tested in node).
+// Where every tile of the shown era lies (pure: no three.js / DOM → unit-tested in node).
 //
-// Loop maps (원작식 순환 맵): every era is its own closed loop and the board shows ONLY the current shared era
-// (`room.eraIndex`). `layoutBoard(board, {eraIndex})` lays that era out on a closed curve whose shape depends on
-// the era id (ERA_SHAPES: baby round blob, elem schoolyard track, middle bean, high rounded triangle, young wide race
-// track, middle_age egg, senior five-lobed hill path). Tiles sit every `spacing` units of arc length; tile 0 (출발)
-// is on the near side (towards the camera) and the walk goes left → right there (counter-clockwise on screen).
+// The board shows ONLY the current shared era (`room.eraIndex`). `layoutBoard(board, {eraIndex})` puts its tiles on a right-angled
+// course (track.js: one lattice step = one tile, whole corner tiles, another silhouette per era): the tiles touch each other like a
+// strip of road. Loops walk counter-clockwise on screen (the near side to the right), tile 0 (출발) is on the near side.
 //
-// Route eras (young / middle_age): the main ring holds `fork` (routeChoice stop) and `rejoin` = fork + 1; the three
-// equal-length route tracks run between them — career on the ring itself, love bulging outwards (+normal) and money
-// inwards (−normal) with smoothstep ramps — so one lap is main + R tiles long whichever route is taken. The branch
-// zone is centred on the near side of the loop.
+// Branch eras (young / middle_age): the main course holds `fork` (routeChoice stop) and `rejoin` = fork + 1; between them run three
+// lanes with the same number of tiles — 단짝 outside, 일 in the middle, 보물 inside — which leave the fork in three directions and meet
+// again at the merge. The final era (senior: `loop: false, final: true`) is an open winding road from the start to the goal gate.
 //
-// ADDENDUM A: the final era (senior, `loop: false, final: true`) is a LINEAR race to the goal — laid out as an open,
-// winding hill road (left → right, gentle S curves) with the goal at its end (`closed: false`).
-//
-// Coordinates: ground plane x/z (y is up). The camera looks from +z, so "near" = +z; `+normal` (−tz, tx) of the
-// counter-clockwise walk points outwards everywhere.
-import { arcLengths, pointAt, resample, smoothstep, yawOf, prng, clamp, catmullRom } from './math.js';
+// Coordinates: ground plane x / z (y is up), the default camera looks from +z ("near" = +z). `heading` = driving direction in radians,
+// 0 = +z, atan2(dx, dz). The town is planned on the same lattice (`layout.grid`, see town.js).
+import { arcLengths, pointAt, yawOf } from './math.js';
+import { ROUTE_COLORS as THEME_ROUTES } from '../shared/theme.js';
+import { TILE_STEP, STOP_WEIGHT, branchCourse, courseLabel, finalCourse, loopCourse, sliceCourse } from './track.js';
 
 export const ROUTE_ORDER = ['love', 'career', 'money'];
-/** Sideways offset sign of each route (+ = outwards, − = inside the loop). */
+/** Which side of the middle lane a lane starts on (+ = outside, − = inside the loop). */
 export const ROUTE_SIDE = { love: 1, career: 0, money: -1 };
-export const ROUTE_COLORS = { love: '#ff6fae', career: '#4f8ee0', money: '#e0a91a' };
-export const LAYOUT_DEFAULTS = { spacing: 2.4, routeWidth: 4.6, samples: 960 };
+export const ROUTE_COLORS = THEME_ROUTES;
+/** Tile length along the road, tile width, the white kerb around it (world units). */
+export const LAYOUT_DEFAULTS = { spacing: TILE_STEP, tileWidth: TILE_STEP, kerb: 0.17 };
+/** Height of the drawn tile faces: pieces stand on it. */
+export const TILE_TOP = 0.32;
+/** Tiles drawn as a raised bigger plate with the red frame. */
+export const STOP_TILES = new Set(['start', 'salary', 'stop', 'island', 'goal']);
+/** Tiles with a side pad and a small landmark. */
+export const DETOUR_TILES = new Set(['pass', 'hometown', 'temple', 'jeju', 'reversal', 'hunt', 'weed']);
 
-/** Visual theme per era id (ground tint + prop mix + landmarks). Unknown eras use `default`. */
+/** Sign emoji + ground colour (2D / fallback) per era id. The town itself: town.js. */
 export const ERA_THEMES = {
-  baby: { ground: '#a4dc8c', landmarks: ['hospital', 'house'], props: [['tree', 5], ['bush', 4], ['house', 2]], sign: '🍼' },
-  elem: { ground: '#aadf88', landmarks: ['school'], props: [['tree', 5], ['bush', 2], ['house', 2]], sign: '🎒' },
-  middle: { ground: '#a1d882', landmarks: ['school'], props: [['tree', 4], ['house', 2], ['apartment', 2]], sign: '📚' },
-  high: { ground: '#98d07d', landmarks: ['school', 'academy'], props: [['tree', 3], ['apartment', 3], ['house', 1]], sign: '📝' },
-  young: { ground: '#92cb7a', landmarks: ['campus', 'wedding', 'office'], props: [['apartment', 4], ['office', 3], ['tree', 3]], sign: '🌱' },
-  middle_age: { ground: '#8cc477', landmarks: ['office', 'wedding', 'hospital'], props: [['apartment', 3], ['office', 3], ['tree', 3], ['house', 1]], sign: '💼' },
-  senior: { ground: '#9bc882', landmarks: ['temple', 'hanok'], props: [['hanok', 3], ['pine', 4], ['tree', 2]], sign: '🍵' },
-  default: { ground: '#9dd384', landmarks: ['house'], props: [['tree', 5], ['house', 2]], sign: '⭐' },
+  baby: { ground: '#a5e36b', sign: '🍼' },
+  elem: { ground: '#93dc55', sign: '🎒' },
+  middle: { ground: '#86d84f', sign: '📚' },
+  high: { ground: '#b9d458', sign: '📝' },
+  young: { ground: '#8fd957', sign: '🌱' },
+  middle_age: { ground: '#c3cf5b', sign: '💼' },
+  senior: { ground: '#e9f1f6', sign: '🍵' },
+  default: { ground: '#93dc55', sign: '⭐' },
 };
 export const themeFor = (eraId) => ERA_THEMES[eraId] ?? ERA_THEMES.default;
-
-/** Footprint radius per prop type (for spacing / collision with the track). */
-export const PROP_RADIUS = {
-  tree: 0.9, pine: 0.8, bush: 0.6, house: 1.7, apartment: 2.0, office: 1.9, hanok: 1.9,
-  school: 3.6, academy: 2.4, campus: 3.8, hospital: 2.6, wedding: 2.6, temple: 3.2, mountain: 7,
-};
-/** Rough height per prop type (props.js geometry, max variant) — for the "never hides the track" rule. */
-export const PROP_HEIGHT = {
-  house: 2.4, apartment: 7.6, office: 9.6, hanok: 2.2, school: 4.6, academy: 3.4, campus: 4.2, hospital: 2.8, wedding: 5.1, temple: 3, mountain: 9,
-};
-
-/** Props that would hide the track when standing between it and the camera. */
-export const TALL_PROPS = new Set(['apartment', 'office', 'school', 'academy', 'campus', 'hospital', 'wedding', 'temple', 'hanok', 'house']);
-/** Default camera azimuths (landscape / portrait, board3d `defaultOrbit`) and the tangent of the default polar angle. */
-export const VIEW_AZIMUTHS = [-0.3, -1.15];
-const VIEW_TAN = 1.45;
-
-// ---------- era shapes ----------
-const polar = (sx, sz, f) => (t) => {
-  const r = f(t);
-  return { x: sx * r * Math.cos(t), z: sz * r * Math.sin(t) };
-};
-const superellipse = (a, b, n) => (t) => {
-  const c = Math.cos(t);
-  const s = Math.sin(t);
-  return { x: a * Math.sign(c) * Math.abs(c) ** (2 / n), z: b * Math.sign(s) * Math.abs(s) ** (2 / n) };
-};
-/**
- * Closed-loop shape per era id: a parametric curve t ∈ [0, 2π) on a unit-ish scale (scaled to the lap length).
- * Every shape is star-shaped around the origin (no self-intersection) with gentle curvature.
- */
-export const ERA_SHAPES = {
-  baby: { label: '둥근 놀이터', fn: polar(1.15, 0.92, (t) => 1 + 0.1 * Math.sin(3 * t + 0.4)) },
-  elem: { label: '학교 운동장 트랙', fn: superellipse(1.45, 0.85, 4) },
-  middle: { label: '강낭콩 산책로', fn: (t) => ({ x: 1.35 * Math.cos(t), z: 0.8 * Math.sin(t) + 0.2 * Math.cos(2 * t) }) },
-  high: { label: '삼각 등굣길', fn: polar(1.2, 0.95, (t) => 1 + 0.12 * Math.sin(3 * t)) },
-  young: { label: '청춘 레이스 트랙', fn: superellipse(1.7, 0.85, 2.6) },
-  middle_age: { label: '달걀 순환로', fn: polar(1.5, 0.95, (t) => 1 + 0.16 * Math.cos(t) - 0.06 * Math.cos(2 * t)) },
-  senior: { label: '꽃잎 산책길', fn: polar(1.1, 0.95, (t) => 1 + 0.07 * Math.cos(5 * t)) },
-  default: { label: '순환 코스', fn: polar(1.2, 0.9, () => 1) },
-};
-export const shapeFor = (eraId) => ERA_SHAPES[eraId] ?? ERA_SHAPES.default;
 
 /** Number of main-ring slots + route slots of one lap. */
 export function lapSlots(era) {
@@ -95,183 +56,268 @@ export function forkOf(era) {
   return { fork, rejoin, R: era.routes[Object.keys(era.routes)[0]]?.tiles.length ?? 0 };
 }
 
-/**
- * Closed dense polyline of an era's shape, counter-clockwise on screen, scaled so its length is `length`.
- * @returns {{ring: {x,z}[] (first point repeated at the end), acc: number[], perimeter: number, near: number}}
- *   `near` = arc position of the point closest to the camera (max z)
- */
-export function eraRing(eraId, length, samples = LAYOUT_DEFAULTS.samples) {
-  const fn = shapeFor(eraId).fn;
-  const raw = [];
-  for (let k = 0; k < samples; k++) raw.push(fn(-(2 * Math.PI * k) / samples)); // decreasing t → counter-clockwise on screen
-  raw.push({ ...raw[0] });
-  const acc0 = arcLengths(raw);
-  const sc = length / acc0.at(-1);
-  const ring = raw.map((p) => ({ x: p.x * sc, z: p.z * sc }));
-  const acc = acc0.map((a) => a * sc);
-  let bi = 0;
-  for (let i = 1; i < samples; i++) if (ring[i].z > ring[bi].z) bi = i;
-  return { ring, acc, perimeter: acc.at(-1), near: acc[bi] };
-}
+const bisect = (a, b) => {
+  const x = a[0] + b[0];
+  const z = a[1] + b[1];
+  const l = Math.hypot(x, z);
+  return l > 1e-6 ? [x / l, z / l] : b;
+};
 
 /**
- * Lay out ONE era of a (loop) board in world space.
+ * Lay out ONE era of a board in world space.
  * @param {{eras: object[]}} board  room.board
- * @param {{eraIndex?: number, spacing?: number, routeWidth?: number}} opts
+ * @param {{eraIndex?: number}} opts  the shown era (clamped)
  * @returns {{
- *   loop: true, eraIndex, spacing, routeWidth, ring: {x,z}[], perimeter,
- *   tiles: Record<string, {id,x,z,yaw,type,eraIndex,route,index,s?}>,
- *   startId: string, start: {x,z,yaw},
- *   era: {index,id,name,shape,lap,fork,rejoin,center:{x,z},bounds,tileIds:string[],
- *         routes?: Record<string,{tileIds:string[],ribbon:{x,z}[],label:{x,z},start:{x,z},end:{x,z}}>},
- *   eras: object[] (= [era]), bounds
- * }}
+ *   loop: boolean, closed: boolean, eraIndex, spacing, ring: {x, z}[] (dense driving line of the main course + the middle lane; closed:
+ *   first point repeated), perimeter, origin (arc position of tile 0), startId, start: {x, z, yaw}, goalId?,
+ *   tiles: {[id]: {id, x, z, yaw, heading, w, d, dir, out, corner, big, type, eraIndex, route, index, s?}} (w / d = world size in x / z),
+ *   links: {x, z, w, d, dir, out, corner}[] (rainbow road without tiles), via: {'<from>><to>': {x, z}[]},
+ *   grid: {step, x0, z0, nx, nz, used: Set<'i,k'>} (the lattice: node i,k lies at x0 + i·step, z0 + k·step),
+ *   era: {id, index, name, shape, lap, fork, rejoin, tileIds, center, bounds, routes?: {[route]: {tileIds, ribbon, label, start, end}}},
+ *   eras: [era], bounds }}
  */
 export function layoutBoard(board, opts = {}) {
-  const o = { ...LAYOUT_DEFAULTS, ...opts };
-  const S = o.spacing;
-  const W = o.routeWidth;
   const eras = board?.eras ?? [];
-  const eraIndex = clamp(Math.floor(Number(o.eraIndex) || 0), 0, Math.max(0, eras.length - 1));
+  const eraIndex = Math.max(0, Math.min(eras.length - 1, opts.eraIndex ?? 0));
   const era = eras[eraIndex] ?? { id: 'default', name: '', tiles: [] };
-  if (era.loop === false) return layoutLinear(era, eraIndex, o);
-  const main = era.tiles ?? [];
-  const fk = forkOf(era);
-  const R = fk?.R ?? 0;
-  const slots = Math.max(3, main.length + R);
-  const { ring, acc, perimeter, near } = eraRing(era.id, slots * S, o.samples);
-  const P = perimeter;
-  const wrap = (s) => ((s % P) + P) % P;
-  const at = (s) => pointAt(ring, wrap(s), acc);
-  // origin (arc position of main tile 0): start on the near side; a route era centres its branch zone there instead
-  const origin = fk ? near - (fk.fork * S + ((R + 1) * S) / 2) : near;
-  const mainArc = (i) => origin + (fk && i > fk.fork ? i + R : i) * S;
-
+  const linear = era.loop === false;
   const tiles = {};
-  const put = (tile, p, extra) => {
-    tiles[tile.id] = { id: tile.id, x: p.x, z: p.z, yaw: yawOf(p.tx, p.tz), type: tile.type, eraIndex, ...extra };
+  const links = [];
+  const via = {};
+  const used = new Set();
+  const step = TILE_STEP;
+  const width = LAYOUT_DEFAULTS.tileWidth;
+  const main = era.tiles ?? [];
+  const M = main.length;
+  const weightOf = (t) => (t && STOP_TILES.has(t.type) ? STOP_WEIGHT : 1);
+  const put = (t, cell, route) => {
+    const mid = bisect(cell.dir, cell.out);
+    const along = cell.len * step;
+    const horizontal = cell.dir[0] !== 0;
+    const straight = !cell.corner;
+    tiles[t.id] = {
+      id: t.id,
+      x: cell.x * step,
+      z: cell.z * step,
+      yaw: yawOf(mid[0], mid[1]),
+      heading: yawOf(mid[0], mid[1]),
+      w: straight && horizontal ? along : width,
+      d: straight && !horizontal ? along : width,
+      dir: cell.dir,
+      out: cell.out,
+      corner: cell.corner,
+      big: STOP_TILES.has(t.type),
+      type: t.type,
+      eraIndex,
+      route,
+      index: t.index ?? Number(String(t.id).split(':').pop()),
+    };
   };
-  const out = { index: eraIndex, id: era.id, name: era.name ?? '', shape: shapeFor(era.id).label, lap: slots, fork: fk?.fork ?? null, rejoin: fk?.rejoin ?? null, tileIds: [] };
-  main.forEach((t, index) => {
-    const s = mainArc(index);
-    put(t, at(s), { route: 'main', index, s: wrap(s - origin) });
-    out.tileIds.push(t.id);
-  });
-  if (fk) {
-    const sStop = mainArc(fk.fork);
-    const sMerge = sStop + (R + 1) * S;
-    out.routes = {};
+  const mark = (path) => {
+    for (let i = 1; i < path.length; i++) {
+      const [a, b] = [path[i - 1], path[i]];
+      const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+      for (let k = 0; k <= n; k++) used.add(`${a[0] + ((b[0] - a[0]) * k) / (n || 1)},${a[1] + ((b[1] - a[1]) * k) / (n || 1)}`);
+    }
+  };
+
+  const slot = forkOf(era);
+  let course;
+  let fork = null;
+  if (slot) {
+    fork = slot.fork;
+    course = branchCourse(era.id, slot.R + 1, Math.max(1, M - 1));
+    // main: merge → … → tile 0 → … → fork
+    const F = course.love[0];
+    const J = course.love.at(-1);
+    const rest = Math.max(0, M - 2);
+    const cut = sliceCourse(course.main, { count: rest, weight: (i) => weightOf(main[(slot.rejoin + 1 + i) % M]) });
+    cut.cells.forEach((cell, i) => put(main[(slot.rejoin + 1 + i) % M], cell, 'main'));
+    const inDir = [Math.sign(F[0] - course.main.at(-2)[0]), Math.sign(F[1] - course.main.at(-2)[1])];
+    const outDir = [Math.sign(course.main[1][0] - J[0]), Math.sign(course.main[1][1] - J[1])];
+    if (M > 0) put(main[fork], { x: F[0], z: F[1], len: 1, dir: inDir, out: inDir, corner: false }, 'main');
+    if (M > 1) put(main[slot.rejoin], { x: J[0], z: J[1], len: 1, dir: outDir, out: outDir, corner: false }, 'main');
+    for (const l of cut.links) links.push(l);
+    if (cut.links.length && M > 2) via[`${main[slot.rejoin].id}>${main[(slot.rejoin + 1) % M].id}`] = linkPoints(cut.links, step);
     for (const key of Object.keys(era.routes)) {
-      const side = ROUTE_SIDE[key] ?? 0;
-      const ribbon = routeRibbon(at, sStop, sMerge, side * W, R);
-      const pts = resample(ribbon, R + 2);
-      const ids = [];
-      era.routes[key].tiles.forEach((t, index) => {
-        const p = pts[index + 1];
-        const prev = pts[index];
-        const next = pts[index + 2];
-        tiles[t.id] = { id: t.id, x: p.x, z: p.z, yaw: yawOf(next.x - prev.x, next.z - prev.z), type: t.type, eraIndex, route: key, index };
-        ids.push(t.id);
-      });
-      const mid = pointAt(ribbon, arcLengths(ribbon).at(-1) / 2);
-      out.routes[key] = {
-        tileIds: ids,
-        ribbon: ribbon.map((p) => ({ x: p.x, z: p.z })),
-        label: { x: mid.x, z: mid.z },
-        start: { x: ribbon[0].x, z: ribbon[0].z },
-        end: { x: ribbon.at(-1).x, z: ribbon.at(-1).z },
-      };
+      const list = era.routes[key].tiles;
+      const lane = sliceCourse(course[key] ?? course.career, { count: list.length, maxLen: 1.7, weight: (i) => weightOf(list[i]) });
+      lane.cells.forEach((cell, i) => put(list[i], cell, key));
+    }
+    for (const p of Object.values(course)) mark(p);
+  } else if (linear) {
+    course = finalCourse(era.id, Math.max(2, M));
+    sliceCourse(course.main, { count: M, ends: true, weight: (i) => weightOf(main[i]) }).cells.forEach((cell, i) => put(main[i], cell, 'main'));
+    mark(course.main);
+  } else {
+    course = loopCourse(era.id, Math.max(12, M));
+    const cut = sliceCourse(course.main, { count: Math.max(12, M), closed: true, weight: (i) => weightOf(main[i]) });
+    // a (test) loop with fewer than 12 tiles leaves the rest of the course as rainbow road
+    cut.cells.forEach((cell, i) => (main[i] ? put(main[i], cell, 'main') : links.push(cell)));
+    if (M > 0 && M < 12) via[`${main[M - 1].id}>${main[0].id}`] = linkPoints(cut.cells.slice(M), step);
+    mark(course.main);
+  }
+
+  // centre the course on the origin
+  const pts = Object.values(course).flat();
+  const b0 = boundsOf(pts.map(([x, z]) => ({ x, z })));
+  const x0 = (-(b0.minX + b0.maxX) / 2) * step;
+  const z0 = (-(b0.minZ + b0.maxZ) / 2) * step;
+  for (const t of Object.values(tiles)) {
+    t.x += x0;
+    t.z += z0;
+  }
+  for (const list of Object.values(via)) for (const p of list) {
+    p.x += x0;
+    p.z += z0;
+  }
+  const roads = links.map((l) => {
+    const horizontal = l.dir[0] !== 0;
+    return { x: l.x * step + x0, z: l.z * step + z0, w: !l.corner && horizontal ? l.len * step : width, d: !l.corner && !horizontal ? l.len * step : width, dir: l.dir, out: l.out, corner: l.corner };
+  });
+
+  // the driving line: main course + the middle lane, starting at tile 0
+  const lap = lapSlots(era);
+  const order = main.map((t) => t.id);
+  if (slot) order.splice(fork + 1, 0, ...(era.routes.career ?? Object.values(era.routes)[0]).tiles.map((t) => t.id));
+  const base = { tiles, via };
+  const line = roadPath(base, linear ? order : [...order, order[0]].filter(Boolean));
+  const ring = line.points.map((p) => ({ x: p.x, z: p.z }));
+  if (!linear && ring.length) ring[ring.length - 1] = { ...ring[0] };
+  order.forEach((id, i) => {
+    tiles[id].s = line.stops[i];
+  });
+
+  const info = {
+    index: eraIndex,
+    id: era.id,
+    name: era.name,
+    shape: courseLabel(era.id),
+    lap,
+    fork,
+    rejoin: slot?.rejoin ?? null,
+    ...(linear ? { final: true } : {}),
+    tileIds: main.map((t) => t.id),
+  };
+  if (slot) {
+    info.routes = {};
+    for (const key of Object.keys(era.routes)) {
+      const ids = era.routes[key].tiles.map((t) => t.id);
+      const lane = roadPath(base, [main[fork]?.id, ...ids, main[slot.rejoin]?.id].filter(Boolean));
+      const mid = tiles[ids[Math.floor(ids.length / 2)]] ?? tiles[main[fork]?.id] ?? { x: 0, z: 0 };
+      const F = tiles[main[fork]?.id] ?? mid;
+      const J = tiles[main[slot.rejoin]?.id] ?? mid;
+      info.routes[key] = { tileIds: ids, ribbon: lane.points.map((p) => ({ x: p.x, z: p.z })), label: { x: mid.x, z: mid.z }, start: { x: F.x, z: F.z }, end: { x: J.x, z: J.z } };
     }
   }
-  const all = [...Object.values(tiles), ...Object.values(out.routes ?? {}).flatMap((r) => r.ribbon)];
-  out.bounds = boundsOf(all, 3);
-  out.center = { x: (out.bounds.minX + out.bounds.maxX) / 2, z: (out.bounds.minZ + out.bounds.maxZ) / 2 };
-  const startId = main[0]?.id ?? null;
-  const st = startId ? tiles[startId] : { x: 0, z: 0, yaw: 0 };
+  const all = [...Object.values(tiles), ...roads];
+  info.bounds = boundsOf(all, 4);
+  info.center = { x: (info.bounds.minX + info.bounds.maxX) / 2, z: (info.bounds.minZ + info.bounds.maxZ) / 2 };
+  const start = tiles[main[0]?.id] ?? { x: 0, z: 0, yaw: 0 };
   return {
-    loop: true,
-    closed: true,
+    loop: !linear,
+    closed: !linear,
     eraIndex,
-    spacing: S,
-    routeWidth: W,
+    spacing: step,
     ring,
-    perimeter: P,
-    origin: wrap(origin),
-    tiles,
-    startId,
-    start: { x: st.x, z: st.z, yaw: st.yaw },
-    era: out,
-    eras: [out],
-    bounds: out.bounds,
-  };
-}
-
-/** Winding open road for a linear (final) era: control points meandering along +x, long enough for `length`. */
-export function linearPath(length, { step = 10, amplitude = 5, freq = 0.95 } = {}) {
-  const pts = [];
-  for (let j = 0; ; j++) {
-    pts.push({ x: j * step, z: j === 0 ? 0 : amplitude * Math.sin(j * freq) });
-    if (j >= 2 && (j - 1) * step >= length + step) break;
-  }
-  return catmullRom(pts, 16);
-}
-
-/** Final era (ADDENDUM A): an open road from the start to the goal (no loop, no routes). */
-function layoutLinear(era, eraIndex, o) {
-  const S = o.spacing;
-  const main = era.tiles ?? [];
-  const lead = S;
-  const path = linearPath(lead + Math.max(1, main.length) * S + S);
-  const acc = arcLengths(path);
-  const tiles = {};
-  const out = { index: eraIndex, id: era.id, name: era.name ?? '', shape: '골인 언덕길', lap: main.length, fork: null, rejoin: null, tileIds: [], final: true };
-  main.forEach((t, index) => {
-    const p = pointAt(path, lead + index * S, acc);
-    tiles[t.id] = { id: t.id, x: p.x, z: p.z, yaw: yawOf(p.tx, p.tz), type: t.type, eraIndex, route: 'main', index, s: index * S };
-    out.tileIds.push(t.id);
-  });
-  // the drawn road: from a bit before the start to a bit after the goal
-  const road = [];
-  const end = lead + (main.length - 1) * S + S * 0.8;
-  for (let s = lead - S * 0.8; s <= end; s += 0.4) {
-    const p = pointAt(path, s, acc);
-    road.push({ x: p.x, z: p.z });
-  }
-  out.bounds = boundsOf([...Object.values(tiles), ...road], 3);
-  out.center = { x: (out.bounds.minX + out.bounds.maxX) / 2, z: (out.bounds.minZ + out.bounds.maxZ) / 2 };
-  const startId = main[0]?.id ?? null;
-  const st = startId ? tiles[startId] : { x: 0, z: 0, yaw: 0 };
-  return {
-    loop: false,
-    closed: false,
-    eraIndex,
-    spacing: S,
-    routeWidth: o.routeWidth,
-    ring: road,
-    perimeter: arcLengths(road).at(-1),
+    perimeter: line.length,
     origin: 0,
     tiles,
-    startId,
-    goalId: main.at(-1)?.id ?? null,
-    start: { x: st.x, z: st.z, yaw: st.yaw },
-    era: out,
-    eras: [out],
-    bounds: out.bounds,
+    links: roads,
+    via,
+    grid: { step, x0: x0 + b0.minX * step, z0: z0 + b0.minZ * step, nx: b0.maxX - b0.minX, nz: b0.maxZ - b0.minZ, used: new Set([...used].map((k) => k.split(',').map(Number)).map(([i, k]) => `${i - b0.minX},${k - b0.minZ}`)) },
+    startId: main[0]?.id ?? null,
+    start: { x: start.x, z: start.z, yaw: start.yaw },
+    ...(linear ? { goalId: main.at(-1)?.id ?? null } : {}),
+    era: info,
+    eras: [info],
+    bounds: info.bounds,
   };
 }
 
-/** Dense polyline of a route from the stop (sStop) to the merge (sMerge), bulging `offset` sideways. */
-export function routeRibbon(at, sStop, sMerge, offset, L) {
-  const n = Math.max(12, (L + 1) * 8);
-  const ramp = Math.min(0.35, 1.4 / (L + 1));
-  const out = [];
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    const p = at(sStop + u * (sMerge - sStop));
-    const d = offset * smoothstep(Math.min(u, 1 - u) / ramp);
-    out.push({ x: p.x - p.tz * d, z: p.z + p.tx * d });
+/** Points along a piece of rainbow road, one per step. */
+function linkPoints(cells, step) {
+  const pts = [];
+  for (const c of cells) {
+    if (c.corner) pts.push({ x: c.x * step, z: c.z * step });
+    else {
+      const n = Math.max(1, Math.round(c.len));
+      for (let k = 0; k < n; k++) {
+        const o = ((k + 0.5) / n - 0.5) * c.len;
+        pts.push({ x: (c.x + c.dir[0] * o) * step, z: (c.z + c.dir[1] * o) * step });
+      }
+    }
   }
-  return out;
+  return pts;
+}
+
+/**
+ * Smooth driving line over tiles that follow each other (`moved.path`, one step `[from, to]`, a whole lap …): it runs exactly through
+ * every tile centre and swings a little wide in the corners.
+ * @param {object} layout  a layoutBoard result
+ * @param {string[]} ids   tile ids in driving order (unknown ones are skipped)
+ * @param {{samples?: number}} [o]  points per tile
+ * @returns {{points: {x, z, yaw, s}[], stops: number[] (s at every id), length: number, at: (s) => {x, z, yaw}}}
+ */
+export function roadPath(layout, ids, { samples = 8 } = {}) {
+  const list = (Array.isArray(ids) ? ids : [...arguments].slice(1)).filter((id) => typeof id === 'string' && layout?.tiles?.[id]);
+  const nodes = [];
+  list.forEach((id, i) => {
+    const t = layout.tiles[id];
+    if (i > 0) for (const p of layout.via?.[`${list[i - 1]}>${id}`] ?? []) nodes.push({ x: p.x, z: p.z });
+    nodes.push({ x: t.x, z: t.z, tile: t });
+  });
+  const n = nodes.length;
+  if (!n) return { points: [], stops: [], length: 0, at: () => ({ x: 0, z: 0, yaw: 0 }) };
+  const chord = (i) => {
+    const [a, b] = [nodes[i], nodes[i + 1]];
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return [(b.x - a.x) / l, (b.z - a.z) / l, l];
+  };
+  const loop = n > 3 && nodes[0].tile === nodes[n - 1].tile;
+  const head = nodes.map((p, i) => {
+    if (n === 1) return [Math.sin(p.tile.heading ?? p.tile.yaw), Math.cos(p.tile.heading ?? p.tile.yaw)];
+    if (i > 0 && i < n - 1) return bisect(chord(i - 1), chord(i));
+    if (loop) return bisect(chord(n - 2), chord(0));
+    return i === 0 ? bisect(p.tile.dir ?? chord(0), chord(0)) : bisect(chord(n - 2), p.tile.out ?? chord(n - 2));
+  });
+  const points = [{ x: nodes[0].x, z: nodes[0].z, yaw: yawOf(head[0][0], head[0][1]), s: 0 }];
+  const stops = nodes[0].tile ? [0] : [];
+  let s = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const [a, b, l] = [nodes[i], nodes[i + 1], chord(i)[2]];
+    for (let k = 1; k <= samples; k++) {
+      const t = k / samples;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const [h1, h2, h3, h4] = [2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2];
+      const x = h1 * a.x + h2 * l * head[i][0] + h3 * b.x + h4 * l * head[i + 1][0];
+      const z = h1 * a.z + h2 * l * head[i][1] + h3 * b.z + h4 * l * head[i + 1][1];
+      const [d1, d2, d4] = [6 * t2 - 6 * t, 3 * t2 - 4 * t + 1, 3 * t2 - 2 * t];
+      const tx = d1 * (a.x - b.x) + d2 * l * head[i][0] + d4 * l * head[i + 1][0];
+      const tz = d1 * (a.z - b.z) + d2 * l * head[i][1] + d4 * l * head[i + 1][1];
+      const p = points[points.length - 1];
+      s += Math.hypot(x - p.x, z - p.z);
+      points.push({ x, z, yaw: yawOf(tx, tz), s });
+    }
+    if (b.tile) stops.push(s);
+  }
+  const at = (q) => {
+    const v = Math.max(0, Math.min(s, q));
+    let lo = 0;
+    let hi = points.length - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (points[m].s <= v) lo = m;
+      else hi = m;
+    }
+    const [a, b] = [points[lo], points[hi]];
+    const u = b.s > a.s ? (v - a.s) / (b.s - a.s) : 0;
+    let dy = b.yaw - a.yaw;
+    dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
+    return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, yaw: a.yaw + dy * u };
+  };
+  return { points, stops, length: s, at };
 }
 
 export function boundsOf(pts, margin = 0) {
@@ -296,19 +342,14 @@ export function slotOffset(k, n, radius = n > 4 ? 0.62 : 0.48) {
   return { x: Math.cos(a) * radius, z: Math.sin(a) * radius };
 }
 
-/**
- * Camera tour of the shown era (era transition): once around the loop from the start tile back to it; the branch
- * zone of a route era passes over the route labels.
- */
+/** Camera tour of the shown era (era transition): once around the loop from the start tile back to it; the final race: start → goal. */
 export function eraSweepPoints(layout, n = 8) {
   if (!layout?.ring?.length) return [];
   const acc = arcLengths(layout.ring);
   const P = acc.at(-1);
   const pts = [];
   for (let k = 0; k <= n; k++) {
-    // loop: once around from the start; linear (final era): start → goal
-    const s = layout.closed === false ? (k * P) / n : (((layout.origin + (k * P) / n) % P) + P) % P;
-    const p = pointAt(layout.ring, s, acc);
+    const p = pointAt(layout.ring, (k * P) / n, acc);
     pts.push({ x: p.x, z: p.z });
   }
   return pts;
@@ -318,169 +359,8 @@ export function eraSweepPoints(layout, n = 8) {
 export function insideRing(ring, x, z) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i];
-    const b = ring[j];
-    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z || 1e-9) + a.x) inside = !inside;
+    const [a, b] = [ring[i], ring[j]];
+    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
   }
   return inside;
-}
-
-/**
- * Points of the "shadow" a prop casts away from the camera for the default views: a tall prop there would hide
- * the track behind it. Pure; used by planProps and the tests.
- */
-export function shadowPoints(p, type) {
-  const h = PROP_HEIGHT[type] ?? 0;
-  if (!h || !TALL_PROPS.has(type)) return [];
-  const r = PROP_RADIUS[type] ?? 1;
-  const len = r + h * VIEW_TAN;
-  const out = [];
-  for (const az of VIEW_AZIMUTHS) {
-    const dx = -Math.sin(az);
-    const dz = -Math.cos(az);
-    for (let t = 0; t <= len; t += 0.8) out.push({ x: p.x + dx * t, z: p.z + dz * t });
-  }
-  return out;
-}
-
-/**
- * Deterministic town props around the shown loop: landmarks (the first one in the middle of the loop when it fits,
- * else behind the far side), scatter on both sides of the ring (inside = park), a sprinkle of trees inside and
- * mountains far behind. Tall props never stand where they would hide the track from the default camera views.
- * @returns {{type,x,z,yaw,scale,variant,eraIndex}[]}
- */
-export function planProps(layout, { density = 1, seed = 7, mountains = true } = {}) {
-  const rnd = prng(seed);
-  const props = [];
-  const cell = 4;
-  const grid = new Map(); // everything (collision)
-  const trackGrid = new Map(); // the track only (shadow test)
-  const add = (map, x, z, r) => {
-    const k = `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
-    if (!map.has(k)) map.set(k, []);
-    map.get(k).push({ x, z, r });
-  };
-  const hits = (map, x, z, r) => {
-    const cx = Math.floor(x / cell);
-    const cz = Math.floor(z / cell);
-    const span = Math.ceil((r + 4) / cell);
-    for (let i = cx - span; i <= cx + span; i++)
-      for (let j = cz - span; j <= cz + span; j++) for (const ob of map.get(`${i},${j}`) ?? []) if (Math.hypot(ob.x - x, ob.z - z) < ob.r + r) return true;
-    return false;
-  };
-  const addTrack = (x, z, r) => {
-    add(grid, x, z, r);
-    add(trackGrid, x, z, r);
-  };
-  for (const t of Object.values(layout.tiles)) addTrack(t.x, t.z, 1.9);
-  for (let i = 0; i < layout.ring.length; i += 3) addTrack(layout.ring[i].x, layout.ring[i].z, 1.6);
-  for (const r of Object.values(layout.era.routes ?? {})) for (let i = 0; i < r.ribbon.length; i += 2) addTrack(r.ribbon[i].x, r.ribbon[i].z, 1.8);
-
-  const shadowFree = (type, x, z) => shadowPoints({ x, z }, type).every((q) => !hits(trackGrid, q.x, q.z, 0.2));
-  const nearestTrack = (x, z) => {
-    let best = null;
-    let bd = Infinity;
-    for (const t of Object.values(layout.tiles)) {
-      const d = Math.hypot(t.x - x, t.z - z);
-      if (d < bd) {
-        bd = d;
-        best = t;
-      }
-    }
-    return best;
-  };
-  const eraIndex = layout.eraIndex ?? 0;
-  const place = (type, x, z, extra = {}) => {
-    const r = PROP_RADIUS[type] ?? 1;
-    if (hits(grid, x, z, r)) return false;
-    if (!shadowFree(type, x, z)) return false;
-    add(grid, x, z, r);
-    props.push({ type, x, z, yaw: extra.yaw ?? rnd() * Math.PI * 2, scale: extra.scale ?? 0.85 + rnd() * 0.35, variant: Math.floor(rnd() * 6), eraIndex });
-    return true;
-  };
-  const facing = (x, z) => {
-    const t = nearestTrack(x, z);
-    return t ? Math.atan2(t.x - x, t.z - z) : 0;
-  };
-
-  const e = layout.era;
-  const theme = themeFor(e.id);
-  const ring = layout.ring;
-  const closed = layout.closed !== false;
-  const inside = (x, z) => closed && insideRing(ring, x, z);
-  const acc = arcLengths(ring);
-  const P = acc.at(-1);
-  const at = (s) => pointAt(ring, closed ? ((s % P) + P) % P : clamp(s, 0, P), acc);
-  const baseD = e.routes ? layout.routeWidth + 3.2 : 3.4;
-  // Landmarks: the first one in the middle of the loop (schoolyard!) when it fits, the rest behind the far side.
-  theme.landmarks.forEach((type, i) => {
-    if (i === 0 && inside(e.center.x, e.center.z) && place(type, e.center.x, e.center.z, { yaw: 0, scale: 1 })) return;
-    if (!closed) {
-      // linear road: behind it (−normal = away from the camera), spread along the way
-      const r = PROP_RADIUS[type] ?? 2;
-      for (let tries = 0; tries < 8; tries++) {
-        const p = at(((i + 1) / (theme.landmarks.length + 1)) * P + tries * 1.3);
-        const d = -(baseD + r + 0.6 + tries * 1.4);
-        const x = p.x - p.tz * d;
-        const z = p.z + p.tx * d;
-        if (place(type, x, z, { yaw: facing(x, z), scale: 1 })) break;
-      }
-      return;
-    }
-    const r = PROP_RADIUS[type] ?? 2;
-    const k = theme.landmarks.length;
-    // far side = arc positions opposite the near point (origin side) → spread over the back half
-    for (let tries = 0; tries < 8; tries++) {
-      const s = layout.origin + P / 2 + (((i + 0.5) / k - 0.5) * P) / 2.2 + tries * 0.9;
-      const p = at(s);
-      const d = baseD + r + 0.6 + tries * 1.4; // outwards (+normal)
-      const x = p.x - p.tz * d;
-      const z = p.z + p.tx * d;
-      if (place(type, x, z, { yaw: facing(x, z), scale: 1 })) break;
-    }
-  });
-  // Scatter along both sides of the ring (inside only when the point is really inside the loop).
-  const total = theme.props.reduce((n, [, w]) => n + w, 0);
-  const pick = () => {
-    let r = rnd() * total;
-    for (const [type, w] of theme.props) if ((r -= w) < 0) return type;
-    return theme.props[0][0];
-  };
-  // small loops (kids eras) get a second, wider belt of town so they don't look empty
-  const belts = P < 90 ? [0, 9] : [0];
-  for (const extra of belts) for (let s = 0; s < P; s += 1.7) {
-    for (const side of [1, -1]) {
-      if (rnd() > 0.55 * density) continue;
-      if (extra && side < 0) continue;
-      let type = pick();
-      const r = PROP_RADIUS[type] ?? 1;
-      const d = side * (baseD + extra + r + rnd() * (side > 0 ? 10 : 5));
-      const p = at(s + rnd() * 1.5);
-      const x = p.x - p.tz * d;
-      const z = p.z + p.tx * d;
-      if (closed && side < 0 && !inside(x, z)) continue;
-      // keep the view clear: no towers inside the loop (a park with houses at most), none that would hide the track
-      if (TALL_PROPS.has(type) && ((closed && side < 0 && type !== 'house') || !shadowFree(type, x, z))) type = rnd() < 0.6 ? 'tree' : 'bush';
-      place(type, x, z, TALL_PROPS.has(type) ? { yaw: facing(x, z) } : {});
-    }
-  }
-  // A park inside the loop: trees / bushes on a jittered grid.
-  const b = e.bounds;
-  for (let x = b.minX + 2; x < b.maxX - 2; x += 5.5) {
-    for (let z = b.minZ + 2; z < b.maxZ - 2; z += 5.5) {
-      if (rnd() > 0.4 * density) continue;
-      const px = x + (rnd() - 0.5) * 3;
-      const pz = z + (rnd() - 0.5) * 3;
-      if (!inside(px, pz)) continue;
-      place(e.id === 'senior' && rnd() < 0.5 ? 'pine' : rnd() < 0.7 ? 'tree' : 'bush', px, pz);
-    }
-  }
-  if (mountains) {
-    const n = Math.max(2, Math.round(((b.maxX - b.minX) / 16) * clamp(density, 0.4, 1)));
-    for (let i = 0; i < n; i++) {
-      const x = b.minX + ((i + 0.5) / n) * (b.maxX - b.minX) + (rnd() - 0.5) * 6;
-      place('mountain', x, b.minZ - 14 - rnd() * 10, { scale: 0.8 + rnd() * 0.6 });
-    }
-  }
-  return props;
 }

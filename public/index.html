@@ -3,22 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ff8a3d">
+  <meta name="theme-color" content="#2f5fe0">
   <title>인생게임</title>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/title.css">
   <link rel="stylesheet" href="/css/lobby.css">
+  <link rel="stylesheet" href="/css/picker.css">
   <link rel="stylesheet" href="/css/game.css">
   <link rel="stylesheet" href="/css/cutin.css">
   <link rel="stylesheet" href="/css/mc.css">
   <link rel="stylesheet" href="/css/cards.css">
   <link rel="stylesheet" href="/css/family.css">
   <link rel="stylesheet" href="/css/stage9.css">
+  <link rel="stylesheet" href="/css/result.css">
   <link rel="stylesheet" href="/css/roulette.css">
   <link rel="stylesheet" href="/css/loop.css">
   <link rel="stylesheet" href="/css/chara.css">
   <link rel="stylesheet" href="/css/world.css">
   <link rel="stylesheet" href="/css/senior.css">
+  <link rel="stylesheet" href="/css/cutin-cards.css">
+  <link rel="stylesheet" href="/css/plate.css">
+  <link rel="stylesheet" href="/css/hud.css">
+  <!-- the 3D town models load while people are still in the lobby -->
+  <link rel="prefetch" as="fetch" href="/assets/models/kit/kit.json">
+  <link rel="prefetch" as="fetch" href="/assets/models/kit/kit.bin">
   <!-- Three.js is vendored by `npm install` (scripts/vendor.js → public/vendor/three), no CDN. -->
   <script type="importmap">
     { "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }
@@ -36,71 +45,85 @@
   </header>
 
   <main>
-    <!-- 1. 입장 -->
-    <section id="screen-join" class="screen" hidden>
-      <form id="join-form" class="card join-card" novalidate>
-        <h2>방 입장</h2>
-        <p class="muted">관리자에게 받은 6자리 방 코드와 이름을 입력하세요.</p>
-        <label class="field">
-          <span>방 코드</span>
-          <input name="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: AB3DEF" required>
-        </label>
-        <label class="field">
-          <span>내 이름 <span class="name-count" data-name-count aria-live="polite"></span></span>
-          <input name="name" maxlength="40" autocomplete="nickname" placeholder="이름 (12자까지)" required>
-        </label>
-        <p class="form-error" role="alert"></p>
-        <div class="join-actions">
-          <button class="btn primary block" type="submit" value="player">입장하기</button>
-          <button class="btn block" type="submit" value="spectator" data-spectate>👀 관전으로 입장</button>
+    <!-- 1. 타이틀 + 입장 (ui/title.js draws the scene) -->
+    <section id="screen-join" class="screen tt" hidden>
+      <div class="tt-scene" data-tt="scene" aria-hidden="true"></div>
+      <div class="tt-front">
+        <h1 class="tt-logo" data-tt="logo" aria-label="인생게임 — 호야·봄이의 인생 방송국"></h1>
+        <div class="tt-menu">
+          <button type="button" class="tt-go" id="title-start"><span>시작하기</span></button>
+          <button type="button" class="tt-resume" id="title-resume" hidden></button>
         </div>
-        <p class="muted small join-hint">관전은 캐릭터 없이 말판·컷인·소식만 봐요. 이미 시작한 게임도 들어갈 수 있어요 (TV 화면용).</p>
-      </form>
+      </div>
+      <footer class="kbar tt-bar">
+        <a class="kh" href="/admin"><kbd>🛠</kbd><span>방 만들기 (관리자)</span></a>
+        <span class="kbar-gap"></span>
+        <span class="kh kh-key"><kbd>Enter</kbd><span>시작하기</span></span>
+      </footer>
+
+      <div class="gw-back" id="join-dialog" hidden>
+        <form id="join-form" class="gw join-gw" novalidate role="dialog" aria-modal="true" aria-label="방 입장">
+          <h2 class="gw-tab">방 입장</h2>
+          <button type="button" class="gw-x" id="join-close" aria-label="닫기">✕</button>
+          <label class="jf-code">
+            <span class="jf-l">방 코드 <small>관리자 화면에 나온 6자리</small></span>
+            <span class="codebox">
+              <input name="code" maxlength="16" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="방 코드 6자리" required>
+              <span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="jf-name">
+            <span class="jf-l">내 이름 <small class="name-count" data-name-count aria-live="polite"></small></span>
+            <input name="name" maxlength="40" autocomplete="nickname" placeholder="12자까지" required>
+          </label>
+          <div class="jf-say" data-tt="say"><span class="jf-dog" data-tt="say-dog"></span><p><span data-tt="hint"></span><span class="form-error" role="alert"></span></p></div>
+          <div class="join-actions">
+            <button class="btn primary jf-play" type="submit" value="player">입장하기!</button>
+            <button class="btn jf-spec" type="submit" value="spectator" data-spectate>👀 관전하기 <small>TV 화면용</small></button>
+          </div>
+        </form>
+      </div>
     </section>
 
-    <!-- 2. 로비 -->
-    <section id="screen-lobby" class="screen" hidden>
-      <div class="lobby-grid">
-        <div class="lobby-main">
-          <div class="card lobby-info">
-            <div>
-              <h2>대기실 <span class="code-chip" id="lobby-code"></span></h2>
-              <p class="lobby-mode" id="lobby-mode"></p>
-              <p class="world-line small" id="lobby-world" hidden></p>
-            </div>
-            <p class="muted small">관리자가 게임을 시작하면 자동으로 넘어가요. (캐릭터 2명 이상 필요)</p>
-          </div>
-          <div class="card">
-            <h2>참가자 <span class="count" id="player-count"></span></h2>
-            <ul id="player-list" class="player-list"></ul>
-          </div>
-          <div class="card">
-            <h2>캐릭터 <span class="count" id="char-count"></span></h2>
-            <div id="char-grid" class="char-grid"></div>
-          </div>
-          <div class="card">
-            <h2>소식</h2>
-            <ul id="log-list" class="log-list"></ul>
-          </div>
-        </div>
+    <!-- 2. 대기실 (ui/lobbyView.js) -->
+    <section id="screen-lobby" class="screen lb gx-star-bg" hidden>
+      <h1 class="tab-title">대기실</h1>
+      <button type="button" id="lobby-ticket" class="ticket" title="초대 링크 복사하기">
+        <small>방 코드</small><b id="lobby-code"></b><span class="tk-cut" aria-hidden="true"></span><span class="tk-copy">초대 링크<br>복사</span>
+      </button>
 
-        <aside id="my-panel" class="my-panel">
-          <button id="sheet-toggle" class="sheet-handle" type="button" aria-expanded="false">
-            <span class="grip"></span><span id="sheet-title">내 캐릭터</span><span class="chev">▲</span>
-          </button>
-          <div class="sheet-body">
-            <div id="my-list-wrap">
-              <h2 class="desktop-only">내 캐릭터</h2>
-              <div id="my-chars" class="my-chars"></div>
-              <div class="my-actions">
-                <button id="add-char-btn" class="btn primary block" type="button">+ 캐릭터 만들기</button>
-                <button id="ready-btn" class="btn block" type="button">준비 완료</button>
-              </div>
-            </div>
-            <div id="customizer-host"></div>
-          </div>
-        </aside>
+      <div class="lb-left">
+        <h2 class="lb-h">참가자 <span class="count" id="player-count"></span></h2>
+        <ul id="player-list" class="teams"></ul>
+        <div id="cpu-tools" class="cpu-tools" hidden></div>
       </div>
+
+      <div class="lb-stage" data-lb="stage">
+        <div class="lb-beams" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="lb-floor" aria-hidden="true"></div>
+        <span class="lb-cnt"><span class="count" id="char-count"></span></span>
+        <div id="char-grid" class="spots"></div>
+      </div>
+
+      <div class="lb-right">
+        <div class="cart" id="lobby-cart">
+          <div class="cart-pic" data-lb="cart-pic" aria-hidden="true"></div>
+          <p class="cart-world" id="lobby-world"></p>
+          <div class="cart-mode" id="lobby-mode"></div>
+        </div>
+      </div>
+
+      <div class="lb-talk" id="lobby-talk"></div>
+      <div class="lb-act">
+        <button id="add-char-btn" class="btn lb-add" type="button">캐릭터 만들기</button>
+        <button id="ready-btn" class="btn primary lb-ready" type="button">준비 완료!</button>
+      </div>
+      <footer class="kbar lb-bar">
+        <button type="button" class="kh" id="log-open" aria-expanded="false" aria-controls="log-drawer"><kbd>L</kbd><span>소식</span></button>
+        <span class="lb-ticker" id="log-line" aria-hidden="true"></span>
+      </footer>
+      <div class="lb-log" id="log-drawer" hidden><h2>소식</h2><ul id="log-list" class="log-list"></ul></div>
+      <div id="customizer-host"></div>
     </section>
 
     <!-- 3. 게임 (3D 말판 + 2D 폴백 — public/js/game2d.js, public/js/scene/*) -->
@@ -109,13 +132,11 @@
     </section>
 
     <!-- 4. 결과 -->
-    <section id="screen-result" class="screen" hidden>
-      <div class="card result-card">
-        <h2>🏆 인생 결산</h2>
-        <p class="muted small">총자산(현금 − 빚 + 아이템 되팔기 값 + 집 자산가치 + 보물 감정가 + 특별상 상금) 순위예요.</p>
-        <div id="result-root"></div>
-        <button id="result-leave" class="btn primary" type="button">다른 방 입장하기</button>
-      </div>
+    <section id="screen-result" class="screen rsp" hidden>
+      <div class="rsp-back" data-result="back"></div>
+      <h1 class="tab-title">인생 결산</h1>
+      <div id="result-root" class="rsp-root"></div>
+      <footer class="kbar rsp-bar"><button id="result-leave" class="kh" type="button" data-sfx="cancel"><kbd>↩</kbd><span>다른 방으로</span></button></footer>
     </section>
   </main>
 

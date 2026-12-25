@@ -1,5 +1,5 @@
-// Compact spectator banner (「관전 컷인: 간단히」): other players' minor events as a small strip under the top
-// bar — portrait + tag + one line + money chips — for ~2 s, without covering the board or taking input.
+// Compact spectator banner (「관전 컷인: 간단히」): other players' minor events as a pill sliding in at the top centre —
+// portrait in the player's colour, tag, one line, money chips — for ~2 s, without covering the board or taking input.
 //
 //   const banner = createBanner(document.body);
 //   banner.show(spec, { ms });   // spec = cutin.specFromGroup(...) or {tag, who, text[], chips[], cast[], tone, colors}
@@ -7,10 +7,12 @@
 import { esc, nameHtml } from '../format.js';
 import { hydratePortraits, portraitHtml } from './chara.js';
 import { BANNER_MS } from './cutinPolicy.js';
+import { toneId } from '../shared/theme.js';
 
 const MAX_QUEUE = 2;
 
-export function createBanner(root, { getMeta = () => ({}), blocked = () => !!globalThis.document?.body?.classList.contains('cutin-open') } = {}) {
+/** @param {{colorOf?: (charId: string) => {main: string}|null, blocked?: () => boolean}} deps  `colorOf` = player colour of the subject */
+export function createBanner(root, { colorOf = () => null, blocked = () => !!globalThis.document?.body?.classList.contains('cutin-open') } = {}) {
   const host = document.createElement('div');
   host.className = 'ev-banner';
   host.hidden = true;
@@ -24,16 +26,15 @@ export function createBanner(root, { getMeta = () => ({}), blocked = () => !!glo
 
   function paint(item) {
     const { spec } = item;
-    const tone = getMeta()?.presentation?.tones?.[spec.tone] ?? {};
-    const color = spec.color ?? tone.colors?.tag ?? '#ea580c';
     const main = spec.cast?.find((m) => m.char.id === spec.speaker)?.char ?? spec.cast?.[0]?.char ?? null;
     const line = (spec.text ?? []).find(Boolean) ?? (spec.lottoText ?? spec.marketText ?? []).find(Boolean) ?? spec.line ?? '';
     const chips = (spec.chips ?? []).slice(0, 3);
-    host.style.setProperty('--eb-tone', color);
-    host.dataset.tone = spec.tone ?? 'neutral';
+    const pc = main ? colorOf(main.id) : null;
+    host.style.cssText = pc ? `--ebc:${pc.main}` : '';
+    host.dataset.tone = toneId(spec.tone);
     host.dataset.key = spec.key ?? '';
     host.innerHTML = `
-      ${main ? `<span class="eb-pt">${portraitHtml(main, { size: 38 })}</span>` : ''}
+      ${main ? `<span class="eb-pt">${portraitHtml(main, { size: 48 })}</span>` : ''}
       <span class="eb-body">
         <span class="eb-tag">${esc(spec.tag ?? '')}${main && !spec.names ? ` · <b>${nameHtml(main.name)}</b>` : ''}</span>
         <span class="eb-line">${esc(line)}</span>

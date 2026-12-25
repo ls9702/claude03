@@ -36,9 +36,10 @@ let motionPermission = null;
 /**
  * @param {HTMLElement} host  where the panel element is appended
  * @param {{onAim: (target: number, input: 'shake'|'gauge') => Promise<boolean>|boolean, getMeta?: () => object,
- *   now?: () => number, win?: Window}} deps  `now` = server clock (turn deadline); `onAim` → true = spun
+ *   now?: () => number, win?: Window, onToggle?: (open: boolean) => void}} deps  `now` = server clock (turn deadline);
+ *   `onAim` → true = spun; `onToggle` = opened / closed (the board's camera makes room)
  */
-export function createSkillPanel(host, { onAim, getMeta = () => null, now = () => Date.now(), win = window } = {}) {
+export function createSkillPanel(host, { onAim, getMeta = () => null, now = () => Date.now(), win = window, onToggle = null } = {}) {
   const el = document.createElement('div');
   el.className = 'skill-panel';
   el.hidden = true;
@@ -341,6 +342,7 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
     S.tick = setInterval(tickWarn, 250);
     render();
     el.querySelector('[data-sk="stop"]')?.focus({ preventScroll: true });
+    onToggle?.(true);
   }
 
   function close() {
@@ -353,6 +355,7 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
     el.hidden = true;
     el.innerHTML = '';
     document.body.classList.remove('skill-open');
+    onToggle?.(false);
   }
 
   return {

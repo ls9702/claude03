@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { slotOffset } from '../public/js/scene/layout.js';
-import { pickQuality, renderSize, shouldFallback, particleCount, QUALITY_PRESETS } from '../public/js/scene/quality.js';
+import { createGovernor, MAX_PIXELS, pickQuality, renderSize, shouldFallback, stepDown, particleCount, QUALITY_PRESETS } from '../public/js/scene/quality.js';
 import {
   catmullRom, resample, arcLengths, rouletteRestAngle, rouletteTargetAngle, rouletteValueAt, rouletteRegion, hopHeight,
   hopPose, landPose, bobPose, breathePose, HOP_SQUASH,
@@ -36,7 +36,7 @@ test('quality presets: param > stored > device heuristic; tv renders at 720p', (
   assert.equal(pickQuality({ isMobile: true, cores: 8, memory: 6 }), 'high');
   assert.deepEqual(renderSize('tv', 1920, 1080), { width: 1280, height: 720 });
   assert.deepEqual(renderSize('tv', 800, 450), { width: 800, height: 450 });
-  assert.deepEqual(renderSize('low', 1000, 600), { width: 750, height: 450 });
+  assert.deepEqual(renderSize('low', 1000, 600, { dpr: 2 }), { width: 1000, height: 600 }); // never above one pixel per CSS pixel
   assert.deepEqual(renderSize('high', 390.4, 400), { width: 390, height: 400 });
   assert.equal(particleCount('tv', 20), 0);
   assert.ok(particleCount('low', 20) < particleCount('high', 20));
@@ -44,6 +44,39 @@ test('quality presets: param > stored > device heuristic; tv renders at 720p', (
   assert.equal(QUALITY_PRESETS.tv.controls, false);
   assert.equal(shouldFallback(40, 3000), true); // 13.3 fps
   assert.equal(shouldFallback(60, 3000), false);
+});
+
+test('quality: device pixels up to 2 on high, MSAA + shadows only there; slow devices step down resolution → low → 2D', () => {
+  assert.deepEqual(renderSize('high', 800, 400, { dpr: 2 }), { width: 1600, height: 800 });
+  assert.deepEqual(renderSize('high', 800, 400, { dpr: 3 }), { width: 1600, height: 800 });
+  assert.deepEqual(renderSize('high', 800, 400, { dpr: 1.5 }), { width: 1200, height: 600 });
+  const big = renderSize('high', 3840, 2160, { dpr: 2 });
+  assert.ok(big.width * big.height <= MAX_PIXELS * 1.01, 'a 4K screen stays drawable');
+  // the governor never makes a high picture coarser than one pixel per CSS pixel
+  assert.deepEqual(renderSize('high', 800, 400, { dpr: 2, scale: 0.72 }), { width: 1152, height: 576 });
+  assert.deepEqual(renderSize('high', 800, 400, { dpr: 2, scale: 0.5 }), { width: 800, height: 400 });
+  assert.deepEqual(renderSize('high', 800, 400, { dpr: 1, scale: 0.5 }), { width: 800, height: 400 });
+  for (const [id, p] of Object.entries(QUALITY_PRESETS)) {
+    assert.equal(p.msaa, id === 'high');
+    assert.equal(p.shadows, id === 'high');
+  }
+  const g = createGovernor('high', { patience: 3 });
+  assert.equal(g.scale, 1);
+  assert.deepEqual([20, 20].map((f) => g.sample(f)), [false, false]);
+  assert.equal(g.sample(58), false, 'a fast second starts the count again');
+  assert.deepEqual([20, 20, 20].map((f) => g.sample(f)), [false, false, true]);
+  assert.ok(g.scale < 1);
+  assert.equal(g.sample(5, { busy: true }), false, 'seconds with a build in them do not count');
+  const before = g.scale;
+  for (let i = 0; i < 10; i++) g.sample(60);
+  assert.equal(g.scale, before, 'never back up');
+  for (let i = 0; i < 40; i++) g.sample(10);
+  assert.equal(g.exhausted, true);
+  assert.ok(g.scale >= QUALITY_PRESETS.high.minScale);
+  assert.equal(stepDown('high', 30, 3000), 'low');
+  assert.equal(stepDown('low', 30, 3000), '2d');
+  assert.equal(stepDown('tv', 30, 3000), '2d');
+  assert.equal(stepDown('high', 90, 3000), null);
 });
 
 test('math: roulette stops on the server value after ≥ N turns; curve helpers', () => {

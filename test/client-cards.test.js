@@ -337,7 +337,7 @@ test('classifyGroup: 명절 / 로또 / 뒤통수 on me are big; shop / card tile
   assert.equal(merged2[0].anchor.type, 'itemBought');
 });
 
-test('scene fallbacks: own bg > sceneFallbacks chain bg > SVG of the first drawable scene', () => {
+test('scene pictures: own bg > stand-in > sceneFallbacks chain; none fits = no url (the cut-in shows its tone pattern)', () => {
   const presentation = { scenes: { office: { bg: 'bg-office' }, shop: { bg: 'bg-shop' }, stage: { bg: 'bg-stage' }, 'wedding-hall': { bg: 'bg-wedding-hall' } }, sceneFallbacks: { shop: 'office', stage: 'wedding-hall', lab: 'hospital' } };
   const have = new Set(['bg-office']);
   const assetUrl = (id) => (have.has(id) ? `/a/${id}.webp` : null);
@@ -345,18 +345,17 @@ test('scene fallbacks: own bg > sceneFallbacks chain bg > SVG of the first drawa
   assert.equal(resolveSceneBg('shop', { presentation, assetUrl }).scene, 'office');
   have.add('bg-shop');
   assert.equal(resolveSceneBg('shop', { presentation, assetUrl }).url, '/a/bg-shop.webp');
-  // nothing generated: SVG of the first scene in the chain the cut-in can draw
+  // nothing generated: no picture (never a drawn scene)
   const none = resolveSceneBg('stage', { presentation, assetUrl: () => null });
   assert.equal(none.url, null);
-  assert.equal(none.svgScene, 'wedding-hall');
-  assert.equal(resolveSceneBg('shop', { presentation, assetUrl: () => null }).svgScene, 'shop'); // own SVG
+  assert.deepEqual(none, { scene: 'stage', url: null, via: ['stage', 'wedding-hall'] });
   // findAsset({kind:'bg', scene}) lookup also counts
   assert.equal(resolveSceneBg('lab', { presentation, findBg: (s) => (s === 'hospital' ? '/h.webp' : null) }).url, '/h.webp');
   // cycles / none
   assert.equal(resolveSceneBg('a', { presentation: { sceneFallbacks: { a: 'b', b: 'a' } } }).url, null);
-  assert.equal(resolveSceneBg('none', { presentation }).svgScene, 'none');
+  assert.deepEqual(resolveSceneBg('none', { presentation }), { scene: 'none', url: null, via: [] });
   // without server fallbacks the contract default applies
-  assert.equal(resolveSceneBg('campus', { presentation: {}, assetUrl: () => null }).svgScene, 'school');
+  assert.equal(resolveSceneBg('campus', { presentation: {}, findBg: (x) => (x === 'school' ? '/s.webp' : null) }).url, '/s.webp');
   assert.equal(DEFAULT_SCENE_FALLBACKS.holiday, 'wedding-hall');
 });
 

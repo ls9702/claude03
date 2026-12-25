@@ -7,16 +7,20 @@
 //   const job = runSteps([{ name, fn }, …], { schedule: (cb) => requestIdleCallback(cb, { timeout: 500 }) });
 //   await job.promise;   // true when every step ran, false when cancelled
 
+/** A step's `fn` returns this to be called again in the next slice (long work cut into pieces by itself). */
+export const AGAIN = Symbol('again');
+
 /**
- * @param {{name: string, fn: () => void}[]} steps
+ * @param {{name: string, fn: () => void | typeof AGAIN}[]} steps
  * @param {{ schedule?: (cb: (deadline?: {timeRemaining?: () => number, didTimeout?: boolean}) => void) => any,
- *           now?: () => number, sliceMs?: number }} [o]
+ *           now?: () => number, sliceMs?: number, busyMs?: number }} [o]
  *   `schedule` = idle scheduler (requestIdleCallback / setTimeout); `sliceMs` = keep running further steps in the same
- *   idle slice while the deadline still has more than this many ms left (never after a timed-out callback)
+ *   idle slice while the deadline still has more than this many ms left (never after a timed-out callback); `busyMs` = after a
+ *   timed-out callback keep going until this much time has passed (0 = one step)
  * @returns {{ promise: Promise<boolean>, flush: () => void, cancel: () => void, readonly done: boolean,
  *             readonly cancelled: boolean, readonly next: number, times: {name: string, ms: number}[], slices: number }}
  */
-export function runSteps(steps, { schedule = (cb) => setTimeout(() => cb(null), 0), now = () => Date.now(), sliceMs = 12 } = {}) {
+export function runSteps(steps, { schedule = (cb) => setTimeout(() => cb(null), 0), now = () => Date.now(), sliceMs = 12, busyMs = 0 } = {}) {
   let i = 0;
   let done = false;
   let cancelled = false;
@@ -47,9 +51,9 @@ export function runSteps(steps, { schedule = (cb) => setTimeout(() => cb(null), 
     },
   };
   function runOne() {
-    const s = steps[i++];
+    const s = steps[i];
     const t0 = now();
-    s.fn();
+    if (s.fn() !== AGAIN) i++;
     job.times.push({ name: s.name, ms: now() - t0 });
   }
   function finish() {
@@ -60,7 +64,10 @@ export function runSteps(steps, { schedule = (cb) => setTimeout(() => cb(null), 
   function slice(deadline) {
     if (done || cancelled) return;
     job.slices++;
+    const t0 = now();
     runOne();
+    // a machine that is never idle: the timed-out slices still get a bounded piece of work done
+    while (i < steps.length && busyMs > 0 && (!deadline || deadline.didTimeout) && now() - t0 < busyMs) runOne();
     while (i < steps.length && deadline && !deadline.didTimeout && typeof deadline.timeRemaining === 'function' && deadline.timeRemaining() > sliceMs) runOne();
     if (i >= steps.length) finish();
     else schedule(slice);

@@ -168,15 +168,15 @@ export function buildPawnGeometry(avatar, defs, opts = {}) {
   const human = isHumanAvatar(avatar);
   const outline = opts.outline !== false;
   const key = human ? `h:${JSON.stringify(resolveAvatar(avatar, defs?.parts ? defs : defs?.avatars).avatar)}` : `${lookKey(avatar, defs)}|${opts.expression ?? ''}|${outline ? 1 : 0}`;
-  const hit = geoCache.get(key);
-  if (hit) {
-    geoCache.delete(key);
-    geoCache.set(key, hit);
-    return hit;
-  }
+  const hit = recall(key);
+  if (hit) return hit;
   const specs = pawnSpecs(avatar, defs, opts);
   const geo = buildSpecsGeometry(specs, { line: human ? '#2b2530' : lineColor(avatar, defs), outline: outline && !human });
   geo.userData.height = human ? HUMAN_HEIGHT : charaHeight(avatar, defs);
+  return remember(key, geo);
+}
+
+function remember(key, geo) {
   geoCache.set(key, geo);
   while (geoCache.size > GEO_CACHE_MAX) {
     const [k, g] = geoCache.entries().next().value;
@@ -184,6 +184,14 @@ export function buildPawnGeometry(avatar, defs, opts = {}) {
     g.dispose(); // safe even when a mesh still uses it: three.js re-uploads on the next render
   }
   return geo;
+}
+function recall(key) {
+  const hit = geoCache.get(key);
+  if (hit) {
+    geoCache.delete(key);
+    geoCache.set(key, hit);
+  }
+  return hit;
 }
 
 /** Unscaled pawn height of a look (name tag / emotion anchor). */
@@ -216,13 +224,13 @@ export function loadPawnTemplate() {
   return templatePromise;
 }
 
-function templateColors(avatar, defs) {
+export function templateColors(avatar, defs) {
   if (isHumanAvatar(avatar)) return resolveAvatar(avatar, defs?.parts ? defs : defs?.avatars).colors;
   const e = rosterEntry(normalizeLook(avatar, defs).character, defs);
   return { skin: e.colors.body, hair: e.colors.accent ?? e.colors.body, outfit: e.colors.blush };
 }
 
-async function cloneTemplate(template, colors) {
+export async function cloneTemplate(template, colors) {
   const { clone } = await import('three/addons/utils/SkeletonUtils.js');
   const obj = clone(template);
   obj.traverse((o) => {

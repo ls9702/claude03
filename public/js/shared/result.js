@@ -65,6 +65,32 @@ export function breakdown(row) {
   return { segments, negative, positive: segments.reduce((s, x) => s + x.value, 0) };
 }
 
+/**
+ * 「집계 중」: what is added to the counters, phase by phase (현금 → 집 → 아이템 → 보물 → 특별상; a phase nobody has is dropped, the
+ * cash phase always stays — it opens the 「?????」 counters). `adds` = every row whose part is not 0 (cash: every row).
+ * @returns {{key: string, label: string, icon: string, color: string, adds: {charId: string, value: number}[]}[]}
+ */
+export function tallyPhases(rows = []) {
+  const part = { cash: (r) => num(r.money) - num(r.debt), house: (r) => num(r.house), items: (r) => num(r.items), treasures: (r) => num(r.treasures), awards: (r) => num(r.awards) };
+  return BREAKDOWN.map((b) => ({ ...b, adds: rows.map((r) => ({ charId: r.charId, value: part[b.key](r) })).filter((a) => b.key === 'cash' || a.value !== 0) })).filter((p) => p.adds.length);
+}
+/** Time of the phases that play on their own before 보물 감정 / 특별상 (ms). */
+export const TALLY_MS = 2300;
+export const tallyShowMs = (rows = []) => tallyPhases(rows).filter((p) => p.key !== 'treasures' && p.key !== 'awards').length * TALLY_MS;
+
+/** 순위 발표 order: groups of tied rows from the last place to the first. */
+export function revealGroups(rows = []) {
+  const ranks = [...new Set(rows.map((r) => r.rank))].sort((a, b) => b - a);
+  return ranks.map((rank) => ({ rank, rows: rows.filter((r) => r.rank === rank) }));
+}
+/** Pause before each revealed group: quick at the bottom, a long breath before the winner; sums up to ≈ `ms`. */
+export function revealDelays(n, ms) {
+  if (n <= 0) return [];
+  const w = Array.from({ length: n }, (_, i) => (i === n - 1 ? 3 : i === n - 2 ? 1.6 : 1));
+  const sum = w.reduce((a, b) => a + b, 0);
+  return w.map((x) => Math.round((x / sum) * ms));
+}
+
 /** Bars for every row, widths in % of the largest positive sum (the biggest bar is 100 %). */
 export function breakdownBars(rows = []) {
   const all = rows.map((r) => breakdown(r));
@@ -224,10 +250,22 @@ export function planResultShow(result, { characters = [], meta = null, introMs =
   const nRows = rankRows(result, characters).length;
   steps.push({ id: 'ranking', ms: 2500 + nRows * 450 + 2500 });
   steps.push({ id: 'podium', ms: 6000 });
-  return { steps, totalMs: steps.reduce((s, x) => s + x.ms, 0) };
+  const tallyMs = tallyShowMs(rankRows(result, characters)); // the counters fill up before the first step on the stage
+  return { steps, tallyMs, totalMs: tallyMs + steps.reduce((s, x) => s + x.ms, 0) };
 }
 /** Time per treasure flip: 1 s, shorter with many treasures (the step stays ≤ ~20 s). */
 export const appraisalFlipMs = (n) => Math.max(450, Math.min(1000, Math.floor(15000 / Math.max(1, n))));
+
+/** The card the server's MC lines of a step talk about (presentation.js resultMc): the best real treasure, else the best fake. */
+export function starTreasure(rows = []) {
+  const byValue = [...rows].sort((a, b) => b.value - a.value);
+  return byValue.find((t) => !t.fake) ?? byValue[0] ?? null;
+}
+/** 특별상 in show order: small prizes first, the biggest one (= the one the MC lines talk about: the first of a tie) last. */
+export function awardShowOrder(cards = []) {
+  const star = [...cards].sort((a, b) => b.bonus - a.bonus)[0];
+  return cards.filter((c) => c !== star).sort((a, b) => a.bonus - b.bonus).concat(star ?? []);
+}
 
 /** MC lines of the result by part (`result.mc` = [{speaker, line, …, part}]). */
 export function mcParts(result) {
@@ -329,6 +367,8 @@ export function countdownText(ms) {
 // ---------- 단체 사진 ----------
 export const PHOTO_W = 1600;
 export const PHOTO_H = 1000;
+/** Height of the back row's riser (× the photo height). */
+export const PHOTO_RISER = 0.27;
 /** Figure aspect (width / height) of a full-body composed avatar (partStack CROP 848 × 1376). */
 export const FIGURE_ASPECT = 848 / 1376;
 export const PHOTO_POSES = Object.freeze([
@@ -360,7 +400,8 @@ export function photoLayout(n, { width = PHOTO_W, height = PHOTO_H } = {}) {
   const ground = height * 0.86;
   const frontN = count <= 4 ? count : Math.ceil(count / 2);
   const backN = count - frontN;
-  const frontH = Math.min(height * 0.64, ((width * 0.92) / frontN / FIGURE_ASPECT) * 0.98);
+  // two rows: smaller figures, the back row stands on a riser so its faces clear the heads in front
+  const frontH = Math.min(height * (backN ? 0.5 : 0.64), ((width * 0.92) / frontN / FIGURE_ASPECT) * 0.98);
   const out = new Array(count);
   const front = centerOut(frontN);
   for (let k = 0; k < frontN; k++) {
@@ -369,8 +410,8 @@ export function photoLayout(n, { width = PHOTO_W, height = PHOTO_H } = {}) {
     out[k] = { x: Math.round(x), y: Math.round(ground), h: Math.round(frontH), w: Math.round(frontH * FIGURE_ASPECT), row: 'front', z: 10 + k, labelY: Math.round(ground + height * 0.065) };
   }
   if (backN) {
-    const backH = frontH * 0.84;
-    const backY = ground - height * 0.12;
+    const backH = frontH * 0.86;
+    const backY = ground - height * PHOTO_RISER;
     const back = centerOut(backN);
     for (let k = 0; k < backN; k++) {
       const slot = back[k];

@@ -322,11 +322,12 @@ test('markup: colour frames, 보유 / 사용 / 자동 / 부상 tags, 🏅 ×n st
   const blue = cardHtml({ uid: 'k4', id: 'research' }, { meta: META });
   assert.match(blue, /class="cardf k-held c-blue"/);
   assert.match(blue, /cf-tag t-blue">보유/);
-  assert.match(blue, /fill="#2f6fe0"/);
+  assert.match(blue, /fill="#2468ee"/); // blue star field
   const st = cardHtml({ id: 'injury' }, { meta: META, tag: 'div', cls: 'status' });
   assert.match(st, /^<div class="cardf k-status c-status status"/);
   assert.match(st, /cf-tag t-status">부상/);
-  assert.match(st, /stroke="#c4c8cf"/); // stripes
+  assert.match(st, /stroke="#b4aebf"/); // stripes
+  assert.doesNotMatch(blue + st, /\sid=|url\(/); // the face needs no svg ids (many cards share a page)
   assert.match(cardHtml({ id: 'lawyer' }, { meta: META }), /cf-tag t-red cf-auto">자동/);
   assert.match(cardHtml({ id: 'big_roll' }, { meta: META }), /cf-tag t-red">사용/);
   const stack = cardHtml({ id: 'merit', count: 3 }, { meta: META });

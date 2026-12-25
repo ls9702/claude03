@@ -3,9 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeLoopBoard, makeLoopRoom, DEFAULT_TURNS } from './client-loopFixture.js';
-import {
-  layoutBoard, planProps, eraSweepPoints, eraRing, ERA_SHAPES, ROUTE_SIDE, PROP_RADIUS, TALL_PROPS, insideRing, shadowPoints, lapSlots,
-} from '../public/js/scene/layout.js';
+import { layoutBoard, eraSweepPoints, insideRing, lapSlots, STOP_TILES } from '../public/js/scene/layout.js';
 import {
   lapSize, loopConfig, currentEraIndex, eraClock, eraClockText, lastTurnHint, forkOf, lapOrder, racetrack, haltNote, passOptionExtras, playEstimate,
   tileIdForPosition, isLoopBoard, LOOP_DEFAULTS, buffText, clubLabel,
@@ -29,39 +27,54 @@ test('fixture: map sizes follow the contract (15 turns ≈ 81 tiles, lap min 18)
   assert.equal(isLoopBoard({ eras: [{ tiles: [] }] }), false);
 });
 
-test('layout: each era is a closed loop with evenly spaced tiles, walking counter-clockwise from the near side', () => {
+// tiles as rectangles on the ground (w along x, d along z)
+const rect = (t, g = 0.03) => [t.x - t.w / 2 + g, t.z - t.d / 2 + g, t.x + t.w / 2 - g, t.z + t.d / 2 - g];
+const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+/** Two neighbours of the strip share an edge (no gap), unless a piece of rainbow road (`via`) joins them. */
+const touching = (L, p, q) => !!L.via[`${p.id}>${q.id}`] || overlap(rect(p, -0.06), rect(q, -0.06));
+
+test('layout: each era is a closed, contiguous strip of right-angled legs starting on the near side', () => {
   for (let i = 0; i < board.eras.length; i++) {
     const era = board.eras[i];
     if (era.loop === false) continue; // the final race (below)
     const L = layoutBoard(board, { eraIndex: i });
     assert.equal(L.loop, true);
+    assert.equal(L.closed, true);
     assert.equal(L.eraIndex, i);
     assert.equal(L.era.id, era.id);
     // only this era's tiles
     assert.equal(Object.keys(L.tiles).length, allTiles(era).length);
     for (const t of allTiles(era)) assert.ok(L.tiles[t.id], `missing ${t.id}`);
-    // one lap (career for route eras) → consecutive tiles one spacing apart, including the wrap back to the start
-    const lap = lapOrder(era).map((id) => L.tiles[id]);
-    assert.equal(lap.length, lapSlots(era));
-    for (let k = 0; k < lap.length; k++) {
-      const d = dist(lap[k], lap[(k + 1) % lap.length]);
-      assert.ok(Math.abs(d - L.spacing) < 0.2, `${era.id} step ${k}: ${d}`);
+    for (const route of era.routes ? ['love', 'career', 'money'] : [null]) {
+      const lap = lapOrder(era, route).map((id) => L.tiles[id]);
+      assert.equal(lap.length, lapSlots(era));
+      let turns = 0;
+      for (let k = 0; k < lap.length; k++) {
+        const [p, q] = [lap[k], lap[(k + 1) % lap.length]];
+        const at = `${era.id}/${route} step ${k}`;
+        assert.ok(touching(L, p, q), `${at}: a gap in the strip`);
+        const d = dist(p, q);
+        assert.ok(L.via[`${p.id}>${q.id}`] || (d > L.spacing * 0.75 && d < L.spacing * 1.3), `${at}: ${d}`);
+        // every leg is parallel to an axis; a corner tile turns by 90°
+        assert.equal(Math.abs(p.dir[0]) + Math.abs(p.dir[1]), 1, at);
+        const turn = p.dir[0] * p.out[0] + p.dir[1] * p.out[1];
+        assert.equal(Math.abs(turn), p.corner ? 0 : 1, at);
+        if (p.corner) turns++;
+      }
+      assert.ok(turns >= 6, `${era.id}: more than a plain rectangle (${turns} corners)`);
     }
-    assert.ok(Math.abs(L.perimeter - lap.length * L.spacing) < 1e-6);
-    // start on the near side walking +x (left → right on screen)
+    // the course starts on the near half (the end towards the default camera)
     const start = L.tiles[L.startId];
     assert.equal(L.startId, era.tiles[0].id);
-    const nearZ = Math.max(...L.ring.map((p) => p.z));
-    if (!era.routes) {
-      assert.ok(nearZ - start.z < 0.05, `${era.id} start near side`);
-      assert.ok(Math.sin(start.yaw) > 0.9, `${era.id} start heads +x`);
-    }
-    assert.ok(Number.isFinite(start.x) && Number.isFinite(start.yaw));
+    assert.ok(start.z > L.era.center.z, `${era.id} start on the near side`);
+    if (!era.routes) assert.deepEqual(start.dir, [1, 0], `${era.id} start heads +x`);
     assert.ok(L.era.bounds.minX < L.era.center.x && L.era.center.x < L.era.bounds.maxX);
+    // the driving direction: heading 0 = +z
+    for (const t of Object.values(L.tiles)) if (!t.corner) assert.ok(Math.abs(Math.sin(t.heading) - t.dir[0]) < 1e-9 && Math.abs(Math.cos(t.heading) - t.dir[1]) < 1e-9, t.id);
   }
 });
 
-test('layout: the final race era is an open road from the start to the goal', () => {
+test('layout: the final race era is an open winding road from the start to the goal', () => {
   const i = board.eras.length - 1;
   const era = board.eras[i];
   const L = layoutBoard(board, { eraIndex: i });
@@ -70,14 +83,12 @@ test('layout: the final race era is an open road from the start to the goal', ()
   assert.equal(L.goalId, era.tiles.at(-1).id);
   assert.equal(Object.keys(L.tiles).length, era.tiles.length);
   const pts = era.tiles.map((t) => L.tiles[t.id]);
-  for (let k = 1; k < pts.length; k++) assert.ok(Math.abs(dist(pts[k - 1], pts[k]) - L.spacing) < 0.2);
+  for (let k = 1; k < pts.length; k++) assert.ok(touching(L, pts[k - 1], pts[k]), `step ${k}`);
   assert.ok(dist(pts[0], pts.at(-1)) > L.spacing * 10, 'not a loop');
   assert.ok(pts.at(-1).x > pts[0].x, 'left → right');
+  assert.ok(pts.filter((t) => t.corner).length >= 4, 'winding');
   const sw = eraSweepPoints(L);
   assert.ok(dist(sw[0], pts[0]) < L.spacing * 2 && dist(sw.at(-1), pts.at(-1)) < L.spacing * 2);
-  const props = planProps(L, { seed: 2 });
-  assert.ok(props.length > 15);
-  for (const p of props.filter((x) => TALL_PROPS.has(x.type))) for (const q of shadowPoints(p, p.type)) for (const t of pts) assert.ok(dist(q, t) > 1.9);
   // the 2D model: a hairpin without the closing cap (the goal ends the bottom row)
   const g = racetrack(era);
   assert.equal(g.linear, true);
@@ -90,32 +101,18 @@ test('layout: the final race era is an open road from the start to the goal', ()
   assert.equal(lastTurnHint(c), '');
 });
 
-test('layout: distinct closed shape per era id', () => {
-  const ids = ['baby', 'elem', 'middle', 'high', 'young', 'middle_age', 'senior'];
-  const sigs = ids.map((id) => {
-    const { ring } = eraRing(id, 100);
-    const xs = ring.map((p) => p.x);
-    const zs = ring.map((p) => p.z);
-    const w = Math.max(...xs) - Math.min(...xs);
-    const h = Math.max(...zs) - Math.min(...zs);
-    // aspect + how much of the bounding box the loop fills
-    let area = 0;
-    for (let i = 1; i < ring.length; i++) area += ring[i - 1].x * ring[i].z - ring[i].x * ring[i - 1].z;
-    return `${(w / h).toFixed(2)}:${(Math.abs(area) / 2 / (w * h)).toFixed(2)}`;
+test('layout: a different silhouette per era', () => {
+  const sigs = board.eras.map((era, i) => {
+    const L = layoutBoard(board, { eraIndex: i });
+    assert.ok(L.era.shape, era.id);
+    // the set of used lattice cells = the picture seen from above
+    return [...L.grid.used].sort().join(' ');
   });
-  assert.equal(new Set(sigs).size, ids.length, sigs.join(' '));
-  for (const id of ids) assert.ok(ERA_SHAPES[id]?.label, id);
-  // closed + counter-clockwise on screen (x right, z towards the camera = down): signed area < 0 in x/z
-  for (const id of ids) {
-    const { ring } = eraRing(id, 60);
-    assert.ok(dist(ring[0], ring.at(-1)) < 1e-9);
-    let a = 0;
-    for (let i = 1; i < ring.length; i++) a += ring[i - 1].x * ring[i].z - ring[i].x * ring[i - 1].z;
-    assert.ok(a < 0, id);
-  }
+  assert.equal(new Set(sigs).size, board.eras.length);
+  assert.equal(new Set(board.eras.map((_, i) => layoutBoard(board, { eraIndex: i }).era.shape)).size, board.eras.length);
 });
 
-test('layout: route eras — three equal-length branches from the fork to the rejoin, love outside, money inside', () => {
+test('layout: route eras — three equal lanes from the fork to the rejoin, each through its own part of the town', () => {
   for (const i of board.eras.map((e, k) => (e.routes ? k : -1)).filter((k) => k >= 0)) {
     const era = board.eras[i];
     const L = layoutBoard(board, { eraIndex: i });
@@ -123,41 +120,41 @@ test('layout: route eras — three equal-length branches from the fork to the re
     const fork = L.tiles[era.tiles[fk.fork].id];
     const rejoin = L.tiles[era.tiles[fk.rejoin].id];
     const lens = [];
+    const mean = {};
     for (const key of ['love', 'career', 'money']) {
       const r = L.era.routes[key];
       assert.equal(r.tileIds.length, era.routes[key].tiles.length);
       lens.push(r.tileIds.length);
       assert.ok(dist(r.start, fork) < 1e-9 && dist(r.end, rejoin) < 1e-9, key);
-      const mid = L.tiles[r.tileIds[Math.floor(r.tileIds.length / 2)]];
-      const inside = insideRing(L.ring, mid.x, mid.z);
-      const off = Math.min(...L.ring.map((p) => dist(p, mid)));
-      if (ROUTE_SIDE[key] === 0) assert.ok(off < 0.3, `career on the ring ${off}`);
-      else {
-        assert.ok(off > L.routeWidth * 0.85, `${key} offset ${off}`);
-        assert.equal(inside, ROUTE_SIDE[key] < 0, `${key} side`);
-      }
-      // a lap through this route: every step about one spacing (outer lane a bit longer, inner shorter)
-      const lap = lapOrder(era, key).map((id) => L.tiles[id]);
-      for (let k = 0; k < lap.length; k++) {
-        const d = dist(lap[k], lap[(k + 1) % lap.length]);
-        assert.ok(d > 1.75 && d < 3.6, `${era.id}/${key} step ${k}: ${d}`);
-      }
+      const lane = r.tileIds.map((id) => L.tiles[id]);
+      assert.ok(touching(L, fork, lane[0]) && touching(L, lane.at(-1), rejoin), `${key} joins the strip`);
+      mean[key] = { x: lane.reduce((n, t) => n + t.x, 0) / lane.length, z: lane.reduce((n, t) => n + t.z, 0) / lane.length };
+      assert.ok(Number.isFinite(r.label.x) && Number.isFinite(r.label.z));
+      assert.ok(lane.some((t) => dist(t, r.label) < L.spacing * 6), `${key}: the name stands at its lane`);
+      for (const other of ['love', 'career', 'money'].filter((o) => o !== key))
+        for (const id of L.era.routes[other].tileIds) for (const t of lane) assert.ok(!overlap(rect(t), rect(L.tiles[id])), `${key} × ${other}`);
     }
     assert.equal(new Set(lens).size, 1);
-    // the branch zone is centred on the near side (towards the camera)
-    const mids = L.era.routes.career.label;
-    assert.ok(mids.z > L.era.center.z, 'zone on the near side');
+    for (const [a, b] of [['love', 'career'], ['career', 'money'], ['love', 'money']]) assert.ok(dist(mean[a], mean[b]) > L.spacing * 2, `${era.id}: ${a} and ${b} run apart`);
+    assert.ok(mean.love.z < mean.career.z && mean.career.z < mean.money.z, 'far → near: 단짝, 일, 보물');
   }
 });
 
 test('layout: no overlapping tiles, deterministic, finite for small and big eras', () => {
-  const boards = [board, makeLoopBoard({ seed: 9, turns: { young: 3, middle_age: 20, baby: 1, senior: 40 } })];
+  const boards = [
+    board,
+    makeLoopBoard({ seed: 9, turns: { young: 3, middle_age: 20, baby: 1, elem: 5, middle: 8, high: 12 } }),
+    makeLoopBoard({ seed: 4, turns: { young: 8, middle_age: 12 }, finalLength: 80 }),
+    makeLoopBoard({ seed: 5, turns: { young: 5, middle_age: 18 }, finalLength: 20 }),
+  ];
   for (const b of boards) {
     for (let i = 0; i < b.eras.length; i++) {
       const L = layoutBoard(b, { eraIndex: i });
       const tiles = Object.values(L.tiles);
+      assert.equal(tiles.length, allTiles(b.eras[i]).length);
       for (const t of tiles) assert.ok(Number.isFinite(t.x) && Number.isFinite(t.z) && Number.isFinite(t.yaw));
-      for (let a = 0; a < tiles.length; a++) for (let c = a + 1; c < tiles.length; c++) assert.ok(dist(tiles[a], tiles[c]) > 1.7, `${tiles[a].id} vs ${tiles[c].id}`);
+      for (let a = 0; a < tiles.length; a++) for (let c = a + 1; c < tiles.length; c++) assert.ok(!overlap(rect(tiles[a]), rect(tiles[c])), `${tiles[a].id} vs ${tiles[c].id}`);
+      for (const t of tiles) assert.equal(t.big, STOP_TILES.has(t.type), t.id);
       assert.deepEqual(layoutBoard(b, { eraIndex: i }), L);
     }
   }
@@ -176,31 +173,10 @@ test('layout: camera tour goes once around the loop from the start', () => {
   assert.ok(dist(pts[0], L.tiles[L.startId]) < L.spacing * 20);
   const xs = pts.map((p) => p.x);
   assert.ok(Math.max(...xs) - Math.min(...xs) > (L.era.bounds.maxX - L.era.bounds.minX) * 0.6);
-});
-
-test('props: deterministic, off the track, tall ones never hide the track, a landmark per era', () => {
-  for (let i = 0; i < board.eras.length; i++) {
-    const L = layoutBoard(board, { eraIndex: i });
-    const a = planProps(L, { seed: 3 });
-    assert.deepEqual(planProps(L, { seed: 3 }), a);
-    assert.ok(a.length > 15, `${board.eras[i].id}: ${a.length} props`);
-    const tiles = Object.values(L.tiles);
-    for (const p of a) {
-      const r = PROP_RADIUS[p.type] ?? 1;
-      for (const t of tiles) assert.ok(dist(p, t) >= r + 1.9 - 1e-9, `${p.type} too close to ${t.id}`);
-    }
-    for (const p of a.filter((x) => TALL_PROPS.has(x.type))) {
-      for (const q of shadowPoints(p, p.type)) for (const t of tiles) assert.ok(dist(q, t) > 1.9, `${board.eras[i].id}: ${p.type} hides ${t.id}`);
-    }
-    const low = planProps(L, { seed: 3, density: 0.4 });
-    assert.ok(low.length < a.length);
-    const theme = { baby: 'hospital', elem: 'school', middle: 'school', high: 'school', young: 'campus', middle_age: 'office', senior: 'temple' }[board.eras[i].id];
-    assert.ok(a.some((p) => p.type === theme), `${board.eras[i].id} landmark ${theme}`);
-  }
-  // a park inside the loop (low props only)
-  const L = layoutBoard(board, { eraIndex: 4 });
-  const inner = planProps(L, { seed: 11 }).filter((p) => insideRing(L.ring, p.x, p.z));
-  assert.ok(inner.length > 10 && inner.every((p) => !TALL_PROPS.has(p.type) || shadowPoints(p, p.type).length));
+  // the driving line is closed; a point far away is outside, the middle of the innermost lane's loop is inside
+  assert.ok(dist(L.ring[0], L.ring.at(-1)) < 1e-6);
+  assert.equal(insideRing(L.ring, L.era.bounds.maxX + 20, 0), false);
+  assert.equal(insideRing([{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 4 }, { x: 0, z: 4 }, { x: 0, z: 0 }], 2, 2), true);
 });
 
 test('era clock: shared era, 「청년 7/15턴」, last-turn hint', () => {

@@ -1,107 +1,49 @@
-/* Loop maps (원작식 순환 맵) — client: 2D racetrack board, era clock, era progress tabs, pass / payday tiles,
-   찬스 버프 badges. Linked after roulette.css. */
+/* 2D board (ui/hudBoard2d.js): the shared era as a contiguous tile strip through a little town — same tile art as the 3D board.
+   --ts tile size · --mz map-view zoom · rows: forward lane(s), the inner strip (town inside the loop), the way back. */
+.track-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: #8bd450; -webkit-overflow-scrolling: touch; }
+.track-scroll::-webkit-scrollbar { display: none; }
+.track-scene { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; pointer-events: none; background: linear-gradient(#9be0ff 0, #d6f3ff 13%, transparent 13.2%), radial-gradient(circle, rgba(255, 255, 255, 0.28) 0 3px, transparent 4px) 0 0 / 74px 74px, linear-gradient(#a5e26a, #7ccb45); }
+.track-scene[data-era='baby'], .track-scene[data-era='elem'] { background: linear-gradient(#9be0ff 0, #d6f3ff 13%, transparent 13.2%), radial-gradient(circle, rgba(255, 255, 255, 0.4) 0 4px, transparent 5px) 0 0 / 66px 66px, linear-gradient(#b3ea74, #8bd450); }
+.track-scene[data-era='high'], .track-scene[data-era='middle_age'] { background: linear-gradient(#ffd9a0 0, #fff0cf 13%, transparent 13.2%), radial-gradient(circle, rgba(255, 220, 120, 0.42) 0 4px, transparent 5px) 0 0 / 70px 70px, linear-gradient(#d3dc6a, #aec94a); }
+.track-scene[data-era='senior'] { background: linear-gradient(#a9c8f7 0, #e6f0ff 13%, transparent 13.2%), radial-gradient(circle, #fff 0 4px, transparent 5px) 0 0 / 60px 60px, linear-gradient(#f4f9ff, #dbe8f7); }
+.track-scene img { position: absolute; filter: drop-shadow(0 5px 0 rgba(30, 60, 20, 0.2)); }
+.ts-street { position: absolute; left: 0; right: 0; height: calc(var(--ts, 90px) * 0.3); min-height: 18px; background: repeating-linear-gradient(90deg, #fff 0 26px, transparent 26px 58px) 0 50% / 100% 4px no-repeat, #858b98; border-block: 4px solid #dfe3ea; }
+.track { position: relative; display: grid; width: max-content; box-sizing: content-box; padding: 0 28vw; --rt: calc(var(--ts, 100px) * 0.1); }
+.track.loop { grid-template-columns: calc(var(--ts) * 0.5) repeat(var(--cols, 1), var(--ts)) calc(var(--ts) * 0.5); }
+.game .track-scroll .track { top: 50%; transform: translateY(-50%) scale(var(--mz, 1)); transform-origin: 0 50%; }
+.track-scroll.map .track { padding: 0 24px; }
+.game .track-scroll.map .track { top: 38%; }
+.game[data-layout='port'] .track-scroll .track { top: 52%; }
 
-/* ---------- 2D racetrack (shared/loop.js racetrack) ---------- */
-.track.loop {
-  display: grid; gap: 5px; width: max-content;
-  grid-template-columns: 30px repeat(var(--cols, 1), 66px) 30px;
-  grid-auto-rows: minmax(74px, auto);
-  padding: 2px 0;
-}
-.track.loop .tile {
-  width: auto; min-height: 74px; padding: 4px 3px 26px; font-size: 0.66rem; border-radius: 11px;
-}
-.track.loop .t-icon { font-size: 1.05rem; }
-.track.loop .t-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.track.loop .tile.is-fork, .track.loop .tile.is-rejoin { justify-content: center; }
-/* walking direction hint in the corner (→ top row / ← bottom row) */
-.track.loop .tile::after {
-  content: '›'; position: absolute; top: 1px; right: 5px; font-weight: 900; font-size: 0.8rem; color: color-mix(in srgb, var(--tc, #999) 60%, #fff);
-}
-.track.loop .tile.dir-l::after { content: '‹'; right: auto; left: 5px; }
-.track.loop .tile.is-start { border-width: 3px; background: color-mix(in srgb, var(--tc, #9aa5b1) 18%, #fff); }
-.track.loop .tile.is-start .t-label::before { content: '🚩 '; }
-.track.loop .tile.t-start .t-label::before { content: ''; }
-/* payday: forced stop — gold coin ring + ribbon */
-.tile.t-salary {
-  background: linear-gradient(180deg, #fffbe0, #fff);
-  box-shadow: 0 0 0 2px #f2c94c, inset 0 -4px 0 color-mix(in srgb, var(--tc, #2f9e57) 35%, transparent);
-}
-.tile.t-salary .t-label { color: #1f7a45; font-weight: 900; }
-.tile.t-salary::before {
-  content: '멈춤'; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  background: #2f9e57; color: #fff; font-size: 0.56rem; font-weight: 900; padding: 0 5px; border-radius: 6px; line-height: 1.4;
-}
-/* 찬스 광장: striped tent colours */
-.tile.t-pass {
-  background: repeating-linear-gradient(135deg, #fff3e6 0 8px, #ffe2c7 8px 16px);
-}
-.tile.t-pass .t-label { color: #c2410c; font-weight: 900; }
-.tile.t-goal { background: repeating-conic-gradient(#2d2a32 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
-.tile.t-goal .t-icon, .tile.t-goal .t-label { background: #fff; border-radius: 6px; padding: 0 3px; }
-.loop-cap {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border: 2px dashed #d9cbb3; border-radius: 14px; color: #a08c6c; font-weight: 900; font-size: 1.1rem; background: #fffaf0;
-}
-.loop-cap.right { border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.loop-cap.left { border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.loop-cap small { font-size: 0.7rem; }
-.loop-road {
-  display: flex; align-items: center; justify-content: center; border-radius: 12px;
-  background: repeating-linear-gradient(90deg, #efe4cf 0 14px, #f7efe0 14px 28px); color: #a08c6c; font-weight: 800; font-size: 0.75rem;
-}
-.track.loop .route-label { font-size: 0.68rem; padding: 3px; }
-.track.loop.has-routes .tile.r-love { background: #fff3f8; }
-.track.loop.has-routes .tile.r-career { background: #f1f6fe; }
-.track.loop.has-routes .tile.r-money { background: #fff9e8; }
-.track.loop .pawns { bottom: 1px; }
-.track.loop .pawn svg { width: 22px; height: 22px; }
-@media (max-width: 480px) {
-  .track.loop { grid-template-columns: 24px repeat(var(--cols, 1), 56px) 24px; grid-auto-rows: minmax(66px, auto); gap: 4px; }
-  .track.loop .tile { min-height: 66px; font-size: 0.6rem; padding-bottom: 24px; }
-  .track.loop .t-icon { font-size: 0.95rem; }
-  .track.loop .route-label { font-size: 0.6rem; }
-}
+/* tiles sit edge to edge on a white road */
+.tile { position: relative; display: grid; box-sizing: border-box; min-width: 0; }
+.tile .gx-tile { --ts: 100%; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: inset 0 0 0 calc(var(--tsz, 3px)) rgba(255, 255, 255, 0.92), 0 7px 0 var(--te, #888); }
+.tile .gx-tile.k-stop, .tile .gx-tile.k-detour { box-shadow: 0 7px 0 var(--te, #888); }
+.tile.stop { z-index: 2; } .tile.stop .gx-tile { transform: scale(1.17); border-radius: 13%; box-shadow: 0 0 0 4px #fff, 0 9px 0 3px rgba(60, 40, 30, 0.45); }
+.tile.is-fork, .tile.is-rejoin { align-items: center; } .tile.is-fork .gx-tile, .tile.is-rejoin .gx-tile { height: auto; aspect-ratio: 1; }
+.tile.is-fork::before, .tile.is-rejoin::before { content: ''; position: absolute; inset: 0; background: #fff; border-block: 4px solid #d8d3c8; }
+.tile.lit { z-index: 3; } .tile.lit .gx-tile { animation: tile-lit 0.85s ease-out; }
+@keyframes tile-lit { 0% { filter: brightness(1); } 18% { transform: scale(1.22); filter: brightness(1.35); } 100% { filter: none; } }
+/* U-turns: the road bends around the inner strip */
+.loop-cap { position: relative; align-self: stretch; box-sizing: border-box; background: #fff; box-shadow: 0 7px 0 #bdb5a6; display: grid; place-items: center; color: #ff8a00; }
+.loop-cap::before { content: ''; position: absolute; inset-block: calc(var(--ts) * 0.92); background: #8fcf52; }
+.loop-cap.right { border-radius: 0 calc(var(--ts) * 0.5) calc(var(--ts) * 0.5) 0; } .loop-cap.right::before { left: 0; right: 42%; border-radius: 0 14px 14px 0; }
+.loop-cap.left { border-radius: calc(var(--ts) * 0.5) 0 0 calc(var(--ts) * 0.5); } .loop-cap.left::before { right: 0; left: 42%; border-radius: 14px 0 0 14px; }
+.track.has-routes .loop-cap::before { inset-block: calc(var(--ts) * 0.92); }
+.loop-cap i { position: relative; z-index: 1; font-style: normal; font-size: calc(var(--ts) * 0.2); } .loop-cap.right i { justify-self: end; margin-right: 12%; } .loop-cap.left i { justify-self: start; margin-left: 12%; }
+.loop-road { display: flex; align-items: center; justify-content: space-around; background: #fff; box-shadow: 0 7px 0 #bdb5a6; color: #ffcf33; font-size: calc(var(--ts) * 0.3); } .loop-road i { font-style: normal; }
+.route-label { display: grid; align-content: center; justify-items: center; gap: 1px; box-sizing: border-box; padding: 3px; color: #fff; font: 400 calc(var(--ts) * 0.155)/1.1 var(--font-display); text-align: center; word-break: keep-all; background: var(--rc, #888); box-shadow: inset 0 0 0 3px #fff, 0 7px 0 rgba(0, 0, 0, 0.25); }
+.route-label i { font-style: normal; font-size: 2em; line-height: 1; } .route-label b { font-weight: 400; } .route-label.r-love { --rc: #f268dc; } .route-label.r-career { --rc: #2ec5bd; } .route-label.r-money { --rc: #f0a500; }
 
-/* ---------- era clock (header) + progress tabs ---------- */
-.era-clock {
-  display: inline-flex; align-items: center; gap: 3px; font-weight: 900; color: var(--ink);
-  background: #fff3e0; border: 1px solid #ffd9b0; border-radius: 999px; padding: 1px 8px; font-size: 0.8rem;
-}
-.era-clock.last { background: #ffe1e1; border-color: #ffb3b3; color: #b3261e; animation: era-last 1.4s ease-in-out infinite; }
-.era-clock.race { background: #2d2a32; border-color: #2d2a32; color: #fff; }
-.era-last { font-weight: 800; color: #b3261e; font-size: 0.78rem; white-space: nowrap; }
-@keyframes era-last { 50% { transform: scale(1.06); } }
-.era-tab.past { opacity: 0.62; }
-.era-tab.past .era-count { background: rgba(31, 122, 69, 0.18); color: #1f7a45; }
-.era-tab.next { opacity: 0.8; border-style: dashed; }
-.era-tab.now:not(.on) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-
-/* ---------- 찬스 버프 / lap badges ---------- */
-.gc-tag.buff { background: #fff1e0; color: #b45309; border-color: #ffd6a8; }
-.gc-tag.laps { background: #eef6ff; color: #2446a8; }
-.gc-tag.club { background: #f0f7ec; color: #2f6b2a; }
-.gd-buff { display: inline-flex; gap: 4px; align-items: center; font-weight: 800; }
-.spin-hint .era-last, .hint .era-last { display: inline-block; margin-bottom: 2px; }
-.gc-float.info { color: #2446a8; }
-
-/* ADDENDUM A2: 🎯 전 재산 올인 number pad */
-.sm-allin { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.sm-allin .sm-num { min-height: 52px; justify-content: center; font-size: 1.3rem; }
-.sm-allin .sm-num b { font-size: 1.35rem; }
-.sm-allin-info { margin: 0 0 8px; font-weight: 700; font-size: 0.9rem; }
-.ci-options .sm-allin-info { color: #fff; }
-
-/* ---------- E2E-4 layout fixes: centred track, uniform rows, amounts / labels never break mid-word ---------- */
-.track { margin-inline: auto; }
-.track.loop { grid-auto-rows: 96px; }
-.track.loop .tile { min-height: 0; }
-.track.loop .t-label { overflow-wrap: break-word; letter-spacing: -0.02em; }
-.track.loop .t-amt { white-space: nowrap; letter-spacing: -0.03em; }
-.route-label { flex-direction: column; gap: 1px; line-height: 1.15; }
-.route-label .rl-n { word-break: keep-all; overflow-wrap: break-word; }
-@media (max-width: 480px) {
-  .track.loop { grid-auto-rows: 88px; }
-  .track.loop .t-amt { font-size: 0.6rem; }
-  .track.loop .route-label { font-size: 0.6rem; padding: 3px 2px; letter-spacing: -0.03em; }
-}
+/* balloon pins */
+.pins { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.pin { position: absolute; width: 0; height: 0; transition: left 0.17s linear, top 0.17s linear; }
+.pin-b { position: absolute; left: 0; bottom: 6px; width: calc(var(--ts) * 0.6); height: calc(var(--ts) * 0.6); margin-left: calc(var(--ts) * -0.3); box-sizing: border-box; background: #fff; border: calc(var(--ts) * 0.05) solid var(--pc); border-radius: 50%; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); transform-origin: 50% 120%; }
+.pin-b::after { content: ''; position: absolute; left: 50%; top: 96%; margin-left: calc(var(--ts) * -0.09); border: calc(var(--ts) * 0.09) solid transparent; border-top: calc(var(--ts) * 0.16) solid var(--pc); border-bottom: 0; }
+.pin-b > .av-pt, .pin-b > svg { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; } .pin-b svg { width: 100%; height: 100%; }
+.pin.many .pin-b { width: calc(var(--ts) * 0.44); height: calc(var(--ts) * 0.44); margin-left: calc(var(--ts) * -0.22); } .pin.cur .pin-b { width: calc(var(--ts) * 0.78); height: calc(var(--ts) * 0.78); margin-left: calc(var(--ts) * -0.39); animation: pin-bob 0.9s ease-in-out infinite alternate; }
+@keyframes pin-bob { from { transform: none; } to { transform: translateY(-7%); } }
+.pin.hop .pin-b { animation: pin-hop 0.18s ease-out; } @keyframes pin-hop { 0% { transform: scale(1.12, 0.84); } 45% { transform: translateY(-46%) scale(0.92, 1.12); } 100% { transform: none; } }
+.pin-n { display: none; } .pin.cur .pin-n { position: absolute; display: block; left: 0; bottom: calc(var(--ts) * 0.9); transform: translateX(-50%); max-width: 9em; padding: 2px 11px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 800 calc(13px * min(var(--hz, 1), 1.6))/1.3 var(--font-ui); background: var(--pc); border: 2px solid #fff; border-radius: 999px; }
+.track-scroll.map .pin-n { display: none !important; } .track-scroll.map .pin { transform: scale(calc(1 + (1 - var(--mz, 1)) * 0.9)); }
+@media (prefers-reduced-motion: reduce) { .pin { transition: none; } }

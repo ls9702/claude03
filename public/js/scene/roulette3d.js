@@ -1,174 +1,514 @@
-// Big roulette overlay (original-game style): 10 colored numbered segments, a pull-ball at the bottom,
-// eased spin that stops on the server-provided value, then a number pop (DOM, drawn by board3d).
-// Rendered by the board's renderer into a scissored viewport (one WebGL context, ~6 draw calls).
+// The giant roulette over the board: a white disc tilted in perspective, a rainbow ring 1–10 with fat white numerals (upright at
+// the near side, where the pointer is), tapered dark ticks, a faceted knob, rim posts and a white ball on a flexible stick whose
+// tip is flicked by every passing post. Own little scene, rendered by the board's renderer into a scissored viewport on top of the
+// board (one WebGL context, ≤ 9 draw calls, ≈ 2.6k triangles).
+//
+//   const rl = createRoulette3D({ onTick: (speed 0..1) => {} });
+//   await rl.spin(7, { target: 7 });    // real deceleration, stops on the server's value, a small settle at the end
+//   rl.highlight(true);                 // the winning segment glows and the camera pushes in
+//   rl.setLimit({ min: 6, max: 10 });   // roulette cards: the other numbers are greyed (null = all)
+//   rl.setPull(0..1); rl.setAsk('돌려요!'); // pull ball + speech pill while it waits for my tap
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colored, mat4 as M } from './geo.js';
-import { FONT_STACK, canvasTexture } from './sprites.js';
-import { ROULETTE_SEGMENTS, rouletteTargetAngle, rouletteRestAngle, easeOutCubic, easeOutBack, clamp } from './math.js';
+import { ROULETTE_COLORS, FONT_IMPACT, FONT_DISPLAY, COLORS, fontsReady, mixHex } from '../shared/theme.js';
+import { ROULETTE_SEGMENTS, rouletteTargetAngle, rouletteRestAngle, rouletteValueAt, clamp, lerp, smoothstep } from './math.js';
 
-export const ROULETTE_COLORS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#14b8a6', '#3b82f6', '#6366f1', '#a855f7', '#ec4899', '#f59e0b'];
+export { ROULETTE_COLORS };
 
-function faceTexture() {
-  const N = 512;
-  const c = document.createElement('canvas');
-  c.width = c.height = N;
-  const ctx = c.getContext('2d');
-  const cx = N / 2;
-  const R = N / 2 - 2;
-  const seg = (Math.PI * 2) / ROULETTE_SEGMENTS;
-  // Segment v covers local angles [π/2 − v·seg, π/2 − (v−1)·seg] (world CCW, y up) → canvas angle = −a.
-  for (let v = 1; v <= ROULETTE_SEGMENTS; v++) {
-    const a1 = Math.PI / 2 - v * seg;
-    const a2 = Math.PI / 2 - (v - 1) * seg;
-    ctx.beginPath();
-    ctx.moveTo(cx, cx);
-    ctx.arc(cx, cx, R, -a2, -a1);
-    ctx.closePath();
-    ctx.fillStyle = ROULETTE_COLORS[v - 1];
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.stroke();
-    const am = (a1 + a2) / 2;
-    ctx.save();
-    ctx.translate(cx + Math.cos(am) * R * 0.7, cx - Math.sin(am) * R * 0.7);
-    ctx.rotate(Math.PI / 2 - am);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-    ctx.lineWidth = 8;
-    ctx.font = `900 ${Math.round(N * 0.13)}px ${FONT_STACK}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.strokeText(String(v), 0, 0);
-    ctx.fillText(String(v), 0, 0);
-    if (v === 6 || v === 9) {
-      // rotated on the wheel 6 and 9 look alike → underline them (like real dice / billiard balls)
-      const fs = Math.round(N * 0.13);
-      const w = ctx.measureText(String(v)).width;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(-w * 0.42, fs * 0.42, w * 0.84, fs * 0.08);
-      ctx.fillRect(-w * 0.42, fs * 0.42, w * 0.84, fs * 0.08);
-    }
-    ctx.restore();
-  }
-  ctx.beginPath();
-  ctx.arc(cx, cx, R * 0.2, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff6e0';
-  ctx.fill();
-  return canvasTexture(c);
+const TAU = Math.PI * 2;
+const SEG = TAU / ROULETTE_SEGMENTS;
+/** Radii in disc units (disc = 1): coloured ring from…to, height of the disc's top. */
+const RING = { r0: 0.655, r1: 0.945 };
+const TOP = 0.06;
+/** Angle (screen CCW from +x) of the middle of number v on the unturned wheel: 1 starts right after the pointer (bottom). */
+const midAngle = (v) => -Math.PI / 2 + (v - 0.5) * SEG;
+const TEX = 1024;
+
+/** Is number v allowed by a roulette card limit ({min, max} | {exact})? */
+export function limitAllows(limit, v) {
+  if (!limit) return true;
+  if (Number.isFinite(limit.exact)) return v === limit.exact;
+  return v >= (limit.min ?? 1) && v <= (limit.max ?? ROULETTE_SEGMENTS);
 }
 
-export function createRoulette3D() {
+/**
+ * Wheel progress at spin time k ∈ [0, 1]: a short spin-up, then friction — the speed falls linearly to almost nothing, so the
+ * last posts click by one at a time. Monotonic, 0 → 1.
+ */
+export function spinProgress(k) {
+  const q = clamp(k, 0, 1);
+  const up = 0.06; // spin-up share
+  // v(q) = q/up for q < up, then ((1 − q)/(1 − up))^1.55
+  const p = 1.55;
+  const A = up / 2;
+  const B = (1 - up) / (p + 1);
+  if (q < up) return (q * q) / (2 * up) / (A + B);
+  return (A + B * (1 - ((1 - q) / (1 - up)) ** (p + 1))) / (A + B);
+}
+
+function paintFace(ctx, limit) {
+  const R = TEX / 2;
+  ctx.clearRect(0, 0, TEX, TEX);
+  ctx.save();
+  ctx.translate(R, R);
+  // white inner disc with a soft dish shading
+  const g = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R * RING.r0);
+  g.addColorStop(0, '#dfe0e6');
+  g.addColorStop(0.35, '#f3f3f6');
+  g.addColorStop(1, '#ffffff');
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, TAU);
+  ctx.fill();
+  for (let v = 1; v <= ROULETTE_SEGMENTS; v++) {
+    const ok = limitAllows(limit, v);
+    const a = midAngle(v);
+    ctx.beginPath();
+    ctx.arc(0, 0, R * RING.r1, -(a + SEG / 2) - 0.004, -(a - SEG / 2) + 0.004);
+    ctx.arc(0, 0, R * RING.r0, -(a - SEG / 2) + 0.004, -(a + SEG / 2) - 0.004, true);
+    ctx.closePath();
+    ctx.fillStyle = ok ? ROULETTE_COLORS[v - 1] : mixHex(mixHex(ROULETTE_COLORS[v - 1], '#8d8a94', 0.86), '#b9b7c0', 0.35);
+    ctx.fill();
+  }
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, R * RING.r0, 0, TAU);
+  ctx.fill();
+  // contact shade of the white rim on the ring and of the ring on the inner disc
+  for (const [r, w, c] of [[RING.r1 - 0.008, 0.02, 'rgba(40,20,60,0.16)'], [RING.r0 - 0.006, 0.014, 'rgba(60,50,90,0.14)']]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, R * r, 0, TAU);
+    ctx.lineWidth = R * w;
+    ctx.strokeStyle = c;
+    ctx.stroke();
+  }
+  // numerals: their feet point outwards → upright at the near side
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  for (let v = 1; v <= ROULETTE_SEGMENTS; v++) {
+    const a = midAngle(v);
+    const r = R * (RING.r0 + RING.r1) * 0.5;
+    ctx.save();
+    ctx.translate(Math.cos(a) * r, -Math.sin(a) * r);
+    ctx.rotate(Math.atan2(-Math.cos(a), -Math.sin(a)));
+    const px = Math.round(R * 0.29);
+    ctx.font = `400 ${px}px ${FONT_IMPACT}`;
+    ctx.scale(v === 10 ? 0.92 : 1.06, 1);
+    const m = ctx.measureText(String(v));
+    const h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent;
+    ctx.fillStyle = limitAllows(limit, v) ? '#ffffff' : 'rgba(255,255,255,0.5)';
+    ctx.fillText(String(v), 0, h / 2);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** Flat ring sector centred on the pointer side (+z). */
+function sectorGeometry(r0, r1, span, n = 10) {
+  const pos = [];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [i, i + 1].map((k) => -Math.PI / 2 - span / 2 + (span * k) / n);
+    const p = (r, t) => [Math.cos(t) * r, 0, -Math.sin(t) * r];
+    pos.push(...p(r0, a), ...p(r1, a), ...p(r1, b), ...p(r0, a), ...p(r1, b), ...p(r0, b));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  return g;
+}
+
+/** Tapered bar on the disc (tick): wide outside, narrow inside. */
+function tickGeometry(v) {
+  const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const out = p.getX(i) > 0;
+    p.setXYZ(i, out ? 0.615 : 0.4, p.getY(i) > 0 ? 0.03 : 0, p.getZ(i) * (out ? 0.052 : 0.02));
+  }
+  g.computeVertexNormals();
+  g.deleteAttribute('uv');
+  return colored(g, mixHex(ROULETTE_COLORS[v - 1], '#1c1026', 0.72), M(0, TOP, 0, 0, midAngle(v), 0));
+}
+
+const flat = (g) => {
+  const n = g.index ? g.toNonIndexed() : g;
+  n.computeVertexNormals();
+  return n;
+};
+
+function wheelGeometry() {
+  const white = '#ffffff';
+  const parts = [
+    // body: rounded lip, side wall, underside
+    colored(new THREE.LatheGeometry([[0.9, -0.09], [0.985, -0.08], [1.012, -0.045], [1.012, 0.035], [1.0, 0.07], [0.975, 0.078], [0.955, 0.07], [0.947, TOP - 0.004]].map(([x, y]) => new THREE.Vector2(x, y)), 72), white),
+    // knob: 12 flat facets under a round flat top
+    colored(flat(new THREE.LatheGeometry([[0.262, TOP], [0.25, TOP + 0.05], [0.232, TOP + 0.3]].map(([x, y]) => new THREE.Vector2(x, y)), 12)), '#e9e9ee'),
+    colored(new THREE.LatheGeometry([[0.236, TOP + 0.292], [0.226, TOP + 0.325], [0.2, TOP + 0.336], [0, TOP + 0.338]].map(([x, y]) => new THREE.Vector2(x, y)), 36), white),
+  ];
+  for (let i = 0; i < ROULETTE_SEGMENTS; i++) {
+    const a = -Math.PI / 2 + i * SEG;
+    const [x, z] = [Math.cos(a) * 0.985, -Math.sin(a) * 0.985];
+    parts.push(colored(new THREE.CylinderGeometry(0.017, 0.02, 0.09, 8, 1, true), white, M(x, 0.115, z)));
+    parts.push(colored(new THREE.SphereGeometry(0.022, 8, 5), white, M(x, 0.165, z)));
+    parts.push(tickGeometry(i + 1));
+  }
+  const bare = parts.map((g) => {
+    const n = g.index ? g.toNonIndexed() : g;
+    for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'color'].includes(k)) n.deleteAttribute(k);
+    return n;
+  });
+  const out = mergeGeometries(bare, false);
+  for (const p of [...parts, ...bare]) p.dispose();
+  return out;
+}
+
+// ---- the flexible stick: a thin tube along a quadratic curve from the ball to the rim, rewritten when it bends
+const STICK = { rings: 9, sides: 6 };
+function stickMesh(material) {
+  const n = STICK.rings * STICK.sides;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  const idx = [];
+  for (let i = 0; i + 1 < STICK.rings; i++)
+    for (let k = 0; k < STICK.sides; k++) {
+      const [a, b] = [i * STICK.sides + k, i * STICK.sides + ((k + 1) % STICK.sides)];
+      idx.push(a, b, a + STICK.sides, b, b + STICK.sides, a + STICK.sides);
+    }
+  g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, material);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+function pillTexture(text) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 200;
+  const ctx = c.getContext('2d');
+  const paint = () => {
+    ctx.clearRect(0, 0, 512, 200);
+    ctx.fillStyle = COLORS.sel;
+    ctx.strokeStyle = COLORS.dark;
+    ctx.lineWidth = 12;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.roundRect(14, 14, 440, 150, 75);
+    ctx.moveTo(420, 120);
+    ctx.lineTo(500, 168);
+    ctx.lineTo(380, 158);
+    ctx.stroke();
+    ctx.fill();
+    ctx.fillStyle = COLORS.ink;
+    ctx.font = `400 92px ${FONT_DISPLAY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 234, 94);
+  };
+  paint();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return { tex, paint };
+}
+
+function shadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 36, 64, 64, 64);
+  g.addColorStop(0, 'rgba(20,14,30,0.42)');
+  g.addColorStop(0.55, 'rgba(20,14,30,0.26)');
+  g.addColorStop(1, 'rgba(20,14,30,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+const TILT = 0.62; // angle between the view direction and the disc's normal (≈ 35°)
+const VIEW = { dist: 5.05, fov: 27, at: [0, 0, 0.29] };
+
+export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; // no idle sway / ball nudges
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8888aa, 2.0));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-  sun.position.set(2, 3, 6);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c6dc, 2.35));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.25);
+  sun.position.set(-2.4, 5, 2.2);
   scene.add(sun);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  camera.position.set(0, -0.18, 8.6);
-  camera.lookAt(0, -0.18, 0);
+  const camera = new THREE.PerspectiveCamera(VIEW.fov, 1, 0.1, 30);
 
   const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const backdrop = new THREE.Mesh(new THREE.CircleGeometry(2.3, 40), new THREE.MeshBasicMaterial({ color: 0x2d2a32, transparent: true, opacity: 0.5, depthWrite: false }));
-  backdrop.position.set(0, -0.18, -0.4);
-  scene.add(backdrop);
+  const basic = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
 
+  const shadowTex = shadowTexture();
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 2.75), basic({ map: shadowTex, transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(0.05, -0.3, 0.2);
+  shadow.renderOrder = -1;
+  scene.add(shadow);
+
+  const root = new THREE.Group(); // idle sway
+  scene.add(root);
   const wheel = new THREE.Group();
-  scene.add(wheel);
-  const seg = (Math.PI * 2) / ROULETTE_SEGMENTS;
-  const rimParts = [colored(new THREE.CylinderGeometry(1.62, 1.62, 0.24, 40), '#fff1cc', M(0, 0, 0, Math.PI / 2))];
-  for (let i = 0; i < ROULETTE_SEGMENTS; i++) {
-    const a = Math.PI / 2 - i * seg;
-    rimParts.push(colored(new THREE.SphereGeometry(0.06, 6, 4), '#e0a91a', M(Math.cos(a) * 1.52, Math.sin(a) * 1.52, 0.16)));
+  root.add(wheel);
+  wheel.add(new THREE.Mesh(wheelGeometry(), vc));
+  const faceCanvas = document.createElement('canvas');
+  faceCanvas.width = faceCanvas.height = TEX;
+  const faceCtx = faceCanvas.getContext('2d');
+  const faceTex = new THREE.CanvasTexture(faceCanvas);
+  faceTex.colorSpace = THREE.SRGBColorSpace;
+  faceTex.anisotropy = anisotropy;
+  let limit = null;
+  const repaint = () => {
+    paintFace(faceCtx, limit);
+    faceTex.needsUpdate = true;
+  };
+  repaint();
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.95, 64), basic({ map: faceTex }));
+  {
+    // planar mapping of the whole disc (radius 1 = texture edge), lying flat
+    const uv = face.geometry.attributes.uv;
+    const p = face.geometry.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 2, 0.5 + p.getY(i) / 2);
+    face.geometry.rotateX(-Math.PI / 2);
   }
-  rimParts.push(colored(new THREE.SphereGeometry(0.2, 10, 6), '#e0a91a', M(0, 0, 0.14)));
-  wheel.add(new THREE.Mesh(mergeGeometries(rimParts), vc));
-  const face = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshBasicMaterial({ map: faceTexture() }));
-  face.position.z = 0.125;
+  face.position.y = TOP;
   wheel.add(face);
 
-  const frame = new THREE.Mesh(
-    mergeGeometries([
-      colored(new THREE.TorusGeometry(1.66, 0.08, 6, 40), '#e0a91a', M(0, 0, 0.06)),
-      colored(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5), '#5a4032', M(0, -1.78, 0.2)),
-    ]),
-    vc,
-  );
-  scene.add(frame);
-  const pointer = new THREE.Mesh(colored(new THREE.ConeGeometry(0.2, 0.5, 3), '#e2504c', M(0, 0, 0, 0, 0, Math.PI)), vc);
-  pointer.position.set(0, 1.8, 0.3);
-  scene.add(pointer);
-  const ball = new THREE.Mesh(
-    mergeGeometries([
-      colored(new THREE.SphereGeometry(0.2, 12, 8), '#e2504c', M(0, 0, 0)),
-      colored(new THREE.SphereGeometry(0.07, 6, 4), '#ffffff', M(-0.07, 0.08, 0.15)),
-    ]),
-    vc,
-  );
-  const BALL_Y = -2.05;
-  ball.position.set(0, BALL_Y, 0.2);
-  scene.add(ball);
+  // glow of the winning number (fills the segment at the pointer) and the outline of the aimed one
+  const glow = new THREE.Mesh(sectorGeometry(RING.r0, RING.r1, SEG), basic({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  glow.position.y = TOP + 0.004;
+  glow.visible = false;
+  wheel.add(glow);
+  const aimParts = [sectorGeometry(RING.r1 - 0.028, RING.r1 + 0.004, SEG), sectorGeometry(RING.r0 - 0.004, RING.r0 + 0.028, SEG)];
+  for (const s of [-1, 1]) {
+    const g = sectorGeometry(RING.r0, RING.r1, 0.034, 1);
+    g.rotateY((s * (SEG - 0.034)) / 2);
+    aimParts.push(g);
+  }
+  const aim = new THREE.Mesh(mergeGeometries(aimParts), basic({ color: 0xfff100, side: THREE.DoubleSide }));
+  for (const g of aimParts) g.dispose();
+  aim.position.y = TOP + 0.006;
+  aim.visible = false;
+  wheel.add(aim);
 
-  let angle = rouletteRestAngle(1);
-  wheel.rotation.z = angle;
-  let anim = null; // { t, from, to, dur, pull, resolve }
-  let idleT = 0;
+  // pull ball + stick + small tip ball at the pointer
+  const BALL = { x: 0.1, y: 0.02, z: 1.4, r: 0.145 };
+  const TIP = { x: 0, y: 0.155, z: 1.03 };
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL.r, 24, 16), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1a1a22 }));
+  scene.add(ball);
+  const tipBall = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), ball.material);
+  scene.add(tipBall);
+  const stick = stickMesh(vc);
+  scene.add(stick);
+
+  const pill = { mesh: null, tex: null, text: '', k: 0 };
+
+  const S = { angle: rouletteRestAngle(1), anim: null, t: 0, bend: 0, bendV: 0, lastPost: 0, pull: 0, pullShown: 0, pullV: 0, hot: 0, hotWanted: false, waiting: false, settle: null };
+  S.lastPost = Math.floor(S.angle / SEG);
+  wheel.rotation.y = -S.angle;
+
+  fontsReady({ text: '0123456789돌려요! ' }).then(() => {
+    if (S.disposed) return;
+    repaint();
+    if (pill.tex) {
+      pill.tex.paint();
+      pill.tex.tex.needsUpdate = true;
+    }
+  });
+
+  const v0 = new THREE.Vector3();
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const upv = new THREE.Vector3();
+  function placeStick() {
+    ball.position.set(BALL.x + S.bend * 0.05, BALL.y - S.pullShown * 0.06, BALL.z + S.pullShown * 0.34);
+    const tip = v2.set(TIP.x + S.bend * 0.085, TIP.y + S.pullShown * 0.02, TIP.z + S.pullShown * 0.035);
+    tipBall.position.copy(tip);
+    v0.copy(ball.position).add(v1.set(-0.01, BALL.r * 0.8, -BALL.r * 0.45));
+    // control point: the stick leaves the ball upwards and curves over to the rim
+    const cx = 0.135 + S.bend * 0.1;
+    const p = stick.geometry.attributes.position;
+    const nr = stick.geometry.attributes.normal;
+    const [ax, ay, az] = [v0.x, v0.y, v0.z];
+    const [bx, by, bz] = [cx, 0.25, 1.2 + S.pullShown * 0.12];
+    for (let i = 0; i < STICK.rings; i++) {
+      const t = i / (STICK.rings - 1);
+      const u = 1 - t;
+      const x = u * u * ax + 2 * u * t * bx + t * t * tip.x;
+      const y = u * u * ay + 2 * u * t * by + t * t * tip.y;
+      const z = u * u * az + 2 * u * t * bz + t * t * tip.z;
+      tan.set(2 * u * (bx - ax) + 2 * t * (tip.x - bx), 2 * u * (by - ay) + 2 * t * (tip.y - by), 2 * u * (bz - az) + 2 * t * (tip.z - bz)).normalize();
+      side.set(1, 0, 0).addScaledVector(tan, -tan.x).normalize();
+      upv.crossVectors(tan, side);
+      const r = lerp(0.024, 0.014, t);
+      for (let k = 0; k < STICK.sides; k++) {
+        const a = (k / STICK.sides) * TAU;
+        const [c, s] = [Math.cos(a), Math.sin(a)];
+        const nx = side.x * c + upv.x * s;
+        const ny = side.y * c + upv.y * s;
+        const nz = side.z * c + upv.z * s;
+        const j = i * STICK.sides + k;
+        p.setXYZ(j, x + nx * r, y + ny * r, z + nz * r);
+        nr.setXYZ(j, nx, ny, nz);
+      }
+    }
+    p.needsUpdate = true;
+    nr.needsUpdate = true;
+  }
+
+  function placeCamera() {
+    const z = smoothstep(0, 1, S.hot);
+    const [tx, ty, tz] = [0, lerp(VIEW.at[1], 0.02, z), lerp(VIEW.at[2], 0.42, z)];
+    const d = lerp(VIEW.dist, 3.75, z);
+    const a = lerp(TILT, TILT - 0.06, z);
+    camera.position.set(tx, ty + Math.cos(a) * d, tz + Math.sin(a) * d);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(tx, ty, tz);
+  }
+
+  const setAngle = (a) => {
+    S.angle = a;
+    wheel.rotation.y = -a;
+  };
 
   function finish() {
-    if (!anim) return;
-    angle = anim.to;
-    wheel.rotation.z = angle;
-    ball.position.y = BALL_Y;
-    pointer.rotation.z = 0;
-    const r = anim.resolve;
-    anim = null;
-    r();
+    const an = S.anim;
+    if (!an) return;
+    setAngle(an.to);
+    S.lastPost = Math.floor(S.angle / SEG);
+    S.anim = null;
+    S.settle = { t: 0, at: an.to };
+    an.resolve();
   }
+
+  placeStick();
+  placeCamera();
 
   return {
     scene,
     camera,
     get spinning() {
-      return !!anim;
+      return !!S.anim;
     },
-    /** Spin to `value`; resolves when the wheel stops (immediately when instant). */
-    spin(value, { instant = false, duration = 2.6, turns = 4 } = {}) {
-      if (anim) finish();
-      const to = rouletteTargetAngle(angle, value, turns, Math.random() * 2 - 1);
+    get angle() {
+      return S.angle;
+    },
+    /** Grey the numbers a roulette card rules out: {min, max} | {exact} | null. */
+    setLimit(next) {
+      const norm = next && (Number.isFinite(next.exact) || (next.min ?? 1) > 1 || (next.max ?? ROULETTE_SEGMENTS) < ROULETTE_SEGMENTS) ? { min: next.min, max: next.max, exact: next.exact } : null;
+      if (JSON.stringify(norm) === JSON.stringify(limit)) return;
+      limit = norm;
+      repaint();
+    },
+    /** The wheel waits for my pull: speech pill beside the ball (null = off). */
+    setAsk(text) {
+      S.waiting = !!text;
+      if (!text || pill.text === text) return;
+      pill.text = text;
+      if (!pill.mesh) {
+        pill.tex = pillTexture(text);
+        pill.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: pill.tex.tex, transparent: true, depthTest: false, toneMapped: false }));
+        pill.mesh.center.set(0.95, 0.12);
+        pill.mesh.renderOrder = 5;
+        pill.mesh.position.set(BALL.x - BALL.r * 1.05, BALL.y + 0.05, BALL.z);
+        scene.add(pill.mesh);
+      }
+    },
+    /** 0..1 while the player pulls the ball. */
+    setPull(k) {
+      S.pull = clamp(k, 0, 1);
+    },
+    /** Glow + push-in on the number at the pointer. */
+    highlight(on) {
+      S.hotWanted = !!on;
+      if (on) glow.rotation.y = midAngle(rouletteValueAt(S.angle)) + Math.PI / 2;
+      if (on) S.waiting = false;
+    },
+    /** Spin to `value`; resolves when the wheel stops (at once when instant). */
+    spin(value, { instant = false, duration = 2.5, turns = 4, target = null } = {}) {
+      if (S.anim) finish();
+      S.settle = null;
+      S.hotWanted = false;
+      S.waiting = false;
+      aim.visible = Number.isFinite(target);
+      if (aim.visible) aim.rotation.y = midAngle(target) + Math.PI / 2;
+      const to = rouletteTargetAngle(S.angle, value, turns, Math.random() * 1.7 - 0.85);
       if (instant) {
-        angle = to;
-        wheel.rotation.z = angle;
+        setAngle(to);
+        S.lastPost = Math.floor(S.angle / SEG);
         return Promise.resolve();
       }
       return new Promise((resolve) => {
-        anim = { t: 0, from: angle, to, dur: duration, pull: 0.32, resolve };
-        setTimeout(() => anim?.resolve === resolve && finish(), (duration + 0.32 + 1.5) * 1000);
+        const pull = S.pull > 0.3 ? 0.05 : 0.26; // already pulled by the player → it goes at once
+        S.anim = { t: 0, from: S.angle, to, dur: duration, pull, resolve };
+        S.pull = 0;
+        setTimeout(() => S.anim?.resolve === resolve && finish(), (duration + pull + 1.5) * 1000);
       });
     },
     update(dt) {
-      if (!anim) {
-        idleT += dt;
-        ball.position.y = BALL_Y - Math.max(0, Math.sin(idleT * 2.4)) * 0.06;
-        return;
+      S.t += dt;
+      const an = S.anim;
+      let pullWanted = S.pull;
+      let speed = 0;
+      if (an) {
+        an.t += dt;
+        if (an.t < an.pull) pullWanted = Math.max(S.pullShown, an.t / an.pull);
+        else {
+          pullWanted = 0;
+          const k = clamp((an.t - an.pull) / an.dur, 0, 1);
+          const a = an.from + (an.to - an.from) * spinProgress(k);
+          speed = dt > 0 ? (a - S.angle) / dt : 0;
+          setAngle(a);
+          const post = Math.floor(a / SEG);
+          if (post !== S.lastPost) {
+            // a post flicks the tip and lets go; many posts per frame = one tick
+            S.lastPost = post;
+            const v = clamp(speed / 14, 0.12, 1);
+            S.bendV += 9 + 10 * v;
+            onTick?.(v);
+          }
+          if (k >= 1) finish();
+        }
+      } else if (S.settle) {
+        // the wheel rocks once against the stick before it rests
+        S.settle.t += dt;
+        const q = S.settle.t / 0.5;
+        const off = q >= 1 ? 0 : Math.sin(q * Math.PI * 2) * (1 - q) * 0.035;
+        wheel.rotation.y = -(S.settle.at + off);
+        if (q >= 1) S.settle = null;
       }
-      anim.t += dt;
-      const t = anim.t;
-      if (t < anim.pull) {
-        ball.position.y = BALL_Y - (t / anim.pull) * 0.4;
-        return;
+      // stick: damped spring; before it is flicked the next post pushes it along
+      const frac = S.angle / SEG - Math.floor(S.angle / SEG);
+      const push = an && an.t > an.pull && speed < 5 ? smoothstep(0.72, 1, frac) * 0.9 : 0;
+      S.bendV += (-(S.bend - push) * 420 - S.bendV * 16) * dt;
+      S.bend = clamp(S.bend + S.bendV * dt, -1.2, 1.2);
+      // ball pull follows with a snappy spring
+      S.pullV += ((pullWanted - S.pullShown) * 380 - S.pullV * 22) * dt;
+      S.pullShown = clamp(S.pullShown + S.pullV * dt, -0.6, 1.15);
+      const idle = !an && S.waiting;
+      const nudge = idle && !still ? Math.max(0, Math.sin(S.t * 2.6)) : 0;
+      if (idle && S.pull < 0.02) S.pullShown = lerp(S.pullShown, nudge * 0.42, 1 - Math.exp(-dt * 14));
+      root.rotation.x = idle && !still ? Math.sin(S.t * 1.7) * 0.012 : 0;
+      root.position.y = idle && !still ? Math.sin(S.t * 1.7) * 0.012 : 0;
+      placeStick();
+      // glow + push-in
+      S.hot += ((S.hotWanted ? 1 : 0) - S.hot) * (1 - Math.exp(-dt * 9));
+      if (S.hot < 0.002) S.hot = 0;
+      glow.visible = S.hot > 0;
+      glow.material.opacity = S.hot * (0.26 + 0.24 * Math.sin(S.t * 11));
+      placeCamera();
+      if (pill.mesh) {
+        pill.k += ((S.waiting ? 1 : 0) - pill.k) * (1 - Math.exp(-dt * 14));
+        pill.mesh.visible = pill.k > 0.02;
+        const s = 0.62 * pill.k * (still ? 1 : 1 + 0.05 * Math.sin(S.t * 5.2));
+        pill.mesh.scale.set(s, (s * 200) / 512, 1);
       }
-      const k = clamp((t - anim.pull) / anim.dur, 0, 1);
-      ball.position.y = BALL_Y - 0.4 * (1 - easeOutBack(clamp((t - anim.pull) / 0.35, 0, 1)));
-      angle = anim.from + (anim.to - anim.from) * easeOutCubic(k);
-      wheel.rotation.z = angle;
-      // pointer flick when a peg passes
-      const frac = (((angle % seg) + seg) % seg) / seg;
-      const speed = 1 - k;
-      pointer.rotation.z = frac < 0.2 ? (0.2 - frac) * 2.2 * speed : 0;
-      if (k >= 1) finish();
     },
     dispose() {
+      S.disposed = true;
       scene.traverse((o) => {
         o.geometry?.dispose();
         o.material?.map?.dispose();

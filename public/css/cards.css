@@ -1,142 +1,68 @@
-/* Stage 7 — cards, items, interaction (hand row, card sheet, trade / gift, inbox, shop, 명절, 로또). Mobile-first. */
+/* Cards, items, interaction: card face, card dialog, trade / gift dialog, shop goods, 명절 화투, 로또 (hand tray + inbox: hud.css). */
 
-/* ---------- card face (ui/cardArt.js cardHtml) ---------- */
+/* ---------- card face (ui/cardArt.js cardHtml): white rim, coloured star field, round picture window, name band ---------- */
 .cardf {
   --cw: 60px;
-  position: relative; flex: none; width: var(--cw); aspect-ratio: 60 / 84; padding: 0; border: 0; background: none;
-  font: inherit; color: #1f1a24; cursor: pointer; border-radius: 8px; display: block; text-align: center;
-  transition: transform 0.12s, filter 0.15s, opacity 0.15s; -webkit-tap-highlight-color: transparent;
+  position: relative; flex: none; display: block; width: var(--cw); aspect-ratio: 60 / 84; margin: 0; padding: 0; color: #fff; font: 400 14px/1.1 var(--font-display, inherit); text-align: center; background: none; border: 0; border-radius: calc(var(--cw) * 0.12); cursor: pointer;
+  transition: transform 0.14s var(--ease-pop, ease), filter 0.15s, opacity 0.15s; -webkit-tap-highlight-color: transparent;
 }
-.cardf .cf-frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18)); }
-.cardf .cf-art { position: absolute; left: 8%; right: 8%; top: 8%; height: 50%; display: grid; place-items: center; overflow: hidden; }
+.cardf .cf-frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 calc(var(--cw) * 0.04) 0 rgba(30, 20, 50, 0.4)); }
+.cardf .cf-art { position: absolute; left: 14%; right: 14%; top: 11%; height: 50%; display: grid; place-items: center; }
 .cardf .cf-art-img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.cardf .cf-emoji { font-size: calc(var(--cw) * 0.42); line-height: 1; }
-.cardf .cf-name {
-  position: absolute; left: 7%; right: 7%; top: 63%; bottom: 7%; display: flex; align-items: center; justify-content: center;
-  font-size: max(9px, calc(var(--cw) * 0.16)); font-weight: 900; line-height: 1.1; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden;
-}
-.cardf .cf-auto {
-  position: absolute; left: -4px; top: -5px; background: #15803d; color: #fff; font-size: 0.6rem; font-weight: 900;
-  padding: 0 5px; border-radius: 999px; line-height: 1.5; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-}
-button.cardf.can:hover, button.cardf.can:focus-visible { transform: translateY(-4px); outline: none; filter: brightness(1.05); }
-button.cardf.can .cf-frame { animation: cf-ready 1.6s ease-in-out infinite; }
-button.cardf.dim { opacity: 0.62; filter: saturate(0.6); }
-button.cardf.dim:hover { opacity: 0.85; }
-button.cardf:focus-visible { outline: 3px solid rgba(255, 122, 47, 0.55); outline-offset: 2px; }
-@keyframes cf-ready { 50% { filter: drop-shadow(0 0 5px rgba(255, 196, 0, 0.95)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18)); } }
-.cardf.big { --cw: 104px; cursor: default; }
-.cardf.mini { --cw: 50px; }
-.cardf.mini.on { transform: translateY(-3px); filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 4px #ff7a2f); }
-.cardf.mini.on .cf-frame { outline: 3px solid #ff7a2f; outline-offset: 1px; border-radius: 8px; }
+.cardf .cf-emoji { font-size: calc(var(--cw) * 0.45); line-height: 1; }
+.cardf .cf-name { position: absolute; left: 7%; right: 7%; top: 67.5%; bottom: 8%; display: flex; align-items: center; justify-content: center; font-size: max(10px, calc(var(--cw) * 0.148)); line-height: 1.12; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
+.cardf .cf-tag { position: absolute; left: 50%; top: calc(var(--cw) * -0.055); transform: translateX(-50%); padding: 0.08em 0.8em 0.12em; color: #fff; font: 800 max(9px, calc(var(--cw) * 0.115))/1.45 var(--font-ui, inherit); white-space: nowrap; background: #b3121b; border: max(1.5px, calc(var(--cw) * 0.02)) solid #fff; border-radius: 999px; }
+.cardf .cf-tag.t-blue { background: #1c4fc4; } .cardf .cf-tag.t-status { background: #5b5566; } .cardf .cf-tag.cf-auto { background: #fff; color: #b3121b; border-color: #e8202a; }
+.cardf .cf-stack { position: absolute; right: -7%; bottom: -5%; min-width: 1.9em; padding: 0 0.35em; box-sizing: border-box; color: #6b4300; font: 400 max(12px, calc(var(--cw) * 0.19))/1.6 var(--font-impact, inherit); background: #ffd400; border: 2px solid #fff; border-radius: 999px; }
+.cardf.stacked .cf-frame { filter: drop-shadow(4px -4px 0 #fff) drop-shadow(1px -1px 0 #7ea6ee) drop-shadow(0 3px 0 rgba(30, 20, 50, 0.4)); }
+button.cardf.can .cf-frame { animation: cf-ready 1.3s ease-in-out infinite; } @keyframes cf-ready { 50% { filter: drop-shadow(0 0 7px #fff100) drop-shadow(0 0 3px #fff100); } }
+button.cardf.dim { filter: saturate(0.5) brightness(0.82); } button.cardf:focus-visible { outline: 4px solid var(--g-sel, #fff100); outline-offset: 3px; } button.cardf:active { transform: scale(0.96); }
+.cardf.status { cursor: default; } .cardf.status .cf-name { color: #4c4657; }
+.card-sheet .cardf { --cw: 168px; cursor: default; } .cardf.mini { --cw: 74px; } .cardf.mini.on { transform: translateY(-6px); } .cardf.mini.on .cf-frame { filter: drop-shadow(0 0 0 #ffd400) drop-shadow(0 0 5px #ffb400) drop-shadow(0 0 2px #ff7a00); }
 
-/* ---------- hand row (in the spin dock) ---------- */
-.hand { margin: -2px 0 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); min-width: 0; }
-.hand-head { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; font-size: 0.8rem; margin-bottom: 6px; min-width: 0; }
-.hand-t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.hand-t small { color: var(--muted); font-weight: 800; }
-.hand-hint { color: var(--muted); font-size: 0.75rem; min-width: 0; overflow-wrap: anywhere; }
-.hand-tabs { display: inline-flex; gap: 4px; min-width: 0; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
-.hand-tab {
-  appearance: none; font: inherit; font-size: 0.72rem; font-weight: 800; border: 1px solid var(--line); background: #fffaf3; border-radius: 999px;
-  padding: 1px 8px; cursor: pointer; white-space: nowrap; max-width: 9em; overflow: hidden; text-overflow: ellipsis; flex: none;
-}
-.hand-tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-.hand-row {
-  display: flex; gap: 8px; overflow-x: auto; overflow-y: visible; padding: 6px 2px 4px; scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch; scrollbar-width: thin; min-width: 0;
-}
-.hand-row .cardf { scroll-snap-align: start; --cw: 62px; }
-@media (max-width: 480px) { .hand-row .cardf { --cw: 54px; } .hand-row { gap: 6px; } }
-
-/* ---------- card detail sheet ---------- */
+/* ---------- card dialog ---------- */
 .card-sheet-wrap, .trade-wrap { z-index: 41; }
-.card-sheet .cs-top { display: flex; gap: 14px; align-items: flex-start; }
-.card-sheet .cs-info { min-width: 0; flex: 1; }
-.card-sheet .cs-info h2 { margin: 4px 0 6px; overflow-wrap: anywhere; }
-.cs-kind { display: inline-block; background: var(--kc, #3b82f6); color: #fff; font-weight: 900; font-size: 0.75rem; padding: 1px 9px; border-radius: 999px; }
-.cs-sub { margin: 14px 0 6px; font-size: 0.95rem; }
-.cs-targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-.cs-target {
-  appearance: none; font: inherit; color: inherit; text-align: left; display: flex; align-items: center; gap: 8px; min-width: 0;
-  border: 2px solid var(--line); background: #fffaf3; border-radius: 12px; padding: 6px 8px; cursor: pointer; min-height: 52px;
-}
-.cs-target.on { border-color: #e2504c; background: #fff1f0; box-shadow: 0 0 0 3px rgba(226, 80, 76, 0.18); }
-.cs-target:disabled { opacity: 0.5; cursor: not-allowed; }
-.cs-tp { flex: none; line-height: 0; }
-.cs-tp svg, .cs-tp canvas { border-radius: 50%; background: #fff0dc; }
-.cs-tn { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.cs-tn b, .cs-tn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-tn small { color: var(--muted); font-size: 0.72rem; }
-.cs-tn .cs-why { color: var(--danger); white-space: normal; }
-.cs-reason { margin: 10px 0 0; font-size: 0.85rem; font-weight: 700; color: #1f7a45; }
-.cs-reason.no { color: var(--danger); }
-.cs-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-.cs-actions .btn { min-width: 96px; }
+.g-sheet.card-sheet { width: min(690px, 100%); border-color: #fff; box-shadow: 0 0 0 5px var(--cc, #e8202a), 0 12px 0 5px rgba(16, 26, 90, 0.4); } .card-sheet.c-blue { --cc: #2468ee; } .card-sheet.c-status { --cc: #7b7388; }
+.card-sheet .cs-top { display: flex; gap: 24px; align-items: center; } .card-sheet .cs-info { min-width: 0; flex: 1; font-weight: 700; } .card-sheet .cs-info h2 { margin: 7px 0 7px; font-size: 29px; overflow-wrap: anywhere; } .card-sheet .cs-info p { word-break: keep-all; }
+.cs-kind { display: inline-block; padding: 3px 15px 4px; color: #fff; font-weight: 800; font-size: 14px; background: var(--kc, #3b82f6); border-radius: 999px; } .cs-kind.c-blue { background: #2468ee; } .cs-kind.c-red { background: #e8202a; } .cs-kind.c-status { background: #7b7388; }
+.cs-eff { margin: 9px 0; padding: 10px 15px; font-size: 16px; line-height: 1.4; font-weight: 800; background: #ffe9e4; border-radius: 14px; } .cs-eff.c-blue { background: #e3edff; } .cs-eff.c-status { background: #eeebf2; } .cs-eff b { margin-right: 5px; color: var(--cc, #e8202a); }
+.cs-sub { margin: 18px 0 9px; font: 400 20px/1.2 var(--font-display); }
+.cs-targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 8px; }
+.cs-target { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 60px; margin: 0; padding: 5px 13px 5px 6px; color: #fff; font: 800 15px/1.2 var(--font-ui); text-align: left; background: var(--g-dark); border: 0; border-radius: 30px; cursor: pointer; }
+.cs-target.on { color: var(--g-ink); background: var(--g-sel); box-shadow: 0 0 0 4px var(--g-red); } .cs-target:disabled { opacity: 0.5; cursor: not-allowed; }
+.cs-tp { flex: none; width: 48px; height: 48px; overflow: hidden; background: #fff; border: 4px solid var(--pc, #8d84a0); border-radius: 50%; box-sizing: border-box; line-height: 0; } .cs-tp svg, .cs-tp .av-pt { display: block; width: 100%; height: 100%; }
+.cs-tn { display: flex; flex-direction: column; min-width: 0; } .cs-tn b { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; word-break: keep-all; } .cs-tn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: 0.82; } .cs-tn .cs-why { white-space: normal; color: #ffb3b3; opacity: 1; }
+.cs-exact { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; } .cs-num { min-height: 58px; margin: 0; color: #fff; font: 400 30px/1 var(--font-impact); -webkit-text-stroke: 5px #2a2226; paint-order: stroke fill; background: var(--nc, #888); border: 4px solid #fff; border-radius: 18px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28), 0 0 0 2px #d9d4e2; cursor: pointer; }
+.cs-num:nth-child(1) { --nc: #e8332f; } .cs-num:nth-child(2) { --nc: #f58a1f; } .cs-num:nth-child(3) { --nc: #f5c518; } .cs-num:nth-child(4) { --nc: #8cc63f; } .cs-num:nth-child(5) { --nc: #1fa84f; } .cs-num:nth-child(6) { --nc: #16b5b0; } .cs-num:nth-child(7) { --nc: #2f7fe8; } .cs-num:nth-child(8) { --nc: #5a4fd6; } .cs-num:nth-child(9) { --nc: #a04fd0; } .cs-num:nth-child(10) { --nc: #e85aa8; }
+.cs-num.on { box-shadow: 0 0 0 5px var(--g-red); transform: translateY(-3px); } .cs-num:disabled { opacity: 0.45; cursor: not-allowed; }
+.cs-reason { margin: 12px 0 0; font-weight: 800; color: #14803f; } .cs-reason.no { color: #d3141f; }
+@media (max-width: 520px) { .card-sheet .cs-top { gap: 14px; align-items: flex-start; } .card-sheet .cardf { --cw: 112px; } .card-sheet .cs-info h2 { font-size: 22px; } .cs-eff { font-size: 14.5px; padding: 8px 11px; } .cs-targets { grid-template-columns: 1fr 1fr; gap: 6px; } .cs-target { padding-right: 9px; font-size: 13.5px; } .cs-num { min-height: 50px; font-size: 25px; } .cs-exact { gap: 6px; } }
+@media (max-height: 520px) { .card-sheet .cardf { --cw: 112px; } }
 
 /* ---------- trade / gift dialog ---------- */
-.trade-sheet h2 { margin: 0 0 2px; }
-.td-from { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; margin: 6px 0 10px; flex-wrap: wrap; }
-.td-from select { flex: 1; min-width: 0; min-height: 36px; padding: 4px 8px; }
-.td-side { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 10px; margin: 0 0 10px; min-width: 0; }
-.td-side legend { font-weight: 800; font-size: 0.85rem; padding: 0 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.td-kinds { display: flex; gap: 6px; flex-wrap: wrap; }
-.td-kind {
-  appearance: none; font: inherit; font-weight: 800; font-size: 0.85rem; border: 1px solid var(--line); background: #fffaf3; border-radius: 999px;
-  padding: 4px 12px; min-height: 34px; cursor: pointer;
-}
-.td-kind.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.td-kind:disabled { opacity: 0.45; cursor: not-allowed; }
-.td-money { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; font-weight: 700; }
-.td-money input { width: 9em; min-height: 38px; }
-.td-cards { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 4px; }
-.td-error { min-height: 1.2em; color: var(--danger); font-size: 0.85rem; font-weight: 700; margin: 4px 0 0; }
+.trade-sheet h2 { margin: 0 0 2px; } .td-from { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; font-size: 15px; flex-wrap: wrap; } .td-from select { flex: 1; min-width: 0; }
+.td-side { min-width: 0; margin: 0 0 12px; padding: 9px 13px 13px; background: #eef3ff; border: 3px solid #b9cbfa; border-radius: 20px; } .td-side legend { max-width: 100%; padding: 2px 15px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-weight: 800; font-size: 15px; background: var(--g-menu-blue); border-radius: 999px; }
+.td-kinds { display: flex; gap: 8px; flex-wrap: wrap; } .td-kind { min-height: 44px; margin: 0; padding: 4px 20px; color: #fff; font: 800 16px/1.1 var(--font-ui); background: var(--g-dark); border: 0; border-radius: 999px; cursor: pointer; } .td-kind.on { color: var(--g-ink); background: var(--g-sel); box-shadow: 0 0 0 3px var(--g-dark); } .td-kind:disabled { opacity: 0.4; cursor: not-allowed; }
+.td-money { display: flex; align-items: center; gap: 8px; margin-top: 11px; flex-wrap: wrap; font-weight: 800; } .td-money input { width: 8.5em; font: 400 22px/1 var(--font-impact); text-align: right; } .td-cards { display: flex; gap: 11px; overflow-x: auto; padding: 14px 4px 9px; }
+.td-error { min-height: 1.3em; margin: 4px 0 0; color: #d3141f; font-weight: 800; } .td-empty { margin: 14px 0 6px; font: 400 21px/1.3 var(--font-display); }
 
-/* ---------- trade inbox (incoming offers / my open offers) ---------- */
-.trade-inbox {
-  position: fixed; z-index: 24; right: 8px; top: calc(var(--topbar-h) + 8px); width: min(420px, calc(100vw - 16px));
-  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
-}
-.ti-row {
-  pointer-events: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center;
-  background: #fff; border: 2px solid #4f8ee0; border-radius: 14px; padding: 8px 10px; box-shadow: 0 8px 22px rgba(30, 40, 80, 0.22);
-  animation: eb-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) both; font-size: 0.85rem;
-}
-.ti-row.out { border-color: var(--line); background: rgba(255, 255, 255, 0.95); font-size: 0.78rem; padding: 5px 8px; }
-.ti-t, .ti-d { grid-column: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ti-d { color: #44403c; }
-.ti-a { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; }
-.ti-a .btn { min-height: 34px; }
-body.has-inbox .ev-banner { top: calc(var(--topbar-h) + 8px + var(--inbox-h, 0px)); }
-/* a toast never covers the inbox's 수락 / 거절 (e.g. the 「거래를 제안했어요」 toast arriving with the offer) */
-body.has-inbox .toast { top: calc(var(--topbar-h) + 12px + var(--inbox-h, 0px)); }
-@media (max-width: 480px) { .trade-inbox { left: 8px; right: 8px; width: auto; } }
-
-/* ---------- side list / detail card / result ---------- */
+/* ---------- status sheet / result chips ---------- */
 .gc-tag.mod.good { background: #dcfce7; color: #14532d; }
 .gc-tag.mod.bad { background: #fee2e2; color: #7f1d1d; }
-.gc-tag.hand-n { background: #efe7fb; color: #5b2ea6; }
 .gc-items { display: inline-flex; align-items: center; gap: 1px; font-size: 0.8rem; line-height: 1; }
 .gc-items small { font-size: 0.65rem; color: var(--muted); font-weight: 800; }
 .item-ic { display: inline-block; line-height: 1; }
 .item-ic.img { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: middle; }
 .gd-cards, .gd-items { display: flex; flex-wrap: wrap; gap: 4px; }
-.gd-card { font-size: 0.75rem; font-weight: 800; border-radius: 6px; padding: 1px 6px; border: 1.5px solid; white-space: nowrap; }
-.gd-card.c-red, .gd-card.k-instant, .gd-card.k-passive { border-color: #e2504c; background: #fef2f2; color: #7f1d1d; }
-.gd-card.k-sabotage { border-color: #c2410c; background: #fff7ed; color: #7c2d12; }
-.gd-card.c-blue { border-color: #2f6fe0; background: #eff6ff; color: #1e3a8a; }
-.gd-card.c-status { border-color: #8b919c; background: repeating-linear-gradient(135deg, #f3f4f6 0 5px, #e5e7eb 5px 10px); color: #374151; }
+.gd-cards .gd-card { padding: 3px 11px 4px; font-size: 14px; font-weight: 800; color: #fff; background: #e8202a; border-radius: 999px; white-space: nowrap; }
+.gd-cards .gd-card.k-sabotage { background: #d2560c; } .gd-cards .gd-card.c-blue { background: #2468ee; } .gd-cards .gd-card.c-status { background: #7b7388; }
 .gd-item { font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
-.gd-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.gd-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .rk-items { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 2px 0; }
 .rk-item { display: inline-flex; align-items: center; gap: 3px; font-size: 0.85rem; }
 .rk-item small { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
 .jb-img { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: middle; display: inline-block; }
 .ci-badge-ic img { width: 2.4em; height: 2.4em; object-fit: contain; display: block; }
-
-/* 2D tiles: card / shop are live now (not placeholders) */
-.tile.t-card, .tile.t-shop { background: color-mix(in srgb, var(--tc) 10%, #fff); }
-.tile.t-card .t-icon, .tile.t-shop .t-icon { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
 
 /* ---------- shop product cards (cut-in + 2D modal) ---------- */
 .shop-grid { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
@@ -262,35 +188,6 @@ body.has-inbox .toast { top: calc(var(--topbar-h) + 12px + var(--inbox-h, 0px));
   button.cardf.can .cf-frame { animation: none; }
 }
 
-/* ---------- 390 px top bar: one line (title shrinks to the dice, room code + 나가기 stay) ---------- */
-.topbar { flex-wrap: nowrap; min-width: 0; }
-.topbar-right { min-width: 0; flex-wrap: nowrap; }
-#leave-btn { white-space: nowrap; flex: none; }
-@media (max-width: 430px) {
-  .logo { flex: 0 1 auto; }
-  .topbar-right { flex: 0 1 auto; }
-  #room-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-}
-@media (max-width: 360px) {
-  .logo .logo-t { display: none; }
-}
-
-/* ---------- spin dock with a hand: wide screens put the hand beside the spin button (short sticky dock) ---------- */
-@media (min-width: 700px) {
-  .spin-dock:has(.hand:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 36%); gap: 4px 16px; align-items: center; }
-  .spin-dock:has(.hand:not([hidden])) .hand { margin: 0; padding: 0 16px 0 0; border-bottom: 0; border-right: 1px dashed var(--line); }
-  .spin-dock:has(.hand:not([hidden])) .hand-head { flex-wrap: nowrap; margin-bottom: 2px; }
-  .spin-dock:has(.hand:not([hidden])) .hand-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .spin-dock:has(.hand:not([hidden])) .hand-row .cardf { --cw: 56px; }
-}
-/* phones: while the dock is sticky (my turn) the hand shrinks to one short row */
-@media (max-width: 699px) {
-  .spin-dock.can-spin .hand { margin-bottom: 6px; padding-bottom: 4px; }
-  .spin-dock.can-spin .hand-hint { display: none; }
-  .spin-dock.can-spin .hand-row { padding-top: 4px; }
-  .spin-dock.can-spin .hand-row .cardf { --cw: 44px; }
-  .spin-dock.can-spin .hand-row .cardf .cf-name { font-size: 8.5px; }
-}
 .ci-hres-q { flex-basis: 100%; font-size: 0.72rem; color: #fde68a; font-weight: 700; opacity: 0.9; }
 /* card badges sit between the two characters (the sabotage / block target's glyph stays visible) */
 .ci-badge.card { top: auto; bottom: 4%; right: 0; left: 0; margin: 0 auto; width: max-content; max-width: 44%; }
@@ -301,73 +198,9 @@ body.has-inbox .toast { top: calc(var(--topbar-h) + 12px + var(--inbox-h, 0px));
 .shop-item .si-price { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .shop-item .si-price b, .shop-item .si-price s { white-space: nowrap; }
 .shop-item .si-price s { font-size: 0.75em; }
-/* narrow phones: a spectator badge also fits (the title drops to the dice) */
-@media (max-width: 430px) {
-  .topbar:has(#spec-badge:not([hidden])) .logo-t { display: none; }
-  /* game header: era chip · turn · 📰 news stay on one line (the news title ellipsizes) */
-  .g-era-line { flex-wrap: nowrap; }
-  .g-era-line .era-chip { flex: none; white-space: nowrap; }
-  .g-era-line [data-el='turninfo'] { flex: 0 0 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .g-era-line .news-badge { flex: 0 1 auto; min-width: 2.4em; max-width: 48vw; }
-  .rk-item small { display: none; }
-}
-.hand-row:empty { display: none; }
-.hand:has(.hand-row:empty) { padding-bottom: 4px; }
-.ti-t { display: flex; align-items: baseline; gap: 6px; }
-.ti-tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ti-t .deadline { flex: none; }
+@media (max-width: 430px) { .rk-item small { display: none; } }
 .gd-acts[hidden] { display: none; }
 
-/* ---------- blue (보유) / red (사용) / status (부상) cards ---------- */
-.cardf .cf-tag {
-  position: absolute; left: -4px; top: -5px; color: #fff; font-size: 0.6rem; font-weight: 900; padding: 0 5px; border-radius: 999px;
-  line-height: 1.5; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); white-space: nowrap; background: #b91c1c;
-}
-.cardf .cf-tag.t-blue { background: #1e4fb8; }
-.cardf .cf-tag.t-status { background: #4b5563; }
-.cardf .cf-tag.cf-auto { background: #fff; color: #b91c1c; box-shadow: inset 0 0 0 1.5px #e2504c, 0 1px 2px rgba(0, 0, 0, 0.2); }
-.cardf .cf-stack {
-  position: absolute; right: -5px; top: -5px; min-width: 1.6em; background: #f59e0b; color: #fff; font-size: 0.68rem; font-weight: 900;
-  border-radius: 999px; padding: 0 5px; line-height: 1.55; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); text-align: center;
-}
-.cardf.stacked .cf-frame { filter: drop-shadow(3px -3px 0 #93b4f0) drop-shadow(3px -3px 0 #6d93dd) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18)); }
-/* blue cards work while held: never dimmed like an unplayable red card */
-button.cardf.held { opacity: 1; filter: none; }
-button.cardf.held:hover, button.cardf.held:focus-visible { transform: translateY(-2px); }
-.cardf.status { cursor: default; }
-.cardf.status .cf-emoji { filter: grayscale(0.2); }
-.cardf.status .cf-name { color: #4b5563; }
-/* hand row: width from handLayout() (six cards fit a 390 px phone) */
-.hand-row { gap: var(--hand-gap, 8px); }
-.hand-row .cardf { --cw: min(var(--hand-cw, 62px), 62px); }
-@media (max-width: 480px) { .hand-row .cardf { --cw: min(var(--hand-cw, 54px), 54px); } }
-@media (min-width: 700px) {
-  .spin-dock:has(.hand:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(300px, 44%); }
-  .spin-dock:has(.hand:not([hidden])) .hand-row .cardf { --cw: min(var(--hand-cw, 56px), 56px); }
-}
-@media (max-width: 699px) { .spin-dock.can-spin .hand-row .cardf { --cw: min(var(--hand-cw, 44px), 44px); } }
-.hand-row { padding-top: 8px; padding-right: 6px; }
-.hand-n.full { color: var(--danger); }
-/* card sheet */
-.cs-kind.c-blue { background: #2f6fe0; }
-.cs-kind.c-red { background: #e2504c; }
-.cs-kind.c-status { background: #6b7280; }
-.cs-eff { margin: 6px 0; padding: 6px 9px; border-radius: 10px; font-size: 0.84rem; line-height: 1.4; background: #fef2f2; border-left: 4px solid #e2504c; }
-.cs-eff.c-blue { background: #eff6ff; border-left-color: #2f6fe0; }
-.cs-eff.c-status { background: #f3f4f6; border-left-color: #6b7280; }
-.cs-eff b { margin-right: 4px; }
-.cs-exact { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 340px; }
-.cs-num {
-  appearance: none; font: inherit; font-size: 1.1rem; font-weight: 900; min-height: 44px; border-radius: 12px; border: 2px solid var(--line);
-  background: #fffaf3; color: inherit; cursor: pointer;
-}
-.cs-num.on { background: #e2504c; border-color: #b91c1c; color: #fff; box-shadow: 0 0 0 3px rgba(226, 80, 76, 0.2); }
-.cs-num:disabled { opacity: 0.45; cursor: not-allowed; }
-/* side list: 🔵 held-card icons, 🏅 merit count, 🤕 injury card */
-.gc-tag.held { background: #dbeafe; color: #1e3a8a; box-shadow: inset 0 0 0 1.5px #93b4f0; letter-spacing: 1px; }
-.gc-tag.held .gh-ic.req { text-decoration: underline 2px #2f6fe0; text-underline-offset: 2px; }
-.gc-tag.merit { background: #fef3c7; color: #92400e; }
-.gc-tag.injury { background: repeating-linear-gradient(135deg, #fee2e2 0 5px, #fecaca 5px 10px); }
 /* job requirement badges: missing = red */
 .req-badge { display: inline-block; font-size: 0.74rem; font-weight: 800; border-radius: 999px; padding: 1px 8px; margin: 0 4px 2px 0; white-space: nowrap; }
 .req-badge.ok { background: #dcfce7; color: #14532d; }
@@ -375,37 +208,8 @@ button.cardf.held:hover, button.cardf.held:focus-visible { transform: translateY
 .gd-reqs { display: flex; flex-wrap: wrap; gap: 2px; }
 .ci-opt-badge.req-card, .c-badge.req-card { background: #dbeafe; color: #1e3a8a; }
 .ci-opt-badge.miss, .c-badge.miss { background: #fee2e2; color: #b91c1c; box-shadow: inset 0 0 0 1.5px #f87171; }
-/* spin dock / skill panel: 큰 수 · 작은 수 · 딱 그 칸 · 월급날 직행 */
-.roll-lim { display: inline-block; font-weight: 800; font-size: 0.82rem; background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 1px 9px; margin-bottom: 2px; }
-.roll-lim.rush { background: #fef3c7; color: #92400e; }
-.sk-cell.out { opacity: 0.35; background: repeating-linear-gradient(135deg, #eee 0 4px, #ddd 4px 8px) !important; color: #999 !important; }
-.sk-lim { text-align: center; margin: 6px 0 0; font-weight: 800; font-size: 0.85rem; color: #991b1b; }
-/* card sheet / trade dialog: the action row sticks to the bottom of the sheet (닫기 / 사용 / 제안하기 reachable on
-   short screens without scrolling past the target list — 320×568, 844×390) */
-.g-sheet .cs-actions {
-  position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; margin: 14px -16px calc(-20px - env(safe-area-inset-bottom));
-  padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line);
-  box-shadow: 0 -8px 16px rgba(255, 255, 255, 0.9);
-}
-@media (min-width: 900px) { .g-sheet .cs-actions { border-radius: 0 0 20px 20px; } }
-@media (max-height: 500px) { .g-sheet { max-height: calc(100dvh - 12px); } }
-.cs-tn b { word-break: keep-all; }
-/* target picker / inbox: long names wrap (two lines) instead of ending in 「…」 */
-.cs-tn b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.ti-tt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 /* shop product cards (320 px): the kind pill stays one line, the cards line up */
 .shop-item .si-tag { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .shop-item .si-name { word-break: keep-all; }
 @media (max-width: 480px) { .shop-item .si-tag { font-size: 0.6rem; padding: 0 6px; } }
-/* hand header beside the spin button (≥ 700 px): title + owner tabs on one line, the hint below it (was squeezed to
-   「🃏 치이…」 with the 3rd tab hidden and 「6/6」 clipped) */
-@media (min-width: 700px) {
-  .spin-dock:has(.hand:not([hidden])) .hand-head { flex-wrap: wrap; row-gap: 2px; }
-  .spin-dock:has(.hand:not([hidden])) .hand-t { flex: 0 1 auto; min-width: 0; }
-  .spin-dock:has(.hand:not([hidden])) .hand-tabs { flex: 1 1 0; min-width: 6em; }
-  .spin-dock:has(.hand:not([hidden])) .hand-hint { flex: 1 1 100%; }
-}
-.hand-t small.hand-n { white-space: nowrap; }
-.hand-tab { min-height: 26px; padding: 2px 10px; max-width: 7.5em; }
-.hand-tabs { scroll-snap-type: x proximity; }
 .shop-item .si-desc { word-break: keep-all; }

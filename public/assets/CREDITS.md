@@ -47,6 +47,7 @@ Fluent Emoji, © Microsoft Corporation (https://github.com/microsoft/fluentui-em
 ## 직접 만든 것 (this project)
 
 로고 「인생게임」 · 엠블럼 · 컷인 무늬 · 별 배경 · 하늘 (`public/assets/ui/`, `public/js/ui/{logo,patterns}.js`).
+타이틀 화면의 마을 그림 `public/assets/ui/title-town.webp`는 위 3D 모델 묶음(CC0)과 직접 만든 모델을 `scripts/render-title-town.mjs`로 찍은 사진입니다.
 
 <details><summary>MIT License (Fluent Emoji)</summary>
 

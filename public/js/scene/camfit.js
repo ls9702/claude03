@@ -213,35 +213,31 @@ export function ndcBox(rect, width, height, pad = 4) {
   return { x0: (2 * x0) / width - 1, x1: (2 * x1) / width - 1, y0: 1 - (2 * y1) / height, y1: 1 - (2 * y0) / height };
 }
 
-/** Tile normal (outwards = +normal of the walking direction) from its yaw. */
-const normalOf = (t) => ({ x: -Math.cos(t.yaw ?? 0), z: Math.sin(t.yaw ?? 0) });
 /** Tiles the whole-map view must never hide under a corner overlay (the final race's goal). */
 const KEY_TILES = new Set(['goal']);
-/** Drawn height above a tile: pawn + name tag, taller signs on paydays / the fork / the goal gate. */
-const TILE_TOP_Y = { salary: 2.4, stop: 2.6, merge: 1.9, goal: 3.3 };
 
 /**
- * World points that must be visible in the whole-map view of a layout (`layoutBoard` result): tile footprints (lanes
- * included), pawns standing on every tile with their name tags, payday signs / 🎪 tents / the start flag beside their
- * tiles, the era sign above the start, route labels and the goal gate. The goal's points carry `key: true`.
+ * World points that must be visible in the whole-map view of a layout (`layoutBoard` result): the strip (every tile's footprint, STOP
+ * plates and kerbs included), a piece standing on every tile, the lane names and the goal gate. The goal's points carry `key: true`.
  */
-export function viewPoints(layout, { pad = 1.05, pawnTop = 2.1, signTop = 4.0, signHalf = 2.4 } = {}) {
+export function viewPoints(layout, { kerb = 0.3, pawnTop = 2.1, labelTop = 4, labelHalf = 3.4, gate = { side: 3.1, ahead: 3.2, top: 4.3 } } = {}) {
   const pts = [];
   for (const t of Object.values(layout?.tiles ?? {})) {
     if (!Number.isFinite(t.x) || !Number.isFinite(t.z)) continue;
     const key = KEY_TILES.has(t.type);
-    for (const [dx, dz] of [[-pad, -pad], [pad, -pad], [pad, pad], [-pad, pad]]) pts.push({ x: t.x + dx, y: 0.3, z: t.z + dz, key });
-    pts.push({ x: t.x, y: TILE_TOP_Y[t.type] ?? pawnTop, z: t.z, key });
-    if (t.type === 'salary' || t.type === 'pass' || t.type === 'start' || t.type === 'goal') {
-      const n = normalOf(t);
-      for (const s of [-1.65, 1.65]) pts.push({ x: t.x + n.x * s, y: 1.8, z: t.z + n.z * s });
+    const grow = t.big ? 0.32 : kerb;
+    const hw = (t.w ?? 1.5) / 2 + grow;
+    const hd = (t.d ?? 1.5) / 2 + grow;
+    for (const [dx, dz] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]) pts.push({ x: t.x + dx, y: 0.3, z: t.z + dz, key });
+    pts.push({ x: t.x, y: pawnTop, z: t.z, key });
+    if (key && t.dir) {
+      const [dx, dz] = t.dir;
+      for (const s of [-gate.side, gate.side]) for (const y of [0, gate.top]) pts.push({ x: t.x + dx * gate.ahead - dz * s, y, z: t.z + dz * gate.ahead + dx * s, key });
     }
   }
-  const st = layout?.tiles?.[layout?.startId];
-  if (st) for (const s of [-signHalf, signHalf]) pts.push({ x: st.x + s, y: signTop, z: st.z });
   for (const r of Object.values(layout?.era?.routes ?? {})) {
     if (!r?.label) continue;
-    for (const s of [-1.7, 1.7]) pts.push({ x: r.label.x + s, y: 2.8, z: r.label.z });
+    for (const s of [-labelHalf, labelHalf]) pts.push({ x: r.label.x + s, y: labelTop, z: r.label.z });
   }
   return pts;
 }

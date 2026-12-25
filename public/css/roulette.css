@@ -1,89 +1,34 @@
-/* 룰렛 실력 모드 — aim panel (shake / gauge), 🎯 notes on the roulette pop, side floats. */
-.skill-panel {
-  position: fixed;
-  left: 50%;
-  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  width: min(460px, calc(100vw - 24px));
-  z-index: 23; /* above cut-ins (22), under the inbox (24) / reaction bar (25) / toasts */
-  animation: sk-up 0.22s ease-out;
-}
-@keyframes sk-up { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
-.sk-box {
-  background: var(--surface);
-  border: 2px solid var(--primary);
-  border-radius: var(--radius);
-  box-shadow: 0 10px 40px rgba(60, 30, 10, 0.28);
-  padding: 12px 14px 10px;
-}
-.sk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.sk-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
-.sk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-.sk-tab {
-  font: inherit; font-weight: 700; padding: 8px 6px; border-radius: var(--radius-sm);
-  border: 2px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer;
-}
-.sk-tab.on { border-color: var(--primary); background: var(--primary-soft); }
-.sk-body { display: grid; gap: 8px; justify-items: stretch; }
-.sk-body > .btn { justify-self: center; min-width: 60%; }
-.sk-cells { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
-.sk-cell {
-  display: grid; place-items: center; height: 38px; border-radius: 8px;
-  background: #fff1dd; color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums;
-  transition: background 0.08s, transform 0.08s;
-}
-.sk-cells.gauge .sk-cell.hot { background: #ffd166; transform: translateY(-2px); }
-.sk-cells.meter .sk-cell.lit { background: linear-gradient(180deg, #ff9a4a, #ff6a2f); color: #fff; }
-.sk-cell.pick { background: var(--ok) !important; color: #fff !important; transform: scale(1.12); }
-/* 「빠를수록 위험」: where the aimed number can land — a bar under each reachable cell, height = chance (--p) */
-.sk-cell { position: relative; }
-.sk-cell.reach::after {
-  content: ''; position: absolute; left: 18%; right: 18%; bottom: 2px;
-  height: calc(2px + var(--p, 0) * 14px); border-radius: 2px;
-  background: #ff8a3d; opacity: 0.85; pointer-events: none;
-}
-.sk-gauge { position: relative; padding-top: 14px; }
-.sk-needle {
-  position: absolute; top: 0; bottom: -6px; width: 0; left: 0;
-  border-left: 3px solid var(--danger); transform: translateX(-1.5px); pointer-events: none;
-}
-.sk-needle::before {
-  content: ''; position: absolute; top: -2px; left: -9px;
-  border: 7px solid transparent; border-top: 11px solid var(--danger);
-}
-.sk-stop { font-size: 1.2rem; padding: 12px 18px; }
-.sk-enable { font-size: 1.05rem; }
-.sk-status { text-align: center; font-weight: 700; margin: 0; }
-.sk-status.sk-na { color: var(--danger); }
-.sk-tip, .sk-odds { text-align: center; margin: 4px 0 0; }
-.sk-odds { min-height: 2.7em; } /* the odds of the number under the needle: 1–2 lines → no height jump while aiming */
-.sk-result { text-align: center; font-size: 1.3rem; font-weight: 900; margin: 6px 0 0; color: var(--ok); }
-.sk-warn {
-  margin: 6px 0 0; padding: 6px 8px; border-radius: 8px; text-align: center; font-weight: 800;
-  background: #ffe1df; color: var(--danger); animation: sk-blink 0.9s ease-in-out infinite alternate;
-}
-@keyframes sk-blink { from { opacity: 1; } to { opacity: 0.55; } }
+/* 룰렛 실력 모드 — the aim panel: a compact game overlay left of the giant wheel (upright phones: a sheet at the bottom). */
+.skill-panel { position: fixed; left: calc(22px * var(--hz, 1) + env(safe-area-inset-left)); bottom: calc(22px * var(--hz, 1) + env(safe-area-inset-bottom)); width: 470px; z-index: 23; /* above cut-ins (22), under the inbox / stamps / toasts */ zoom: var(--hz, 1); color: #fff; font-family: var(--font-ui); font-weight: 800; animation: sk-up 0.24s var(--ease-pop); }
+@keyframes sk-up { from { opacity: 0; transform: translateY(60px) scale(0.92); } }
+.sk-box { padding: 12px 16px 14px; background: var(--g-panel); border: 4px solid #fff; border-radius: 26px; box-shadow: 0 7px 0 rgba(0, 0, 0, 0.26); }
+.sk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.sk-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 23px/1.2 var(--font-display); color: var(--g-sel); } .sk-title bdi { color: #fff; }
+.sk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; padding: 3px; background: rgba(0, 0, 0, 0.35); border-radius: 999px; }
+.sk-tab { min-height: 40px; margin: 0; padding: 4px 6px; color: #fff; font: 800 16px/1.1 var(--font-ui); background: none; border: 0; border-radius: 999px; cursor: pointer; } .sk-tab.on { color: var(--g-ink); background: var(--g-sel); }
+.sk-body { display: grid; gap: 9px; justify-items: stretch; } .sk-body > .btn { justify-self: center; min-width: 60%; }
+.sk-gauge { position: relative; padding-top: 17px; }
+.sk-cells { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); overflow: hidden; border: 4px solid #fff; border-radius: 14px; }
+.sk-cell { position: relative; display: grid; place-items: center; height: 58px; color: #fff; font: 400 27px/1 var(--font-impact); -webkit-text-stroke: 5px #2a2226; paint-order: stroke fill; background: var(--cc, #888); transition: transform 0.08s, filter 0.08s; filter: saturate(0.75) brightness(0.86); }
+.sk-cell:nth-child(1) { --cc: #e8332f; } .sk-cell:nth-child(2) { --cc: #f58a1f; } .sk-cell:nth-child(3) { --cc: #f5c518; } .sk-cell:nth-child(4) { --cc: #8cc63f; } .sk-cell:nth-child(5) { --cc: #1fa84f; } .sk-cell:nth-child(6) { --cc: #16b5b0; } .sk-cell:nth-child(7) { --cc: #2f7fe8; } .sk-cell:nth-child(8) { --cc: #5a4fd6; } .sk-cell:nth-child(9) { --cc: #a04fd0; } .sk-cell:nth-child(10) { --cc: #e85aa8; }
+.sk-cells.gauge .sk-cell.hot, .sk-cells.meter .sk-cell.lit { filter: none; } .sk-cells.gauge .sk-cell.hot { z-index: 1; font-size: 36px; } .sk-cells.meter .sk-cell:not(.lit) { filter: grayscale(0.9) brightness(0.7); }
+.sk-cell.pick { z-index: 2; filter: none; font-size: 40px; box-shadow: inset 0 0 0 4px var(--g-sel); }
+.sk-cell.out { filter: grayscale(1) brightness(0.55); }
+/* 「빠를수록 위험」: where the aimed number can land — a white bar in each reachable cell, height = chance (--p) */
+.sk-cell.reach::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: calc(3px + var(--p, 0) * 30px); border-radius: 4px 4px 0 0; background: #fff; opacity: 0.92; z-index: -1; pointer-events: none; }
+.sk-needle { position: absolute; top: 0; bottom: -4px; left: 0; width: 0; border-left: 5px solid #fff; filter: drop-shadow(0 0 0 #2a2226) drop-shadow(1px 0 0 #2a2226) drop-shadow(-1px 0 0 #2a2226); transform: translateX(-2.5px); pointer-events: none; z-index: 3; }
+.sk-needle::before { content: ''; position: absolute; top: -3px; left: -15px; border: 13px solid transparent; border-top: 19px solid var(--g-red); }
+.sk-stop { min-height: 62px !important; font-size: 29px !important; border-radius: 22px !important; } .sk-enable { font-size: 20px; }
+.skill-panel p { margin: 0; text-align: center; word-break: keep-all; } .skill-panel .muted { color: rgba(255, 255, 255, 0.82); font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+.sk-status { font-size: 18px; } .sk-status.sk-na { color: #ffb3b3; } .skill-panel .sk-odds { min-height: 2.7em; margin-top: 8px; color: #fff; font-size: 14.5px; font-weight: 800; display: grid; align-content: center; } .skill-panel .sk-loop { margin-top: 2px; font-size: 12.5px; }
+.sk-lim { margin-top: 6px !important; color: #ffe100; font-size: 15px; }
+.sk-result { position: absolute; left: 0; right: 0; top: -74px; font: 400 46px/1.2 var(--font-impact); color: var(--g-sel); -webkit-text-stroke: 9px #2a2226; paint-order: stroke fill; animation: gx-slam 0.3s ease-out; } .sk-result b { font-weight: 400; font-size: 1.35em; }
+.sk-warn { margin-top: 8px !important; padding: 7px 12px; color: #fff; background: var(--g-red); border-radius: 999px; animation: sk-blink 0.9s ease-in-out infinite alternate; } @keyframes sk-blink { to { opacity: 0.55; } }
 .skill-panel.picked .sk-stop { opacity: 0.5; pointer-events: none; }
-body.skill-open .spin-fab { display: none !important; }
-
-/* 2D roulette pop + dock note + side float */
-.rp-aim { font-size: 0.95rem; font-weight: 800; color: #ffd166; }
-.rp-aim-res { font-size: 0.95rem; font-weight: 800; margin-top: 4px; }
-.aim-note { font-weight: 800; }
-.gc-float.aim { color: #8a4dd6; }
-.gc-float.plus.aim { color: #1f7a45; }
-
-@media (max-width: 420px) {
-  .sk-cell { height: 34px; font-size: 0.9rem; border-radius: 6px; }
-  .sk-box { padding: 10px 10px 8px; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .skill-panel { bottom: 8px; }
-}
-/* touch: the ✕ is a real target; short landscape (844×390): the panel stays above the reaction bar (hidden while
-   aiming — the panel is a sheet of its own) */
-@media (pointer: coarse) { .sk-close { min-width: 40px; min-height: 40px; } }
-body.skill-open[data-screen='game'] .reaction-bar { display: none; }
-@media (orientation: landscape) and (max-height: 500px) {
-  .skill-panel { max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }
-}
+.sk-close { width: 40px; height: 40px; min-height: 0 !important; padding: 0 !important; color: #fff !important; background: var(--g-red) !important; border: 3px solid #fff !important; border-radius: 50% !important; font: 800 17px/1 var(--font-ui) !important; }
+.aim-note { font-weight: 800; color: #ffe100; }
+/* while aiming the commands, the waiting card and the key hints step aside */
+body.skill-open .hud-bl, body.skill-open .hud-keys { visibility: hidden; }
+body[data-hud='port'] .skill-panel { left: 8px; right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; } body[data-hud='port'] .sk-box { padding: 10px 12px 12px; } body[data-hud='port'] .sk-cell { height: 48px; font-size: 21px; } body[data-hud='port'] .sk-title { font-size: 19px; } body[data-hud='port'] .sk-cells.gauge .sk-cell.hot { font-size: 28px; } body[data-hud='port'] .skill-panel .sk-tip { display: none; }
+body[data-hud='land'] .skill-panel { left: calc(10px + env(safe-area-inset-left)); bottom: 8px; width: 400px; } body[data-hud='land'] .skill-panel .sk-tip, body[data-hud='land'] .skill-panel .sk-loop { display: none; } body[data-hud='land'] .sk-box { padding: 8px 12px 9px; } body[data-hud='land'] .sk-cell { height: 40px; font-size: 20px; } body[data-hud='land'] .sk-tabs { margin-bottom: 4px; } body[data-hud='land'] .sk-head { margin-bottom: 4px; } body[data-hud='land'] .sk-title { font-size: 18px; } body[data-hud='land'] .sk-stop { min-height: 46px !important; font-size: 21px !important; } body[data-hud='land'] .skill-panel .sk-odds { margin-top: 5px; min-height: 0; font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { .skill-panel, .sk-result { animation: none; } }

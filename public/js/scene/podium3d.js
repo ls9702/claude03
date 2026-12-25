@@ -1,9 +1,10 @@
-// Stage 9 — 3D 시상대 (result screen): a tiny separate Three.js scene that reuses the board's pawn builder.
-// CH-1: Chiikawa-style roster pawns (`char.avatar` = a look `{character, props}`; the 1st place smiles with closed
-// happy eyes), squash & stretch celebration hops; `defs` = `/api/meta` (the old avatars defs still work).
-// 1st / 2nd / 3rd pawns stand on a 3-step podium (ties share a step), everyone else in a half circle in front;
-// confetti bursts + a slow camera orbit. Budget: ≤ 30 draw calls (floor 1 + podium 1 + pawns ≤ 8 + tags ≤ 8 +
-// step numbers 3 + confetti ≤ 3), pixelRatio 1, no AA / shadows, Hemisphere + 1 Directional, Lambert + vertex colors.
+// Stage 9 — 3D 시상대 (result screen): a tiny separate Three.js scene. The guests are the delivered 2D pictures as cut-out standees
+// (standees.js; the podium places smile and cheer), a character without art = the primitive pawn; squash & stretch celebration hops;
+// `defs` = `/api/meta` (the old avatars defs still work).
+// 1st / 2nd / 3rd stand on a gold / silver / bronze podium in the middle of a giant roulette lying on the studio floor, a rainbow
+// arch of the ten roulette colours behind them, 호야·봄이 at the front; ties share a step, everyone else in a half circle beside it.
+// Confetti cannons + a slow camera orbit. Budget: ≤ 34 draw calls (set 1 + rays 1 + standees 1 + tags ≤ 8 + step numbers 3 +
+// confetti ≤ 4, + 1 per pawn without art), pixel ratio ≤ 1.5, Hemisphere + 1 Directional, Lambert + vertex colours.
 //
 //   const pd = createPodium3D(canvas, { defs, entries: [{char, step: 1|2|3|0, crown?}] });
 //   pd.celebrate(); pd.setCrown(charId); pd.snapshot() → 2D canvas copy; pd.stats(); pd.dispose();
@@ -12,22 +13,30 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildPawnGeometry, pawnHeight } from './pawn.js';
 import { pawnLook } from './pawnParts.js';
 import { hopPose, breathePose } from './math.js';
-import { makeTextSprite, disposeSprite } from './sprites.js';
+import { canvasTexture, makeTextSprite, disposeSprite, outlinedCanvas } from './sprites.js';
+import { createMascots } from './mascots.js';
+import { artTop, createStandees, hasArt } from './standees.js';
+import { COLORS, FONT_DISPLAY, fontsReady, ROULETTE_COLORS } from '../shared/theme.js';
 import { createParticles } from './particles.js';
 import { podiumSlots } from './podiumLayout.js';
 
 const STEP = {
-  1: { h: 1.5, color: '#f4c542', x: 0 },
-  2: { h: 1.05, color: '#c9d1dc', x: -2.3 },
-  3: { h: 0.75, color: '#d08a4f', x: 2.3 },
+  1: { h: 1.5, color: '#ffc21a', x: 0 },
+  2: { h: 1.05, color: '#c3cfe2', x: -2.3 },
+  3: { h: 0.75, color: '#e0915a', x: 2.3 },
 };
 const PAWN_SCALE = 0.9;
+/** Height of a guest's whole picture (feet … ear tips ≈ 0.72 of it). */
+const GUEST_H = 2.5;
+const guestH = (slot) => GUEST_H * (slot.step ? 1 : 0.84);
 
-function coloredBox(w, h, d, color, x, y, z) {
-  let g = new THREE.BoxGeometry(w, h, d);
-  g = g.toNonIndexed();
+function paint(geo, color) {
+  let g = geo;
+  if (g.index) {
+    g = geo.toNonIndexed();
+    geo.dispose();
+  }
   g.deleteAttribute('uv');
-  g.translate(x, y, z);
   const c = new THREE.Color(color);
   const n = g.attributes.position.count;
   const col = new Float32Array(n * 3);
@@ -35,52 +44,111 @@ function coloredBox(w, h, d, color, x, y, z) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
+/** Block with rounded vertical edges and a soft bevel, standing on y0. */
+function block(w, h, d, color, x, y0, z, r = 0.22) {
+  const s = new THREE.Shape();
+  const [a, b] = [w / 2 - 0.05, d / 2 - 0.05];
+  s.moveTo(-a + r, -b).lineTo(a - r, -b).quadraticCurveTo(a, -b, a, -b + r).lineTo(a, b - r).quadraticCurveTo(a, b, a - r, b).lineTo(-a + r, b).quadraticCurveTo(-a, b, -a, b - r).lineTo(-a, -b + r).quadraticCurveTo(-a, -b, -a + r, -b);
+  const g = new THREE.ExtrudeGeometry(s, { depth: h - 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 4 });
+  return paint(g.rotateX(-Math.PI / 2).translate(x, y0 + 0.05, z), color);
+}
+/** The studio set: roulette floor, podium, rainbow arch. */
+function buildSet() {
+  const parts = [paint(new THREE.CylinderGeometry(8.6, 8.8, 0.3, 48).translate(0, -0.17, 0.4), '#ffffff'), paint(new THREE.CircleGeometry(5.7, 40).rotateX(-Math.PI / 2).translate(0, -0.005, 0.4), '#ece8f6')];
+  const seg = (Math.PI * 2) / 10;
+  for (let i = 0; i < 10; i++) parts.push(paint(new THREE.BoxGeometry(0.16, 0.02, 1).translate(0, 0.006, 4.8).rotateY((i + 0.5) * seg).translate(0, 0, 0.4), '#4a3f5e'));
+  ROULETTE_COLORS.forEach((c, i) => {
+    parts.push(paint(new THREE.RingGeometry(5.7, 7.9, 6, 1, i * seg, seg).rotateX(-Math.PI / 2).translate(0, 0.0, 0.4), c));
+    // arch: half a wheel standing behind the podium
+    const a0 = Math.PI - (i + 1) * (Math.PI / 10);
+    const s = new THREE.Shape();
+    s.absarc(0, 0, 6.3, a0, a0 + Math.PI / 10, false).absarc(0, 0, 4.7, a0 + Math.PI / 10, a0, true);
+    parts.push(paint(new THREE.ExtrudeGeometry(s, { depth: 0.4, bevelEnabled: false, curveSegments: 5 }).translate(0, 0.1, -3.6), c));
+  });
+  const rim = new THREE.Shape();
+  rim.absarc(0, 0, 6.52, 0, Math.PI, false).absarc(0, 0, 4.5, Math.PI, 0, true);
+  parts.push(paint(new THREE.ExtrudeGeometry(rim, { depth: 0.3, bevelEnabled: false, curveSegments: 28 }).translate(0, 0.02, -3.72), '#ffffff'));
+  for (const s of Object.values(STEP)) {
+    parts.push(block(2.24, s.h - 0.06, 2.05, s.color, s.x, 0, 0));
+    parts.push(block(2.36, 0.16, 2.17, '#ffffff', s.x, s.h - 0.1, 0));
+  }
+  for (const p of parts) p.deleteAttribute('uv');
+  const g = mergeGeometries(parts, false);
+  for (const p of parts) p.dispose();
+  return g;
+}
+/** Sun rays behind the arch. */
+function raysTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.translate(256, 256);
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = i % 2 ? '#2f8ff0' : '#4aa8ff';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 380, (i / 24) * Math.PI * 2, ((i + 1.02) / 24) * Math.PI * 2);
+    ctx.fill();
+  }
+  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 250);
+  g.addColorStop(0, 'rgba(255,255,255,0.95)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-256, -256, 512, 512);
+  return canvasTexture(c);
+}
 
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {{meta?: object, defs?: object, entries: {char: object, step: number, crown?: boolean}[], reducedMotion?: boolean}} opts
- *   meta = `/api/meta` (roster / props; wins over `defs`)
+ *   meta = `/api/meta` (roster / props; wins over `defs`); `char.color` (playerColor) paints the name tag; `mascots: false` = no dogs
  */
-export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entries = [], reducedMotion = false } = {}) {
+export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entries = [], reducedMotion = false, mascots: withDogs = true } = {}) {
   const defs = meta ?? defsOpt;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default', preserveDrawingBuffer: false });
-  renderer.setPixelRatio(1);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default', preserveDrawingBuffer: false });
+  renderer.setPixelRatio(1); // the buffer size below carries the ratio
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#3b2d6e');
-  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x5a4a8a, 2.3));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.4);
+  scene.background = new THREE.Color('#2f8ff0');
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9b8a0, 2.5));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.5);
   sun.position.set(3, 8, 6);
   scene.add(sun);
   const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 80);
 
   const lambert = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const disposables = [lambert];
-  // floor (stage disc + a lighter spot)
-  const floorGeo = mergeGeometries([coloredBox(22, 0.2, 14, '#5a4596', 0, -0.1, 1.5), coloredBox(9, 0.02, 5, '#6d58b0', 0, 0.01, 0.5)], false);
-  const floor = new THREE.Mesh(floorGeo, lambert);
-  scene.add(floor);
-  disposables.push(floorGeo);
-  // podium: 3 boxes + a white top trim each = one merged mesh
-  const parts = [];
-  for (const [place, s] of Object.entries(STEP)) {
-    parts.push(coloredBox(2.2, s.h, 2, s.color, s.x, s.h / 2, 0));
-    parts.push(coloredBox(2.26, 0.08, 2.06, '#ffffff', s.x, s.h + 0.02, 0));
-    void place;
-  }
-  const podiumGeo = mergeGeometries(parts, false);
-  for (const p of parts) p.dispose();
-  const podium = new THREE.Mesh(podiumGeo, lambert);
-  scene.add(podium);
-  disposables.push(podiumGeo);
-  // step numbers
-  const numbers = Object.entries(STEP).map(([place, s]) => {
-    const sp = makeTextSprite(place, { height: 0.62, size: 60, weight: 900, color: '#3b2d6e', bg: 'rgba(255,255,255,0.0)', pad: 4, depthTest: true, renderOrder: 5 });
-    sp.position.set(s.x, s.h * 0.5, 1.05);
-    scene.add(sp);
-    return sp;
+  const setGeo = buildSet();
+  scene.add(new THREE.Mesh(setGeo, lambert));
+  const rays = new THREE.Mesh(new THREE.CircleGeometry(26, 32), new THREE.MeshBasicMaterial({ map: raysTexture(), toneMapped: false, fog: false }));
+  rays.position.set(0, 2.4, -9);
+  scene.add(rays);
+  const disposables = [lambert, setGeo, rays.geometry, rays.material.map, rays.material];
+  // step numbers on the fronts
+  Object.entries(STEP).forEach(([place, s]) => {
+    const tex = canvasTexture(outlinedCanvas(place, { size: 120, color: '#ffffff', rim: null, strokeWidth: 0.2 }));
+    const h = Math.min(0.95, s.h * 0.82);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry((h * tex.image.width) / tex.image.height, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+    m.position.set(s.x, s.h * 0.47, 1.05);
+    scene.add(m);
+    disposables.push(m.geometry, m.material, tex);
+    fontsReady({ text: '123' }).then((ok) => {
+      if (!ok || S.disposed) return;
+      const c = outlinedCanvas(place, { size: 120, color: '#ffffff', rim: null, strokeWidth: 0.2 });
+      const next = canvasTexture(c);
+      disposables.push(next);
+      m.material.map = next;
+      m.scale.x = c.width / c.height / (tex.image.width / tex.image.height);
+    });
   });
+  const few = entries.length <= 4; // a small party: the camera comes closer
+  const dogs = withDogs ? createMascots(scene, { material: lambert }) : null;
+  if (dogs) {
+    dogs.setTarget(few ? -2.5 : -3.1, few ? 2.7 : 3.5, 0.3, true);
+    dogs.group.scale.setScalar(0.78);
+    dogs.setVisible(true);
+  }
 
-  // pawns
+  // pawns: names on pills in the player's colour
+  const tagOf = (e) => makeTextSprite(`${e.crown ? '👑 ' : ''}${e.char?.name ?? ''}`, { height: 0.46, size: 44, font: FONT_DISPLAY, weight: 400, color: '#ffffff', bg: e.char?.color?.main ?? (e.char?.isMe ? '#ff7a2f' : COLORS.dark), border: '#ffffff', pad: 14, renderOrder: 15 });
   const slots = podiumSlots(entries.map((e) => e.step));
   const pawns = entries.map((e, i) => {
     const slot = slots[i];
@@ -89,25 +157,36 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
     holder.scale.setScalar(PAWN_SCALE);
     base.add(holder);
     const look = pawnLook(e.char?.avatar ?? null, defs);
-    const mesh = new THREE.Mesh(buildPawnGeometry(look, defs, { expression: slot.step === 1 ? 'joy' : undefined }), lambert);
-    holder.add(mesh);
-    const tagY = pawnHeight(look, defs) * PAWN_SCALE + 0.36;
+    const art = hasArt(look, defs);
+    if (!art) holder.add(new THREE.Mesh(buildPawnGeometry(look, defs, { expression: slot.step === 1 ? 'joy' : undefined }), lambert));
+    const tagY = (art ? artTop(look, defs) * guestH(slot) + 0.1 : pawnHeight(look, defs)) * PAWN_SCALE + 0.36;
     const y = slot.step ? STEP[slot.step].h + 0.06 : 0;
     base.position.set(slot.x, y, slot.z);
     base.rotation.y = slot.face;
-    const tag = makeTextSprite(`${e.crown ? '👑 ' : ''}${e.char?.name ?? ''}`, { height: 0.4, size: 38, color: e.char?.isMe ? '#ffffff' : '#2d2a32', bg: e.char?.isMe ? 'rgba(255,122,47,0.95)' : 'rgba(255,255,255,0.92)', pad: 12, renderOrder: 15 });
+    const tag = tagOf(e);
     tag.position.set(0, tagY, 0);
     base.add(tag);
     scene.add(base);
-    return { entry: e, slot, base, holder, tag, tagY, phase: i * 0.7 };
+    return { key: `guest${i}`, entry: e, slot, base, holder, look, art, tag, tagY, phase: i * 0.7 };
   });
+  const standees = createStandees(scene, { res: 1.3, small: 0 });
+  standees.set([...pawns.filter((p) => p.art).map((p) => ({ key: p.key, look: p.look })), ...(dogs?.cast() ?? [])]);
+  const foot = new THREE.Vector3();
+  const figures = () => [
+    ...pawns.filter((p) => p.art).map((p) => {
+      p.holder.getWorldPosition(foot);
+      return { key: p.key, x: foot.x, y: foot.y, z: foot.z, h: guestH(p.slot), sx: p.holder.scale.x, sy: p.holder.scale.y, mood: p.slot.step ? 'joy' : 'neutral' };
+    }),
+    ...(dogs?.figures(camera) ?? []),
+  ];
 
   const particles = createParticles(scene);
   const S = { t: 0, last: performance.now(), raf: 0, disposed: false, burstAt: 0, bursts: 0, frames: 0, stats: { calls: 0, triangles: 0 } };
 
   function size() {
-    const w = canvas.clientWidth || 1;
-    const h = canvas.clientHeight || 1;
+    const q = Math.min(1.5, globalThis.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(canvas.clientWidth * q));
+    const h = Math.max(1, Math.round(canvas.clientHeight * q));
     if (canvas.width !== w || canvas.height !== h) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -118,15 +197,17 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
   function burst(n = 70) {
     for (const place of [1, 2, 3]) {
       if (!pawns.some((p) => p.slot.step === place)) continue;
-      particles.burst('confetti', { x: STEP[place].x, y: STEP[place].h + 1.2, z: 0 }, place === 1 ? n : Math.round(n * 0.5), { up: 5, spread: 2.6, life: 1.4, size: 0.34 });
+      if (place === 1) particles.cannons({ x: 0, y: 0.4, z: 1.2 }, { x: 1, z: 0 }, Math.round(n * 0.7), { reach: 3.6 });
+      else particles.burst('confetti', { x: STEP[place].x, y: STEP[place].h + 1.2, z: 0 }, Math.round(n * 0.4), { up: 5, spread: 2.4, life: 1.2, floor: 0 });
     }
+    dogs?.react('hop');
   }
 
   function place(t) {
     // slow orbit (±25°) around the podium, a little closer on narrow screens
     const narrow = camera.aspect < 1.1;
     const a = reducedMotion ? 0 : Math.sin(t * 0.22) * 0.44;
-    const r = narrow ? 14 : 11.5;
+    const r = narrow ? (few ? 12.4 : 14) : few ? 9.7 : 11.5;
     camera.position.set(Math.sin(a) * r, narrow ? 4.6 : 4.1, Math.cos(a) * r);
     camera.lookAt(0, narrow ? 1.6 : 1.45, 0);
   }
@@ -154,6 +235,9 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       burst(S.bursts === 1 ? 90 : 50);
     }
     particles.update(dt);
+    if (!reducedMotion) rays.rotation.z = S.t * 0.05;
+    dogs?.update(dt, S.t, camera);
+    standees.update(dt, camera, figures());
     renderer.render(scene, camera);
     S.stats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     S.frames++;
@@ -177,7 +261,7 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
         p.entry.crown = crown;
         p.base.remove(p.tag);
         disposeSprite(p.tag);
-        p.tag = makeTextSprite(`${crown ? '👑 ' : ''}${p.entry.char?.name ?? ''}`, { height: 0.4, size: 38, color: p.entry.char?.isMe ? '#ffffff' : '#2d2a32', bg: crown ? 'rgba(255,210,63,0.97)' : p.entry.char?.isMe ? 'rgba(255,122,47,0.95)' : 'rgba(255,255,255,0.92)', pad: 12, renderOrder: 15 });
+        p.tag = tagOf(p.entry);
         p.tag.position.set(0, p.tagY, 0);
         p.base.add(p.tag);
       }
@@ -190,6 +274,7 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       place(S.t);
+      standees.update(1, camera, figures());
       renderer.render(scene, camera);
       const out = document.createElement('canvas');
       out.width = width;
@@ -207,7 +292,8 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       cancelAnimationFrame(S.raf);
       particles.clear();
       for (const p of pawns) disposeSprite(p.tag);
-      for (const n of numbers) disposeSprite(n);
+      dogs?.dispose();
+      standees.dispose();
       for (const d of disposables) d.dispose();
       renderer.dispose();
     },
