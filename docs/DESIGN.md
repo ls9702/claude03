@@ -106,17 +106,40 @@
   결과 화면(MVP 투표, 순위, 📸 단체 사진 `groupPhoto.js`). 건너뛰기와 다시 보기가 됩니다.
 - **관리자**(`/admin`, 에셋 화면 `/admin/assets`): 같은 토큰을 쓰는 단순한 화면입니다.
 
-## 새 콘텐츠 화면 (작성 예정)
+### 새 콘텐츠 화면
 
-아래 화면은 지금 만들고 있어서 여기에는 적지 않았습니다. 만드는 사람이 완성한 뒤 채웁니다.
+규칙과 숫자는 `docs/CONTENT.md`, 여기는 화면만 적습니다. 화면마다 「무엇을 보여 줄지 정하는 파일」(그림 없이 계산만)과 「그리는 파일」이 나뉘어 있습니다.
 
-- 칸 생김새와 칸 이름표
-- 컷인 구역의 새 소품
-- 아슬아슬, 보물 소원, 보물섬 탐험, 왕하트, 1등 도착 컷인
-- 한판 승부 화면과 응원, 친구 사건
-- 집 사건, 리모델링, 올해의 특별상
-- 토벌 요괴
-- 월급날 전표, 특별상 예고 같은 HUD 표시
+| 화면 | 계산 | 그리기 |
+|---|---|---|
+| 칸 생김새, 이름표, 범례 | `shared/tiles.js` | `ui/tileArt.js` + `assets/tiles/ground-*.svg` · `over-*.svg` |
+| 아슬아슬, 소원, 보물 소원, 보물섬, 찬스 광장, 왕하트 | `shared/wishPlay.js`, `ui/wishCutins.js` | `ui/wishArt.js`, `ui/wishShow.js`, `css/wishes.css` |
+| 친구 사건, 리모델링, 쌍둥이, 집값 발표 | `shared/friendPlay.js`, `ui/friendCutins.js` | `ui/friendArt.js`, `ui/friendShow.js`, `css/friends.css` |
+| 한판 승부와 응원 | `shared/friendPlay.js` (`duelView`) | `ui/duelPanel.js` |
+| 올해의 특별상 예고와 공개 | `shared/awardPlan.js` | `ui/awardArt.js` |
+| 토벌 요괴 | `shared/worldPlay.js` | `ui/worldArt.js` |
+| 상태창, 월급날 줄, 기다리는 사람 | `shared/contentNotes.js`, `paydaySlip.js`, `pace.js` | `ui/statusFacts.js`, `ui/waitList.js`, `css/status.css` |
+
+- **칸**: 별(노랑 · 주황 · 빨강), 하트와 왕하트, 아슬아슬, 운없음은 바탕색과 무늬로, 나머지 장소는 청록 바탕에 그림으로 알아봅니다. 바탕은
+  `scripts/ui-art/tile-grounds.mjs`가 만들고 그 위에 사용자가 준 그림이 올라갑니다. 그림이 없는 골인 칸과 알림 카드에는 3D 이모지를 씁니다.
+- **한판 승부**는 컷인이 아니라 화면 절반씩 나눈 대결판입니다. 당사자 둘은 대결판을, 나머지는 응원 카드를 봅니다.
+- **판을 가득 쓰는 컷인**(칭찬 릴레이, 다 같이 여행, 사다리, 집값 발표, 쌍둥이 …)은 `spec.board = {id, view}`로 부탁합니다. 이때 인물과 간판은 판 안에 있습니다.
+- 남의 차례에 한 줄로만 보여 줄 말은 `spec.strip = {tag, line}`에 넣습니다.
+- 요괴는 자기 그림으로 나오고, 자기 장소(`hunts.json`의 `scene`)가 있으면 그곳에서 만납니다(세이렌은 바닷가).
+- 노년의 모습은 돋보기안경과 지팡이입니다. 모자를 씌우면 누가 누군지 알아볼 수 없어서 바꿨습니다.
+
+### 겹치지 않게 하는 규칙
+
+화면 위에 새로 무엇을 올릴 때는 아래 자리에 등록하세요. 등록하지 않으면 다른 것 위에 얹힙니다.
+
+| 무엇 | 어디서 자리를 정하나 |
+|---|---|
+| 컷인 안의 인물 · 선택지 · 말 · 소품 · 칩 | `cutinFit.js` `zonePlan`, 부탁은 `spec.zones` / `PROMPT_ZONES` (CSS에서 위치를 직접 정하지 않음) |
+| 말판 위의 핀과 이름 | `scene/pinPack.js` (지금 차례가 먼저, 말이 6개부터는 지금 차례만 이름) |
+| 말판 위의 금액과 글자 | `scene/emotion.js` `spreadFloats`, `ui/hudSpace.js` |
+| 길 이름표, 호야·봄이 방송석 | `scene/labelSpots.js`, `scene/mascots.js` `boothSpot` |
+| 계속 떠 있는 HUD 상자 / 잠깐 나오는 줄 | `game2d.js`가 `setViewInsets` / `setOverlays`로 말판에 알려 줌 |
+| 짧은 알림(토스트) | `ui/hudSpace.js` `placeToast` |
 
 ## 7. 소리
 
@@ -133,7 +156,7 @@
 |---|---|---|
 | 3D 모델 (`public/assets/models/kit/`, 모델 147개, 약 530 KB) | `node scripts/build-models.mjs <푼 묶음 폴더> [--only id] [--report]` | Kenney·KayKit 묶음 (목록은 CREDITS.md) |
 | 이모지 그림 | `node scripts/build-ui-assets.mjs --emoji <폴더>` | npm `@lobehub/fluent-emoji-3d` |
-| 칸 스티커 / 칸 바탕·테두리 / 무늬 | `… --tiles <폴더>` / `… --grounds` / `… --patterns` | 스티커만 위와 같음 |
+| 칸 바탕·테두리 / 무늬 | `… --grounds` / `… --patterns` | 없음 |
 | 이모지 글꼴 | `node scripts/build-ui-assets.mjs --emoji-list used.json` 뒤에 `python3 -I scripts/build-emoji-font.py <FluentEmojiColor.ttf> used.json public/assets/fonts` | 글꼴 원본 |
 | 제목 글꼴 | `python3 -I scripts/build-ui-fonts.py <Jua.ttf> <BagelFatOne.ttf>` | 글꼴 원본 |
 | 타이틀 마을 사진 | `node scripts/render-title-town.mjs` | Playwright의 Chromium |

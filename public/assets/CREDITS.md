@@ -18,7 +18,7 @@ Fluent Emoji, © Microsoft Corporation (https://github.com/microsoft/fluentui-em
 
 - 3D 그림 `public/assets/emoji/*.webp` (192 px로 줄임): npm `@lobehub/fluent-emoji-3d` 1.1.0
 - 컬러 글꼴 `public/assets/fonts/fluent-emoji-*.woff2` (COLRv1, 부분 글꼴): `tetunori/fluent-emoji-webfont`
-- 칸 그림 `public/assets/tiles/*.webp`: 일부 물건은 위 3D 그림에 이 프로젝트의 얼굴 · 테두리 · 배경을 더한 것이고, 나머지(산사, 돌하르방, 집, 보물상자, 표지판, 카드, 키메라, 룰렛 …)는 직접 그린 것입니다 (`scripts/ui-art/`).
+- 칸 바탕과 테두리 `public/assets/tiles/*.svg`: 이 프로젝트가 만든 색과 무늬입니다 (`scripts/ui-art/tile-grounds.mjs`). 그 위의 그림은 사용자가 만든 그림이고, 골인 칸과 알림 카드의 그림은 위 3D 이모지입니다.
 
 ## 소리 (sound) — CC0 1.0 (Public Domain)
 

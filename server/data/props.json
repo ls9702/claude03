@@ -47,7 +47,7 @@
     {"id":"yellow_hat","slot":"head","name":"노란 학교 모자","icon":"🟡","choice":false,"color":"#ffd23f","promptDesc":"a yellow elementary-school safety cap"},
     {"id":"school_backpack","slot":"back","name":"책가방","icon":"🎒","choice":false,"color":"#c0392b","promptDesc":"a boxy school backpack (randoseru style)"},
     {"id":"school_cap","slot":"head","name":"교모","icon":"🎓","choice":false,"color":"#2c3e66","promptDesc":"a navy school uniform cap with a badge"},
-    {"id":"knit_cap","slot":"head","name":"털모자","icon":"🧶","choice":false,"color":"#c0504d","promptDesc":"a warm knitted cap with ear flaps"},
+    {"id":"knit_cap","slot":"head","name":"털모자","icon":"🧶","choice":true,"color":"#c0504d","promptDesc":"a warm knitted cap with ear flaps"},
     {"id":"cane","slot":"hand","name":"지팡이","icon":"🦯","choice":false,"color":"#8a5a32","promptDesc":"a short wooden walking cane"},
     {"id":"necktie","slot":"neck","name":"넥타이","icon":"👔","choice":false,"color":"#3b5ba5","promptDesc":"a neat office necktie"},
     {"id":"id_card","slot":"neck","name":"사원증","icon":"🪪","choice":false,"color":"#4a90d9","promptDesc":"an ID card on a lanyard around the neck"},
@@ -86,7 +86,7 @@
     "high": {"head":"school_cap","neck":"necktie"},
     "young": {"job":true},
     "middle_age": {"job":true},
-    "senior": {"head":"knit_cap","hand":"cane"}
+    "senior": {"face":"round_glasses","hand":"cane"}
   },
   "jobProps": {
     "civil_servant": {"neck":"id_card"},

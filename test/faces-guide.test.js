@@ -28,7 +28,7 @@ test('props guide: every prop is asked for exactly once, player-chosen ones in t
   const asked = SHEETS.flatMap((s) => s.cells.map((c) => c.id));
   assert.deepEqual([...asked].sort(), props.map((p) => p.id).sort());
   const first = new Set(SHEETS.slice(0, 4).flatMap((s) => s.cells.map((c) => c.id)));
-  assert.ok(props.filter((p) => p.choice).every((p) => first.has(p.id)));
+  assert.ok(props.filter((p) => p.choice && p.id !== 'knit_cap').every((p) => first.has(p.id))); // 털모자 became a choice after its picture had arrived
   for (const s of SHEETS) {
     assert.equal(s.cells.length, s.grid[0] * s.grid[1]);
     assert.match(propsPrompt(s), new RegExp(`^${s.cells.length}\\. \\S`, 'm'));

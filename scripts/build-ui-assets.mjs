@@ -3,7 +3,6 @@
 //
 //   node scripts/build-ui-assets.mjs --emoji-list <out.json>          emoji used by the project → input of build-emoji-font.py
 //   node scripts/build-ui-assets.mjs --emoji <fluent-emoji-3d assets>  public/assets/emoji/*.webp + index.js
-//   node scripts/build-ui-assets.mjs --tiles <fluent-emoji-3d assets> [--only id,id] [--out dir]   public/assets/tiles/*.webp
 //   node scripts/build-ui-assets.mjs --grounds                        public/assets/tiles/{ground,over}-*.svg (tile colours, frames)
 //   node scripts/build-ui-assets.mjs --patterns                       public/assets/ui/*.webp|svg (tone patterns, star background, sky)
 //
@@ -106,10 +105,6 @@ async function main(argv) {
   };
   if (opt('--emoji-list')) fs.writeFileSync(opt('--emoji-list'), JSON.stringify(usedEmoji()));
   if (opt('--emoji')) await buildEmoji(opt('--emoji'));
-  if (opt('--tiles')) {
-    const { buildTiles } = await import('./ui-art/build-tiles.mjs');
-    await buildTiles({ emojiDir: opt('--tiles'), out: opt('--out') ?? path.join(ROOT, 'public', 'assets', 'tiles'), only: opt('--only')?.split(',') ?? null });
-  }
   if (argv.includes('--grounds')) {
     const { buildGrounds } = await import('./ui-art/tile-grounds.mjs');
     buildGrounds({ out: path.join(ROOT, 'public', 'assets', 'tiles') });

@@ -57,11 +57,11 @@ test('effectiveAvatar: era props override the chosen prop of the SAME slot only'
   assert.deepEqual(effectiveAvatar(at(usagi, 0), ctx()).props, { head: 'bonnet', hand: 'balloon', face: 'pacifier' });
   assert.deepEqual(effectiveAvatar(at(usagi, 1), ctx()).props, { head: 'yellow_hat', hand: 'balloon', back: 'school_backpack' });
   assert.deepEqual(effectiveAvatar(at(hachi, 2), ctx()).props, { face: 'sunglasses', head: 'school_cap', neck: 'necktie' });
-  assert.deepEqual(effectiveAvatar(at(hachi, 6), ctx()).props, { face: 'sunglasses', head: 'knit_cap', hand: 'cane' });
+  assert.deepEqual(effectiveAvatar(at(hachi, 6), ctx()).props, { face: 'round_glasses', hand: 'cane' });
   // the body never changes
   assert.equal(effectiveAvatar(at(usagi, 6), ctx()).character, 'usagi');
   // `character.era` wins over the position
-  assert.equal(effectiveAvatar({ ...at(usagi, 0), era: 'senior' }, ctx()).props.head, 'knit_cap');
+  assert.equal(effectiveAvatar({ ...at(usagi, 0), era: 'senior' }, ctx()).props.face, 'round_glasses');
 });
 
 test('effectiveAvatar: job eras → the job props (part-time apron); no job → the chosen props', () => {

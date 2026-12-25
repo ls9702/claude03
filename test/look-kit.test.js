@@ -82,7 +82,6 @@ test('tile art: every tile type of the board has a look and existing pictures in
   for (const type of ['salary', 'stop', 'island', 'goal', 'start']) assert.ok(TILE_FAMILY[type].kind === 'stop' && TILE_FAMILY[type].overUrl, type);
   for (const type of ['salary', 'stop', 'island']) assert.equal(TILE_FAMILY[type].groundUrl, '/assets/tiles/ground-stop.svg');
   for (const type of ['hometown', 'temple', 'jeju', 'reversal', 'hunt', 'weed', 'pass']) assert.equal(TILE_FAMILY[type].kind, 'detour');
-  assert.notEqual(tileFace('job', { world: 'chiikawa', find: none }).url, tileFace('job', { world: 'real', find: none }).url);
   assert.equal(tileFace('no-such-tile', { find: none }).family, 'neutral');
 });
 
@@ -103,7 +102,7 @@ test('tile art: the user\'s pictures (accepted since 2026-10-16) win, by grade; 
   const find = (v) => (q) => (q.kind === 'icon' && ['shop', 'salary', 'star:3', 'star:2', 'heart', 'thrill', 'unlucky'].includes(q.tile) ? { url: `/assets/generated/icons/${q.tile}.webp?v=${v}` } : null);
   const [old, now] = [find('20260926043331'), find('20261225042825')];
   assert.equal(userTileIcon('shop', { find: old }), null);
-  assert.equal(tileFace('shop', { find: old }).url, '/assets/tiles/shop.webp');
+  assert.match(tileFace('shop', { find: old }).url, /^\/assets\/emoji\//, 'a 3D emoji stands in');
   const pic = (t) => tileFace(t, { find: now }).url.split('/').pop().split('?')[0];
   assert.equal(tileFace('shop', { find: now }).user, true);
   assert.deepEqual(['shop', { type: 'star', grade: 3 }, 'heart', { type: 'heart', grade: 2 }].map(pic), ['shop.webp', 'star:3.webp', 'heart.webp', 'heart.webp']);

@@ -81,7 +81,7 @@ export const DEFAULT_PROPS = Object.freeze([
   p('yellow_hat', 'head', '노란 학교 모자', '🟡', { choice: false, color: '#ffd23f' }),
   p('school_backpack', 'back', '책가방', '🎒', { choice: false, color: '#c0392b' }),
   p('school_cap', 'head', '교모', '🎓', { choice: false, color: '#2c3e66' }),
-  p('knit_cap', 'head', '털모자', '🧶', { choice: false, color: '#c0504d' }),
+  p('knit_cap', 'head', '털모자', '🧶', { choice: true, color: '#c0504d' }),
   p('cane', 'hand', '지팡이', '🦯', { choice: false, color: '#8a5a32' }),
   p('necktie', 'neck', '넥타이', '👔', { choice: false, color: '#3b5ba5' }),
   p('id_card', 'neck', '사원증', '🪪', { choice: false, color: '#4a90d9' }),
@@ -122,7 +122,7 @@ export const DEFAULT_ERA_PROPS = Object.freeze({
   high: { head: 'school_cap', neck: 'necktie' },
   young: { job: true },
   middle_age: { job: true },
-  senior: { head: 'knit_cap', hand: 'cane' },
+  senior: { face: 'round_glasses', hand: 'cane' },
 });
 
 /** Contract fallback of the job props (jobs.json `props` / props.json `jobProps` win). */

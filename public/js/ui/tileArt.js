@@ -8,10 +8,11 @@
 //   createLandChip(host).show(landedEvent, {world, meta})               → name chip of a landing (3D and 2D board)
 //   tileIntroHtml('salary', {sub: '월급이 들어와요!', meta})              → intro card (name pill + flipping tile)
 //
-// Without a delivered picture (USER_ART_SINCE) the sticker of the pack (public/assets/tiles/<id>.webp) stands in.
+// Without a delivered picture (USER_ART_SINCE) a 3D emoji stands in (goal, and the moments that are no board tiles).
 import { findAsset } from '../assets.js';
 import { findTileIcon } from '../scene/tileIcons.js';
 import { FONT_DISPLAY, mixHex, toneId } from '../shared/theme.js';
+import { emojiUrl } from './emojiArt.js';
 import { tileFamily, tileInfo, tileKey, tileLegend, tileLook } from '../shared/tiles.js';
 
 export const TILE_BASE = '/assets/tiles/';
@@ -19,57 +20,54 @@ export const TILE_BASE = '/assets/tiles/';
 export const USER_ART_SINCE = 20261016000000;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const url = (f) => `${TILE_BASE}${f}.webp`;
 const svgUrl = (f) => `${TILE_BASE}${f}.svg`;
 
 /** Colour of every special place (the families own all the others). */
 export const PLACE_COLOR = '#17b8c9';
 const STOP_RED = '#e8202a';
-/** look → [kind, tone, colour, Korean tile name, pack sticker, ground, frame] (star … unlucky: the colours of board.json) */
+/** look → [kind, tone, colour, Korean tile name, stand-in emoji, ground, frame] (star … unlucky: the colours of board.json) */
 const DEF = {
-  'star:1': ['normal', 'good', '#ffe27a', '별 칸', 'event', 'star-1'],
-  'star:2': ['normal', 'great', '#ff9f3d', '큰 별 칸', 'event', 'star-2'],
-  'star:3': ['normal', 'great', '#ff5a36', '왕별 칸', 'event', 'star-3'],
-  'heart:1': ['normal', 'love', '#ff9ec4', '하트', 'heart', 'heart-1'],
-  'heart:2': ['normal', 'love', '#ff3f8e', '왕하트', 'heart', 'heart-2'],
-  thrill: ['normal', 'neutral', '#c9a7f0', '아슬아슬', 'loss', 'thrill'],
-  unlucky: ['normal', 'bad', '#4b2a63', '운없음', 'loss', 'unlucky'],
-  salary: ['stop', 'great', STOP_RED, '월급날', 'salary', 'stop', 'salary'],
-  stop: ['stop', 'neutral', STOP_RED, '갈림길', 'stop', 'stop', 'stop'],
-  island: ['stop', 'treasure', STOP_RED, '한방역전섬', 'island', 'stop', 'island'],
-  start: ['stop', 'neutral', '#1f74e8', '출발', 'start', 'start', 'start'],
-  goal: ['stop', 'result', '#ffb414', '골인', 'goal', 'goal', 'goal'],
+  'star:1': ['normal', 'good', '#ffe27a', '별 칸', '⭐', 'star-1'],
+  'star:2': ['normal', 'great', '#ff9f3d', '큰 별 칸', '⭐', 'star-2'],
+  'star:3': ['normal', 'great', '#ff5a36', '왕별 칸', '🌟', 'star-3'],
+  'heart:1': ['normal', 'love', '#ff9ec4', '하트', '💗', 'heart-1'],
+  'heart:2': ['normal', 'love', '#ff3f8e', '왕하트', '💖', 'heart-2'],
+  thrill: ['normal', 'neutral', '#c9a7f0', '아슬아슬', '🎯', 'thrill'],
+  unlucky: ['normal', 'bad', '#4b2a63', '운없음', '💀', 'unlucky'],
+  salary: ['stop', 'great', STOP_RED, '월급날', '💵', 'stop', 'salary'],
+  stop: ['stop', 'neutral', STOP_RED, '갈림길', '🚦', 'stop', 'stop'],
+  island: ['stop', 'treasure', STOP_RED, '한방역전섬', '🏝️', 'stop', 'island'],
+  start: ['stop', 'neutral', '#1f74e8', '출발', '🚩', 'start', 'start'],
+  goal: ['stop', 'result', '#ffb414', '골인', '🏁', 'goal', 'goal'],
   merge: ['normal', 'neutral', '#6fdc6f', '합류', null, 'merge'],
-  job: ['normal', 'career', PLACE_COLOR, '직업', 'job', 'place'],
-  habit: ['normal', 'good', PLACE_COLOR, '습관', 'habit', 'place'],
-  card: ['normal', 'neutral', PLACE_COLOR, '카드', 'card', 'place'],
-  shop: ['normal', 'treasure', PLACE_COLOR, '상점', 'shop', 'place'],
-  treasure: ['normal', 'treasure', PLACE_COLOR, '보물', 'treasure', 'place'],
-  house: ['normal', 'treasure', PLACE_COLOR, '부동산', 'house', 'place'],
-  contest: ['normal', 'result', PLACE_COLOR, '대회', 'contest', 'place'],
-  auction: ['normal', 'treasure', PLACE_COLOR, '경매', 'auction', 'place'],
-  pass: ['detour', 'good', PLACE_COLOR, '찬스 광장', 'pass', 'place'],
-  hometown: ['detour', 'good', PLACE_COLOR, '고향', 'hometown', 'place'],
-  temple: ['detour', 'good', PLACE_COLOR, '사찰', 'temple', 'place'],
-  jeju: ['detour', 'love', PLACE_COLOR, '제주', 'jeju', 'place'],
-  reversal: ['detour', 'treasure', PLACE_COLOR, '인생역전', 'reversal', 'place'],
-  hunt: ['detour', 'career', PLACE_COLOR, '토벌', 'hunt', 'place'],
-  weed: ['detour', 'good', PLACE_COLOR, '풀뽑기', 'weed', 'place'],
+  job: ['normal', 'career', PLACE_COLOR, '직업', '💼', 'place'],
+  habit: ['normal', 'good', PLACE_COLOR, '습관', '📚', 'place'],
+  card: ['normal', 'neutral', PLACE_COLOR, '카드', '🃏', 'place'],
+  shop: ['normal', 'treasure', PLACE_COLOR, '상점', '🛍️', 'place'],
+  treasure: ['normal', 'treasure', PLACE_COLOR, '보물', '💎', 'place'],
+  house: ['normal', 'treasure', PLACE_COLOR, '부동산', '🏠', 'place'],
+  contest: ['normal', 'result', PLACE_COLOR, '대회', '🏆', 'place'],
+  auction: ['normal', 'treasure', PLACE_COLOR, '경매', '🔨', 'place'],
+  pass: ['detour', 'good', PLACE_COLOR, '찬스 광장', '🎪', 'place'],
+  hometown: ['detour', 'good', PLACE_COLOR, '고향', '🏡', 'place'],
+  temple: ['detour', 'good', PLACE_COLOR, '사찰', '🛕', 'place'],
+  jeju: ['detour', 'love', PLACE_COLOR, '제주', '🌴', 'place'],
+  reversal: ['detour', 'treasure', PLACE_COLOR, '인생역전', '🎰', 'place'],
+  hunt: ['detour', 'career', PLACE_COLOR, '토벌', '⚔️', 'place'],
+  weed: ['detour', 'good', PLACE_COLOR, '풀뽑기', '🌿', 'place'],
   // moments that are not board tiles but use the same intro card / picture
-  club: ['notice', 'good', '#8fdc4a', '동아리', 'club'],
-  exam: ['notice', 'neutral', '#4aa3ff', '수능', 'exam'],
-  news: ['notice', 'neutral', '#35b8f2', '뉴스', 'news'],
-  holiday: ['notice', 'holiday', '#ff5a4d', '명절', 'holiday'],
-  lotto: ['notice', 'treasure', '#f5b301', '복권', 'lotto'],
-  gift: ['notice', 'love', '#f268dc', '선물', 'gift'],
-  graduate: ['notice', 'career', '#2ee0bd', '졸업', 'graduate'],
+  club: ['notice', 'good', '#8fdc4a', '동아리', '🎨'],
+  exam: ['notice', 'neutral', '#4aa3ff', '수능', '📝'],
+  news: ['notice', 'neutral', '#35b8f2', '뉴스', '📰'],
+  holiday: ['notice', 'holiday', '#ff5a4d', '명절', '🎉'],
+  lotto: ['notice', 'treasure', '#f5b301', '복권', '🎟️'],
+  gift: ['notice', 'love', '#f268dc', '선물', '🎁'],
+  graduate: ['notice', 'career', '#2ee0bd', '졸업', '🎓'],
 };
-/** Pictures that differ in a world. */
-const WORLD_PICTURE = { chiikawa: { job: 'job-chiikawa', treasure: 'treasure-chiikawa', house: 'house-chiikawa' } };
 /** Tile names that differ in a world (the content does too). */
 const WORLD_LABEL = { chiikawa: { auction: '벼룩시장', lotto: '쿠지' } };
 
-const entryOf = (look, [kind, tone, color, label, id, ground = null, over = null]) =>
+const entryOf = (look, [kind, tone, color, label, emoji, ground = null, over = null]) =>
   Object.freeze({
     type: look.split(':')[0],
     look,
@@ -78,13 +76,13 @@ const entryOf = (look, [kind, tone, color, label, id, ground = null, over = null
     color,
     edge: look === 'unlucky' ? '#25123a' : mixHex(color, '#2a1420', 0.38),
     label,
-    faceUrl: id ? url(id) : null,
+    faceUrl: emoji ? emojiUrl(emoji) : null,
     groundUrl: ground ? svgUrl(`ground-${ground}`) : null,
     overUrl: over ? svgUrl(`over-${over}`) : null,
   });
 /**
  * look or type → {type, look, kind: 'normal'|'stop' (big plate)|'detour'|'notice', family: tone id, color, edge (darker side colour), label,
- * faceUrl (pack sticker), groundUrl, overUrl}. `star` = `star:1`, old types (money, loss, event) = the look they have now.
+ * faceUrl (stand-in emoji), groundUrl, overUrl}. `star` = `star:1`, old types (money, loss, event) = the look they have now.
  */
 export const TILE_FAMILY = Object.freeze(
   (() => {
@@ -95,7 +93,7 @@ export const TILE_FAMILY = Object.freeze(
 );
 /** Every type a board can have (without grades). */
 export const TILE_TYPES = Object.freeze(Object.keys(TILE_FAMILY).filter((t) => !t.includes(':') && TILE_FAMILY[t].kind !== 'notice'));
-const UNKNOWN = Object.freeze({ type: 'unknown', look: 'unknown', kind: 'normal', family: 'neutral', color: PLACE_COLOR, edge: mixHex(PLACE_COLOR, '#2a1420', 0.38), label: '칸', faceUrl: url('event'), groundUrl: svgUrl('ground-place'), overUrl: null });
+const UNKNOWN = Object.freeze({ type: 'unknown', look: 'unknown', kind: 'normal', family: 'neutral', color: PLACE_COLOR, edge: mixHex(PLACE_COLOR, '#2a1420', 0.38), label: '칸', faceUrl: emojiUrl('⭐'), groundUrl: svgUrl('ground-place'), overUrl: null });
 
 /** Accepted asset-studio icon of the type in the CURRENT style, else null. */
 export function userTileIcon(type, { world = null, find = findAsset } = {}) {
@@ -115,10 +113,9 @@ export function userTileIcon(type, { world = null, find = findAsset } = {}) {
 export function tileFace(t, { world = null, find = findAsset } = {}) {
   const key = tileKey(t);
   const f = TILE_FAMILY[key] ?? UNKNOWN;
-  const pic = WORLD_PICTURE[world]?.[key];
   const label = WORLD_LABEL[world]?.[key] ?? f.label;
   const user = f.faceUrl ? userTileIcon(key, { world, find }) : null;
-  const faceUrl = user?.url ?? (pic ? url(pic) : f.faceUrl);
+  const faceUrl = user?.url ?? f.faceUrl;
   return { type: key.split(':')[0], key, look: f.look, kind: f.kind, family: f.family, color: f.color, edge: f.edge, label, url: faceUrl, faceUrl, groundUrl: f.groundUrl, overUrl: f.overUrl, user: Boolean(user) };
 }
 

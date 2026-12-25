@@ -178,7 +178,7 @@ test('growth props: effectiveLook (roster.js) era / job props show up on the paw
   const base = { avatar: { character: 'hachiware', props: { head: 'ribbon', hand: 'balloon' } } };
   const cases = [
     [{ ...base, era: 'baby' }, { head: 'bonnet', face: 'pacifier', hand: 'balloon' }],
-    [{ ...base, era: 'senior' }, { head: 'knit_cap', hand: 'cane' }],
+    [{ ...base, era: 'senior' }, { head: 'ribbon', face: 'round_glasses', hand: 'cane' }],
     [{ ...base, era: 'young', job: { id: 'doctor', rank: 1 } }, { head: 'head_mirror', neck: 'stethoscope', hand: 'balloon' }],
     [{ ...base, era: 'young', job: { id: 'astronaut', rank: 1 } }, { head: 'space_helmet' }],
   ];

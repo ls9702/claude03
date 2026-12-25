@@ -1521,7 +1521,7 @@ Tests: `test/chiikawa-server.test.js`. The event types / field names / line-tag 
   `roster.json` (8 fixed ids chiikawa hachiware usagi momonga kurimanju rakko shisa pochette, `default` chiikawa, `canvas`, `earTypes`;
   `{id, name, icon, colors {body, line, blush, accent, extra?}, ears, size 0.8–1.25, traits (display only), desc, promptDesc, anchors
   {head, face, neck, handL, handR, back}}` in the 1024×1536 canvas — data-driven, an entry can be swapped without code), `props.json`
-  (`slots` head face neck hand back; `props [{id, slot, name, icon, choice, color, tintable?, promptDesc}]` = 34 `choice: true` player
+  (`slots` head face neck hand back; `props [{id, slot, name, icon, choice, color, tintable?, promptDesc}]` = 35 `choice: true` player
   props + growth / job props; `eraProps {era: {slot: prop} | {job: true}}`; `jobProps {jobId: {slot: prop}}` = jobs.json job `props`
   (a test keeps them equal; jobs.json `outfit` is gone)), `npcs.json` (10 단짝 후보 species `{id, name, icon, colors, ears,
   promptDesc}`, 28 gender-free `names`, `traitProps` + `traitPropChance` 0.5), `pets.json` (8 반려동물 species `{id, name, icon,
@@ -1847,7 +1847,7 @@ Tests: `test/cworld.test.js`.
   `NEWS_DEFAULTS`), habits labels, `balance.shop.title` 「🛍️ 갑옷씨 상점」, awards (+hunt_king 토벌왕, weed_master
   풀뽑기왕, 60 each), titles (만년 풀뽑기 일꾼, 쿠지 인생, + 사스마타 마스터 hunts ≥ 5, 평화주의자 (≥ 3 hunts, always ran),
   풀뽑기 1급), line pools that named 회사 / 코인 / 로또 … and MC job / lotto (쿠지) pools.
-- Props (base props.json, world-independent; the client draws them): sasumata, armor_helmet, guitar, head_towel (choosable → 34),
+- Props (base props.json, world-independent; the client draws them): sasumata, armor_helmet, guitar, head_towel (choosable),
   weed_basket, ladle, hammer, turner, delivery_box, armor_plate; `shared/roster.js` DEFAULT_PROPS / DEFAULT_JOB_PROPS mirror them.
   Manifest: `monster-<id>` = kind item with `meta.monster` (the item validator takes `meta.item` OR `meta.monster`).
 - CPU (`cpu.js`): hard `answerHunt` (EV: chance × (mean reward + pursuit of 전설의 토벌자) − (1 − chance) × (mean loss + injury ≈
@@ -2089,6 +2089,13 @@ The whole look (3D toy town, HUD, cut-ins, lobby, result, sound): **`docs/DESIGN
   (`ui/dialogFocus.js`: focus, Escape, scroll lock).
 - `public/assets/models/kit/`, `emoji/`, fonts and the sound bank are BUILT files: change the script input and rebuild (DESIGN §8), never edit
   them. The board budget is in DESIGN §3; a new `scene/*` file has to stay inside it.
+- Anything new over the board must register its place (`docs/DESIGN.md` 「겹치지 않게 하는 규칙」): lasting HUD boxes → `setViewInsets`, strips that come and
+  go → the selector list of `setOverlays` in game2d, gains and toasts → `ui/hudSpace.js`; pins `scene/pinPack.js`, amounts `scene/emotion.js`. A new
+  `moneyChanged` / `statChanged` reason = one row in `shared/reasons.js`.
+- Cut-in css never sets left / right / top / width of `.ci-options .ci-say .ci-slot .ci-panels .ci-chips .ci-mc` (`fit()` writes them inline); an element that
+  is always hidden must not be appended to the panels (it reserves the zone); confetti goes into `$.fx`. `--u` is a length on `:root` but a plain
+  number inside `.cutin` / `.choice-list`.
+- `duel` is no cut-in prompt: `ui/duelPanel.js` opens the versus panel for the two owners and the cheer card for the others.
 - Static files (`server/routes/static.js`): URLs with `?v=` are cached forever, everything else is revalidated; JSON and text are compressed. Put
   a version in the URL of a new large asset.
 - **Pictures with several drawings in one file** are cut by `node scripts/import-assets.js`: `ch-<id>-faces`, `mc-<dog>-base|faces|poses`,

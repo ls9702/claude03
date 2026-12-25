@@ -80,7 +80,7 @@ test('props.json: 5 slots, ~30 choosable props, era / job props exist in their s
     assert.match(p.color, HEX, `${p.id}: color`);
   }
   const choice = P.props.filter((p) => p.choice);
-  assert.ok(choice.length >= 28 && choice.length <= 34, `${choice.length} choosable props`);
+  assert.ok(choice.length >= 28 && choice.length <= 35, `${choice.length} choosable props`);
   for (const slot of PROP_SLOTS) assert.ok(choice.filter((p) => p.slot === slot).length >= 3, `${slot}: ≥ 3 choices`);
   const check = (table, label) => {
     for (const [slot, id] of Object.entries(table)) {
@@ -92,7 +92,7 @@ test('props.json: 5 slots, ~30 choosable props, era / job props exist in their s
   for (const [era, table] of Object.entries(P.eraProps)) check(table, `eraProps.${era}`);
   assert.deepEqual([P.eraProps.young, P.eraProps.middle_age], [{ job: true }, { job: true }], 'job eras use job props');
   assert.deepEqual(P.eraProps.baby, { head: 'bonnet', face: 'pacifier' });
-  assert.deepEqual(P.eraProps.senior, { head: 'knit_cap', hand: 'cane' });
+  assert.deepEqual(P.eraProps.senior, { face: 'round_glasses', hand: 'cane' }); // no hat: everybody stays recognizable
   // 세계 설정: props are world-independent — jobProps holds the jobs of BOTH worlds (real + 🐹 치이카와 모드 overlay)
   const cw = dataForWorld('chiikawa');
   const jobs = [...new Map([...data.jobs.jobs, data.jobs.partTime, ...cw.jobs.jobs, cw.jobs.partTime].map((j) => [j.id, j])).values()];
