@@ -11,7 +11,7 @@
 export const FIT = Object.freeze({
   winW: 1048, // design width of the window (× u)
   winH: 470, // … tallest event window (landscape, × u)
-  promptH: 560, // … tallest decision window
+  promptH: 600, // … tallest decision window
   boxW: 900,
   gap: 26, // window ↔ box
   maxAspect: 2.75, // a wide but short window stays a picture, not a stripe
@@ -53,7 +53,9 @@ export function windowSize({ availW, availH, u = 1, boxH, gap = FIT.gap * u, por
   if (portrait) want = prompt ? Math.max(availW * 0.86, headH + optH + FIT.castMin) : Math.max(availW * FIT.portraitH, contentH);
   else want = prompt ? Math.max(FIT.winH * u, Math.min(FIT.promptH * u, headH + optH + 24 * u)) : FIT.winH * u;
   const h = Math.round(Math.max(min, Math.min(room, want)));
-  const w = Math.round(portrait ? availW : Math.min(availW, FIT.winW * u * Math.max(1, Math.min(1.12, h / (FIT.winH * u))), h * FIT.maxAspect));
+  // a decision on a phone held sideways takes the whole width: its cards cannot shrink any further
+  const cap = prompt && u < 0.7 ? Infinity : FIT.winW * u * Math.max(1, Math.min(1.12, h / (FIT.winH * u)));
+  const w = Math.round(portrait ? availW : Math.min(availW, cap, h * FIT.maxAspect));
   return { w, h, over: Math.max(0, Math.ceil(h - room)) };
 }
 
@@ -71,24 +73,28 @@ const DUO_KINDS = new Set(['propose', 'hunt', 'date']);
  * Where the options lie on the window and the characters stand:
  *   side  character left, options in the right part (lists of pills, small cards) — the character stays fully visible
  *   duo   two figures at the edges (partner, chimera), options between them
- *   over  options along the bottom, characters behind them (card rows; every portrait screen)
+ *   cards character left (a little smaller), a row of cards beside it
+ *   over  options along the bottom, characters behind them (every portrait screen; card rows on phones held sideways)
  */
-export function optionLayout(kind, { portrait = false, cards = false } = {}) {
+export function optionLayout(kind, { portrait = false, short = false, cards = false } = {}) {
   if (portrait) return 'over';
   if (DUO_KINDS.has(kind)) return 'duo';
-  if (CARD_KINDS.has(kind) || cards) return 'over';
+  if (CARD_KINDS.has(kind) || cards) return short ? 'over' : 'cards';
   return 'side';
 }
+
+/** Free margin (px) at both sides of a decision window: the plate sticks out at the left, the round buttons stand at the right. */
+export const promptMargin = ({ u, toolsW = 0 }) => Math.round(Math.max(88 * u + 8, toolsW + 20 * u + 10));
 
 /**
  * Figure height and floor (px) in a decision window. Portrait / card rows: the characters are lifted so that their faces look over the options.
  */
 export function castFit({ winH, optH = 0, headH = 0, layout = 'side', portrait = false }) {
-  if (layout !== 'over') return { h: Math.round(winH * (layout === 'duo' ? 1 : 1.08)), b: Math.round(-winH * 0.05) };
-  const free = Math.max(0, winH - optH - (portrait ? headH * 0.4 : 0));
+  if (layout !== 'over') return { h: Math.round(winH * (layout === 'duo' ? 1 : layout === 'cards' ? 0.86 : 1.08)), b: Math.round(-winH * 0.05) };
+  const free = Math.max(0, winH - optH - (portrait ? headH : 0)); // portrait: ears and hats stay below the plate
   // faces are in the upper 60 % of the figure box: the lower part may hide behind the options
   const h = clamp(free * (portrait ? 1.45 : 1.75), Math.min(winH * 0.5, 150), winH * (portrait ? 1 : 0.92));
-  const b = clamp(winH - h * 0.94 - (portrait ? headH * 0.3 : 0), -winH * 0.06, optH);
+  const b = clamp(winH - h * 0.94 - (portrait ? headH * 0.92 : 0), -winH * (portrait ? 0.2 : 0.06), optH);
   return { h: Math.round(h), b: Math.round(b) };
 }
 

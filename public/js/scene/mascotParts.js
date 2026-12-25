@@ -16,7 +16,6 @@ export const MASCOT_COLORS = {
 
 /** Pivots (dog-local, facing +z, feet on y = 0). */
 export const MASCOT_PIVOTS = { head: [0, 0.6, 0.06], tail: [0, 0.34, -0.32] };
-export const MASCOT_HEIGHT = 1.02;
 
 const S = (r, w = 8, h = 6) => [r, w, h];
 

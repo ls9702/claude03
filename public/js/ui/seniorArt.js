@@ -31,9 +31,9 @@ export function islandOptionsHtml(p, who, { btnClass = 'ci-opt', won = (n) => `$
       const flames = '🔥'.repeat(Math.max(1, Math.min(3, t.risk)));
       return `<button type="button" class="${esc(btnClass)} isl-tier t-${esc(t.tier)}${t.bust ? ' bust' : ''}${t.disabled ? ' off' : ''}" ${attrs(p, who, t)}>
         <span class="isl-top"><b class="isl-name">${esc(t.icon)} ${esc(t.name)}</b><span class="isl-risk" aria-label="위험도 ${t.risk}">${flames}</span></span>
-        <span class="isl-money"><span class="isl-stake">판돈 <b>${esc(won(t.stake))}</b>${t.bust ? ' (전 재산)' : ''}</span><span class="isl-win">맞히면 <b>×${esc(t.mult)}</b> = ${esc(won(t.win))}</span></span>
+        <span class="isl-money"><span class="isl-stake">판돈 <b>${esc(won(t.stake))}</b>${t.bust ? ' (전 재산)' : ''}</span><span class="isl-win">맞히면 <b>×${esc(t.mult)}</b> <span class="nw">= ${esc(won(t.win))}</span></span></span>
         <span class="isl-odds"><small class="isl-count">숫자 ${t.numbers}개</small>${numberDots(t.numbers, t.lucky)}${meter(t.chance, '맞힐 확률')}</span>
-        <small class="isl-risknote">${t.disabled ? esc(t.reason) : t.bust ? '🌾 틀리면 쪽박 — 빈곤 농장으로' : '틀리면 판돈만 잃어요'}</small>
+        <small class="isl-risknote">${t.disabled ? esc(t.reason) : t.bust ? '🌾 틀리면 쪽박!' : '틀리면 판돈만 잃어요'}</small>
       </button>`;
     })
     .join('');
@@ -50,7 +50,7 @@ export function islandPickHtml(p, who, { btnClass = 'ci-opt', won = (n) => `${n}
   const v = islandPickPrompt(p);
   const head = `<div class="isl-head"><span class="isl-stand">${esc(v.icon)} ${esc(v.name)} · 판돈 ${esc(won(v.stake))}</span><span class="isl-win">숫자 ${v.numbers}개${v.lucky ? ` (🍀 +${v.lucky})` : ''} → ×${esc(v.mult)} = <b>${esc(won(v.win))}</b></span>${v.bust ? '<span class="isl-warn">🌾 틀리면 쪽박</span>' : ''}</div>`;
   const pad = v.options
-    .map((o) => `<button type="button" class="${esc(btnClass)} isl-num" ${attrs(p, who, o)} aria-label="${esc(o.covers.join(', '))}"><b>${o.number}</b>${o.covers.length > 1 ? `<small>${esc(o.covers.join('·'))}</small>` : ''}</button>`)
+    .map((o) => `<button type="button" class="${esc(btnClass)} isl-num" ${attrs(p, who, o)} aria-label="${esc(o.covers.join(', '))}"><b>${o.number}</b>${o.covers.length > 1 ? `<small>${o.covers.map((n) => esc(n)).join('·<wbr>')}</small>` : ''}</button>`)
     .join('');
   return `${whoHead(p, who)}<div class="isl-card pick"><div class="isl-pad" role="group" aria-label="행운의 숫자">${pad}</div>${head}</div>`;
 }
@@ -113,26 +113,6 @@ export function seniorOptionsHtml(p, who, opts = {}) {
 
 // ---------- result panels ----------
 
-/**
- * The 한방역전섬 number wheel (viewBox 0 0 220 220): ten wedges, the covered numbers gold, the pointer on top. `spin`
- * class + `--rot` (CSS) turns it so the rolled number stops under the pointer.
- */
-export function islandWheelHtml(o) {
-  const covers = new Set(o?.covers ?? []);
-  const roll = Number(o?.roll) || 1;
-  const wedges = Array.from({ length: 10 }, (_, i) => {
-    const n = i + 1;
-    const a0 = ((i - 0.5) * 36 - 90) * (Math.PI / 180);
-    const a1 = ((i + 0.5) * 36 - 90) * (Math.PI / 180);
-    const p = (a, r) => `${(110 + Math.cos(a) * r).toFixed(1)} ${(110 + Math.sin(a) * r).toFixed(1)}`;
-    const mid = (i * 36 - 90) * (Math.PI / 180);
-    const fill = covers.has(n) ? (n === roll ? '#ffd23f' : '#ffe58a') : i % 2 ? '#ff8a6b' : '#7cc4ff';
-    return `<path d="M110 110 L${p(a0, 100)} A100 100 0 0 1 ${p(a1, 100)} Z" fill="${fill}" stroke="#3d2b52" stroke-width="3"/><text x="${(110 + Math.cos(mid) * 72).toFixed(1)}" y="${(118 + Math.sin(mid) * 72).toFixed(1)}" text-anchor="middle" font-size="22" font-weight="900" fill="#3d2b52" font-family="system-ui,sans-serif">${n}</text>`;
-  }).join('');
-  const rot = -((roll - 1) * 36) - 360 * 5;
-  return `<div class="isl-wheel ${o?.win ? 'win' : 'lose'}${o?.jackpot ? ' jackpot' : ''}${o?.bust ? ' bust' : ''}" style="--rot:${rot}deg"><svg viewBox="0 0 220 220" aria-hidden="true"><g class="w-rot">${wedges}<circle cx="110" cy="110" r="18" fill="#3d2b52"/></g><path d="M110 4 L98 26 L122 26 Z" fill="#e2504c" stroke="#3d2b52" stroke-width="3"/></svg><b class="w-roll" aria-label="결과 ${roll}">${roll}</b></div>`;
-}
-
 /** The hammer board of a 경매 result: the ten multipliers, the rolled one lit. */
 export function hammerBoardHtml(o, hammer = []) {
   const list = hammer.length ? hammer : [0.5, 0.7, 1, 1, 1.2, 1.2, 1.5, 1.8, 2.2, 3];
@@ -143,4 +123,4 @@ export function hammerBoardHtml(o, hammer = []) {
 }
 
 /** 노년 대회 trophy / medal for the window. */
-export const trophyHtml = (place) => `<div class="ct-trophy p-${place ?? 0}" aria-hidden="true"><span class="ct-glow"></span><span class="ct-cup">${place === 1 ? '🏆' : place === 2 ? '🥈' : '🎗️'}</span></div>`;
+export const trophyHtml = (place) => `<div class="ct-trophy p-${place ?? 0}" aria-hidden="true"><span class="ct-glow"></span><span class="ct-cup">${place === 1 ? '🏆' : '🥈'}</span></div>`;

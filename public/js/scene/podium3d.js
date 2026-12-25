@@ -2,12 +2,13 @@
 // (standees.js; the podium places smile and cheer), a character without art = the primitive pawn; squash & stretch celebration hops;
 // `defs` = `/api/meta` (the old avatars defs still work).
 // 1st / 2nd / 3rd stand on a gold / silver / bronze podium in the middle of a giant roulette lying on the studio floor, a rainbow
-// arch of the ten roulette colours behind them, 호야·봄이 at the front; ties share a step, everyone else in a half circle beside it.
-// Confetti cannons + a slow camera orbit. Budget: ≤ 34 draw calls (set 1 + rays 1 + standees 1 + tags ≤ 8 + step numbers 3 +
+// arch of the ten roulette colours behind them; ties share a step, everyone else stands beside it (short tags from the 4th place on).
+// Confetti cannons + a slow camera orbit that keeps every guest and tag in the picture (podiumFit); `setShot('show')` = the result
+// show's full-screen picture: everybody, then a push onto the winner (≥ 40 % of the height). Budget: ≤ 34 draw calls (set 1 + rays 1 + standees 1 + tags ≤ 8 + step numbers 3 +
 // confetti ≤ 4, + 1 per pawn without art), pixel ratio ≤ 1.5, Hemisphere + 1 Directional, Lambert + vertex colours.
 //
 //   const pd = createPodium3D(canvas, { defs, entries: [{char, step: 1|2|3|0, crown?}] });
-//   pd.celebrate(); pd.setCrown(charId); pd.snapshot() → 2D canvas copy; pd.stats(); pd.dispose();
+//   pd.celebrate(); pd.setShot('show'|'page'); pd.setCrown(charId); pd.snapshot() → 2D canvas copy; pd.stats(); pd.dispose();
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildPawnGeometry, pawnHeight } from './pawn.js';
@@ -18,7 +19,8 @@ import { createMascots } from './mascots.js';
 import { artTop, createStandees, hasArt } from './standees.js';
 import { COLORS, FONT_DISPLAY, fontsReady, ROULETTE_COLORS } from '../shared/theme.js';
 import { createParticles } from './particles.js';
-import { podiumSlots } from './podiumLayout.js';
+import { podiumAxes, podiumFit, podiumSlots } from './podiumLayout.js';
+import { graphemes } from '../format.js';
 
 const STEP = {
   1: { h: 1.5, color: '#ffc21a', x: 0 },
@@ -29,6 +31,18 @@ const PAWN_SCALE = 0.9;
 /** Height of a guest's whole picture (feet … ear tips ≈ 0.72 of it). */
 const GUEST_H = 2.5;
 const guestH = (slot) => GUEST_H * (slot.step ? 1 : 0.84);
+const FOV = 38;
+/** Letters of a name tag: the winner's name is whole, 2nd / 3rd ≤ 8, the others ≤ 5 (their full names are in the ranking). */
+const shortName = (name, max) => {
+  const g = graphemes(name);
+  return g.length > max ? `${g.slice(0, max - 1).join('')}…` : String(name ?? '');
+};
+/** Picture margins for the guests: the page's panel, the show's full screen (sign above, talk box below). */
+const INSET = { page: { top: 0.035, bottom: 0.03, side: 0.02 }, show: { top: 0.19, bottom: 0.2, side: 0.03 } };
+/** The show: seconds on the whole party, seconds of the push onto the winner. */
+const SHOW_WIDE = 1.9;
+const SHOW_PUSH = 1.5;
+const smooth = (k) => k * k * (3 - 2 * k);
 
 function paint(geo, color) {
   let g = geo;
@@ -113,7 +127,7 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.5);
   sun.position.set(3, 8, 6);
   scene.add(sun);
-  const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 80);
+  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 90);
 
   const lambert = new THREE.MeshLambertMaterial({ vertexColors: true });
   const setGeo = buildSet();
@@ -139,7 +153,7 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       m.scale.x = c.width / c.height / (tex.image.width / tex.image.height);
     });
   });
-  const few = entries.length <= 4; // a small party: the camera comes closer
+  const few = entries.length <= 4; // a small party: a wider camera swing
   const dogs = withDogs ? createMascots(scene, { material: lambert }) : null;
   if (dogs) {
     dogs.setTarget(few ? -2.5 : -3.1, few ? 2.7 : 3.5, 0.3, true);
@@ -148,7 +162,7 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
   }
 
   // pawns: names on pills in the player's colour
-  const tagOf = (e) => makeTextSprite(`${e.crown ? '👑 ' : ''}${e.char?.name ?? ''}`, { height: 0.46, size: 44, font: FONT_DISPLAY, weight: 400, color: '#ffffff', bg: e.char?.color?.main ?? (e.char?.isMe ? '#ff7a2f' : COLORS.dark), border: '#ffffff', pad: 14, renderOrder: 15 });
+  const tagOf = (e) => makeTextSprite(`${e.crown ? '👑 ' : ''}${e.step === 1 ? e.char?.name ?? '' : shortName(e.char?.name, e.step ? 8 : 5)}`, { height: e.step ? 0.46 : 0.38, size: 44, font: FONT_DISPLAY, weight: 400, color: '#ffffff', bg: e.char?.color?.main ?? (e.char?.isMe ? '#ff7a2f' : COLORS.dark), border: '#ffffff', pad: 14, renderOrder: 15 });
   const slots = podiumSlots(entries.map((e) => e.step));
   const pawns = entries.map((e, i) => {
     const slot = slots[i];
@@ -167,7 +181,8 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
     tag.position.set(0, tagY, 0);
     base.add(tag);
     scene.add(base);
-    return { key: `guest${i}`, entry: e, slot, base, holder, look, art, tag, tagY, phase: i * 0.7 };
+    const height = (art ? artTop(look, defs) * guestH(slot) : pawnHeight(look, defs)) * PAWN_SCALE;
+    return { key: `guest${i}`, entry: e, slot, base, holder, look, art, tag, tagY, y, height, phase: i * 0.7 };
   });
   const standees = createStandees(scene, { res: 1.3, small: 0 });
   standees.set([...pawns.filter((p) => p.art).map((p) => ({ key: p.key, look: p.look })), ...(dogs?.cast() ?? [])]);
@@ -181,7 +196,7 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
   ];
 
   const particles = createParticles(scene);
-  const S = { t: 0, last: performance.now(), raf: 0, disposed: false, burstAt: 0, bursts: 0, frames: 0, stats: { calls: 0, triangles: 0 } };
+  const S = { t: 0, last: performance.now(), raf: 0, disposed: false, burstAt: 0, bursts: 0, frames: 0, shot: 'page', shotAt: 0, close: 0, stats: { calls: 0, triangles: 0 } };
 
   function size() {
     const q = Math.min(1.5, globalThis.devicePixelRatio || 1);
@@ -203,13 +218,52 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
     dogs?.react('hop');
   }
 
+  const swing = few ? 0.3 : 0.17;
+  /** Everything that must stay visible: feet, name tags, the podium's front corners. */
+  const guests = () => [
+    ...pawns.flatMap((p) => [
+      { x: p.slot.x, y: p.y - 0.1, z: p.slot.z, w: 0.7 },
+      { x: p.slot.x, y: p.y + p.tagY + 0.26, z: p.slot.z, w: Math.max(0.7, p.tag.scale.x / 2 + 0.06) },
+    ]),
+    { x: -3.5, y: 0, z: 1.1 },
+    { x: 3.5, y: 0, z: 1.1 },
+  ];
+  let fits = new Map();
+  /** Camera of a shot for the current picture shape: {r, y, el, swing}. */
+  function shotOf(kind) {
+    const key = `${kind}|${camera.aspect.toFixed(3)}|${pawns.map((p) => p.tag.scale.x.toFixed(2)).join()}`;
+    if (fits.has(key)) return fits.get(key);
+    if (fits.size > 12) fits = new Map();
+    const tV = Math.tan((FOV * Math.PI) / 360);
+    let out;
+    if (kind === 'winner') {
+      const top = pawns.filter((p) => p.slot.step === 1);
+      const list = top.length ? top : pawns.slice(0, 1);
+      const h = Math.max(...list.map((p) => p.height));
+      const half = Math.max(...list.map((p) => Math.abs(p.slot.x))) + 0.75;
+      const r = Math.max(h / (0.44 * 2 * tV), half / (0.8 * tV * camera.aspect));
+      out = { r, y: (list[0]?.y ?? 0) + h / 2 - 0.05 * tV * r, el: 0.1, swing: 0.12 };
+    } else out = { ...podiumFit(guests(), { aspect: camera.aspect, fov: FOV, el: 0.24, swing, inset: INSET[kind] }), el: 0.24, swing };
+    fits.set(key, out);
+    return out;
+  }
+  const lerp = (a, b, k) => a + (b - a) * k;
   function place(t) {
-    // slow orbit (±25°) around the podium, a little closer on narrow screens
-    const narrow = camera.aspect < 1.1;
-    const a = reducedMotion ? 0 : Math.sin(t * 0.22) * 0.44;
-    const r = narrow ? (few ? 12.4 : 14) : few ? 9.7 : 11.5;
-    camera.position.set(Math.sin(a) * r, narrow ? 4.6 : 4.1, Math.cos(a) * r);
-    camera.lookAt(0, narrow ? 1.6 : 1.45, 0);
+    let v = shotOf(S.shot);
+    let close = 0;
+    if (S.shot === 'show') {
+      const win = shotOf('winner');
+      // tall phones: the whole party would be tiny → start a step behind the winner instead
+      if (v.r > win.r * 2.6) v = { ...win, r: win.r * 1.45 };
+      close = reducedMotion ? 1 : smooth(Math.max(0, Math.min(1, ((performance.now() - S.shotAt) / 1000 - SHOW_WIDE) / SHOW_PUSH)));
+      v = { r: lerp(v.r, win.r, close), y: lerp(v.y, win.y, close), el: lerp(v.el, win.el, close), swing: lerp(v.swing, win.swing, close) };
+    }
+    const { back } = podiumAxes(reducedMotion ? 0 : Math.sin(t * 0.22) * v.swing, v.el);
+    camera.position.set(back[0] * v.r, v.y + back[1] * v.r, back[2] * v.r);
+    camera.lookAt(0, v.y, 0);
+    S.close = close;
+    // the winner's name stands on the show's own plate
+    for (const p of pawns) if (p.slot.step === 1) p.tag.material.opacity = 1 - Math.min(1, close * 2);
   }
 
   function frame(now) {
@@ -223,7 +277,7 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
     for (const p of pawns) {
       // celebration hops with squash & stretch (1st: big and fast, 2nd/3rd: small, others: breathing)
       const period = p.slot.step === 1 ? 0.95 : 1.45;
-      const h = p.slot.step === 1 ? 0.42 : p.slot.step ? 0.18 : 0;
+      const h = p.slot.step === 1 ? 0.42 - 0.24 * S.close : p.slot.step ? 0.18 : 0;
       const k = (S.t + p.phase) / period;
       const pose = reducedMotion ? { y: 0, sy: 1, sxz: 1 } : h ? hopPose(Math.min(1, (k % 1) / 0.62), h) : breathePose(S.t, p.phase, 0.03);
       p.holder.position.y = pose.y;
@@ -253,6 +307,11 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       S.bursts = 0;
       S.burstAt = S.t - 10;
     },
+    /** 'show' = full screen: the whole party, then the push onto the winner (from now); 'page' = everybody, slow swing. */
+    setShot(kind = 'page') {
+      S.shot = kind === 'show' ? 'show' : 'page';
+      S.shotAt = performance.now();
+    },
     /** Put 👑 on one character's name tag (MVP). */
     setCrown(charId) {
       for (const p of pawns) {
@@ -273,7 +332,10 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      const shot = S.shot;
+      S.shot = 'page';
       place(S.t);
+      S.shot = shot;
       standees.update(1, camera, figures());
       renderer.render(scene, camera);
       const out = document.createElement('canvas');
@@ -284,6 +346,24 @@ export function createPodium3D(canvas, { defs: defsOpt = null, meta = null, entr
       camera.aspect = prev.aspect;
       camera.updateProjectionMatrix();
       return out;
+    },
+    /** Every guest and tag on the picture right now, in shares of it (tests / E2E). */
+    probe() {
+      camera.updateMatrixWorld();
+      const q = new THREE.Vector3();
+      const at = (x, y, z) => {
+        q.set(x, y, z).project(camera);
+        return [(q.x + 1) / 2, (1 - q.y) / 2];
+      };
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      return pawns.map((p) => {
+        const w = p.tag.scale.x / 2;
+        const [x, z, y] = [p.slot.x, p.slot.z, p.y + p.tagY];
+        const l = at(x - right.x * w, y, z - right.z * w);
+        const r = at(x + right.x * w, y, z + right.z * w);
+        const feet = at(x, p.y, z);
+        return { name: p.entry.char?.name ?? '', step: p.slot.step, tag: { x0: l[0], x1: r[0], y0: at(x, y + p.tag.scale.y / 2, z)[1], y1: at(x, y - p.tag.scale.y / 2, z)[1] }, feet, h: feet[1] - at(x, p.y + p.height, z)[1] };
+      });
     },
     stats: () => ({ ...S.stats, frames: S.frames, pawns: pawns.length, bursts: particles.count }),
     dispose() {

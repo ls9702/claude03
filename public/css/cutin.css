@@ -34,7 +34,7 @@ body.q-tv .ci-pat { animation: none; }
 .ci-exit:hover, .ci-mute:hover, .ci-exit:focus-visible, .ci-mute:focus-visible { background: var(--g-sel); outline: 0; }
 .ci-era { order: 3; display: none; padding: 7px 14px 6px; font: 400 max(14px, calc(var(--u) * 17px))/1.2 var(--font-display); color: #fff; background: var(--g-panel); border-radius: 999px; white-space: nowrap; }
 .cutin.portrait .ci-tools { left: 8px; right: 8px; top: max(6px, env(safe-area-inset-top)); flex-direction: row; }
-.cutin.portrait .ci-era { display: block; order: 1; margin: 0 auto; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
+.cutin.portrait .ci-era { display: block; order: 1; margin: 0 auto; max-width: calc(100vw - 128px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; } .cutin.portrait.prompt .ci-era { font-size: 17px; } .cutin.portrait.prompt .ci-tag { display: none; }
 .cutin.portrait .ci-era[hidden] { display: block; visibility: hidden; }
 .cutin.portrait .ci-exit { order: 0; } .cutin.portrait .ci-mute { order: 2; margin-left: auto; }
 .cutin.portrait .ci-exit[hidden] + .ci-era { margin-left: 52px; }
@@ -144,7 +144,7 @@ body.q-tv .ci-exit { display: none; }
 .cutin:not(.prompt) .ci-tag { right: auto; left: 0; border-radius: 0 0 18px 0; padding: 7px 22px 5px 16px; }
 /* highlights of the result show: its own 「건너뛰기」 and 「MVP 투표」 pills sit in the upper corners */
 .cutin[data-kind='highlight'] .ci-tag { left: 50%; right: auto; translate: -50% 0; padding: 7px 22px 5px; border-radius: 0 0 18px 18px; } .cutin[data-kind='highlight'] [data-ci-exit] { display: none; }
-.cutin[data-kind='highlight']:not(.portrait) .ci-tools { top: max(58px, calc(var(--u) * 74px)); } .cutin.portrait[data-kind='highlight'] .ci-tools { right: auto; }
+.cutin[data-kind='highlight']:not(.portrait) .ci-tools { top: max(58px, calc(var(--u) * 74px)); } .cutin.portrait[data-kind='highlight'] .ci-tools { top: calc(60px + env(safe-area-inset-top, 0px)); } /* upright: a row of its own under the pills */
 .ci-reacts { position: absolute; left: 8px; bottom: 8px; z-index: 6; display: flex; gap: 6px; pointer-events: none; }
 .ci-react { padding: 5px 12px; color: #fff; background: var(--g-panel); border-radius: 999px; font-size: max(14px, calc(var(--u) * 17px)); white-space: nowrap; animation: gx-pop 0.25s var(--ease-pop) both; }
 
@@ -222,16 +222,33 @@ body.q-tv .ci-exit { display: none; }
 .cutin[data-phase='intro'] .ci-stage, .cutin[data-phase='intro'] .ci-tools { visibility: hidden; }
 
 /* ---------- decisions over the illustration ---------- */
-.ci-options { position: absolute; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: safe center; max-height: var(--ci-opt-max, none); overflow: hidden auto; overscroll-behavior: contain; padding: 6px 48px 10px 12px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #fff transparent; }
+.ci-options { position: absolute; z-index: 5; display: flex; flex-direction: column; justify-content: center; max-height: var(--ci-opt-max, none); box-sizing: border-box; }
+.ci-optscroll { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden auto; overscroll-behavior: contain; padding: 6px 48px 10px 12px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #fff transparent; }
+/* more below: the list fades out and an arrow bounces over its edge */
+.ci-optscroll:not(.at-end) { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
+.ci-optmore { position: relative; z-index: 2; flex: none; height: 0; pointer-events: none; } .ci-optscroll.at-end + .ci-optmore { display: none; }
+.ci-optmore::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 34px; height: 26px; margin-left: -17px; background: var(--g-sel); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 #2b2328); animation: ci-more 0.6s ease-in-out infinite alternate; }
+@keyframes ci-more { to { transform: translateY(5px); } }
+/* the way out of a decision: always on screen, under the options */
+.ci-optfoot { flex: none; display: flex; justify-content: center; padding: 0 48px 10px 12px; box-sizing: border-box; } .ci-optscroll:has(~ .ci-optfoot) { padding-bottom: 8px; }
+.ci-optfoot .ci-opt { width: 100%; max-width: calc(var(--u) * 660px); } .ci-optfoot > .isl-sides { flex: 1; }
 .ci-options:empty { display: none; }
-.ci-options > * { flex: none; box-sizing: border-box; }
+/* 「정말 전 재산을 걸까요?」 over the options */
+.ci-options.asking > :not(.ci-ask) { visibility: hidden; }
+.ci-ask { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; }
+.ci-ask-card { display: grid; justify-items: center; gap: calc(var(--u) * 8px); box-sizing: border-box; width: min(calc(var(--u) * 620px), 100% - 24px); padding: max(16px, calc(var(--u) * 24px)) max(14px, calc(var(--u) * 34px)); text-align: center; word-break: keep-all; color: #2a2226; background: #fffdf5; border: max(4px, calc(var(--u) * 6px)) solid #e60012; border-radius: 20px; box-shadow: 0 0 0 3px #2b2328, 0 8px 0 3px rgba(30, 14, 26, 0.3); animation: ci-swap 0.2s var(--ease-pop) both; }
+.ci-ask-card b { font: 400 max(20px, calc(var(--u) * 34px))/1.25 var(--font-display); } .ci-ask-card small { font-size: max(14px, calc(var(--u) * 18px)); font-weight: 800; color: #b3121b; }
+.ci-ask-row { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 40px); width: 100%; margin-top: 4px; padding-right: calc(var(--u) * 20px); box-sizing: border-box; } .cutin.portrait .ci-ask-row { gap: 12px; padding: 0; }
+.ci-optscroll > * { flex: none; box-sizing: border-box; }
 .cutin[data-layout='side'] .ci-options { left: 34%; right: 1%; top: calc(var(--ci-head) + (100% - var(--ci-head)) / 2); transform: translateY(-50%); }
+.cutin[data-layout='cards'] .ci-options { left: 25.5%; right: 0; top: calc(var(--ci-head) + (100% - var(--ci-head)) / 2); transform: translateY(-50%); }
 .cutin[data-layout='duo'] .ci-options { left: 24%; right: 20%; top: calc(var(--ci-head) + (100% - var(--ci-head)) / 2); transform: translateY(-50%); }
-.cutin[data-layout='over'] .ci-options { left: 0; right: 0; bottom: 0; padding: 16px calc(var(--u) * 40px) calc(var(--u) * 12px); }
+.cutin[data-layout='over'] .ci-options { left: 0; right: 0; bottom: 0; } .cutin[data-layout='over'] .ci-optscroll { padding: 16px calc(var(--u) * 40px) calc(var(--u) * 12px); } .cutin[data-layout='over'] .ci-optfoot { padding: 0 calc(var(--u) * 40px) calc(var(--u) * 12px); }
+.cutin[data-layout='cards'] .ci-optscroll { padding: 8px calc(var(--u) * 26px) calc(var(--u) * 10px) calc(var(--u) * 10px); } .cutin[data-layout='cards'] .ci-optfoot { padding: 0 calc(var(--u) * 26px) calc(var(--u) * 10px) calc(var(--u) * 10px); }
 .cutin[data-layout='over']:not(.portrait) .ci-marks { display: none; } /* small figures above a card row */
 /* a soft tone floor under card rows: the picture fades into it */
 .cutin[data-layout='over'] .ci-options::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(43, 35, 40, 0) 0, rgba(43, 35, 40, 0.5) 46px, rgba(43, 35, 40, 0.62)); }
-.cutin.portrait .ci-options { padding: 24px 8px 10px !important; }
+.cutin.portrait .ci-optscroll { padding: 24px 8px 10px !important; } .cutin.portrait .ci-optscroll:has(~ .ci-optfoot) { padding-bottom: 7px !important; } .cutin.portrait .ci-optfoot { padding: 0 8px 10px !important; }
 .ci-opt-who { margin: 0 0 6px; padding: 3px 16px 2px; color: #fff; background: var(--bar, var(--g-panel)); border: 2px solid #fff; border-radius: 999px; font-size: max(15px, calc(var(--u) * 19px)); }
 .ci-opt-list { display: grid; gap: calc(var(--u) * 8px); width: 100%; margin: 0; }
 
@@ -268,10 +285,23 @@ body.q-tv .ci-exit { display: none; }
 .cutin.portrait .ci-options.many .ci-opt-list { grid-template-columns: 1fr 1fr; }
 .cutin.short .ci-options .ci-opt { min-height: 42px; }
 /* phones held sideways: a decision needs the height — the question in one block, what the character thinks is left out */
-.cutin.short.prompt .ci-lineq { display: none; } .cutin.short.prompt .ci-text { font-size: 15px; line-height: 1.35; } .cutin.short.prompt .ci-box { padding-top: 14px; padding-bottom: 8px; }
+.cutin.lean .ci-box { min-height: calc(var(--u) * 112px); padding-block: calc(var(--u) * 28px) calc(var(--u) * 18px); }
+.cutin.lean .ci-lineq, .cutin.short.prompt .ci-lineq { display: none; }
+/* still too high: lower, closer options */
+.cutin.tight .ci-options .ci-opt-list { gap: calc(var(--u) * 5px); } .cutin.tight .ci-options .ci-opt { min-height: max(42px, calc(var(--u) * 52px)); padding-block: max(4px, calc(var(--u) * 5px)); }
+ .cutin.short.prompt .ci-text { font-size: 15px; line-height: 1.35; } .cutin.short.prompt .ci-box { padding-top: 14px; padding-bottom: 8px; }
 .cutin.short[data-layout='duo'] .ci-options { left: 20%; right: 17%; } .cutin.short[data-layout='side'] .ci-options { left: 30%; }
 .cutin.short .ci-options .ci-opt-list:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } .cutin.short .ci-options .ci-opt-list:has(> :nth-child(4)) > .ci-opt { width: auto; margin: 0; }
-.cutin.short:has(.ci-options .date-list) .ci-options { left: 2%; right: 2%; } .cutin.short:has(.ci-options .date-list) .ci-cast { visibility: hidden; } .cutin.short .ci-options .date-list { width: 100%; max-width: none; } .cutin.short .ci-opt-list { gap: 5px; }
+.cutin.short:has(.ci-options .date-list) .ci-options { left: 2%; right: 2%; } .cutin.short:has(.ci-options .date-list) .ci-cast { visibility: hidden; } .cutin.short .ci-options .date-list { width: 100%; max-width: none; } .cutin.short .ci-opt-list { gap: 5px; max-width: none; }
+.cutin.short .ci-optscroll { padding-top: 5px; padding-bottom: 6px; } .cutin.short .ci-optscroll:has(.house-grid) { padding-top: 13px; } /* (the 청약 / 매물 ribbon stands over its card) */ .cutin.short .ci-optfoot { padding-bottom: 7px; } .cutin.short .ci-optfoot .ci-opt { max-width: 460px; min-height: 38px; padding-block: 3px; } .cutin.short .ci-optfoot .c-icon { font-size: 20px !important; }
+
+/* ---------- 인생 갈림길 over the live board: no picture, the lanes themselves lie between the plate and the cards ---------- */
+.cutin.onboard .ci-pat, .cutin.onboard .ci-bg, .cutin.onboard .ci-options::before { display: none; }
+.cutin.onboard .ci-view { overflow: visible; background: none; border: 0; box-shadow: none; } .cutin.onboard .ci-tag { border-radius: 999px; }
+.cutin.onboard.open { animation: ci-fade 0.3s both; } .cutin.onboard.leaving { animation: ci-fade 0.24s reverse both; }
+.cutin.onboard .ci-lineq { display: none; } .cutin.onboard .ci-box { min-height: 0; padding-block: calc(var(--u) * 26px) calc(var(--u) * 16px); }
+.cutin.onboard:not(.portrait) .ci-text { font-size: max(14px, calc(var(--u) * 23px)); } .cutin.onboard[data-phase='intro'] .ci-tools { visibility: visible; }
+body.cutin-board :is(.hud, .hud-keys) { visibility: hidden; }
 
 /* ---------- ○ / × roulette ---------- */
 .ci-wheel { position: relative; width: 100cqw; height: 100cqh; display: grid; grid-template: auto minmax(0, 1fr) / 41% minmax(0, 1fr); gap: 1.4cqh 2cqw; align-items: center; }

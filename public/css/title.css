@@ -24,7 +24,7 @@
   color: #fff; background: transparent; font: inherit; font-size: 0.95em; text-decoration: none; white-space: nowrap;
 }
 .kh kbd { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 0.45em; color: #231c21; background: #fff; border-radius: 99px; font: 800 0.86em/1 var(--font); }
-button.kh, a.kh { cursor: pointer; }
+button.kh, a.kh { cursor: pointer; } @media (pointer: coarse) { button.kh, a.kh { min-height: 40px; min-width: 40px; } }
 button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; background: var(--sel); }
 
 /* ---------- game window ---------- */
@@ -41,7 +41,7 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
   box-shadow: 0 0.14em 0 rgba(14, 26, 84, 0.5); font: 400 1.75em/1.1 var(--font-display, var(--font));
 }
 .gw-x {
-  position: absolute; right: -0.55em; top: -0.55em; display: grid; place-items: center; width: 1.9em; height: 1.9em; padding: 0; color: #fff; background: #3a2f35; border: 0.16em solid #fff; border-radius: 50%;
+  position: absolute; right: -0.55em; top: -0.55em; display: grid; place-items: center; width: max(1.9em, 40px); height: max(1.9em, 40px); padding: 0; color: #fff; background: #3a2f35; border: 0.16em solid #fff; border-radius: 50%;
   font: 800 1.35em/1 var(--font); cursor: pointer; box-shadow: 0 0.12em 0 rgba(14, 26, 84, 0.5); transition: transform 0.12s;
 }
 .gw-x:hover { color: var(--sel-ink); background: var(--sel); transform: rotate(90deg); }
@@ -76,7 +76,7 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
 .talk .talk-dog.speaking { transform: scale(1.07); transform-origin: 50% 100%; }
 
 /* ---------- title ---------- */
-.tt { position: fixed; inset: 0; z-index: 5; overflow: hidden; overflow: clip; font-size: clamp(11px, calc(var(--u) * 16), 40px); user-select: none; -webkit-user-select: none; background: #2ea6f6; }
+.tt { --bar: max(2.7em, 44px); position: fixed; inset: 0; z-index: 5; overflow: hidden; overflow: clip; font-size: clamp(11px, calc(var(--u) * 16), 40px); user-select: none; -webkit-user-select: none; background: #2ea6f6; }
 .tt-scene { position: absolute; inset: 0; --px: 0; --py: 0; }
 .tt-sky { position: absolute; inset: 0; background: linear-gradient(#0f7fea 0, #2ba6f8 30%, #7fd7ff 60%, #e2f9ff 80%); }
 .tt-rays {
@@ -90,7 +90,7 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
 .tt-cloud { width: calc(var(--w) / 16 * 1em); animation: tt-drift var(--s) ease-in-out var(--o) infinite alternate; }
 @keyframes tt-drift { from { transform: translateX(-2.4em); } to { transform: translateX(2.4em); } }
 .tt-town { left: -3%; right: -3%; bottom: -1%; height: 82%; background: linear-gradient(transparent 52%, #86d850 53%); }
-.tt-town img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.tt-town img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; } /* wide screens lose ground (the cast stands there), never the roofs */
 .tt-tile { width: calc(var(--w) / 16 * 1em); height: calc(var(--w) / 16 * 1em); animation: tt-float var(--s) ease-in-out var(--o) infinite; }
 .tt-tile i { display: block; width: 100%; height: 100%; transform: perspective(24em) rotateX(16deg) rotate(var(--r)); }
 .tt-tile .gx-tile { --ts: 100%; display: block; position: relative; width: 100%; height: 100%; background: var(--tc); border: 0.3em solid #fff; border-radius: 22%; box-shadow: 0 0.42em 0 var(--te), 0 0.95em 0.9em rgba(16, 60, 130, 0.26); }
@@ -98,17 +98,18 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
 @keyframes tt-float { 0%, 100% { transform: translateY(-0.42em); } 50% { transform: translateY(0.62em); } }
 
 .tt-host { position: absolute; bottom: 0; width: 27em; height: 27em; --mc-size: 27em; transform-origin: 50% 100%; transition: rotate 0.35s ease-out, translate 0.4s ease-out; filter: drop-shadow(0 0.5em 0 rgba(22, 60, 20, 0.22)); }
-.tt-host.l { left: -4.4em; bottom: -1.6em; rotate: calc(var(--px) * 3.5deg); translate: calc(var(--px) * 0.7em) calc(var(--py) * 0.35em); animation: tt-in-l 0.6s var(--pop) backwards; }
-.tt-host.r { right: -4.4em; bottom: -1.6em; rotate: calc(var(--px) * 3.5deg); translate: calc(var(--px) * 0.7em) calc(var(--py) * 0.35em); animation: tt-in-r 0.6s 0.08s var(--pop) backwards; }
+.tt-host.l { left: -4.4em; bottom: calc(var(--bar) - 4.3em); rotate: calc(var(--px) * 3.5deg); translate: calc(var(--px) * 0.7em) calc(var(--py) * 0.35em); animation: tt-in-l 0.6s var(--pop) backwards; }
+.tt-host.r { right: -4.4em; bottom: calc(var(--bar) - 4.3em); rotate: calc(var(--px) * 3.5deg); translate: calc(var(--px) * 0.7em) calc(var(--py) * 0.35em); animation: tt-in-r 0.6s 0.08s var(--pop) backwards; }
 @keyframes tt-in-l { from { transform: translate(-60%, 10%) rotate(-14deg); } }
 @keyframes tt-in-r { from { transform: translate(60%, 10%) rotate(14deg); } }
-.tt-cast { position: absolute; left: 50%; bottom: 2em; display: flex; justify-content: center; translate: -50% 0; }
+.tt-cast { position: absolute; left: 50%; bottom: calc(var(--bar) - 0.7em); display: flex; justify-content: center; translate: -50% 0; }
 .tt-fig { flex: none; width: 6.1em; height: 8.2em; margin: 0 -0.35em; display: block; animation: tt-peek 0.55s calc(0.25s + var(--i) * 0.07s) var(--pop) backwards; }
 .tt-fig:nth-child(even) { translate: 0 0.75em; z-index: 1; }
 .tt-fig .chara, .tt-fig svg { width: 100%; height: 100%; }
 @keyframes tt-peek { from { transform: translateY(115%); } }
 
-.tt-front { position: absolute; inset: 0 0 2.7em; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.tt > .kbar { height: calc(var(--bar) + env(safe-area-inset-bottom, 0px)); } .tt .kh { min-height: 40px; }
+.tt-front { position: absolute; inset: 0 0 var(--bar); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .tt-front > * { pointer-events: auto; }
 .tt-logo { width: 40em; margin: 0.2em 0 0; font-size: 1em; line-height: 0; pointer-events: none; }
 .tt-menu { display: grid; justify-items: center; gap: 0.9em; margin-top: 1.1em; }
@@ -129,7 +130,7 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
 /* the dialog is open: the logo steps back, the hosts lean in from the sides */
 .tt.joining .tt-front { opacity: 0; transition: opacity 0.15s; pointer-events: none; }
 .tt.joining .tt-front > * { pointer-events: none; }
-.tt .gw-back { inset: 0 0 2.7em; background: none; animation: none; }
+.tt .gw-back { inset: 0 0 var(--bar); background: none; animation: none; }
 
 /* ---------- join form ---------- */
 .join-gw { display: grid; gap: 1.05em; }
@@ -168,9 +169,9 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
 .jf-say.bad [data-tt='hint'] { display: none; }
 @keyframes jf-shake { 20%, 60% { transform: translateX(-0.45em); } 40%, 80% { transform: translateX(0.45em); } }
 .join-actions { display: grid; grid-template-columns: 1.45fr 1fr; gap: 0.9em; }
-.join-actions .btn { min-height: 2.6em; font-size: 1.12em; }
+.join-actions .btn { min-height: max(2.6em, 40px); font-size: 1.12em; }
 .join-actions .jf-play { font-size: 1.5em; min-height: 2.2em; }
-.jf-spec small { font: 700 0.72em/1 var(--font); opacity: 0.7; }
+.jf-spec { flex-direction: column; gap: 0.15em; padding-inline: 0.5em; line-height: 1.15; white-space: nowrap; } .jf-spec small { font: 700 max(11px, 0.72em)/1.1 var(--font); opacity: 0.75; }
 
 /* ---------- phones: portrait ---------- */
 @media (max-aspect-ratio: 4/5) {
@@ -189,13 +190,13 @@ button.kh:hover, a.kh:hover, .kh[aria-expanded='true'] { color: #231c21; backgro
   .kh-key { display: none; }
   .gw { padding: 2.9em 1.1em 1.2em; }
   .codebox { gap: 0.36em; }
-  .join-actions { grid-template-columns: 1fr; gap: 0.95em; }
+  .join-actions { grid-template-columns: 1fr; gap: 0.95em; } .jf-spec { flex-direction: row; gap: 0.5em; }
 }
 /* phones: landscape */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .tt { font-size: clamp(8.5px, calc(100vh / 390 * 9.4), 13px); }
   .tt .kbar { font-size: 12px; }
-  .gw { width: min(100%, 60em); font-size: 1.12em; padding: 2.4em 1.5em 1.1em; }
+  .gw { width: min(100%, 60em); font-size: 1.12em; padding: 2.9em 1.5em 1.1em; }
   .join-gw { grid-template-columns: 1.2fr 1fr; gap: 0.8em 1.6em; align-items: end; }
   .jf-say, .join-actions { align-self: stretch; align-content: center; }
   .jf-name input { min-height: 40px; }

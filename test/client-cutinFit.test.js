@@ -1,8 +1,7 @@
 // Cut-in fit math (public/js/ui/cutinFit.js): window + dialogue box stay on the screen at every size, decisions over the picture.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIT, bodyCap, boxWidth, castFit, chipHideOrder, chipRowCap, chipRows, isPortrait, optionLayout, uiScale, windowSize } from '../public/js/ui/cutinFit.js';
-import { BOARD_BEHIND_TURNS, HUD_HOLD_MINE_MS, HUD_HOLD_MS, boardBehind, hudHoldLeft } from '../public/js/ui/cutinPolicy.js';
+import { FIT, bodyCap, boxWidth, castFit, chipHideOrder, chipRowCap, chipRows, isPortrait, optionLayout, promptMargin, uiScale, windowSize } from '../public/js/ui/cutinFit.js';
 
 const SCREENS = [[320, 568], [375, 667], [390, 844], [768, 1024], [844, 390], [1024, 600], [1280, 720], [1366, 768], [1920, 1080], [3840, 2160]];
 /** The stage as cutin2d.js measures it: paddings, gap, and a box whose text wraps with its width. */
@@ -66,13 +65,31 @@ test('bodyCap: the last resort keeps a usable scrolling body', () => {
   assert.equal(bodyCap({ bodyH: 150, over: 400 }), FIT.minBodyPx);
 });
 
-test('optionLayout: pills beside the character, partners at both edges, card rows and every upright phone along the bottom', () => {
+test('optionLayout: pills and card rows beside the character, partners at both edges, phones along the bottom', () => {
   assert.equal(optionLayout('habit'), 'side');
   assert.equal(optionLayout('jobTile'), 'side');
-  assert.equal(optionLayout('jobTile', { cards: true }), 'over');
+  assert.equal(optionLayout('jobTile', { cards: true }), 'cards');
   for (const k of ['propose', 'date', 'hunt']) assert.equal(optionLayout(k), 'duo');
-  for (const k of ['shop', 'house', 'island', 'auction', 'meet', 'jobOffer', 'reversal']) assert.equal(optionLayout(k), 'over');
+  for (const k of ['shop', 'house', 'island', 'auction', 'meet', 'jobOffer', 'reversal']) {
+    assert.equal(optionLayout(k), 'cards', k);
+    assert.equal(optionLayout(k, { short: true }), 'over', `${k} on a phone held sideways`);
+  }
   for (const k of ['habit', 'propose', 'shop']) assert.equal(optionLayout(k, { portrait: true }), 'over');
+});
+
+test('promptMargin / castFit cards: the plate and the round buttons stand beside the window, a card row leaves the character its size', () => {
+  assert.equal(promptMargin({ u: 1 }), 96); // room for the plate that sticks out
+  assert.equal(promptMargin({ u: 0.8, toolsW: 60 }), 86); // 1024×768: the buttons (never under 40 px) decide
+  const c = castFit({ winH: 600, optH: 380, layout: 'cards' });
+  assert.ok(c.h > 500 && c.b < 0, JSON.stringify(c)); // not squeezed behind the cards
+  // upright phones: the ears stay below the plate
+  const p = castFit({ winH: 520, optH: 300, headH: 60, layout: 'over', portrait: true });
+  assert.ok(p.b + p.h * 0.94 <= 520 - 60 * 0.9 + 1, JSON.stringify(p));
+});
+
+test('windowSize: a decision on a phone held sideways takes the whole width', () => {
+  const s = stage([844, 390]);
+  assert.ok(windowSize({ ...s, boxH: 60, prompt: true, optH: 260 }).w > FIT.winW * s.u * 1.12);
 });
 
 test('castFit: the figures fill the window; over a card row they are lifted so the faces look over it', () => {
@@ -98,17 +115,4 @@ test('chips: rows, fold order (minor first, the first chip and totals stay), row
   assert.deepEqual(order.slice(3), [1]);
   assert.equal(chipRowCap({ vw: 320, vh: 568 }), 2);
   assert.equal(chipRowCap({ vw: 1280, vh: 720 }), 1); // the picture stays free
-});
-
-test('HUD hold: others’ turns / spectators ≤ 3 s, my own turn ≤ 8 s; a board 2 turns behind rushes', () => {
-  assert.equal(hudHoldLeft({ heldMs: 0 }), HUD_HOLD_MS);
-  assert.equal(hudHoldLeft({ heldMs: 2000 }), HUD_HOLD_MS - 2000);
-  assert.equal(hudHoldLeft({ heldMs: 280000 }), 0); // the old 4-minute freeze can't happen
-  assert.equal(hudHoldLeft({ heldMs: 4000, mine: true }), HUD_HOLD_MINE_MS - 4000);
-  assert.equal(hudHoldLeft({ heldMs: -5 }), HUD_HOLD_MS);
-  assert.ok(HUD_HOLD_MS <= 4000 && HUD_HOLD_MINE_MS > HUD_HOLD_MS);
-  assert.equal(boardBehind({ stateTurn: 12, boardTurn: 12 }), false);
-  assert.equal(boardBehind({ stateTurn: 13, boardTurn: 12 }), false); // one batch behind = normal animation
-  assert.equal(boardBehind({ stateTurn: 12 + BOARD_BEHIND_TURNS, boardTurn: 12 }), true);
-  assert.equal(boardBehind({ stateTurn: 5, boardTurn: null }), false);
 });

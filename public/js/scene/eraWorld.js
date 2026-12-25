@@ -23,9 +23,22 @@ export const ERA_SKY = {
   middle: { zenith: '#1f97ea', horizon: '#cdf1fb', sun: '#fff1cf', sunK: 2.55, sky: '#e6f7ff', skyK: 1.45, bounce: '#d8e2b4' },
   high: { zenith: '#5aa9e2', horizon: '#ffe9cf', sun: '#ffe2b4', sunK: 2.45, sky: '#fff3e6', skyK: 1.45, bounce: '#e2d3a4' },
   young: { zenith: '#3ba5f0', horizon: '#d9f0ff', sun: '#fff3dc', sunK: 2.4, sky: '#ecf6ff', skyK: 1.5, bounce: '#d6dfc0' },
-  middle_age: { zenith: '#58a8e0', horizon: '#ffefd2', sun: '#ffe6bb', sunK: 2.45, sky: '#fff5e8', skyK: 1.45, bounce: '#e4d9ac' },
+  // the evening of life: a night town with lit windows (the light itself stays: track, pieces and pins are as bright as by day)
+  middle_age: { zenith: '#101a52', horizon: '#33509e', sun: '#f2f1ff', sunK: 2.4, sky: '#eef1ff', skyK: 1.5, bounce: '#d3d3e2', night: { town: '#7484c4', ground: '#5f80a8', water: '#2f63a8', clouds: '#5a6cb4' } },
   senior: { zenith: '#7fbfe8', horizon: '#f0f8ff', sun: '#fff4e4', sunK: 1.95, sky: '#e8f2ff', skyK: 1.45, bounce: '#dfe8f2' },
 };
+/** Lit things of a night town: window panes and lamp heads, some houses are asleep (`it.lights` 0..2: dark, warm, bright). */
+const LIGHTS = [null, [1.25, 0.62, 0.1], [2.1, 1.35, 0.16]];
+export const isPane = ({ hex, slot }) => {
+  if (slot) return slot === 'glass';
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return b > 0xc8 && g > 0x9c && r < 0xa2; // sky-blue parts of the shop / flat models without a glass slot
+};
+export const isLamp = ({ hex, slot }) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return !slot && r > 0xe6 && g > 0xd0 && b > 0x5f && b < 0xb8;
+};
+export const nightLights = (it) => (/^(car|bus|train|boat|ship)/.test(it.id) ? 0 : /^(lamp|sky|tower|office|apart|flat|store)/.test(it.id) ? 2 : [0, 1, 2, 2, 1][Math.abs(Math.round(it.x * 7 + it.z * 13)) % 5]);
 const skyOf = (id) => ERA_SKY[id] ?? ERA_SKY.elem;
 /** Sun direction (towards the sun): front-left of the usual map view, high → short shadows to the back right. */
 export const SUN_DIR = new THREE.Vector3(-0.42, 1, 0.5).normalize();
@@ -338,9 +351,43 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
   const water = waterTexture();
   const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grass });
   const waterMat = new THREE.MeshLambertMaterial({ map: water, color: '#4fd0f3' });
+  // night: the town is drawn with darker copies of the same materials, its windows are painted brighter by as much
+  const nightMat = material.clone();
+  const nightGround = groundMat.clone();
+  const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const nightOf = (E) => skyOf(E.eraId).night ?? null;
+  const townMat = (E) => (nightOf(E) ? nightMat : material);
+  function townKit(E, items) {
+    const night = nightOf(E);
+    if (!night) return mergeKit(items);
+    const dark = new THREE.Color(night.town);
+    const up = (rgb) => rgb && [rgb[0] / dark.r, rgb[1] / dark.g, rgb[2] / dark.b];
+    const lit = LIGHTS.map(up);
+    return mergeKit(items.map((it) => ({ ...it, lights: nightLights(it) })), { glow: (p, it) => (isLamp(p) ? lit[2] : isPane(p) ? lit[it.lights] : null) });
+  }
+  /** Pools of light under the lamps (one additive mesh). */
+  function buildGlow(E) {
+    if (!nightOf(E)) return;
+    const pos = [];
+    const col = [];
+    for (const it of E.lamps ?? []) {
+      const reach = it.id === 'lamp-street' ? 0.55 : 0;
+      const [x, z, r] = [it.x + Math.sin(it.yaw) * reach, it.z + Math.cos(it.yaw) * reach, 1.8];
+      for (let n = 0; n < 16; n++) {
+        const at = (k) => [x + Math.cos((k / 16) * Math.PI * 2) * r, 0.19, z + Math.sin((k / 16) * Math.PI * 2) * r];
+        pos.push(x, 0.19, z, ...at(n + 1), ...at(n));
+        col.push(0.42, 0.2, 0.015, 0, 0, 0, 0, 0, 0);
+      }
+    }
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    mesh(E, g, glowMat, { receive: false, name: 'glow' }).renderOrder = 1;
+  }
   const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
   const cloudMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
-  for (const m of [groundMat, waterMat, skyMat, cloudMat, material]) own.add(m);
+  for (const m of [groundMat, waterMat, skyMat, cloudMat, material, nightMat, nightGround, glowMat]) own.add(m);
   const hemi = new THREE.HemisphereLight('#ffffff', '#d5e4ac', 1.5);
   scene.add(hemi);
   const warmHemi = hemi.clone();
@@ -447,7 +494,7 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
       col.set([tint.r * k, tint.g * k, tint.b * k], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    mesh(E, g, groundMat, { name: 'ground' });
+    mesh(E, g, nightOf(E) ? nightGround : groundMat, { name: 'ground' });
   }
   function buildTrack(E) {
     const a = ensureAtlas();
@@ -525,15 +572,16 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
           E.chunks[i < 0 || k < 0 || i >= nx || k >= nz ? nx * nz : k * nx + i].push(it);
         }
         E.townItems = items.length;
+        E.lamps = items.filter((it) => !it.far && /^lamp/.test(it.id));
       },
     });
-    steps.push({ name: 'flats', fn: () => mesh(E, flatsGeometry(E.plan, E.layout), material, { name: 'flats' }) });
+    steps.push({ name: 'flats', fn: () => mesh(E, flatsGeometry(E.plan, E.layout), townMat(E), { name: 'flats' }) });
     for (let c = 0; c <= CHUNKS[0] * CHUNKS[1]; c++)
       steps.push({
         name: `town${c}`,
         fn: () => {
-          const g = mergeKit(E.chunks[c]);
-          if (g) mesh(E, g, material, { cast: c < CHUNKS[0] * CHUNKS[1], name: `town${c}` });
+          const g = townKit(E, E.chunks[c]);
+          if (g) mesh(E, g, townMat(E), { cast: c < CHUNKS[0] * CHUNKS[1], name: `town${c}` });
           E.chunks[c] = null;
         },
       });
@@ -543,10 +591,11 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
         const signs = E.plan.signs;
         if (!signs.length) return;
         const a = signAtlas(signs);
-        mesh(E, signGeometry(signs, a.cellOf), new THREE.MeshLambertMaterial({ map: a.tex, emissive: '#ffffff', emissiveMap: a.tex, emissiveIntensity: 0.25 }), { name: 'signs' });
+        mesh(E, signGeometry(signs, a.cellOf), new THREE.MeshLambertMaterial({ map: a.tex, emissive: '#ffffff', emissiveMap: a.tex, emissiveIntensity: nightOf(E) ? 0.6 : 0.25 }), { name: 'signs' });
       },
     });
     steps.push({ name: 'water', fn: () => buildWater(E) });
+    steps.push({ name: 'glow', fn: () => buildGlow(E) });
     steps.push({ name: 'vehicles', fn: () => buildMovers(E) });
     return steps;
   }
@@ -578,7 +627,7 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
     g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     mesh(E, g, waterMat, { receive: false, name: 'water' });
-    mesh(E, s.geometry(), material, { receive: false, name: 'shore' });
+    mesh(E, s.geometry(), townMat(E), { receive: false, name: 'shore' });
   }
 
   // --- moving vehicles
@@ -587,9 +636,9 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
     if (mode === 'tv') return;
     for (const m of E.plan.movers) {
       const parts = m.cars ? m.cars.map((id, i) => ({ id, z: -i * 3.45 })) : [{ id: m.id }];
-      const g = mergeKit(parts.map((p) => ({ ...p, variant: m.variant ?? 0, scale: m.scale ?? 1 })));
+      const g = townKit(E, parts.map((p) => ({ x: 0, z: 0, ...p, variant: m.variant ?? 0, scale: m.scale ?? 1 })));
       if (!g) continue;
-      const obj = new THREE.Mesh(g, material);
+      const obj = new THREE.Mesh(g, townMat(E));
       obj.name = 'mover';
       E.group.add(obj);
       const pts = m.open ? m.path : [...m.path, m.path[0]];
@@ -639,7 +688,12 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
     renderer.setClearColor(e.horizon, 1);
     if (scene.fog) scene.fog.color.set(e.horizon);
     material.needsUpdate = false;
-    const tint = E.eraId === 'senior' ? '#8fd0ee' : E.eraId === 'middle' ? '#3fcdf2' : '#58cdf0';
+    if (e.night) {
+      nightMat.color.set(e.night.town);
+      nightGround.color.set(e.night.ground);
+    }
+    cloudMat.color.set(e.night?.clouds ?? '#ffffff');
+    const tint = e.night ? e.night.water : E.eraId === 'senior' ? '#8fd0ee' : E.eraId === 'middle' ? '#3fcdf2' : '#58cdf0';
     waterMat.color.set(tint);
   }
 
@@ -702,7 +756,7 @@ export function createEraWorld({ renderer, scene, warmScene, material, quality =
     dispose() {
       dead = true;
       dropAtlas();
-      for (const m of [groundMat, waterMat, skyMat, cloudMat]) m.dispose();
+      for (const m of [groundMat, waterMat, skyMat, cloudMat, nightMat, nightGround, glowMat]) m.dispose();
       grass.dispose();
       water.dispose();
       dome.dispose();

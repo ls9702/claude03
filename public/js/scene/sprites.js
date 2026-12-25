@@ -172,27 +172,3 @@ export function outlinedCanvas(rawText, { size = 72, color = '#ffd400', rim = '#
   return c;
 }
 
-/** Does this browser draw color emoji on canvas? (else icon atlases fall back to text) */
-let emojiOk = null;
-export function canvasHasEmoji() {
-  if (emojiOk != null) return emojiOk;
-  try {
-    const c = document.createElement('canvas');
-    c.width = c.height = 32;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.font = `28px ${FONT_STACK}`;
-    ctx.textBaseline = 'middle';
-    ctx.fillText('💰', 2, 16);
-    const d = ctx.getImageData(0, 0, 32, 32).data;
-    emojiOk = false;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 30 || Math.abs(d[i + 1] - d[i + 2]) > 30)) {
-        emojiOk = true;
-        break;
-      }
-    }
-  } catch {
-    emojiOk = false;
-  }
-  return emojiOk;
-}

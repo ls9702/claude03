@@ -2,7 +2,7 @@
 // than the event's), status card, phases, keyboard selection, era title card, studio set, job cards.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SHOW, WHEEL_SEGMENTS, chanceFromText, chancePlan, changeText, eraIntro, highlightSign, introTile, nextOption, phasePlan, signFor, statusChange, wheelSegments } from '../public/js/ui/cutinShow.js';
+import { SHOW, WHEEL_SEGMENTS, bigStake, chanceFromText, chancePlan, changeText, eraIntro, highlightSign, introTile, moneyLost, nextOption, phasePlan, signFor, statusChange, wheelSegments } from '../public/js/ui/cutinShow.js';
 import { chanceHtml, eraCardHtml, jobCardHtml, jobOptionsHtml, marksHtml, moodHtml, signHtml, studioDeskHtml, studioSetHtml, wheelIndex, wheelStop } from '../public/js/ui/cutinArt.js';
 import { SCENE_STAND_INS } from '../public/js/ui/cutinMap.js';
 import { TILE_FAMILY } from '../public/js/ui/tileArt.js';
@@ -43,6 +43,15 @@ test('signFor: giant lettering says what the event says', () => {
   assert.match(signHtml(signFor({ type: 'rankUp', rankName: '대리' })), /gx-sign.*data-t="승진!".*대리/s);
   assert.doesNotMatch(signHtml(signFor({ type: 'injured' })), /gx-sign/);
   assert.deepEqual(['good', 'bad', 'love'].map((x) => highlightSign(x).kind), ['gold', 'sad', 'love']);
+  // a highlight slide wears the sign its moment had in the game
+  const hl = (ref, tone = 'good', o = {}) => highlightSign(tone, ref, o).text;
+  assert.equal(hl({ type: 'married' }, 'love'), '집들이 파티!');
+  assert.equal(hl({ type: 'islandResult', result: 'jackpot', mult: 8 }), '대박!!');
+  assert.equal(hl({ type: 'comeback', from: 4 }, 'result'), '대역전!');
+  assert.equal(hl({ type: 'lottoDraw', kuji: true }), '당첨!');
+  assert.equal(hl({ type: 'moneyChanged', bankrupt: true }, 'bad'), '빚더미…');
+  assert.equal(highlightSign('neutral', { type: 'moneyChanged' }, { amount: -400 }).kind, 'sad');
+  assert.equal(highlightSign('good', { type: 'moneyChanged' }, { amount: 400 }).kind, 'gold');
   assert.equal(signHtml(null), '');
   assert.match(signHtml({ text: '<b>', kind: 'gold' }), /&lt;b&gt;/);
 });
@@ -102,6 +111,18 @@ test('wheelStop / wheelIndex: the segment under the ball, any number of turns', 
   for (const n of [8, 10]) for (let i = 0; i < n; i++) for (const jitter of [-1, 0, 1]) assert.equal(wheelIndex(wheelStop(i, n, { turns: 5, jitter }), n), i);
 });
 
+test('chancePlan: 한방역전섬 = the ten numbers themselves, the wheel stops on the rolled one', () => {
+  const ev = { type: 'islandResult', charId: 'c1', tier: 'half', stake: 300, mult: 3, covers: [9, 10, 1], roll: 10, win: true, result: 'win' };
+  const p = chancePlan(ev);
+  assert.deepEqual(p.segs.map((id, i) => (id === 'ok' ? i + 1 : 0)).filter(Boolean), [1, 9, 10]); // every number is a segment
+  assert.deepEqual([p.stop, p.outcome, p.win, p.all], [9, 'ok', true, true]);
+  assert.match(p.percent, /300만원 걸고 맞히면 ×3/);
+  const bust = chancePlan({ ...ev, tier: 'all', covers: [4], roll: 7, win: false, result: 'bust' });
+  assert.deepEqual([bust.stop, bust.outcome, bust.segs[6]], [6, 'no', 'no']);
+  assert.match(bust.rows[6].label, /쪽박/);
+  assert.equal(chancePlan({ type: 'islandResult', result: 'retire', place: 2 }), null); // nothing rolled
+});
+
 test('statusChange / changeText: my deltas of the group, a Korean sentence', () => {
   const g = { money: [{ charId: 'c1', delta: 30 }, { charId: 'c2', delta: 99 }, { charId: 'c1', delta: -10 }], stats: [{ charId: 'c1', stat: 'int', delta: 1 }, { charId: 'c1', stat: 'luck', delta: 1 }, { charId: 'c1', stat: 'luck', delta: -1 }] };
   assert.deepEqual(statusChange(g, 'c1'), { money: 20, int: 1 });
@@ -110,6 +131,24 @@ test('statusChange / changeText: my deltas of the group, a Korean sentence', () 
   assert.equal(changeText('치이카와', { int: 1 }), '치이카와의 지력이 1 올랐다!');
   assert.equal(changeText('우사기', { money: -40 }), '우사기는 40만원을 썼다…');
   assert.equal(changeText('뚱이', null), '');
+  // money that was gambled away is lost, not spent
+  const lost = { money: [{ charId: 'c1', delta: -300, reason: 'island' }, { charId: 'c1', delta: -20, reason: 'shop' }] };
+  assert.equal(moneyLost(lost, 'c1'), true);
+  assert.equal(moneyLost({ money: [{ charId: 'c1', delta: -90, reason: 'house' }] }, 'c1'), false);
+  assert.equal(moneyLost(lost, 'c2'), false);
+  assert.equal(changeText('우사기', { money: -300 }, { lost: true }), '우사기는 300만원을 잃었다…');
+});
+
+test('bigStake: half the cash or more is asked about once more', () => {
+  const p = { context: { cash: 1000 } };
+  const all = bigStake(p, { id: 'bet:all', stake: 1000, chance: 0.1, bust: true });
+  assert.equal(all.text, '정말 전 재산을 걸까요?');
+  assert.match(all.sub, /1,000만원.*10%.*빈털터리/);
+  assert.equal(bigStake(p, { id: 'bet:half', stake: 500, chance: 0.3 }).text, '정말 500만원을 걸까요?');
+  assert.equal(bigStake(p, { id: 'bet:little', stake: 100 }), null);
+  assert.equal(bigStake(p, { id: 'pass' }), null);
+  assert.equal(bigStake({}, { id: 'horse:2', stake: 60 }, { cash: 100 }).share, 0.6);
+  assert.equal(bigStake({}, { id: 'horse:2', stake: 60 }), null); // cash unknown
 });
 
 test('phasePlan: intro and roulette only for my own cut-ins; fast-forward, reduced motion and a short deadline skip them', () => {
@@ -121,6 +160,9 @@ test('phasePlan: intro and roulette only for my own cut-ins; fast-forward, reduc
   assert.ok(p.cardAt >= SHOW.cardAtMin && p.cardAt < 7000 - 900);
   for (const env of [{ reduced: true }, { fast: true }]) assert.deepEqual([phasePlan(spec, env).introMs, phasePlan(spec, env).wheelMs], [0, 0]);
   assert.deepEqual([phasePlan({ ...spec, own: false }).introMs, phasePlan({ ...spec, own: false }).wheelMs], [0, 0]);
+  // 한방역전섬 turns for everybody who watches
+  assert.ok(phasePlan({ ...spec, own: false, chance: { all: true } }).wheelMs > 0);
+  assert.equal(phasePlan({ ...spec, own: false, chance: { all: true } }, { fast: true }).wheelMs, 0);
   const prompt = { own: true, prompt: true, intro: 'shop', chance: {}, card: {} };
   assert.equal(phasePlan(prompt).introMs, SHOW.introMs);
   assert.equal(phasePlan(prompt).wheelMs, 0);

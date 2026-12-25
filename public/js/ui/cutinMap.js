@@ -253,6 +253,20 @@ export function planCutins(events = []) {
     draw.mcEvents = [...draw.mcEvents, ...g.mcEvents];
     groups.splice(groups.indexOf(g), 1);
   }
+  // an answer without a word of its own whose outcome has a cut-in (같이 놀기: promptResolved date + 비용 → dated): ONE cut-in, the outcome's
+  for (const g of [...groups]) {
+    if (g.anchor.type !== 'promptResolved' || !['date', 'meet', 'propose', 'house'].includes(g.anchor.kind) || g.texts.length) continue;
+    const out = groups.find((x) => x._i > g._i && x.charId === g.charId && STAGE8_ANCHORS.has(x.anchor.type));
+    if (!out) continue;
+    out.money = [...g.money, ...out.money];
+    out.delta += g.delta;
+    out.stats = [...g.stats, ...out.stats];
+    out.cards = [...g.cards, ...out.cards];
+    out.involved = [...new Set([...out.involved, ...g.involved])].slice(0, 3);
+    out.mcEvents = [...g.mcEvents, ...out.mcEvents];
+    out.mc ??= g.mc;
+    groups.splice(groups.indexOf(g), 1);
+  }
   for (const g of groups) delete g._i;
   return groups;
 }

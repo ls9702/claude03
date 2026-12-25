@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { modeSummary, scrollCue } from '../public/js/ui/lobbyText.js';
+import { answersInvite, inviteCode, modeSummary, scrollCue, withoutInvite } from '../public/js/ui/lobbyText.js';
 import { acceptedCaption, shortDate } from '../public/js/ui/assetText.js';
 import { previewFrame } from '../public/js/scene/pawnPreview.js';
 import { buildPawnGeometry } from '../public/js/scene/pawn.js';
@@ -62,6 +62,20 @@ test('acceptedCaption: generated / upload / import (no 「후보 #undefined」)'
   assert.equal(acceptedCaption({ model: 'gemini' })[0], '생성');
   assert.deepEqual(acceptedCaption(null), []);
   assert.equal(shortDate('nope'), '');
+});
+
+test('invite links: the link wins over the remembered room, and leaves the address once a room is open', () => {
+  assert.equal(inviteCode('?code=ab-c2 34'), 'ABC234');
+  assert.equal(inviteCode('?quality=tv&code=ABC234&x=1'), 'ABC234');
+  for (const bad of ['', '?code=', '?code=ABC', '?room=ABC234', null, undefined]) assert.equal(inviteCode(bad), null);
+  const room = { id: 'r1', code: 'ABC234' };
+  assert.equal(answersInvite(room, null), true, 'no invite: back into the remembered room');
+  assert.equal(answersInvite(room, 'ABC234'), true);
+  assert.equal(answersInvite(room, 'ZZZ999'), false, 'an invite to another room is not ignored');
+  assert.equal(answersInvite(null, null), false);
+  assert.equal(withoutInvite('http://h:1/?code=ABC234&board=2d#x'), '/?board=2d#x', 'other options stay');
+  assert.equal(withoutInvite('http://h:1/?code=ABC234'), '/');
+  assert.equal(withoutInvite('http://h:1/?board=2d'), null, 'nothing to drop');
 });
 
 test('previewFrame: the turning pawn (and its stand) stays inside the circular preview', () => {

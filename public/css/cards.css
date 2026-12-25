@@ -36,7 +36,9 @@ button.cardf.dim { filter: saturate(0.5) brightness(0.82); } button.cardf:focus-
 .cs-num:nth-child(1) { --nc: #e8332f; } .cs-num:nth-child(2) { --nc: #f58a1f; } .cs-num:nth-child(3) { --nc: #f5c518; } .cs-num:nth-child(4) { --nc: #8cc63f; } .cs-num:nth-child(5) { --nc: #1fa84f; } .cs-num:nth-child(6) { --nc: #16b5b0; } .cs-num:nth-child(7) { --nc: #2f7fe8; } .cs-num:nth-child(8) { --nc: #5a4fd6; } .cs-num:nth-child(9) { --nc: #a04fd0; } .cs-num:nth-child(10) { --nc: #e85aa8; }
 .cs-num.on { box-shadow: 0 0 0 5px var(--g-red); transform: translateY(-3px); } .cs-num:disabled { opacity: 0.45; cursor: not-allowed; }
 .cs-reason { margin: 12px 0 0; font-weight: 800; color: #14803f; } .cs-reason.no { color: #d3141f; }
-@media (max-width: 520px) { .card-sheet .cs-top { gap: 14px; align-items: flex-start; } .card-sheet .cardf { --cw: 112px; } .card-sheet .cs-info h2 { font-size: 22px; } .cs-eff { font-size: 14.5px; padding: 8px 11px; } .cs-targets { grid-template-columns: 1fr 1fr; gap: 6px; } .cs-target { padding-right: 9px; font-size: 13.5px; } .cs-num { min-height: 50px; font-size: 25px; } .cs-exact { gap: 6px; } }
+/* phones: card | kind, name, text — the effect and the notes use the whole width below */
+@media (max-width: 520px) { .card-sheet .cs-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: start; } .card-sheet .cs-top > .cardf { grid-row: 1 / span 4; } .card-sheet .cs-info { display: contents; } .card-sheet .cs-info > * { grid-column: 2; } .card-sheet .cs-info > :is(.cs-eff, .muted) { grid-column: 1 / -1; } .card-sheet .cs-kind { justify-self: start; } .card-sheet .cs-info p { margin: 0 0 4px; overflow-wrap: anywhere; } .card-sheet .cs-eff { margin: 10px 0 4px; } .card-sheet .cs-sub { margin: 10px 0 7px; } .card-sheet .cardf { --cw: 112px; } .card-sheet .cs-info h2 { font-size: 22px; } .cs-eff { font-size: 14.5px; padding: 8px 11px; } .cs-targets { grid-template-columns: 1fr 1fr; gap: 6px; } .cs-target { padding-right: 9px; font-size: 13.5px; } .cs-num { min-height: 50px; font-size: 25px; } .cs-exact { gap: 6px; } }
+@media (max-width: 370px) { .card-sheet .cardf { --cw: 88px; } .card-sheet .cs-info h2 { font-size: 19px; } .card-sheet .cs-info p { font-size: 14px; } }
 @media (max-height: 520px) { .card-sheet .cardf { --cw: 112px; } }
 
 /* ---------- trade / gift dialog ---------- */
@@ -145,7 +147,8 @@ button.cardf.dim { filter: saturate(0.5) brightness(0.82); } button.cardf:focus-
 .ci-hwrow.go .hw.win { animation: hw-win 1s calc(var(--hw-delay, 0ms) + 1.4s) ease-in-out 2 both; }
 .hw.win .hw-face svg { filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 @keyframes hw-win { 50% { transform: translateY(-10%) scale(1.08); } }
-/* holiday prompt: three face-down cards on the table */
+/* holiday prompt: three face-down cards on the table (upright only: sideways the title tag stands there) */
+.cutin:not(.portrait) .ci-hw-deck { display: none; }
 .ci-hw-deck { position: absolute; right: 1.5%; top: 3%; z-index: 0; display: flex; gap: 0.8cqw; width: 15cqw; }
 .hw-deal { flex: 1; animation: hw-deal 0.5s calc(0.3s + var(--i) * 0.15s) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 .hw-deal svg { width: 100%; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }

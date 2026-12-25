@@ -8,6 +8,7 @@ import { RoomStore } from '../server/store/roomStore.js';
 import { CPU_DELAY_MS, GameRunner, cpuDelays } from '../server/store/gameRunner.js';
 import { startServer } from '../server/index.js';
 import { httpCall, tempDir } from './helpers.js';
+import { showMs } from '../public/js/shared/pacing.js';
 
 const SHORT = { baby: 2, elem: 2, middle: 2, high: 2, young: 3, middle_age: 3, senior: 2 };
 const boot = (dataDir, extra = {}) => startServer({ port: 0, host: '127.0.0.1', dataDir, debounceMs: 5, ...extra });
@@ -27,20 +28,20 @@ async function until(pred, ms = 5000) {
   }
 }
 
-test('cpuDelays: defaults 1000 / 800 / 800 (+1200 after a cut-in), a number sets all', () => {
+test('cpuDelays: defaults 700 / 700 / 800 after the show, a number = fixed delays without it', () => {
   assert.deepEqual(cpuDelays(undefined), { ...CPU_DELAY_MS });
-  assert.deepEqual(CPU_DELAY_MS, { spin: 1000, prompt: 800, trade: 800, cutin: 1200 });
-  assert.deepEqual(cpuDelays(0), { spin: 0, prompt: 0, trade: 0, cutin: 0 });
-  assert.deepEqual(cpuDelays({ spin: 5 }), { spin: 5, prompt: 800, trade: 800, cutin: 1200 });
+  assert.deepEqual(CPU_DELAY_MS, { spin: 700, prompt: 700, trade: 800, show: 1 });
+  assert.deepEqual(cpuDelays(0), { spin: 0, prompt: 0, trade: 0, show: 0 });
+  assert.deepEqual(cpuDelays({ spin: 5 }), { spin: 5, prompt: 700, trade: 800, show: 1 });
 });
 
-test('runner: a CPU spins after 1 s, answers its prompt after 0.8 s and a trade offer after 0.8 s (actor system+cpu)', async (t) => {
+test('runner: fixed delays — a CPU spins after 1 s, answers its prompt and a trade offer after 0.8 s (actor system+cpu)', async (t) => {
   const tmp = await tempDir();
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
   try {
     const store = new RoomStore({ dataDir: tmp.dir, debounceMs: 1 });
     await store.load();
-    const runner = new GameRunner(store, { secret: () => 99, cpuDelayMs: { cutin: 0 } });
+    const runner = new GameRunner(store, { secret: () => 99, cpuDelayMs: { spin: 1000, prompt: 800, trade: 800, show: 0 } });
     const cfg = validateRoomConfig({ mode: 'adult', eraTurns: { young: 5, middle_age: 5, senior: 3 }, turnOrder: 'index' }).config;
     let room = store.createRoom(cfg);
     room = addCpuCharacter(room, {}, 0).room; // c1 = CPU, first in index order
@@ -95,7 +96,34 @@ test('runner: a CPU spins after 1 s, answers its prompt after 0.8 s and a trade 
   }
 });
 
-test('runner: after a cut-in event the CPU waits the extra cut-in delay', async (t) => {
+test('runner: a person who acts has seen everything before — the next CPU waits for that batch only', async () => {
+  const tmp = await tempDir();
+  try {
+    const store = new RoomStore({ dataDir: tmp.dir, debounceMs: 1 });
+    await store.load();
+    const runner = new GameRunner(store, { secret: () => 99 });
+    let room = store.createRoom(validateRoomConfig({ mode: 'adult' }).config);
+    room = joinRoom(room, 's1', '민수', 0).room;
+    room = addCharacter(room, 's1', { name: '하나' }, 0).room;
+    room = addCpuCharacter(room, {}, 0).room;
+    store.put({ ...room, players: room.players.map((p) => ({ ...p, ready: true })) });
+    assert.ok(runner.start(room.id).ok);
+    const p = store.getRoom(room.id).turn.pending;
+    const mine = store.getRoom(room.id).characters.find((c) => c.ownerSessionId === 's1').id;
+    assert.deepEqual(p.forCharacterIds, [mine]);
+    runner.shownUntil.set(room.id, Date.now() + 14_000);
+    const r = runner.dispatch(room.id, { type: 'choose', characterId: mine, promptId: p.promptId, optionId: p.defaultOptionId, actor: { sessionId: 's1' } });
+    assert.ok(r.ok, r.error);
+    const cpus = new Set(store.getRoom(room.id).characters.filter((c) => c.id !== mine).map((c) => c.id));
+    assert.ok((runner.shownUntil.get(room.id) ?? 0) - Date.now() <= showMs(r.events, { isCpu: (id) => cpus.has(id) }) + 5);
+    runner.stop();
+    await store.close();
+  } finally {
+    await tmp.cleanup();
+  }
+});
+
+test('runner: a CPU waits until the screens have shown what happened before (wheel, drive, landing, cut-ins)', async (t) => {
   const tmp = await tempDir();
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
   try {
@@ -107,21 +135,42 @@ test('runner: after a cut-in event the CPU waits the extra cut-in delay', async 
     room = addCpuCharacter(room, {}, 0).room;
     room = addCpuCharacter(room, {}, 0).room;
     store.put(room);
-    const r = runner.start(room.id);
-    // the first turn opens the CPU's job offer (a prompt = a cut-in anchor) → 800 + 1200 before the answer
-    const pending = store.getRoom(room.id).turn.pending;
-    assert.equal(pending?.kind, 'jobOffer');
-    assert.ok(r.events.some((e) => e.cutin));
-    t.mock.timers.tick(1900);
-    assert.equal(store.getRoom(room.id).turn.pending?.promptId, pending.promptId, 'still showing the prompt cut-in');
-    t.mock.timers.tick(200);
-    const hired = store.getRoom(room.id);
-    assert.notEqual(hired.turn.pending?.promptId, pending.promptId, 'answered');
-    // the hire (jobChanged, a cut-in) → spin delay + cut-in delay
-    t.mock.timers.tick(1000 + 1200 - 150);
-    assert.equal(store.getRoom(room.id).turn.lastSpin, null);
-    t.mock.timers.tick(200);
-    assert.ok(store.getRoom(room.id).turn.lastSpin, 'spun after spin + cut-in delay');
+    const live = () => store.getRoom(room.id);
+    const cpus = new Set(live().characters.map((c) => c.id));
+    const shown = (events) => showMs(events, { isCpu: (id) => cpus.has(id) });
+    const batches = [];
+    const dispatch = runner.dispatch.bind(runner);
+    runner.dispatch = (...a) => {
+      const r = dispatch(...a);
+      if (r.ok) batches.push(r.events);
+      return r;
+    };
+    let last = runner.start(room.id).events; // the MCs open the game, the CPU's job offer
+    assert.equal(live().turn.pending?.kind, 'jobOffer');
+    assert.ok(shown(last) >= 3000);
+    let spins = 0;
+    for (let i = 0; i < 14 && spins < 3; i++) {
+      const v = live().version;
+      const due = live().turn.pending ? CPU_DELAY_MS.prompt : CPU_DELAY_MS.spin;
+      t.mock.timers.tick(Math.min(15000, shown(last)) + due - 20);
+      assert.equal(live().version, v, `batch ${i}: still on the screens`);
+      t.mock.timers.tick(40);
+      assert.notEqual(live().version, v, `batch ${i}: the next step follows`);
+      last = batches.at(-1);
+      if (last.some((e) => e.type === 'spun')) {
+        spins++;
+        assert.ok(shown(last) >= 2500, 'wheel + drive');
+      }
+    }
+    assert.equal(spins, 3);
+    // two quick batches add up (a person answers faster than the board plays)
+    runner.shownUntil.set(room.id, Date.now() + 5000);
+    runner.schedule(live(), [{ type: 'spun', charId: 'x' }]);
+    assert.ok(runner.shownUntil.get(room.id) - Date.now() > 8000);
+    for (let i = 0; i < 9; i++) runner.schedule(live(), [{ type: 'spun', charId: 'x' }]);
+    assert.ok(runner.shownUntil.get(room.id) - Date.now() <= 15000);
+    runner.end(room.id);
+    assert.equal(runner.shownUntil.has(room.id), false);
     runner.stop();
     t.mock.timers.reset();
     await store.close();

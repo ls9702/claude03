@@ -11,11 +11,14 @@
 //   fanLayout(n, width, {max, min})       → {cardW, step, cards: [{x, deg, y}]}      the hand as a fan
 //   eraSteps(room)                        → [{id, name, state, badge}]               life progress strip
 //   promptWaitMs({base, behind, leftMs})  → ms                                       how long my prompt lets the board finish
-//   catchUpMs({base, behind})             → ms                                       … and my spin button the turn before it
+//   hudStep(view, event)                  → room                                     what plate / list / counters show after a board step
+//   hudHoldLeft({heldMs})                 → ms                                       … and how long it waits for a silent board
+//   turnReady({sinceMs, …})               → bool                                     may my commands appear?
 //   coverInsets(rects, w, h, mode)        → {top, bottom, left, right, avoid[]}      HUD boxes for board3d.setViewInsets
 import { currentEraIndex, eraClock, isLoopBoard } from '../shared/loop.js';
 import { houseOf } from '../shared/family.js';
 import { itemsOf } from '../shared/cards.js';
+import { INSTANT_TURNS } from '../shared/pacing.js';
 import { won } from '../format.js';
 
 /** Design sizes of the three arrangements (CSS px at zoom 1). */
@@ -170,21 +173,80 @@ export function eraSteps(room) {
   }));
 }
 
-/** My prompt waits for the wheel and the walk that led to it (they are the show), but not for a board that lags behind the game. */
+/**
+ * The HUD follows the board, not the game state: `view` (the room as it looked before this batch) after one event the board has just
+ * played — money, stats, the hand, the place on the road, the era, whose turn it is. At the end of a batch the real room replaces it.
+ * @returns the same object when nothing changed
+ */
+export function hudStep(view, e) {
+  if (!view?.turn || !e || typeof e.type !== 'string') return view;
+  const eraAt = (id) => (view.board?.eras ?? []).findIndex((x) => x?.id === id);
+  const patch = (fn) => {
+    const i = (view.characters ?? []).findIndex((c) => c.id === e.charId);
+    if (i < 0) return view;
+    const next = fn(view.characters[i]);
+    if (!next) return view;
+    return { ...view, characters: view.characters.map((c, k) => (k === i ? { ...c, ...next } : c)) };
+  };
+  switch (e.type) {
+    case 'moneyChanged':
+      return Number.isFinite(e.money) ? patch(() => ({ money: e.money, debt: Number(e.debt) || 0 })) : view;
+    case 'statChanged':
+      return e.stat && Number.isFinite(e.value) ? patch((c) => ({ stats: { ...c.stats, [e.stat]: e.value } })) : view;
+    case 'cardGained':
+      return patch((c) => (Array.isArray(c.cards) && !c.cards.some((k) => k.uid === e.uid) ? { cards: [...c.cards, { uid: e.uid, id: e.cardId }] } : null));
+    case 'cardUsed':
+    case 'cardLost':
+      return patch((c) => (c.cards?.some((k) => k.uid === e.uid) ? { cards: c.cards.filter((k) => k.uid !== e.uid) } : null));
+    case 'moved': {
+      const [era, route, index] = String((e.path ?? []).at(-1) ?? '').split(':');
+      const i = eraAt(era);
+      return i < 0 || !Number.isInteger(Number(index)) || index === undefined ? view : patch(() => ({ position: { eraIndex: i, route, index: Number(index) } }));
+    }
+    case 'finished':
+      return patch(() => ({ finished: true, place: e.place ?? null, ...(e.retired ? { retired: e.retired } : {}) }));
+    case 'eraTransition': {
+      const i = eraAt(e.toEraId) >= 0 ? eraAt(e.toEraId) : Number.isInteger(e.eraIndex) ? e.eraIndex : null;
+      if (i == null) return view;
+      const turn = { ...view.turn, eraRound: e.final ? null : 1, eraTurns: e.final ? null : e.turns ?? null };
+      delete turn.raceRound;
+      delete turn.raceRounds;
+      return { ...view, eraIndex: i, turn, characters: (view.characters ?? []).map((c) => (c.finished ? c : { ...c, era: e.toEraId ?? c.era, position: { eraIndex: i, route: 'main', index: 0 } })) };
+    }
+    case 'turnStarted': {
+      const at = (view.turn.order ?? []).indexOf(e.charId);
+      const turn = { ...view.turn, ...(at >= 0 ? { currentIndex: at } : {}) };
+      for (const k of ['turnNo', 'round', 'eraRound', 'eraTurns', 'raceRound', 'raceRounds']) if (e[k] !== undefined) turn[k] = e[k];
+      return { ...view, turn };
+    }
+    default:
+      return view;
+  }
+}
+
+/** The HUD waits for the board step by step; a board without a step for this long is stuck → the HUD shows the state. */
+export const HUD_HOLD_MS = 12000;
+/** @param {{heldMs?: number}} o ms since the board's last step @returns {number} how much longer to wait (0 = show the state) */
+export const hudHoldLeft = ({ heldMs = 0 } = {}) => Math.max(0, HUD_HOLD_MS - Math.max(0, Number(heldMs) || 0));
+
+/** My prompt waits for the wheel and the walk that led to it (they are the show), but not for a board far behind the game. */
 export const PROMPT_LIVE_WAIT_MS = 9000;
 export function promptWaitMs({ base = 1200, behind = 0, leftMs = null } = {}) {
-  if (behind > 0) return base;
+  if (behind >= INSTANT_TURNS) return base;
   if (leftMs == null) return PROMPT_LIVE_WAIT_MS;
   return Math.round(clamp(leftMs - 15000, base, PROMPT_LIVE_WAIT_MS)); // always ≥ 15 s left to decide
 }
 
 /**
- * My turn starts while the board still plays the turn before it: that wheel and walk are the show everybody watches → they may finish
- * (≤ MY_TURN_SHOW_MS after my turn began); a board two or more turns behind plays its backlog instantly after `base` ms.
+ * 「룰렛」 appears once everything before it has been seen: the board stands still, no cut-in is open or due, the events of the last
+ * state have had time to arrive. `sinceMs` = since my roulette was asked for (a new turn, or my last answer before it). MY_TURN_MAX_MS
+ * is only the way out of a screen that got stuck.
  */
-export const MY_TURN_SHOW_MS = 6500;
-export function catchUpMs({ base = 900, behind = 1 } = {}) {
-  return behind >= 2 ? base : MY_TURN_SHOW_MS;
+export const MY_TURN_GRACE_MS = 700;
+export const MY_TURN_MAX_MS = 20000;
+export function turnReady({ sinceMs = 0, stateMs = Infinity, board = false, cutin = false } = {}) {
+  if (sinceMs >= MY_TURN_MAX_MS) return true;
+  return sinceMs >= MY_TURN_GRACE_MS && stateMs >= 400 && !board && !cutin;
 }
 
 /**

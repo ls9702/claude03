@@ -4,13 +4,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { layoutBoard } from '../public/js/scene/layout.js';
 import { makeLoopBoard } from './client-loopFixture.js';
-import { limitAllows, spinProgress } from '../public/js/scene/roulette3d.js';
+import { spinProgress } from '../public/js/scene/roulette3d.js';
+import { wheelFaces, wheelSegment } from '../public/js/shared/roulette.js';
 import { rouletteRegion } from '../public/js/scene/math.js';
-import { chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, isTall, lensOffset, lookYaw, reachable, roadAhead, turnTo } from '../public/js/scene/chase.js';
+import { SIDE_STEP, chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, isTall, lensOffset, lookYaw, overlapShare, reachable, roadAhead, sideStep, turnTo } from '../public/js/scene/chase.js';
 import { colorHex, createPiece, passengersOf, pieceSlots, PIECE_SCALE, SEAT } from '../public/js/scene/vehicle.js';
 import { MAX_TILT, pinPixels, pinTilt, spreadPins } from '../public/js/scene/pins.js';
 import { atlasGrid, cellPlan, FOOT, hasArt, MOODS, STANDEE_CELL } from '../public/js/scene/standees.js';
-import { boothSpot } from '../public/js/scene/mascots.js';
+import { boothMapSpot, boothSpot } from '../public/js/scene/mascots.js';
+import { AMOUNT, countAt, spreadFloats } from '../public/js/scene/emotion.js';
+import { planSteps } from '../public/js/scene/animator.js';
 import { coinCount } from '../public/js/scene/particles.js';
 import { tileTop, waveAt } from '../public/js/scene/tileGlow.js';
 import { STOP_PLATE } from '../public/js/scene/trackMesh.js';
@@ -20,10 +23,16 @@ import { setAssetIndex } from '../public/js/assets.js';
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
 const over = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0;
 
-test('roulette: cards grey the numbers out of range; the spin slows down to single clicks and ends exactly on the number', () => {
-  assert.ok([1, 5, 10].every((v) => limitAllows(null, v)));
-  assert.deepEqual([1, 5, 6, 10].map((v) => limitAllows({ min: 6, max: 10 }, v)), [false, false, true, true]);
-  assert.deepEqual([2, 3, 4].map((v) => limitAllows({ exact: 3 }, v)), [false, true, false]);
+test('roulette: cards print their numbers on the wheel and it stops on one that shows the roll; the spin slows down to single clicks and ends exactly on the number', () => {
+  assert.deepEqual(wheelFaces(null), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(wheelFaces({ min: 6, max: 10 }), [6, 6, 7, 7, 8, 8, 9, 9, 10, 10]);
+  assert.deepEqual(wheelFaces({ min: 1, max: 5, exact: null }), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  assert.deepEqual(wheelFaces({ min: 4, max: 4, exact: 4 }), Array(10).fill(4));
+  for (const limit of [null, { min: 6, max: 10 }, { min: 1, max: 5 }, { exact: 7 }, { min: 3, max: 9 }])
+    for (const v of new Set(wheelFaces(limit)))
+      for (const pick of [0, 0.4, 0.999, 1]) assert.equal(wheelFaces(limit)[wheelSegment(v, limit, pick) - 1], v);
+  assert.deepEqual([wheelSegment(8, { min: 6, max: 10 }, 0), wheelSegment(8, { min: 6, max: 10 }, 0.9)], [5, 6]);
+  assert.equal(wheelSegment(3, { min: 6, max: 10 }), 3); // never expected: its own place
   assert.equal(spinProgress(0), 0);
   near(spinProgress(1), 1);
   let last = 0;
@@ -47,6 +56,13 @@ test('rouletteRegion: one box for the wheel — inside the canvas, right side / 
   }
   const [a, b] = [rouletteRegion('mini', 1280, 720), rouletteRegion('mini', 1280, 720, { beside: 220 })];
   assert.equal(a.x - b.x, 220, 'the small dial steps aside for a long list of players');
+  // the aiming sheet of the skill mode: on an upright phone the whole wheel stands above it; beside it on other screens
+  for (const [w, h, sheet] of [[390, 844, 250], [360, 640, 240], [320, 568, 230]]) {
+    const r = rouletteRegion('idle', w, h, { sheet });
+    assert.ok(r.y + r.size <= h - sheet && r.y > 0 && r.size >= 110, `${w}×${h} ${JSON.stringify(r)}`);
+    assert.ok(Math.abs(r.x + r.size / 2 - w / 2) <= 1, 'centred');
+  }
+  assert.deepEqual(rouletteRegion('idle', 1280, 720, { sheet: 250 }), rouletteRegion('idle', 1280, 720));
 });
 
 test('chase camera: angles turn the short way, never faster than allowed; the road ahead follows laps, lanes and stops', () => {
@@ -202,4 +218,72 @@ test('MC booth: beside the road, never over the acting piece or the tiles right 
   const free = boothSpot(layout, { tile, yaw: 0 });
   const blocked = boothSpot(layout, { tile, yaw: 0, items: [{ x: free.x, z: free.z, r: 1.4, h: 4 }] });
   assert.ok(Math.hypot(free.x - blocked.x, free.z - blocked.z) > 0.5, 'a building there → somewhere else');
+});
+
+test('the acting piece: the view swings aside when somebody stands in front of it, the share a box covers', () => {
+  const at = { x: 0, z: 0 };
+  // looking along +z the camera stands at −z
+  assert.equal(sideStep(at, [], 0), 0);
+  assert.equal(sideStep(at, [{ x: 0, z: 3 }, { x: 3, z: -2 }], 0), 0, 'ahead or well beside: nothing in the way');
+  assert.equal(Math.abs(sideStep(at, [{ x: 0, z: -2 }], 0)), SIDE_STEP);
+  assert.ok(SIDE_STEP >= 0.43 && SIDE_STEP <= 0.53, '25–30°');
+  // more pieces to one side of the line → the other side
+  const crowd = (s) => [{ x: 0, z: -2 }, { x: s * 1.4, z: -2.2 }, { x: s * 1.9, z: -2.6 }];
+  const [a, b] = [sideStep(at, crowd(1), 0), sideStep(at, crowd(-1), 0)];
+  assert.equal(a, -b);
+  const inWay = (yaw, list) => list.filter((o) => { const back = -(o.x * Math.sin(yaw) + o.z * Math.cos(yaw)); return back > 0.8 && back < 4.4 && Math.abs(o.x * Math.cos(yaw) - o.z * Math.sin(yaw)) < 1.25; }).length;
+  assert.ok(inWay(a, crowd(1)) < inWay(-a, crowd(1)));
+  assert.equal(overlapShare({ x: 0, y: 0, w: 10, h: 10 }, { x: 5, y: 0, w: 10, h: 10 }), 0.5);
+  assert.equal(overlapShare({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }), 0);
+});
+
+test('the pay-off of a turn: a beat before the turn changes, the amount counts up to the exact value', () => {
+  const kinds = (list) => planSteps(list).map((s) => s.kind);
+  const landing = [{ type: 'landed', charId: 'c1' }, { type: 'moneyChanged', charId: 'c1', delta: 80 }, { type: 'turnStarted', charId: 'c2' }];
+  assert.deepEqual(kinds(landing), ['landed', 'moneyChanged', 'beat', 'turnStarted']);
+  assert.deepEqual(kinds([{ type: 'turnStarted', charId: 'c2' }]), ['turnStarted'], 'nothing happened: no pause');
+  assert.equal(countAt(0, 80, 0), 0);
+  assert.equal(countAt(0, 80, AMOUNT.count), 80);
+  assert.equal(countAt(-10, -45, 9), -45);
+  let last = 0;
+  for (let t = 0; t <= AMOUNT.count; t += 0.05) {
+    const v = countAt(0, 80, t);
+    assert.ok(Number.isInteger(v) && v >= last && v <= 80);
+    last = v;
+  }
+  assert.ok(AMOUNT.px * 0.9 >= 44, 'never smaller than 44 px');
+});
+
+test('amounts of several characters on one tile: apart from each other, inside the canvas, the acting one stays in place', () => {
+  const box = (x, y, w, h) => ({ x, y, w, h });
+  const clear = (a, b) => Math.abs(a.x - b.x) >= (a.w + b.w) / 2 - 0.01 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2 - 0.01;
+  for (const [W, top] of [[390, 160], [1280, 40]]) {
+    const boxes = [box(W / 2, 300, 330, 66), box(W / 2 + 8, 304, 170, 34), box(W / 2 - 6, 296, 170, 34), box(20, 300, 170, 34), box(W / 2, 260, 60, 30)];
+    const at = spreadFloats(boxes, { width: W, top }).map((p, i) => ({ ...boxes[i], ...p }));
+    assert.deepEqual([at[0].x, at[0].y], [W / 2, 300], 'the first one does not move');
+    for (let i = 0; i < at.length; i++) {
+      assert.ok(at[i].x - at[i].w / 2 >= 0 && at[i].x + at[i].w / 2 <= W, 'inside the canvas');
+      for (let j = 0; j < i; j++) assert.ok(clear(at[i], at[j]), `${W}: ${i} / ${j}`);
+    }
+  }
+  const [a, b] = spreadFloats([box(100, 170, 80, 40), box(100, 170, 80, 40)], { width: 390, top: 150 });
+  assert.ok(a.y - 20 >= 150 && b.y > a.y, 'no room above → under the first one');
+  const [c] = spreadFloats([box(400, 60, 200, 60)], { width: 844, top: 0, blocks: [box(180, 40, 340, 64)] });
+  assert.ok(c.y - 30 >= 72, 'under the plate, never behind it');
+});
+
+test('the MC booth on the whole map: free ground near the acting piece, off the tiles and out from under the HUD', () => {
+  const board = makeLoopBoard({ seed: 5 });
+  for (const eraIndex of [0, 1, 3, 4]) {
+    const L = layoutBoard(board, { eraIndex });
+    const tile = L.tiles[L.era.tileIds[3]];
+    const yaw = Math.PI + 0.3;
+    const at = boothMapSpot(L, { tile, yaw, scale: 0.8, busy: new Set([tile.id]), tall: 2 });
+    assert.ok(at, `era ${eraIndex}: a place`);
+    for (const t of Object.values(L.tiles)) assert.ok(Math.hypot(t.x - at.x, t.z - at.z) > L.spacing * 0.9, `era ${eraIndex}: not on ${t.id}`);
+    // the HUD covers everything left of the piece
+    const right = boothMapSpot(L, { tile, yaw, scale: 0.8, seen: (x) => x > tile.x + 1 });
+    if (right) assert.ok(right.x > tile.x + 1);
+    assert.equal(boothMapSpot(L, { tile, yaw, seen: () => false }), null, 'no room: it stays away');
+  }
 });

@@ -17,6 +17,7 @@ import { FAKE_KEY, createFakeGeminiFetch } from './assets/fakeGemini.js';
 import { CharArtRunner } from './store/charArtRunner.js';
 import { getAvatars } from './data/index.js';
 import { configureSharpForServer } from './assets/sharpConfig.js';
+import { compressJson, createStatic } from './routes/static.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -42,7 +43,8 @@ export function createApp({ store, runner = new GameRunner(store), adminPassword
   const charArt = new CharArtRunner(store, artService, { log, throttleMs: charArtThrottleMs });
   app.locals.charArt = charArt;
 
-  app.use('/api', createSseRouter({ store, heartbeatMs }));
+  app.use('/api', createSseRouter({ store, heartbeatMs })); // first: the event stream is never compressed
+  app.use(['/api', '/admin/api'], compressJson());
   app.use('/api', createApiRouter({ store, runner, charArt, ...(rate.session ? { sessionRate: rate.session } : {}) }));
   const adminRouter = createAdminRouter({ store, runner, adminPassword, charArt, log: appLog, ...(rate.login ? { loginRate: rate.login } : {}) });
   app.use('/admin/api', adminRouter);
@@ -71,7 +73,7 @@ export function createApp({ store, runner = new GameRunner(store), adminPassword
   app.use(['/api', '/admin/api'], (req, res) => res.status(404).json({ error: '없는 API입니다.' }));
 
   app.get(['/admin', '/admin/'], (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
-  app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
+  app.use(createStatic(PUBLIC_DIR));
 
   // JSON error handler (bad JSON body etc.)
   // eslint-disable-next-line no-unused-vars
@@ -96,7 +98,7 @@ export async function startServer({
   assets,
   charArtFake = config.CHAR_ART_FAKE,
   rate = {},
-  cpuDelayMs, // Stage 9-C: CPU pacing (ms number or {spin, prompt, trade}); default CPU_DELAY_MS
+  cpuDelayMs, // CPU pacing after the shown part of the turn before (ms number = fixed, or {spin, prompt, trade, show}); default CPU_DELAY_MS
   trustProxy = config.TRUST_PROXY, // env TRUST_PROXY (off by default)
   finishedRoomTtlMs = config.FINISHED_ROOM_TTL_MS, // env FINISHED_ROOM_TTL_MS (3 days; 0 = keep)
   lobbyRoomTtlMs = config.LOBBY_ROOM_TTL_MS, // env LOBBY_ROOM_TTL_MS (7 days; 0 = keep)

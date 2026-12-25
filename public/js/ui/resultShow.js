@@ -29,6 +29,10 @@ import {
   appraisalRows,
   appraisalTotals,
   awardCards,
+  awardAdds,
+  awardGroupMs,
+  awardGroups,
+  awardLine,
   awardShowOrder,
   starTreasure,
   breakdownBars,
@@ -129,14 +133,17 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     box?.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
     box?.querySelector('[data-vote]:not([disabled])')?.focus({ preventScroll: true });
   });
+  // 「건너뛰기」 / 「MVP 투표하기」 with the keyboard: the button itself, not the 「next」 of the stage or of a highlight cut-in
+  for (const b of [skipBtn, voteBtn]) b.addEventListener('keydown', (ev) => (ev.key === 'Enter' || ev.key === ' ') && ev.stopPropagation());
   overlay.addEventListener('click', (ev) => {
     if (ev.target.closest('button:not(.talk-box), a')) return;
     S.show?.next();
   });
   document.addEventListener('keydown', (ev) => {
-    if (overlay.hidden || !S.show) return;
-    if (ev.key === 'Escape') skip();
+    if (!S.show) return;
+    if (ev.key === 'Escape') skip(); // also while a highlight cut-in is open
     else if (ev.key === 'Enter' || ev.key === ' ') {
+      if (overlay.classList.contains('under') || ev.target.closest?.('button, a, input, select, textarea')) return; // the cut-in / the button handles it
       ev.preventDefault();
       S.show.next();
     }
@@ -190,7 +197,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
       S.key = key;
       S.host = host;
       build(room, host);
-      if (autoplay && !sGet(watchedKey(room))) queueMicrotask(() => play());
+      if (autoplay && !sGet(watchedKey(room))) play(); // in the same frame: the ranking never shows before the show
       return;
     }
     update(room);
@@ -261,6 +268,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   }
 
   // ---------- ranking ----------
+  const nb = (t) => `<span class="nb">${esc(t)}</span>`; // a part of the sum never breaks inside
   function rankingHtml(rows, room, { titles = {}, full = false } = {}) {
     const bars = breakdownBars(rows);
     const routes = meta().board?.routes ?? {};
@@ -278,16 +286,17 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
           r.house > 0 ? `집 ${won(r.house)}` : '',
           r.treasures ? `보물 ${won(r.treasures)}` : '',
           r.awards > 0 ? `특별상 ${won(r.awards)}` : '',
-        ].filter(Boolean);
+        ]
+          .filter(Boolean)
+          .map(nb);
+        const titlesHtml = ts.length ? `<span class="rs-titles">${ts.map((t) => `<span class="rs-title" title="${esc(t.desc)}">${esc(t.icon)} ${esc(t.name)}</span>`).join('')}</span>` : '';
         const extra = full
-          ? `${rowExtras(r.raw, c) ?? ''}<span class="small muted">${parts.join(' · ')}${Number(r.goalBonus) ? ` · 골인 보너스 ${won(r.goalBonus)}` : ''}${r.place && Number(r.goalBonus) ? ` · ${r.place}번째 골인` : ''}${routesTxt ? ` · 루트 ${routesTxt}` : ''}</span>`
+          ? `<div class="rk-tags">${titlesHtml}${rowExtras(r.raw, c) ?? ''}</div><span class="small muted">${parts.join(' · ')}${Number(r.goalBonus) ? ` · ${nb(`${r.place ? `${r.place}번째 ` : ''}골인 보너스 ${won(r.goalBonus)}`)}` : ''}${routesTxt ? ` · ${nb(`루트 ${routesTxt}`)}` : ''}</span>`
           : `<span class="small muted">${parts.join(' · ')}</span>`;
         return `<li class="rank-row${r.rank === 1 ? ' first' : ''}${c?.isMe ? ' me' : ''}${mvp ? ' mvp' : ''}${full && i >= 3 ? ' rk-fold' : ''}" style="--k:${rows.length - 1 - i};${playerColorVars(playerColor(room, r.charId))}" data-char="${esc(r.charId)}">
           <span class="rk" title="${esc(medal(r.rank))}"><b>${r.rank}</b><small>위</small></span>
           <span class="rk-portrait">${c ? portraitHtml(c, { size: 64 }) : ''}</span>
-          <div class="rk-body"><div class="rk-head"><b>${esc(r.name)}</b>${mvp ? ' <span class="rs-crown" title="MVP">👑 MVP</span>' : ''} <small class="muted">${c ? ownerName(c) : ''}</small></div>${
-            ts.length ? `<span class="rs-titles">${ts.map((t) => `<span class="rs-title" title="${esc(t.desc)}">${esc(t.icon)} ${esc(t.name)}</span>`).join('')}</span>` : ''
-          }
+          <div class="rk-body"><div class="rk-head"><b>${esc(r.name)}</b>${mvp ? ' <span class="rs-crown" title="MVP">👑 MVP</span>' : ''} <small class="muted">${c ? ownerName(c) : ''}</small></div>
             <span class="rs-bar" role="img" aria-label="${esc(b.segments.map((s) => `${s.label} ${won(s.value)}`).join(', ') || '자산 없음')}">${b.segments
               .map((s) => `<i class="seg" style="--w:${s.pct}%;--c:${s.color}" title="${esc(`${s.icon} ${s.label} ${won(s.value)}`)}"></i>`)
               .join('')}${b.negative ? `<i class="seg neg" style="--w:${b.negPct}%" title="${esc(`빚 -${won(b.negative)}`)}"></i>` : ''}</span>
@@ -338,7 +347,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
 
   // ---------- podium ----------
   function podiumEntries(room) {
-    return S.rows.map((r) => ({ char: r.char ?? { id: r.charId, name: r.name, avatar: {} }, step: r.rank <= 3 ? r.rank : 0, rank: r.rank, total: r.total, crown: room.result?.mvp?.winner === r.charId }));
+    return S.rows.map((r) => ({ char: { ...(r.char ?? { id: r.charId, name: r.name, avatar: {} }), color: playerColor(room, r.charId) }, step: r.rank <= 3 ? r.rank : 0, rank: r.rank, total: r.total, crown: room.result?.mvp?.winner === r.charId }));
   }
 
   function podium2dHtml(room) {
@@ -349,7 +358,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
       const k = step.rows.length;
       return `<div class="pd2-col p${place}"><div class="pd2-figs${k > 1 ? ' multi' : ''}">${step.rows
         .map(
-          (r) => `<div class="pd2-fig${r.char?.isMe ? ' me' : ''}" data-char="${esc(r.charId)}">${mvp === r.charId ? '<span class="pd2-crown" title="MVP">👑</span>' : ''}<span class="pd2-av">${
+          (r) => `<div class="pd2-fig${r.char?.isMe ? ' me' : ''}" data-char="${esc(r.charId)}" style="${playerColorVars(playerColor(room, r.charId))}">${mvp === r.charId ? '<span class="pd2-crown" title="MVP">👑</span>' : ''}<span class="pd2-av">${
             r.char ? portraitHtml(r.char, { size: k > 1 ? (k > 2 ? 54 : 74) : place === 1 ? 138 : 112, crop: 'fit' }) : ''
           }</span><b class="pd2-name">${esc(r.name)}</b><small class="pd2-total">${esc(won(r.total))}</small></div>`,
         )
@@ -364,9 +373,9 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   function createPodiumView(room) {
     const el = document.createElement('div');
     el.className = 'rs-podium-view';
-    const view = { el, is3d: false, pd: null };
+    const view = { el, is3d: false, pd: null, shot: 'page' };
     const top = S.rows.filter((r) => r.rank <= 3);
-    const caption = `<p class="rs-podium-cap">${top.map((r) => `${medal(r.rank)} ${esc(r.name)} ${esc(won(r.total))}`).join(' · ')}</p>`;
+    const caption = `<p class="rs-podium-cap">${top.map((r) => nb(`${medal(r.rank)} ${r.name} ${won(r.total)}`)).join(' · ')}</p>`;
     const as2d = () => {
       view.is3d = false;
       el.classList.remove('is3d');
@@ -380,7 +389,8 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
       import('../scene/podium3d.js')
         .then(({ createPodium3D }) => {
           if (!el.isConnected && !el.parentNode) return;
-          view.pd = createPodium3D(el.querySelector('canvas'), { defs: meta(), entries: podiumEntries(room), reducedMotion: reduced() });
+          view.pd = createPodium3D(el.querySelector('canvas'), { defs: meta(), entries: podiumEntries(room), reducedMotion: reduced(), mascots: false }); // the MCs have their own places
+          view.pd.setShot(view.shot);
           if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug')) globalThis.__podium3d = view.pd;
         })
         .catch((err) => {
@@ -396,6 +406,10 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
         void c?.offsetWidth;
         c?.classList.add('party');
       }
+    };
+    view.setShot = (kind) => {
+      view.shot = kind;
+      view.pd?.setShot(kind);
     };
     view.setCrown = (charId) => {
       view.pd?.setCrown(charId);
@@ -511,7 +525,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     voteBtn.hidden = !showVote;
     overlay.classList.toggle('has-vote', showVote); // phones: the pill sits at the bottom → the MC booth moves above it
     if (showVote) {
-      voteBtn.textContent = `👑 MVP 투표하기${st.closesAt ? ` · ${countdownText(st.closesAt - t)}` : ''}`;
+      voteBtn.innerHTML = `👑 <span class="rv-long">MVP </span>투표<span class="rv-long">하기</span>${st.closesAt ? ` · ${countdownText(st.closesAt - t)}` : ''}`;
       voteBtn.classList.toggle('urgent', !!st.closesAt && st.closesAt - t < 20000);
     }
   }
@@ -582,8 +596,15 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   }
 
   /** The stage of a step: sign text (+ colour), dots, an empty middle. The line-up stays (hidden with `line: false`). */
-  function setStage(title, steps, i, { sign = '', line = true, cap = '' } = {}) {
-    overlay.hidden = false;
+  function setStage(title, steps, i, { sign = '', line = true, cap = '', step = steps[i]?.id ?? '' } = {}) {
+    if (overlay.hidden) {
+      // the curtain is closed in the first frame and opens on the stage
+      overlay.classList.remove('opening');
+      overlay.hidden = false;
+      void overlay.offsetWidth;
+      overlay.classList.add('opening');
+    }
+    overlay.classList.remove('under');
     document.body.classList.add('rshow-open');
     $o.sign.className = `gx-sign rshow-sign ${sign}`;
     void $o.sign.offsetWidth;
@@ -595,7 +616,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     if (line) ensureLine();
     $o.line.hidden = !line;
     overlay.classList.remove('dim');
-    overlay.dataset.step = steps[i]?.id ?? '';
+    overlay.dataset.step = step;
   }
   function caption(html) {
     $o.cap.innerHTML = html;
@@ -641,6 +662,11 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
 
   // ---------- 「집계 중」 ----------
   const TALLY_TEXT = { cash: '현금에서 빚을 뺀 금액!', house: '노년 시세로 계산한 집값!', items: '아이템을 되팔면 얼마?' };
+  const TALLY_SAY = {
+    cash: { speaker: 'bomi', line: '먼저 현금에서 빚을 뺍니다.', pose: 'mic' },
+    house: { speaker: 'hoya', line: '집값은 얼마나 됐을까멍?', expression: 'surprise' },
+    items: { speaker: 'bomi', line: '아이템은 되파는 값으로 계산합니다.' },
+  };
   function tallyArt(key, id) {
     const c = charsOf(S.room).find((x) => x.id === id);
     if (key === 'house') {
@@ -650,6 +676,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     if (key === 'items') return { html: itemsOf(c, meta()).slice(0, 3).map((i) => itemIconHtml(i.id, { art: artFor('item', i.id), meta: meta() })).join('') || '🛍️', name: '' };
     return { html: '<span class="pc-emoji">💰</span>', name: '' };
   }
+  const TALLY_ROOM_MS = 420; // > the size transition of `.ct-spot` (result.css)
   /** The phases that play on their own (cash, house, items): everybody's card pops at once and drops into the counter. */
   async function playTally(tk, steps, i) {
     const line = ensureLine();
@@ -662,7 +689,11 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
         for (const a of p.adds) line.add(a.charId, a.value, { ms: 0 });
         continue;
       }
-      setStage('집계 중!', steps, i, { sign: 'pink', cap: `<b class="cap-tab">${p.icon} ${esc(p.label)}</b>${esc(TALLY_TEXT[key])}` });
+      const opening = overlay.dataset.step !== 'tally';
+      setStage('집계 중!', steps, i, { step: 'tally', sign: 'pink', cap: `<b class="cap-tab">${p.icon} ${esc(p.label)}</b>${esc(TALLY_TEXT[key])}` });
+      sayMc([TALLY_SAY[key]], `tally-${key}`);
+      if (opening) await tk.wait(TALLY_ROOM_MS); // the figures shrink first: the cards need the room below the caption
+      if (tk.cancelled) return;
       p.adds.forEach((a, k) =>
         setTimeout(() => {
           if (tk.cancelled) return;
@@ -740,7 +771,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   }
 
   async function stepHighlights(room, step, chars, tk) {
-    overlay.hidden = true;
+    overlay.classList.add('under'); // the stage stays behind the cut-ins (and between two of them), not the result page
     const byId = new Map(charsOf(room).map((c) => [c.id, c]));
     for (const sl of step.slides) {
       if (tk.cancelled) return;
@@ -766,6 +797,8 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
           currentId: sl.charId,
           era: `${sl.name}의 인생 ${sl.index + 1}/${sl.count}`,
           autoMs: sl.ms,
+          ref: sl.ref,
+          amount,
           characters: chars,
         },
         { onClose: (r) => (auto = r === 'auto') },
@@ -816,28 +849,34 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   async function stepAwards(room, step, steps, i, tk) {
     const line = ensureLine();
     setStage('특별상!', steps, i, { sign: 'gold' });
-    const cards = awardShowOrder(step.cards); // the biggest prize last, with the server's lines about it
-    sayMc([{ speaker: 'bomi', line: '시상식을 시작합니다. 상금도 총자산에 들어갑니다.', pose: 'mic' }], 'awards-open');
+    const groups = awardGroups(awardShowOrder(step.cards)); // up to three at once, the biggest prize alone at the end
+    const ms = awardGroupMs(groups.length);
     const done = new Set();
-    for (const a of cards) {
+    for (const [k, g] of groups.entries()) {
       if (tk.cancelled || tk.skipStep) break;
-      const ids = a.winners.map((w) => w.charId);
-      $o.body.innerHTML = `<div class="aw-card"><span class="aw-ic" aria-hidden="true">${esc(a.icon)}</span><span class="aw-txt"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${a.line ? `<q>${esc(a.line)}</q>` : ''}</span><span class="aw-who">${esc(a.winners.map((w) => w.name).join(' · '))}</span></div>`;
-      line.hot(ids);
+      const star = k === groups.length - 1;
+      const adds = awardAdds(g);
+      $o.body.innerHTML = `<div class="aw-row${g.length > 1 ? ' many' : ''}">${g
+        .map(
+          (a, i) => `<div class="aw-card" style="--i:${i}"><span class="aw-ic" aria-hidden="true">${esc(a.icon)}</span><span class="aw-txt"><b>${esc(a.name)}</b>${a.desc ? `<small>${esc(a.desc)}</small>` : ''}${star && a.line ? `<q>${esc(a.line)}</q>` : ''}</span><span class="aw-who">${esc(a.winners.map((w) => w.name).join(' · '))}</span></div>`,
+        )
+        .join('')}</div>`;
+      line.hot(adds.map((x) => x.charId));
       sfx('stamp');
-      await tk.wait(520);
+      const server = star ? linesFor(room, 'awards') : [];
+      sayMc(server.length ? server : [awardLine(g, k)], `awards-${k}`);
+      await tk.wait(480);
       if (tk.cancelled) return;
-      for (const id of ids) {
-        if (a.bonus) {
-          line.pop(id, `<span class="pc-emoji">${esc(a.icon)}</span>`, { amount: a.bonus, cls: 'small' });
-          line.add(id, a.bonus, { ms: 600 });
+      for (const x of adds) {
+        if (x.bonus) {
+          line.pop(x.charId, x.icons.map((ic) => `<span class="pc-emoji">${esc(ic)}</span>`).join(''), { amount: x.bonus, cls: 'small' });
+          line.add(x.charId, x.bonus, { ms: 600 });
         }
-        line.act(id, { expression: 'joy', pose: 'cheer' });
+        line.act(x.charId, { expression: 'joy', pose: 'cheer' });
       }
       sfx('coins');
-      if (a === cards.at(-1)) sayMc(linesFor(room, 'awards'), 'awards');
-      done.add(a);
-      await tk.wait(1680);
+      for (const a of g) done.add(a);
+      await tk.wait(ms - 480);
       line.clear();
     }
     if (tk.cancelled) return;
@@ -847,7 +886,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     line.hot();
     $o.body.innerHTML = '';
     if (Object.values(step.titles).some((t) => t.length)) {
-      setStage('인생 칭호', steps, i, { sign: 'green', cap: '<b class="cap-tab">🎖️ 칭호</b>이런 인생을 살았다고 합니다!' });
+      setStage('인생 칭호', steps, i, { step: 'titles', sign: 'green', cap: '<b class="cap-tab">🎖️ 칭호</b>이런 인생을 살았다고 합니다!' });
       line.titles(step.titles);
       sfx('sparkle');
       await tk.wait(3000);
@@ -860,7 +899,7 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     settle();
     line.titles();
     const groups = revealGroups(S.rows);
-    sayMc([...linesFor(room, 'last'), ...linesFor(room, 'penalty')], 'ranking');
+    sayMc([{ speaker: 'bomi', line: '최종 순위를 발표하겠습니다.', pose: 'mic' }], 'ranking-open');
     overlay.classList.add('dim');
     const waits = revealDelays(groups.length, step.ms - 1800);
     let roll = null;
@@ -881,6 +920,9 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
       }
       if (!first) caption(`<b class="cap-tab">${g.rank}위</b>${esc(g.rows.map((r) => r.name).join(' · '))} · ${esc(won(g.rows[0].total))}`);
       sfx(first ? 'slam' : 'stamp');
+      // the MCs speak about the one who is on the stage right now: the penalty with the last place, the congratulations with the first
+      if (first) sayMc(linesFor(room, 'winner'), 'winner');
+      else if (k === 0) sayMc([...linesFor(room, 'last'), ...linesFor(room, 'penalty')], 'last');
     }
     roll?.stop?.();
     overlay.classList.remove('dim');
@@ -896,12 +938,13 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
   async function stepPodium(room, step, steps, i, tk) {
     setStage('최종 결과', steps, i, { sign: 'gold', line: false });
     const win = S.rows.filter((r) => r.rank === 1);
-    $o.body.innerHTML = `${confettiHtml(60, { seed: 11 })}<div class="rs-podium-stage"></div><div class="win-card"><span class="gx-lettering gold play" data-t="우승!">우승!</span><b>${esc(win.map((r) => r.name).join(' · '))}</b>${moneyHtml(win[0]?.total ?? 0, { cls: 'big' })}</div>`;
+    $o.body.innerHTML = `${confettiHtml(60, { seed: 11 })}<div class="rs-podium-stage${S.podium?.is3d ? ' is3d' : ''}"></div><div class="win-card"${win.length === 1 ? ` style="${playerColorVars(playerColor(room, win[0].charId))}"` : ''}><span class="gx-lettering gold play" data-t="우승!">우승!</span><b>${esc(win.map((r) => r.name).join(' · '))}</b>${moneyHtml(win[0]?.total ?? 0, { cls: 'big' })}</div>`;
     if (S.podium) $o.body.querySelector('.rs-podium-stage').appendChild(S.podium.el);
+    S.podium?.setShot('show');
     S.podium?.celebrate();
     sfx('victory');
     sfx('confetti', { delay: 0.35 });
-    sayMc(linesFor(room, 'winner'), 'podium');
+    sayMc(linesFor(room, 'winner'), 'winner');
     await tk.wait(step.ms);
   }
 
@@ -927,12 +970,13 @@ export function createResultScreen({ getMeta, cutin, act, toast = () => {}, rowE
     S.show = null;
     skipBtn.hidden = true;
     voteBtn.hidden = true;
-    overlay.classList.remove('has-vote');
+    overlay.classList.remove('has-vote', 'under', 'opening');
     if (tk) cutin.hide();
     overlay.hidden = true;
     document.body.classList.remove('rshow-open');
     const slot = S.host?.querySelector('[data-rs="podium"]');
     if (slot && S.podium && S.podium.el.parentNode !== slot) slot.appendChild(S.podium.el);
+    S.podium?.setShot('page');
     dropStage();
     if (tk) soundScene('ending');
     if (finished && tk) S.podium?.celebrate();

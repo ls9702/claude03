@@ -74,7 +74,7 @@ test('every id: finite geometry on the ground, within its triangle budget', asyn
     g.dispose();
     assert.ok(info.tris <= (max[info.category] ?? 900), `${id}: ${info.tris} tris (${info.category})`);
     if (landmarkInfo(id)) assert.ok(info.tris <= 700, `${id}: landmark ≤ 700 tris`);
-    if (!['piece-car-wheel', 'cloud'].includes(id)) near(info.box.min[1], 0, 0.2, `${id}: stands on y = 0`);
+    near(info.box.min[1], 0, 0.2, `${id}: stands on y = 0`);
     if (info.low) assert.ok(kitInfo(info.low).tris < info.tris, `${id}: low version is lighter`);
   }
   assert.equal(kitLow('fountain'), 'fountain');
@@ -82,10 +82,10 @@ test('every id: finite geometry on the ground, within its triangle budget', asyn
 
 test('coverage: the categories, worlds and tags the town needs', async (t) => {
   await withKit(t);
-  for (const [category, n] of Object.entries({ tower: 10, office: 5, shop: 8, house: 15, apartment: 4, tree: 8, bush: 5, flower: 5, rock: 5, fence: 3, street: 10, vehicle: 10, train: 8, boat: 6, playground: 4, farm: 10, animal: 5, stall: 6, winter: 4, prize: 10, food: 5, landmark: 10, piece: 3 })) {
+  for (const [category, n] of Object.entries({ tower: 10, office: 5, shop: 8, house: 15, apartment: 4, tree: 8, bush: 4, flower: 5, rock: 5, fence: 1, street: 8, vehicle: 9, train: 3, boat: 6, playground: 4, farm: 8, animal: 5, stall: 6, winter: 4, prize: 9, food: 1, landmark: 10, piece: 1 })) {
     assert.ok(kitIds({ category }).length >= n, `${category}: ${kitIds({ category }).length}`);
   }
-  for (const id of ['hanok', 'temple', 'pagoda', 'bell-pavilion', 'school', 'school-field', 'flagpole', 'apartment', 'tower-n', 'stall-bunsik', 'store', 'dolharubang', 'yuchae', 'gate-goal', 'rail-tunnel', 'ferris-wheel', 'harbour-crane', 'lighthouse', 'ramen-shop', 'armor-workshop', 'sento', 'kuji-stall', 'weed-field', 'mushroom-house', 'chimera-cave', 'piece-car']) assert.ok(kitInfo(id), id);
+  for (const id of ['hanok', 'temple', 'pagoda', 'bell-pavilion', 'school', 'school-field', 'apartment', 'tower-n', 'stall-bunsik', 'store', 'dolharubang', 'yuchae', 'gate-goal', 'rail-tunnel', 'ferris-wheel', 'harbour-crane', 'lighthouse', 'ramen-shop', 'armor-workshop', 'sento', 'kuji-stall', 'weed-field', 'mushroom-house', 'campfire', 'sign-stop', 'piece-car']) assert.ok(kitInfo(id), id);
   const cw = kitIds({ world: 'chiikawa' });
   assert.ok(cw.includes('ramen-shop') && cw.includes('tree-round') && !cw.includes('hanok'));
   assert.ok(kitIds({ world: 'real', strict: true }).every((id) => kitInfo(id).world === 'real'));

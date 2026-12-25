@@ -47,6 +47,7 @@ export const PACKS = {
   plat: kenney('Platformer Kit', 'Platformer Kit 4.1', { '1c': C.gold, '3c': C.brown, '4c': C.bark, '6d': C.black, '0b': C.gold, '2b': slot('body', C.red), '7d': C.steel, '2c': C.white, '5c': C.cream }),
   pirate: kenney('Pirate Kit', 'Pirate Kit 2.1', { '1c': slot('leaf', C.leaf), '5d': C.brown, '6d': C.bark }),
   arcade: kenney('Mini Arcade', 'Mini Arcade 1.2', { '1d': C.black, '3d': C.steel, '4d': C.white, '4c': slot('body', C.red), glass: '#8fdcff', '0b': C.purple, '0d': C.dark, '2c': C.yellow, '5c': C.blue, '3c': C.orange, '7c': C.purple, '1c': C.leaf }),
+  pet: kenney('Cube Pets', 'Cube Pets 2.0', {}),
   food: kenney('Food Kit', 'Food Kit 2.0', { '7d': C.white, '4c': C.leaf, '5c': C.yellow, '7c': C.red, '1d': C.black, '6c': C.orange, '4d': C.dark, '6d': C.steel, '0d': C.pink }),
   kaycity: { match: /KayKit-City-Builder-Bits.*\/gltf\//, title: 'KayKit City Builder Bits 1.0', paint: { '2a': slot('trim', C.cream, 0.5), '1a': C.white, '0d': C.glass, '1d': C.deepGlass, '6b': C.glass, '6a': C.brown, '5a': C.brown, '5b': C.sand, '5c': C.cream, '3b': C.yellow, '7b': C.dark, '4a': C.black, '4b': C.red } },
   kaymed: { match: /KayKit-Medieval-Hexagon.*\/gltf\//, title: 'KayKit Medieval Hexagon Pack 1.0', paint: { '1a': slot('wall', C.white, 0.5), '1d': slot('roof', C.red, 0.9), '6a': slot('wood', C.brown, 0.8), '5a': C.tan, '5b': C.sand, '2a': C.stone, '3a': C.dark, '4a': C.black, '6b': C.glass, '0b': '#6fd6ff', '2c': slot('rock', C.rock, 0.9), '2b': C.soil, '0c': C.lime, '6c': C.red } },
@@ -60,7 +61,6 @@ const BACK = { yaw: 180 };
 
 // city towers: footprint ≈ 3, 6–9 high; glassy, front +z
 for (const [k, h] of [['a', 6.4], ['b', 9], ['c', 7.6], ['d', 8.6], ['e', 8]]) m(`tower-${k}`, `city/building-skyscraper-${k}`, { h }, 640, 'tower', { ...BACK, variants: 'tower', eras: ['young', 'middle_age'], tags: ['city', 'glass'] });
-m('tower-m', 'city/building-m', { h: 7 }, 900, 'tower', { ...BACK, variants: 'office', eras: ['young', 'middle_age'], tags: ['city', 'hotel'], paint: { '0b': slot('roof', C.teal, 0.9) } });
 // plain blocks for the far skyline
 const FAR = { '3c': slot('wall', C.white, 0.5), '0c': slot('glass', C.sky, 0.6) };
 for (const [k, h] of [['a', 7.5], ['b', 9], ['d', 6.5], ['f', 8], ['g', 7.5], ['h', 7], ['l', 7], ['m', 8]]) m(`sky-${k}`, `city/low-detail-building-${k}`, { h }, 190, 'tower', { variants: 'skyline', tags: ['far', 'city'], paint: FAR });
@@ -72,8 +72,6 @@ m('office-e', 'city/building-e', { w: 4.6 }, 700, 'office', { ...BACK, variants:
 m('office-i', 'city/building-i', { h: 4.8 }, 860, 'office', { ...BACK, variants: 'office', tags: ['city', 'shopfront'] });
 m('office-l', 'city/building-l', { h: 5.8 }, 900, 'office', { ...BACK, variants: 'office', tags: ['city', 'shopfront'] });
 // shop streets
-m('shop-f', 'city/building-f', { h: 4.6 }, 780, 'shop', { ...BACK, variants: 'shop', tags: ['city'] });
-m('shop-g', 'city/building-g', { h: 4.6 }, 780, 'shop', { ...BACK, variants: 'shop', tags: ['city'] });
 m('shop-h', 'city/building-h', { h: 3.8 }, 640, 'shop', { ...BACK, variants: 'shop', tags: ['city'], paint: { '1c': slot('wall', C.white, 0.5), '3c': slot('base', C.cream, 0.5) } });
 m('shop-k', 'city/building-k', { w: 5.2 }, 1000, 'shop', { ...BACK, variants: 'shop', tags: ['city', 'wide'] });
 const STRIPES = { '1c': slot('awning', C.red), '6c': slot('awning', C.red) };
@@ -95,29 +93,17 @@ m('cottage-b', 'kaymed/building_home_B_red', { w: 2.4 }, 640, 'house', { variant
 m('warehouse-a', 'ind/building-s', { w: 5.6 }, 520, 'industrial', { ...BACK, variants: 'warehouse', tags: ['harbour'] });
 m('warehouse-b', 'ind/building-i', { w: 3.4 }, 480, 'industrial', { ...BACK, variants: 'warehouse', tags: ['harbour'] });
 m('factory', 'ind/building-k', { w: 4.6 }, 480, 'industrial', { ...BACK, variants: 'warehouse', tags: ['works'] });
-m('chimney', 'ind/chimney-medium', { h: 5 }, 150, 'industrial', { paint: { '3c': C.white, '1b': slot('accent', C.red), '0c': C.stone }, tags: ['works'] });
-m('tank', 'ind/detail-tank', { w: 2 }, 150, 'industrial', { paint: { '1b': slot('accent', C.white, 0.6), '0c': C.steel }, tags: ['harbour'] });
 // street furniture (street lamps ≈ 2.4 high)
 m('lamp-street', 'road/light-curved', { h: 2.5 }, 80, 'street', { yaw: 180, tags: ['lamp'] });
-m('lamp-double', 'road/light-curved-double', { h: 2.5 }, 120, 'street', { tags: ['lamp'] });
 m('lamp-old', 'town/lantern', { h: 2 }, 140, 'street', { paint: { '1c': slot('body', C.navy), '7d': slot('body', C.navy) }, tags: ['lamp', 'park'] });
-m('traffic-light', 'road/traffic-light', { h: 2.1 }, 180, 'street', { yaw: 90 });
 m('sign-stop', 'road/road-sign-stop', { h: 1.5 }, 90, 'street', { yaw: 90, tags: ['sign'] });
-m('sign-highway', 'road/sign-highway', { h: 2.6 }, 150, 'street', { yaw: 90, tags: ['sign'] });
 m('cone', 'road/construction-cone', { h: 0.45 }, 60, 'street');
-m('barrier', 'road/construction-barrier', { h: 0.6 }, 60, 'street', { yaw: 90, paint: { '3c': C.white } });
-m('pole', 'road/electricity-pole-single', { h: 3.4 }, 130, 'street', { yaw: 90, tags: ['wire'] });
-m('dumpster', 'kaycity/dumpster', { w: 1 }, 110, 'street', { paint: { '2c': slot('body', C.deepLeaf) } });
-m('hydrant', 'kaycity/firehydrant', { h: 0.55 }, 90, 'street');
 m('bench', 'fair/bench', { w: 1.2 }, 98, 'street', { ...BACK, tags: ['park'] });
 m('trash', 'fair/trash', { h: 0.6 }, 70, 'street', { tags: ['park'] });
 m('parasol', 'city/detail-parasol-a', { h: 1.5 }, 90, 'street', { paint: { '0b': slot('awning', C.red), '0c': C.steel, '1c': C.dark, '3c': C.white }, tags: ['park', 'beach'] });
 m('fountain', 'town/fountain-square-detail', { w: 3 }, 280, 'park', { tags: ['park'] });
 m('planter', 'sub/planter', { w: 1.3 }, 170, 'park', { paint: { '0c': C.cream }, tags: ['park'] });
-m('fence', 'sub/fence', { w: 1.6 }, 60, 'fence', { paint: { '4c': slot('body', C.brown) } });
 m('fence-white', 'nature/fence_simple', { w: 1.6 }, 60, 'fence', { paint: { wood: slot('body', C.white), woodDark: slot('body', C.white) } });
-m('fence-planks', 'nature/fence_planks', { w: 1.6 }, 90, 'fence', { paint: { wood: slot('body', C.tan) } });
-m('park-gate', 'fair/park-entrance', { w: 6 }, 620, 'park', { tags: ['fair', 'gate'], paint: { '3d': slot('roof', C.sky), '2c': C.yellow } });
 // vehicles: length ≈ 1.7–2.6, front +z, wheels baked in; `body` is the paint
 const car = (id, src, d, t, body, extra = {}) => m(id, `car/${src}`, { d }, t, 'vehicle', { ...extra, drop: 0.05, colorW: 7, paint: { ...Object.fromEntries(body.map((s) => [s, slot('body', extra.color ?? C.red, 0.5)])), ...extra.paint }, tags: ['car', ...(extra.tags ?? [])] });
 car('car-sedan', 'sedan', 1.75, 460, ['6b'], { variants: 'car' });
@@ -126,22 +112,12 @@ car('car-suv', 'suv', 1.8, 480, ['3b'], { variants: 'car', color: C.leaf });
 car('car-van', 'van', 1.9, 460, ['7b'], { variants: 'car', color: C.sky });
 car('car-pickup', 'truck', 2, 480, ['3b'], { variants: 'car', color: C.teal });
 car('car-taxi', 'taxi', 1.75, 460, ['4b'], { color: '#ffb51f', tags: ['taxi'] });
-car('car-police', 'police', 1.9, 500, ['6c'], { color: C.white, paint: { '3c': C.navy }, tags: ['service'] });
-car('car-ambulance', 'ambulance', 2.1, 500, ['6b'], { color: C.red, tags: ['service'] });
-car('car-fire', 'firetruck', 2.4, 500, ['6b'], { color: '#e8332b', tags: ['service'] });
 car('car-delivery', 'delivery', 2.1, 480, ['3b'], { variants: 'car', color: C.orange, tags: ['truck'] });
-car('car-garbage', 'garbage-truck', 2.3, 500, ['3b'], { color: C.lime, tags: ['truck', 'service'] });
 car('tractor', 'tractor', 1.7, 500, ['4b'], { color: C.red, tags: ['farm'] });
 // railway: track piece 2 long, trains ≈ 3.2–4.2 long, front +z, wheels on y = 0 (put them at rail height 0.16)
 const train = (id, src, d, t, paint = {}, extra = {}) => m(id, `train/${src}`, { d }, t, 'train', { drop: 0.05, paint, ...extra });
-train('train-steam', 'train-locomotive-c', 3.4, 700, { '1b': slot('body', '#2f3b57'), '2d': C.red }, { variants: 'car' });
 train('train-red', 'train-locomotive-b', 3.2, 560, { '2d': slot('body', C.red) }, { variants: 'car' });
-train('train-coal', 'train-carriage-coal', 3.3, 380, { '5d': slot('body', C.brown) });
-train('train-container', 'train-carriage-container-red', 3.3, 420, { '2d': slot('body', C.sky) }, { variants: 'car', drop: 0.16 });
-train('train-lumber', 'train-carriage-lumber', 3.3, 400);
-train('train-ktx', 'train-electric-bullet-a', 3.8, 620, { '1b': slot('body', C.blue), '1d': C.white }, { tags: ['ktx'] });
 train('train-metro', 'train-electric-city-a', 3.2, 460, { '2d': slot('body', C.red) }, { variants: 'car', tags: ['metro'] });
-m('rail', 'train/track-detailed', { d: 2 }, 110, 'train', { tags: ['track'], paint: { '7d': C.slate } });
 // water
 m('boat-row', 'boat/boat-row-small', { d: 1.7 }, 130, 'boat', { tags: ['harbour', 'beach'] });
 m('boat-sail', 'boat/boat-sail-a', { h: 3.2 }, 260, 'boat', { variants: 'car', paint: { '5c': slot('body', C.red) }, tags: ['harbour', 'beach'] });
@@ -150,8 +126,6 @@ m('boat-fishing', 'boat/boat-fishing-small', { d: 2.9 }, 230, 'boat', { variants
 m('boat-tug', 'boat/boat-tug-c', { d: 2.6 }, 190, 'boat', { variants: 'car', paint: { '3c': slot('body', C.yellow) }, tags: ['harbour'] });
 m('boat-house', 'boat/boat-house-c', { d: 4 }, 340, 'boat', { variants: 'car', paint: { '6c': slot('body', C.teal) }, tags: ['harbour'] });
 m('ship-cargo', 'boat/ship-cargo-a', { d: 9 }, 700, 'boat', { tags: ['harbour', 'big'], paint: { '3d': slot('body', C.navy), '5c': C.red } });
-m('ship-liner', 'boat/ship-ocean-liner-small', { d: 9.5 }, 900, 'boat', { tags: ['harbour', 'big'], paint: { '3d': slot('body', C.navy), '6d': C.red, '2d': C.navy, '0c': C.sand } });
-m('buoy', 'boat/buoy', { h: 0.9 }, 90, 'boat', { tags: ['harbour', 'beach'] });
 m('container', 'boat/cargo-container-a', { d: 1.9 }, 90, 'boat', { variants: 'car', paint: { '5c': slot('body', C.red) }, tags: ['harbour'] });
 // stalls and fairs
 m('stall-market', 'town/stall-red', { w: 1.7 }, 230, 'stall', { yaw: 90, variants: 'awning', tags: ['market'] });
@@ -163,10 +137,8 @@ m('claw-machine', 'arcade/claw-machine', { h: 1.5 }, 260, 'stall', { variants: '
 m('prize-wheel', 'arcade/prize-wheel', { h: 1.7 }, 200, 'stall', { tags: ['fair'], paint: { '1d': C.red } });
 // farm and countryside
 m('windmill', 'kaymed/building_windmill_red', { h: 5.2 }, 860, 'farm', { variants: 'cottage', tags: ['cottage'], drop: 0.12 });
-m('watermill', 'town/watermill', { h: 2.4 }, 380, 'farm', { tags: ['cottage'], full: true });
 m('well', 'kaymed/building_well_red', { w: 1.3 }, 260, 'farm', { variants: 'cottage', tags: ['cottage'] });
 m('crop-leaf', 'nature/crops_leafsStageA', { h: 0.5 }, 76, 'farm', { tags: ['crop'], full: true });
-m('crop-carrot', 'nature/crop_carrot', { h: 0.5 }, 90, 'farm', { tags: ['crop'], full: true });
 m('crop-wheat', 'nature/crops_wheatStageB', { h: 0.8 }, 140, 'farm', { tags: ['crop'], paint: { woodInner: slot('leaf', '#f6c944', 0.9), _defaultMat: '#f6c944' }, full: true });
 m('soil-row', 'nature/crops_dirtDoubleRow', { w: 2 }, 70, 'farm', { tags: ['crop'] });
 m('pumpkin', 'food/pumpkin', { w: 0.55 }, 110, 'farm', { tags: ['crop', 'autumn'] });
@@ -179,60 +151,49 @@ m('rock-a', 'nature/stone_largeA', { w: 1.2 }, 80, 'rock');
 m('rock-b', 'nature/stone_largeB', { w: 1.3 }, 85, 'rock', { paint: { _defaultMat: slot('rock', C.white) } });
 m('rock-c', 'nature/stone_tallC', { h: 1.1 }, 40, 'rock', { paint: { _defaultMat: slot('rock', C.white) } });
 m('rock-tall', 'nature/stone_tallA', { h: 1.8 }, 120, 'rock', { paint: { _defaultMat: slot('rock', C.white) } });
-m('rock-grass', 'nature/rock_largeC', { w: 1.6 }, 72, 'rock', { paint: { dirt: slot('rock', C.sand), grass: C.lime } });
-m('mountain-a', 'kaymed/mountain_A', { w: 6 }, 120, 'rock', { tags: ['far'] });
 m('mountain-b', 'kaymed/mountain_B', { w: 6 }, 120, 'rock', { tags: ['far'] });
 m('mountain-c', 'kaymed/mountain_C', { w: 6.5 }, 180, 'rock', { tags: ['far'] });
+m('stump-old', 'nature/stump_oldTall', { h: 0.9 }, 80, 'forest');
+m('campfire', 'nature/campfire_logs', { w: 0.95 }, 150, 'forest', { full: true, tags: ['camp'] });
 m('stump', 'nature/stump_round', { w: 0.6 }, 50, 'forest');
 m('logs', 'nature/log_stack', { d: 1.3 }, 120, 'forest');
 m('mushroom', 'nature/mushroom_red', { h: 0.5 }, 48, 'forest', { full: true });
 m('mushrooms', 'nature/mushroom_redGroup', { h: 0.6 }, 130, 'forest', { full: true, world: 'chiikawa' });
 m('tent', 'nature/tent_smallOpen', { d: 2 }, 160, 'forest', { variants: 'awning', full: true, tags: ['camp'] });
 m('signpost', 'nature/sign', { h: 0.95 }, 44, 'forest', { ...BACK, tags: ['sign'] });
-m('bridge', 'nature/bridge_wood', { w: 2.4 }, 180, 'forest', { tags: ['water'] });
-m('canoe', 'nature/canoe', { d: 1.9 }, 140, 'boat', { tags: ['beach'], full: true });
 m('lily', 'nature/lily_large', { w: 0.8 }, 70, 'flower', { tags: ['water'], full: true });
 m('flower-tulip', 'nature/flower_redA', { h: 0.42 }, 76, 'flower', { variants: 'flower', full: true });
 m('flower-daisy', 'nature/flower_yellowC', { h: 0.34 }, 78, 'flower', { variants: 'flower', full: true });
 m('flower-bell', 'nature/flower_purpleB', { h: 0.4 }, 90, 'flower', { variants: 'flower', full: true });
 m('palm', 'nature/tree_palmShort', { h: 2.9 }, 170, 'tree', { tags: ['palm', 'beach'], full: true });
 m('palm-bend', 'pirate/palm-bend', { h: 3.2 }, 180, 'tree', { tags: ['palm', 'beach'], full: true });
-m('dock', 'pirate/structure-platform-dock', { w: 2 }, 200, 'boat', { tags: ['harbour', 'beach'] });
+// animals (ready-made ones only: nobody models creatures here)
+for (const [k, w] of [['cow', 0.95], ['pig', 0.8], ['bunny', 0.55], ['chick', 0.45], ['dog', 0.7]]) m(k, `pet/animal-${k}`, { w }, 260, 'animal', { tags: ['farm'] });
 // winter and presents
 m('snowman', 'holiday/snowman-hat', { h: 1.35 }, 260, 'winter', { tags: ['snow'] });
 m('snow-pile', 'holiday/snow-pile', { w: 1.3 }, 90, 'winter', { tags: ['snow'] });
 m('sled', 'holiday/sled', { d: 1.2 }, 130, 'winter', { tags: ['snow'] });
 m('tree-xmas', 'holiday/tree-decorated', { h: 3 }, 420, 'winter', { drop: 0.03, tags: ['snow', 'party'] });
-m('candy-cane', 'holiday/candy-cane-red', { h: 0.9 }, 84, 'winter', { tags: ['party'] });
 m('gift-cube', 'holiday/present-a-cube', { h: 0.65 }, 140, 'prize', { variants: 'car', paint: { '0c': slot('body', C.red), '3d': slot('ribbon', C.yellow) }, tags: ['party'] });
-m('gift-flat', 'holiday/present-a-rectangle', { w: 0.8 }, 140, 'prize', { variants: 'car', paint: { '0c': slot('body', C.sky), '3d': slot('ribbon', C.white) }, tags: ['party'] });
 m('gift-round', 'holiday/present-a-round', { h: 0.65 }, 150, 'prize', { variants: 'car', paint: { '0c': slot('body', C.pink), '3d': slot('ribbon', C.white) }, tags: ['party'] });
 // money and prizes
 m('chest', 'plat/chest', { w: 0.95 }, 180, 'prize', { tags: ['gold'], paint: { '6d': C.dark } });
 m('coins', 'kayres/Money_Coins_Stack_Small', { h: 0.5 }, 140, 'prize', { tags: ['gold'] });
 m('coins-tall', 'kayres/Money_Coins_Stack_Large', { h: 0.95 }, 180, 'prize', { tags: ['gold'] });
 m('gold-bars', 'kayres/Gold_Bars_Stack_Small', { w: 0.9 }, 200, 'prize', { tags: ['gold'], crease: 20 });
-m('gold-nuggets', 'kayres/Gold_Nuggets', { w: 0.9 }, 180, 'prize', { tags: ['gold'], crease: 20 });
 m('money-pile', 'kayres/Money_Pile_Small', { w: 1.1 }, 280, 'prize', { tags: ['gold'] });
-m('bills', 'kayres/Money_Bills_Stack_Small', { d: 0.7 }, 120, 'prize', { tags: ['gold'] });
 m('gems', 'kayres/Gems_Pile_Small', { w: 0.9 }, 200, 'prize', { tags: ['gold'], crease: 15 });
 m('star', 'plat/star', { h: 0.6 }, 30, 'prize', { paint: { '0b': slot('body', C.yellow) }, full: true });
 m('heart', 'plat/heart', { h: 0.6 }, 44, 'prize', { variants: 'flower', full: true });
 m('flag', 'plat/flag', { h: 1.6 }, 90, 'prize', { variants: 'car', full: true });
 // shop toppers
-m('food-burger', 'food/burger', { w: 1 }, 180, 'food', { paint: { '2c': C.orange, '1c': C.brown } });
-m('food-ramen', 'food/bowl-broth', { d: 1.1 }, 170, 'food', { paint: { '7d': slot('body', C.red), '2b': slot('body', C.red), '0c': '#ffb347', '2c': '#ffdf8a' }, tags: ['ramen'] });
-m('food-chicken', 'food/turkey', { w: 1.1 }, 190, 'food', { paint: { '1c': '#e08a33', '2c': C.cream } });
 m('food-icecream', 'food/ice-cream', { h: 1.1 }, 70, 'food', { paint: { '2c': C.tan, '0d': slot('body', C.pink) } });
-m('food-donut', 'food/donut-sprinkles', { d: 1 }, 130, 'food', { paint: { '2c': C.tan, '0d': slot('body', C.pink) } });
-m('food-coffee', 'food/cup-coffee', { h: 0.7 }, 90, 'food', { paint: { '1d': C.brown } });
 
 // horizon and countryside: the packs' own hills, grassy mountains, fields and tents
 const GRASSY = { '0c': slot('leaf', C.leaf, 0.8), '2b': slot('soil', C.soil, 0.8) };
 for (const k of ['a', 'b', 'c']) m(`hill-${k}`, `kaymed/hills_${k.toUpperCase()}`, { w: 7 }, 110, 'mountain', { tags: ['far', 'hill'], paint: GRASSY });
 for (const k of ['a', 'b']) m(`hill-trees-${k}`, `kaymed/hills_${k.toUpperCase()}_trees`, { w: 7 }, 260, 'mountain', { tags: ['far', 'hill'], paint: GRASSY });
 m('mountain-green', 'kaymed/mountain_B_grass', { w: 7 }, 140, 'mountain', { tags: ['far'], paint: GRASSY });
-m('field-grain', 'kaymed/building_grain', { w: 3.6 }, 260, 'farm', { tags: ['crop'] });
 m('tent-big', 'nature/tent_detailedOpen', { w: 3.2 }, 230, 'stall', { full: true, tags: ['fair'] });
 // low-detail builds of the same pack models for the low / TV quality
 m('house-low', 'sub/building-type-h', { w: 3.2 }, 100, 'house', { variants: 'house', tags: ['lite'], colorW: 3 });

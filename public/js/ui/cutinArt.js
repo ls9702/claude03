@@ -3,7 +3,7 @@
 // Letters, bulbs, pills and colours come from the shared look kit (css/theme.css `.gx-…`, shared/theme.js).
 import { esc, won } from '../format.js';
 import { STAT_INFO, jobInfo, rankName, rankSalary, rankStars, requirementList } from '../shared/growth.js';
-import { ROULETTE_COLORS } from '../shared/theme.js';
+import { ROULETTE_COLORS, ROUTE_COLORS } from '../shared/theme.js';
 import { portraitHtml } from './chara.js';
 import { emojiImg } from './emojiArt.js';
 import { moneyHtml } from './hudPlate.js';
@@ -98,8 +98,10 @@ export function chanceWheelSvg(plan) {
       const [x2, y2] = polar(a1, r);
       const [x3, y3] = polar(a0, r);
       const [gx, gy] = polar(i * seg, (R + r) / 2);
-      const mark =
-        id === 'no'
+      const n10 = i + 1;
+      const mark = plan.nums
+        ? `<text y="15" text-anchor="middle" font-family="var(--font-impact)" font-size="42" fill="${id === 'no' ? '#a79fc4' : '#fff'}"${id === 'no' ? '' : ' stroke="#2b2328" stroke-width="7" paint-order="stroke" stroke-linejoin="round"'}>${n10}</text>${n10 === 6 || n10 === 9 ? `<path d="M-9 21H9" stroke="${id === 'no' ? '#a79fc4' : '#fff'}" stroke-width="4" stroke-linecap="round"/>` : ''}`
+        : id === 'no'
           ? '<path d="M-11 -11L11 11M11 -11L-11 11" stroke="#ff9d9d" stroke-width="8" stroke-linecap="round"/>'
           : `<circle r="14" fill="none" stroke="#fff" stroke-width="7"/>${id === 'best' ? '<circle r="5.4" fill="#fff"/>' : ''}`;
       return `<path d="M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 0 0 ${x3} ${y3}Z" fill="${segColor(id, i)}"/><g transform="translate(${gx} ${gy}) rotate(${i * seg})">${mark}</g>`;
@@ -120,7 +122,7 @@ export function chanceHtml(plan) {
   const rows = plan.rows
     .map((r) => `<li class="cw-row k-${r.cls}"><i>${r.mark}</i><span>${esc(r.label)}</span></li>`)
     .join('');
-  return `<div class="ci-wheel" data-outcome="${plan.outcome}"><div class="cw-head">${emojiImg(plan.icon, { size: '1.5em' })}<b>${esc(plan.title)}</b><span class="cw-pct">${esc(plan.percent)}</span></div><ol class="cw-list" aria-hidden="true">${rows}</ol><div class="cw-disc">${chanceWheelSvg(plan)}</div></div>`;
+  return `<div class="ci-wheel${plan.nums ? ' nums' : ''}" data-outcome="${plan.outcome}"><div class="cw-head">${emojiImg(plan.icon, { size: '1.5em' })}<b>${esc(plan.title)}</b><span class="cw-pct">${esc(plan.percent)}</span></div><ol class="cw-list" aria-hidden="true">${rows}</ol><div class="cw-disc">${chanceWheelSvg(plan)}</div></div>`;
 }
 
 // ---------- jobs ----------
@@ -139,6 +141,17 @@ export function jobCardHtml(character, { jobId, rank = 1, jobs = null, art = nul
   return `<div class="ci-job" style="--pc:${esc(c.main)}"><span class="cj-fig">${portraitHtml(character, { size: 190, crop: 'full' })}</span><span class="cj-ic">${art ? `<img src="${esc(art)}" alt="">` : emojiImg(info.icon, { size: '100%' })}</span><span class="cj-head"><small>${esc(info.name)}</small><b>${esc(rankName(info, rank) || info.name)}</b></span><span class="cj-stars" aria-label="랭크 ${rank}/${max}">${esc(rankStars(rank, max))}</span>${
     pay != null ? `<span class="cj-pay"><i>${info.partTime ? '일당' : '월급'}</i>${moneyHtml(pay)}</span>` : ''
   }<span class="cj-next">${next ? `<i>다음 랭크 ▶ <b>${esc(next)}</b></i><span>${[statGoal(info) ? `${statGoal(info)}이 높을수록 유리해요` : '', merit ? '🏅 공적 카드가 필요해요' : ''].filter(Boolean).map(esc).join(' · ')}</span>` : '<i>⭐ 최고 랭크예요!</i>'}</span></div>`;
+}
+
+/** 인생 갈림길: the three roads as cards in their lane colours (`meta.board.routes` icon, the option's own words). */
+export function routeOptionsHtml(p, who, { meta = null, btnClass = 'ci-opt' } = {}) {
+  const attrs = (o) => `data-choose="${esc(o.id)}" data-prompt="${esc(p.promptId ?? '')}" data-char="${esc(who?.id ?? '')}"${o.disabled ? ' disabled' : ''}`;
+  return `<div class="route-grid" style="--n:${p.options.length}">${p.options
+    .map((o) => {
+      const color = ROUTE_COLORS[o.id];
+      return `<button type="button" class="${btnClass} route-card" ${attrs(o)}${color ? ` style="--rc:${color}"` : ''}><span class="rc-ic">${emojiImg(meta?.board?.routes?.[o.id]?.icon ?? o.icon, { size: '100%' })}</span><b class="rc-name">${esc(o.label ?? o.id)}</b>${o.desc ? `<small class="ci-opt-desc">${esc(o.desc)}</small>` : ''}</button>`;
+    })
+    .join('')}</div>`;
 }
 
 /** Job offers as cards: art, name, first salary, requirement badges, description. `null` when no option is a job. */

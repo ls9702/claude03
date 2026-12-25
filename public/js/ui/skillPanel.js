@@ -2,12 +2,16 @@
 // room (spin dock button, floating spin button, 3D roulette tap): 📱 흔들기 (DeviceMotion) or 👆 버튼으로 (a sweeping
 // gauge + 「멈춰!」 / Space / Enter) → a target 1..10 → `onAim(target, input)` sends the spin. The chosen input is
 // remembered (localStorage `jinsei.rouletteInput`). 「빠를수록 위험」: while aiming, the odds line shows the number under the
-// needle / the live shake meter (「🎯 10 → 명중 25% · ±1 35% · …」) and bars under the cells show where it can land.
+// needle / the live shake meter (「🎯 10 → 명중 25% · ±1 35% · …」), bars under the cells show where it can land and `onPoint` tells
+// the big wheel the same. The cells have the colours of the wheel's segments.
 // Pure helpers live in rouletteSkill.js.
+import { wheelFaces } from '../shared/roulette.js';
+import { ROULETTE_COLORS } from '../shared/theme.js';
 import {
   DEADLINE_WARN_MS,
   SHAKE,
   accelToTarget,
+  aimRiskText,
   aimCells,
   createShakeMeter,
   defaultInput,
@@ -37,9 +41,10 @@ let motionPermission = null;
  * @param {HTMLElement} host  where the panel element is appended
  * @param {{onAim: (target: number, input: 'shake'|'gauge') => Promise<boolean>|boolean, getMeta?: () => object,
  *   now?: () => number, win?: Window, onToggle?: (open: boolean) => void}} deps  `now` = server clock (turn deadline);
- *   `onAim` → true = spun; `onToggle` = opened / closed (the board's camera makes room)
+ *   `onAim` → true = spun; `onToggle` = opened / closed (the board's camera makes room); `onPoint({cell, reach, pick?} | null)` = the
+ *   cell under the needle, the chance of every segment, the final pick (→ the wheel)
  */
-export function createSkillPanel(host, { onAim, getMeta = () => null, now = () => Date.now(), win = window, onToggle = null } = {}) {
+export function createSkillPanel(host, { onAim, getMeta = () => null, now = () => Date.now(), win = window, onToggle = null, onPoint = null } = {}) {
   const el = document.createElement('div');
   el.className = 'skill-panel';
   el.hidden = true;
@@ -77,7 +82,7 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
   // ---------- markup ----------
   function cellsHtml(kind) {
     let out = '';
-    for (let v = 1; v <= 10; v++) out += `<span class="sk-cell" data-v="${v}">${v}</span>`;
+    wheelFaces(S.limit).forEach((v, i) => (out += `<span class="sk-cell" style="--cc: ${ROULETTE_COLORS[i]}" data-v="${v}">${v}</span>`));
     return `<div class="sk-cells ${kind}">${out}</div>`;
   }
 
@@ -130,11 +135,13 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
    * and a bar under every cell it can land on (height = chance). null → the general hint, no bars.
    */
   let riskShown = null;
-  function showRisk(t) {
-    if (t === riskShown) return;
-    riskShown = t;
+  function showRisk(t, cell = null, pick = false) {
+    const key = t == null ? null : `${t}/${cell}/${pick}`;
+    if (key === riskShown) return;
+    riskShown = key;
     const odds = el.querySelector('[data-sk="odds"]');
-    if (odds) odds.textContent = jitterHint(getMeta(), t);
+    // (phones: one line; the bars and the wheel show the rest)
+    if (odds) odds.innerHTML = `<span class="sk-long">${esc(jitterHint(getMeta(), t)).replace(/(±\d+|명중) (?=\d)/g, '$1\u00a0')}</span><span class="sk-short">${esc(t == null ? '작은 숫자일수록 정확해요' : aimRiskText(getMeta(), t))}</span>`;
     const cells = aimCells(getMeta(), t);
     el.querySelectorAll('.sk-cells').forEach((row) => {
       row.querySelectorAll('.sk-cell').forEach((c) => {
@@ -144,16 +151,21 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
         else c.style.removeProperty('--p');
       });
     });
+    if (S.open) onPoint?.(t == null ? { cell: null, reach: null } : { cell, reach: wheelFaces(S.limit).map((v) => cells[v - 1]?.p ?? 0), ...(pick ? { pick: t } : {}) });
   }
 
-  /** Shade the numbers a 큰 수 / 작은 수 card rules out (the aim still works: the result is clamped into the range). */
+  /** A 큰 수 / 작은 수 card prints its numbers on the cells, like on the wheel (6 6 7 7 8 8 9 9 10 10): `aimed(cell)` = what a cell reads. */
+  const aimed = (cell) => wheelFaces(S.limit)[cell - 1] ?? cell;
   function applyLimit() {
     const lim = S.limit;
     el.classList.toggle('limited', !!lim);
-    el.querySelectorAll('.sk-cell').forEach((c) => {
-      const v = Number(c.dataset.v);
-      c.classList.toggle('out', !!lim && (v < lim.min || v > lim.max));
-    });
+    const faces = wheelFaces(lim);
+    el.querySelectorAll('.sk-cells').forEach((row) =>
+      row.querySelectorAll('.sk-cell').forEach((c, i) => {
+        c.dataset.v = String(faces[i]);
+        c.textContent = String(faces[i]);
+      }),
+    );
     const p = el.querySelector('[data-sk="lim"]');
     if (p) {
       p.hidden = !lim;
@@ -178,7 +190,7 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
         cells[lastCell - 1]?.classList.remove('hot');
         cells[v - 1]?.classList.add('hot');
         lastCell = v;
-        showRisk(v);
+        showRisk(aimed(v), v);
       }
       S.raf = requestAnimationFrame(frame);
     };
@@ -195,7 +207,7 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
     const { pos } = gaugePosition(performance.now() - S.gaugeT0);
     const needle = el.querySelector('[data-sk="needle"]');
     if (needle) needle.style.left = `${(pos * 100).toFixed(2)}%`;
-    submit(gaugeTarget(pos), 'gauge');
+    submit(aimed(gaugeTarget(pos)), 'gauge', gaugeTarget(pos));
   }
 
   // ---------- shake ----------
@@ -209,10 +221,10 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
     const meterCells = el.querySelectorAll('.sk-cells.meter .sk-cell');
     const live = st.phase === 'wait' ? accelToTarget(st.level) : st.target;
     meterCells.forEach((c, i) => c.classList.toggle('lit', i < live));
-    showRisk(st.phase === 'wait' ? null : live);
+    showRisk(st.phase === 'wait' ? null : aimed(live), live);
     const status = el.querySelector('[data-sk="status"]');
-    if (status && st.phase === 'shaking') status.textContent = `🔥 ${st.target}! 멈추면 결정돼요`;
-    if (st.phase === 'done') submit(st.target, 'shake');
+    if (status && st.phase === 'shaking') status.textContent = `🔥 ${aimed(st.target)}! 멈추면 결정돼요`;
+    if (st.phase === 'done') submit(aimed(st.target), 'shake', st.target);
   }
   function listen(on) {
     if (on && !S.listening) {
@@ -241,7 +253,7 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
   }
 
   // ---------- result ----------
-  async function submit(target, input) {
+  async function submit(target, input, cell = target) {
     if (S.sending) return;
     S.sending = true;
     listen(false);
@@ -251,8 +263,8 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
       res.hidden = false;
       res.innerHTML = `🎯 <b>${t}</b>!`;
     }
-    showRisk(t);
-    el.querySelector(`.sk-cells .sk-cell[data-v="${t}"]`)?.classList.add('pick');
+    showRisk(t, cell, true);
+    (el.querySelector(`.sk-cell.hot[data-v="${t}"]`) ?? el.querySelector(`.sk-cells .sk-cell[data-v="${t}"]`))?.classList.add('pick');
     el.classList.add('picked');
     await new Promise((r) => setTimeout(r, 450));
     let ok = false;
@@ -312,6 +324,11 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
       return;
     }
     if (S.input !== 'gauge' || (ev.key !== ' ' && ev.key !== 'Enter')) return;
+    // the key that opened the panel is still down: its repeats (and its click on 「멈춰!」, which has the focus) are not a stop
+    if (ev.repeat) {
+      if (!ev.target?.closest?.('[data-sk-input], [data-sk="close"]')) ev.preventDefault();
+      return;
+    }
     const tag = ev.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (ev.target?.closest?.('[data-sk-input], [data-sk="close"]')) return; // Enter on a tab / ✕ keeps its own meaning
@@ -355,6 +372,7 @@ export function createSkillPanel(host, { onAim, getMeta = () => null, now = () =
     el.hidden = true;
     el.innerHTML = '';
     document.body.classList.remove('skill-open');
+    onPoint?.(null);
     onToggle?.(false);
   }
 

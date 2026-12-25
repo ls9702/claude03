@@ -1,19 +1,19 @@
 // Set pieces inside the cut-in window (DOM): job / card badge, 명절 정산 cards, lotto machine, houses, race, tickets, treasure chest, chimera,
-// stamps, 쿠지 box, island wheel, trophy, hammer board. Mounted when the illustration starts (cutin2d.js `play`), so their timers run from there.
+// stamps, 쿠지 box, trophy, hammer board. Mounted when the illustration starts (cutin2d.js `play`), so their timers run from there.
 // `$.panels` = a 16:9 box inside the window (every size in cqw of that box), `$.fx` = the whole window (confetti, bursts), `$.extra` =
 // rows inside the dialogue box, `$.say` = the column of sign + speech bubble.
 import { won, esc } from '../format.js';
 import { portraitHtml, hydratePortraits } from './chara.js';
+import { emojiImg } from './emojiArt.js';
 import { screenShake } from './rig.js';
 import { holidayTitle } from '../shared/cards.js';
 import { hwatuFlipHtml, hwatuSvg, lottoBallHtml } from './cardArt.js';
 import { houseInfo } from '../shared/family.js';
-import { dolTableSvg, houseArtHtml, marketChartSvg } from './houseArt.js';
-import { raceGateHtml, raceHtml, treasureArtHtml, treasureChestSvg } from './submapArt.js';
+import { houseArtHtml, marketChartSvg } from './houseArt.js';
+import { raceHtml, treasureArtHtml, treasureChestSvg } from './submapArt.js';
 import { monsterInfo, weedGrade, weedPrompt } from '../shared/worldPlay.js';
 import { gradeBadgeHtml, kujiBoxSvg, kujiPlushHtml, kujiTicketHtml, monsterArtHtml, passStampHtml, powerStars } from './worldArt.js';
-import { islandPickPrompt } from '../shared/seniorPlay.js';
-import { hammerBoardHtml, islandWheelHtml, trophyHtml } from './seniorArt.js';
+import { hammerBoardHtml, trophyHtml } from './seniorArt.js';
 
 /**
  * @param {{$: object, overlay: HTMLElement, getMeta: () => object, artFor: (kind: string, id: string) => string|null, audio: object|null,
@@ -158,7 +158,7 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
     if (spec.dol) {
       const panel = document.createElement('div');
       panel.className = 'ci-dol';
-      panel.innerHTML = dolTableSvg();
+      panel.innerHTML = `${emojiImg('🎂')}${emojiImg('🎁')}`; // between the owner and the pet
       $.panels.appendChild(panel);
     }
     if (spec.pairs?.length) {
@@ -219,12 +219,6 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       panel.innerHTML = `<span class="ci-chest">${treasureChestSvg()}</span><span class="ci-chest open">${treasureChestSvg({ open: true })}</span>${treasureArtHtml(t.id, { art: t.art, meta: getMeta(), cls: 'ci-tr-item' })}<b class="ci-tr-name">${esc(t.name)}</b>`;
       $.panels.appendChild(panel);
       item.timers.push(setTimeout(() => isCur(item) && panel.classList.add('opened'), isReduced() ? 0 : 900));
-    }
-    if (spec.prompt?.kind === 'reversal' && (spec.prompt.options ?? []).some((o) => String(o.id).startsWith('horse:'))) {
-      const gate = document.createElement('div');
-      gate.className = 'ci-race gate';
-      gate.innerHTML = raceGateHtml();
-      $.panels.appendChild(gate);
     }
   }
 
@@ -296,7 +290,7 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
     if (spec.kuji) renderKuji(item);
   }
 
-  // ---------- 노년 역전: 한방역전섬 wheel, 노년 대회 trophy, 경매 hammer board ----------
+  // ---------- 노년 역전: 한방역전섬 bursts, 노년 대회 trophy, 경매 hammer board ----------
   function renderSenior(item) {
     const { spec } = item;
     const pk = spec.prompt?.kind;
@@ -316,36 +310,21 @@ export function createPanels({ $, overlay, getMeta, artFor, audio, isReduced, is
       fx.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--i:${i};--x:${(i * 53) % 100}%">${glyphs[i % glyphs.length]}</i>`).join('');
       $.fx.appendChild(fx);
     };
-    // the 행운의 숫자 pad: the wheel waits in the window (no number lit yet)
-    if (pk === 'islandPick') {
-      const v = islandPickPrompt(spec.prompt);
-      const panel = document.createElement('div');
-      panel.className = 'ci-island idle';
-      panel.innerHTML = `${islandWheelHtml({ covers: [], roll: 1 })}<b class="ci-island-bet">${esc(v.icon)} ×${esc(v.mult)}</b>`;
-      $.panels.appendChild(panel);
-    }
+    // the number wheel has stopped already (cutin2d playWheel): the outcome bursts out with the sign
     if (spec.island && !spec.island.retire) {
       const o = spec.island;
-      const panel = document.createElement('div');
-      panel.className = `ci-island ${o.win ? 'win' : 'lose'}${o.jackpot ? ' jackpot' : ''}${o.bust ? ' bust' : ''}`;
-      panel.innerHTML = islandWheelHtml(o);
-      $.panels.appendChild(panel);
-      const wheel = panel.querySelector('.isl-wheel');
-      if (isReduced()) wheel?.classList.add('spin', 'instant');
-      else requestAnimationFrame(() => requestAnimationFrame(() => wheel?.classList.add('spin')));
       later(() => {
-        panel.classList.add('done');
         if (o.jackpot) {
           burst('wish', ['💰', '💥', '✨', '🎉'], 18);
           screenShake($.win, { amp: 9, ms: 420 });
         } else if (o.win) burst('wish', ['💰', '✨'], 10);
         else if (o.bust) burst('wishfail rain', ['💧', '🌾', '🥔'], 16);
-      }, 2400);
+      }, 250);
     }
-    if (spec.contest) {
-      const c = spec.contest;
+    if (spec.contest?.place) {
+      const c = spec.contest; // 탈락 brings nothing home: the sign and the chip say it
       const panel = document.createElement('div');
-      panel.className = `ci-contest p-${c.place ?? 0}`;
+      panel.className = `ci-contest p-${c.place}`;
       panel.innerHTML = `${trophyHtml(c.place)}<b class="ct-label">${esc(c.theme.icon)} ${esc(c.theme.name)} · ${esc(c.label)}</b>`;
       $.panels.appendChild(panel);
       later(() => {

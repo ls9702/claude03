@@ -70,7 +70,7 @@ const items = []; const put = (id, x, z, yaw = 0, o = {}) => items.push({ id, x,
 put('house-c', -12.5, 2.5, 0.75, { variant: 2 }); put('cottage-round', -16.4, 7.2, 0.9, { variant: 3 }); put('house-k', -17.6, -0.5, 0.7, { variant: 5 }); put('house-f', 12.8, 3.6, -0.8, { variant: 4 }); put('mushroom-house', 17.4, 7, -0.9); put('house-t', 18.2, -0.4, -0.7, { variant: 7 });
 put('store', -7.6, 3.6, 0.95, { variant: 1 }); put('stall-bunsik', 8.8, 7.2, -1, { variant: 0 }); put('stall-fruit', -9.4, 9, 1, { variant: 2 });
 // middle
-put('kindergarten', -13.5, -5.4, 0.55, { variant: 0 }); put('school', 13.2, -7.4, -0.35, { variant: 0 }); put('ferris-wheel', -17.8, -13.4, 0.35, { scale: 1.55 }); put('hanok', 3.6, -11.6, -0.05, { variant: 0 }); put('hanok-gate', 7.8, -8.2, -0.4); put('chapel', 20.5, -9.6, -0.5, { variant: 2 }); put('ramen-shop', 10.6, -14.6, -0.4, { variant: 1 }); put('kuji-stall', 8.6, -2.6, -0.8);
+put('kindergarten', -13.5, -5.4, 0.55, { variant: 0 }); put('school', 13.2, -7.4, -0.35, { variant: 0 }); put('ferris-wheel', -17.8, -13.4, 0.35, { scale: 1.55 }); put('hanok', 3.6, -11.6, -0.05, { variant: 0 }); put('hanok-gate', 7.8, -8.2, -0.4); put('house-modern', 20.5, -9.6, -0.5, { variant: 2 }); put('ramen-shop', 10.6, -14.6, -0.4, { variant: 1 }); put('kuji-stall', 8.6, -2.6, -0.8);
 put('hospital', -1.8, -27, 0.1, { variant: 0 }); put('campus', 15.2, -21, -0.35, { variant: 1 }); put('temple', -12.6, -22.6, 0.4); put('tower-n', 23, -31, -0.2, { scale: 1.9 }); put('sento', -21.5, -22, 0.5);
 put('windmill', 24.6, -16, -0.7, { scale: 1.2 }); put('lighthouse', -28, -12, 0.5, { scale: 1.2 });
 // skyline
@@ -78,7 +78,7 @@ const sky = ['tower-a', 'tower-c', 'tower-b', 'tower-d', 'tower-e', 'apartment',
 sky.forEach((id, i) => { const x = -33 + i * 4.4; if (Math.abs(x - 23) > 3) put(id, x, -36 - ((i * 7) % 5) * 1.5, ((i % 3) - 1) * 0.2, { variant: (i * 3 + 1) % 6, scale: 1.15 }); });
 for (let i = 0; i < 26; i++) put(['tower-c', 'apartment', 'tower-b', 'office-d', 'tower-e'][i % 5], -62 + i * 5, -52 - ((i * 5) % 4) * 2, 0, { variant: (i * 2 + 3) % 6, scale: 1.35 });
 // green
-const T = [['tree-round', '#ff9ec4', '#ffd3e6'], ['tree-round', '#46b93f', '#9be35a'], ['tree-pine', '#1f9c55', '#58c96a'], ['tree-fluffy', '#f0672e', '#ffc23a'], ['tree-big', '#3fae3a', '#a4e660'], ['tree-poplar', '#36a84a', '#86d95a']];
+const T = [['tree-round', '#ff9ec4', '#ffd3e6'], ['tree-round', '#46b93f', '#9be35a'], ['tree-pine', '#1f9c55', '#58c96a'], ['tree-fluffy', '#f0672e', '#ffc23a'], ['tree-round', '#3fae3a', '#a4e660'], ['tree-poplar', '#36a84a', '#86d95a']];
 const spots = [[-5.2, 8.6], [9.6, 11.6], [-13, 11], [14.4, 11], [-20.5, 3.6], [21.4, 3.2], [-9.2, -1.2], [14.6, -2.6], [-22.4, -4], [22.8, -4.4], [-10.8, -9.6], [-2.2, -12.2], [-3.4, -9.6], [10, -10.8], [17.6, -13], [-14, -17.6], [-7.6, -19.4], [-3.6, -23], [3.4, -27.4], [11, -16.2], [20, -17], [-24.5, -16.4], [-26.4, -7.4], [27, -9.4], [-18, -27.4], [-8, -30], [13.4, -28], [18.4, -26], [-26, -28], [28.6, -24], [-31, -20], [31, -14], [-14.6, 5.4], [16, 1.6], [-21, 10], [21.6, 10]];
 spots.forEach(([x, z], i) => { const [id, a, b] = T[(i * 5 + (i >> 2)) % T.length]; put(id, x, z, i, { tint: [a, b], scale: 1.05 + ((i * 37) % 10) / 22 }); });
 for (let i = 0; i < 40; i++) { const a = i * 2.399, rad = 7 + (i % 13) * 1.7; const x = Math.cos(a) * rad * 1.6, z = Math.sin(a) * rad - 6; put(i % 3 ? 'bush-flower' : 'bush', x, z, a, { variant: i % 8 }); }

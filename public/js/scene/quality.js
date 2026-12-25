@@ -10,7 +10,6 @@ export const QUALITY_PRESETS = {
 };
 /** Most pixels of a high-quality frame (a 4K screen at ratio 2 would be 33 M). */
 export const MAX_PIXELS = 5_200_000;
-export const QUALITY_NAMES = Object.keys(QUALITY_PRESETS);
 
 /**
  * Pick a preset: URL param > saved choice > device heuristic.

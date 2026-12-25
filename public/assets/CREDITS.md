@@ -39,10 +39,10 @@ Fluent Emoji, © Microsoft Corporation (https://github.com/microsoft/fluentui-em
 
 | 만든이 | 묶음 (버전) | 가져온 곳 |
 |---|---|---|
-| Kenney | City Kit Commercial 2.1 · City Kit Suburban 2.0 · City Kit Industrial 1.0 · City Kit Roads 2.1 · Car Kit 3.1 · Train Kit 1.1 · Watercraft Pack 2.1 · Fantasy Town Kit 2.0 · Coaster Kit 1.0 · Holiday Kit 2.0 · Nature Kit 2.1 · Platformer Kit 4.1 · Pirate Kit 2.1 · Mini Arcade 1.2 · Food Kit 2.0 | https://www.kenney.nl |
+| Kenney | City Kit Commercial 2.1 · City Kit Suburban 2.0 · City Kit Industrial 1.0 · City Kit Roads 2.1 · Car Kit 3.1 · Train Kit 1.1 · Watercraft Pack 2.1 · Fantasy Town Kit 2.0 · Coaster Kit 1.0 · Holiday Kit 2.0 · Nature Kit 2.1 · Platformer Kit 4.1 · Pirate Kit 2.1 · Mini Arcade 1.2 · Food Kit 2.0 · Cube Pets 2.0 | https://www.kenney.nl |
 | Kay Lousberg (KayKit) | City Builder Bits 1.0 · Medieval Hexagon Pack 1.0 · Resource Bits 1.0 | https://www.kaylousberg.com |
 
-한옥 · 산사 · 학교 · 아파트 · 남산식 타워 · 분식 포장마차 · 라멘 가게 · 장난감 자동차 · 동물 · 나무 등 `public/js/scene/landmarks.js`의 모델은 이 프로젝트에서 직접 만든 것입니다.
+한옥 · 산사 · 학교 · 아파트 · 남산식 타워 · 분식 포장마차 · 라멘 가게 · 장난감 자동차 · 나무 등 `public/js/scene/landmarks.js`의 모델은 이 프로젝트에서 직접 만든 것입니다.
 
 ## 직접 만든 것 (this project)
 

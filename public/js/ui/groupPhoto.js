@@ -10,7 +10,7 @@ import { sfx } from './menuKit.js';
 import { FONT_DISPLAY, FONT_UI, fontsReady } from '../shared/theme.js';
 import { audio } from '../audio.js';
 import { prefersReducedMotion } from './rig.js';
-import { MEDALS, PHOTO_H, PHOTO_POSES, PHOTO_RISER, PHOTO_W, photoFileName, photoLayout, photoPose, photoTitle, poseOffset } from '../shared/result.js';
+import { MEDALS, PHOTO_H, PHOTO_POSES, PHOTO_RISER, PHOTO_W, photoFileName, photoLayout, photoPlate, photoPose, photoTitle, poseOffset } from '../shared/result.js';
 
 const FONT_STACK = FONT_UI;
 const LOGO_URL = '/assets/ui/logo.svg';
@@ -113,20 +113,27 @@ function drawFrame(g, W, H, title, logo) {
   g.restore();
 }
 
-function drawLabel(g, text, x, y, { color = '#5236ff', first = false, fontPx = 30, max = 260 } = {}) {
-  g.font = `400 ${fontPx}px ${FONT_DISPLAY}`;
-  const w = Math.min(max, g.measureText(text).width + fontPx * 1.3);
-  const h = fontPx * 1.6;
+/** Name plate: medal + name (one or two lines) inside `max`; `up` = `y` is the middle of the LOWEST line (labels over the heads). */
+function drawLabel(g, medal, name, x, y, { color = '#5236ff', first = false, fontPx = 30, max = 260, up = false } = {}) {
+  const mw = medal.endsWith('위') ? 1.95 : 1.35; // width of the medal / 「4위」 in font px
+  const p = photoPlate(name, { max, fontPx, medal: mw, measure: (t, px) => ((g.font = `400 ${px}px ${FONT_DISPLAY}`), g.measureText(t).width) });
+  const h = p.h;
+  const cy = up ? y - (h - p.px * 1.6) / 2 : y;
   g.fillStyle = first ? '#fff100' : color;
-  roundRect(g, x - w / 2, y - h / 2, w, h, h / 2);
+  roundRect(g, x - p.w / 2, cy - h / 2, p.w, h, Math.min(h / 2, p.px * 0.95));
   g.fill();
   g.lineWidth = 4;
   g.strokeStyle = first ? color : '#ffffff';
   g.stroke();
   g.fillStyle = first ? '#2a2226' : '#ffffff';
-  g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(text, x, y + 1, w - fontPx * 0.8);
+  g.font = `400 ${p.px * (p.lines.length > 1 ? 1.2 : 1)}px ${FONT_DISPLAY}`;
+  g.textAlign = 'center';
+  const left = x - p.w / 2 + p.px * 0.5;
+  g.fillText(medal, left + p.px * mw * 0.46, cy + 1, p.px * mw * 0.92);
+  g.font = `400 ${p.px}px ${FONT_DISPLAY}`;
+  const mid = (left + p.px * mw + x + p.w / 2 - p.px * 0.6) / 2;
+  p.lines.forEach((l, i) => g.fillText(l, mid, cy + 1 + (i - (p.lines.length - 1) / 2) * p.px * 1.08));
 }
 
 /** Paper confetti over the picture (fixed pattern: the same photo every time). */
@@ -230,7 +237,8 @@ export async function renderGroupPhoto({ entries = [], poseId = 'v', title = '',
   list.forEach((e, i) => {
     const s = slots[i];
     const rank = Number(e.rank) || i + 1;
-    drawLabel(g, `${MEDALS[rank - 1] ?? `${rank}위`} ${stripBidi(e.char?.name ?? '')}`, s.x, s.labelY, { color: e.color, first: rank === 1, fontPx: s.row === 'back' ? 25 : 30, max: s.row === 'back' ? 230 : 300 });
+    const back = s.row === 'back';
+    drawLabel(g, MEDALS[rank - 1] ?? `${rank}위`, stripBidi(e.char?.name ?? ''), s.x, s.labelY, { color: e.color, first: rank === 1, fontPx: back ? 25 : 30, max: Math.min(s.labelW, back ? 230 : 300), up: back });
   });
   g.restore();
   drawFrame(g, width, height, title, logo);

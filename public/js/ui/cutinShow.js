@@ -6,6 +6,7 @@
 //   chancePlan(anchor, …)    → the ○ / × roulette of an outcome the server rolled: ten segments in proportion to the real chance, the stop =
 //                              the REAL result of the event (never decided here)
 //   statusChange(g, charId)  → {int: +1, money: +30} for the status card; `changeText` = the sentence under it
+//   bigStake(prompt, option) → 「정말 전 재산을 걸까요?」 before half the cash or more is at stake
 //   phasePlan(spec, …)       → how long intro / roulette / illustration / result card take
 //   nextOption(rects, i, k)  → keyboard selection of the option pills / cards
 import { josa, won } from '../format.js';
@@ -144,9 +145,14 @@ export function signFor(a, { meta = null, eraName = '', delta = 0 } = {}) {
   }
 }
 
-/** Sign of a result-show highlight slide (a prebuilt spec without an engine event): by its tone. */
-export function highlightSign(tone) {
-  if (tone === 'bad') return { text: '아찔한 순간…', kind: 'sad' };
+/** Sign of a result-show highlight slide: the one its moment had in the game (`ref` = the highlight's `eventRef`), else by its tone. */
+export function highlightSign(tone, ref = null, { meta = null, amount = 0 } = {}) {
+  const own = ref ? signFor(ref, { meta }) : null;
+  if (own) return own;
+  if (ref?.type === 'comeback') return { text: '대역전!', kind: 'gold' };
+  if (ref?.type === 'lottoDraw') return { text: '당첨!', kind: 'gold' };
+  if (ref?.bankrupt) return { text: '빚더미…', kind: 'sad' };
+  if (tone === 'bad' || amount < 0) return { text: '아찔한 순간…', kind: 'sad' };
   return tone === 'love' ? { text: '설레는 순간!', kind: 'love' } : { text: '명장면!', kind: 'gold' };
 }
 
@@ -207,6 +213,7 @@ const pct = (p) => (p > 0 && p < 0.01 ? '1% 미만' : `${Math.round(p * 100)}%`)
  *   `segs` ids: best | ok | no; `stop` = the winning segment (index into `segs` = row of the list).
  */
 export function chancePlan(a, { choice = null, seed = '' } = {}) {
+  if (a?.type === 'islandResult') return numberPlan(a);
   const spec = chanceSpec(a, choice);
   if (!spec || !(spec.chance > 0)) return null;
   const { title, icon, chance, best = null, labels, outcome, chanceText } = spec;
@@ -229,6 +236,27 @@ export function chancePlan(a, { choice = null, seed = '' } = {}) {
     stop,
     outcome,
     win: outcome !== 'no',
+  };
+}
+
+/** 한방역전섬: ten numbers — the ones the stake lies on are lit, the rest of the ring is dark; everybody watches it (`all`). */
+function numberPlan(a) {
+  const roll = Number(a.roll);
+  const on = new Set((a.covers ?? []).map(Number));
+  if (!(roll >= 1 && roll <= WHEEL_SEGMENTS) || !on.size) return null;
+  const segs = Array.from({ length: WHEEL_SEGMENTS }, (_, i) => (on.has(i + 1) ? 'ok' : 'no'));
+  const lost = a.tier === 'all' ? '쪽박…' : '꽝…';
+  return {
+    title: '한방역전섬',
+    icon: '🏝️',
+    percent: `${a.stake ? `${won(a.stake)} 걸고 ` : ''}맞히면 ×${a.mult ?? '?'}`,
+    rows: segs.map((id, i) => ({ id, label: id === 'ok' ? `×${a.mult ?? '?'} 적중!` : lost, mark: String(i + 1), cls: `${id} num` })),
+    segs,
+    nums: true,
+    all: true,
+    stop: roll - 1,
+    outcome: a.win ? 'ok' : 'no',
+    win: !!a.win,
   };
 }
 
@@ -280,21 +308,51 @@ export function statusChange(g, charId) {
   return Object.keys(out).length ? out : null;
 }
 
+/** Money that went without anything in return (a bet, a 지출 tile, a fine): 「잃었다…」, not 「썼다…」. */
+const LOST_REASONS = new Set(['island', 'reversal', 'gostop', 'bet', 'hunt', 'tile', 'event', 'fine', 'donation']);
+/** Did the character lose (not spend) the money of this group? The biggest minus decides. */
+export function moneyLost(g, charId) {
+  const minus = (g?.money ?? []).filter((m) => m.charId === charId && Number(m.delta) < 0).sort((a, b) => a.delta - b.delta);
+  return minus.length > 0 && LOST_REASONS.has(minus[0].reason);
+}
+
 /** 「치이카와의 지력이 3 올랐다! 30만원을 썼다.」 */
-export function changeText(name, changed) {
+export function changeText(name, changed, { lost = false } = {}) {
   if (!changed) return '';
   const word = (k, d) => `${josa(STAT_INFO[k].label, '이/가')} ${Math.abs(d)} ${d > 0 ? '올랐다!' : '내려갔다…'}`;
   const stats = STAT_KEYS.filter((k) => changed[k]).map((k) => word(k, changed[k]));
   const out = [];
   if (stats.length) out.push(`${name}의 ${stats.join(' ')}`);
   const m = Number(changed.money) || 0;
-  if (m) out.push(`${stats.length ? '' : `${josa(name, '은/는')} `}${josa(won(Math.abs(m)), '을/를')} ${m > 0 ? '받았다!' : '썼다…'}`);
+  if (m) out.push(`${stats.length ? '' : `${josa(name, '은/는')} `}${josa(won(Math.abs(m)), '을/를')} ${m > 0 ? '받았다!' : lost ? '잃었다…' : '썼다…'}`);
   return out.join('\n');
+}
+
+// ---------- big stakes ----------
+
+/** From this share of the cash on a stake is asked for once more. */
+export const BIG_STAKE = 0.5;
+/**
+ * The question before a stake of half the cash or more, null for every other option: {share, text, sub}.
+ * `cash` = what the character has (the prompt's own `context.cash` wins).
+ */
+export function bigStake(prompt, option, { cash = null } = {}) {
+  const stake = Number(option?.stake) || 0;
+  const have = Number(prompt?.context?.cash ?? cash) || 0;
+  if (!(stake > 0) || !(have > 0) || stake < have * BIG_STAKE) return null;
+  const all = stake >= have;
+  const chance = Number(option.chance) || 0;
+  return {
+    share: Math.min(1, stake / have),
+    text: all ? '정말 전 재산을 걸까요?' : `정말 ${josa(won(stake), '을/를')} 걸까요?`,
+    sub: [all ? `판돈 ${won(stake)}` : '', chance > 0 ? `맞힐 확률 ${Math.round(chance * 100)}%` : '', option.bust || all ? '틀리면 빈털터리!' : '틀리면 판돈을 잃어요'].filter(Boolean).join(' · '),
+  };
 }
 
 // ---------- timing ----------
 
 export const SHOW = Object.freeze({
+  forkMs: 1500, // 인생 갈림길: the look over the three lanes before the cards
   introMs: 850, // tile card (pattern + label + flipping tile)
   eraMs: 1700, // title card of an era that opens
   wheelSpinMs: 1500, // ○ / × roulette
@@ -306,16 +364,17 @@ export const SHOW = Object.freeze({
 
 /**
  * Phases of one cut-in. Only my own cut-ins get the intro card and the roulette (other players' ones keep their 3 s cap — cutinPolicy);
- * fast-forward and reduced motion skip both. `autoMs` counts from the illustration on; the result card replaces the illustration inside it.
+ * fast-forward and reduced motion skip both; a roulette that everybody watches (`chance.all`: 한방역전섬) turns for the others too. `autoMs` counts from the illustration on; the result card replaces the illustration inside it.
  * @param {{autoMs?: number, prompt?: boolean, own?: boolean, intro?: string|null, chance?: object|null, card?: object|null, panelMs?: number}} spec
  * @param {{reduced?: boolean, fast?: boolean, deadlineLeft?: number|null}} env
  * @returns {{introMs: number, wheelMs: number, cardAt: number|null}}
  */
 export function phasePlan({ autoMs = 0, prompt = false, own = false, intro = null, chance = null, card = null, panelMs = 0 } = {}, { reduced = false, fast = false, deadlineLeft = null } = {}) {
-  const calm = reduced || fast || !own;
+  const still = reduced || fast;
+  const calm = still || !own;
   const late = prompt && deadlineLeft != null && deadlineLeft < SHOW.introDeadlineMs;
-  const introMs = intro && !calm && !late ? SHOW.introMs : 0;
-  const wheelMs = chance && !prompt && !calm ? SHOW.wheelSpinMs + SHOW.wheelHoldMs : 0;
+  const introMs = intro && !calm && !late ? (intro === 'fork' ? SHOW.forkMs : SHOW.introMs) : 0;
+  const wheelMs = chance && !prompt && !(chance.all ? still : calm) ? SHOW.wheelSpinMs + SHOW.wheelHoldMs : 0;
   const cardAt = card && !prompt && autoMs > 0 ? Math.round(Math.max(SHOW.cardAtMin, panelMs, autoMs * SHOW.cardShare)) : null;
   // a card that would only flash (< 0.9 s before the auto-close) stays a tap away
   return { introMs, wheelMs, cardAt: cardAt != null && autoMs - cardAt >= 900 ? cardAt : null };

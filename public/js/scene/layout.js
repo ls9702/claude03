@@ -15,8 +15,6 @@ import { ROUTE_COLORS as THEME_ROUTES } from '../shared/theme.js';
 import { TILE_STEP, STOP_WEIGHT, branchCourse, courseLabel, finalCourse, loopCourse, sliceCourse } from './track.js';
 
 export const ROUTE_ORDER = ['love', 'career', 'money'];
-/** Which side of the middle lane a lane starts on (+ = outside, − = inside the loop). */
-export const ROUTE_SIDE = { love: 1, career: 0, money: -1 };
 export const ROUTE_COLORS = THEME_ROUTES;
 /** Tile length along the road, tile width, the white kerb around it (world units). */
 export const LAYOUT_DEFAULTS = { spacing: TILE_STEP, tileWidth: TILE_STEP, kerb: 0.17 };
@@ -333,13 +331,6 @@ export function boundsOf(pts, margin = 0) {
   }
   if (minX === Infinity) return { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
   return { minX: minX - margin, maxX: maxX + margin, minZ: minZ - margin, maxZ: maxZ + margin };
-}
-
-/** Offset of pawn k among n pawns sharing a tile (small ring, first pawn in front). */
-export function slotOffset(k, n, radius = n > 4 ? 0.62 : 0.48) {
-  if (n <= 1) return { x: 0, z: 0 };
-  const a = (k / n) * Math.PI * 2 + Math.PI / 2;
-  return { x: Math.cos(a) * radius, z: Math.sin(a) * radius };
 }
 
 /** Camera tour of the shown era (era transition): once around the loop from the start tile back to it; the final race: start → goal. */

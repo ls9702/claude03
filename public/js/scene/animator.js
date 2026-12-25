@@ -6,9 +6,12 @@
 //   anim.pause(); anim.resume() // Stage 5: a 2D cut-in takes over the screen between steps
 //   anim.enqueue(async () => …) // custom step (cut-in) played in order with the engine events
 //
-// Handlers get (event, ctx) with ctx = { instant, sleep(ms), step }. A handler may return a Promise
+// Handlers get (event, ctx) with ctx = { instant, rushed, sleep(ms), step, waiting(kind) = such a step is queued behind }. A handler may return a Promise
 // (blocking step) or nothing (fire-and-forget). `instant` is true when the tab is hidden or the queue
-// is backed up, so handlers should snap to their end state.
+// is backed up, so handlers should snap to their end state. Before every `turnStarted` a `beat` step runs: the board lets the
+// player see what the turn did (the amount, the face) before it goes to the next one.
+// `speed` (option `tempo(step)`, 1 = normal, Infinity = instant) shortens a step: `ctx.sleep` counts it in, handlers divide
+// their own tween times by it.
 
 /** Event types that get their own animation step (in engine order). */
 export const ANIMATED_EVENTS = new Set([
@@ -34,7 +37,8 @@ export const ANIMATED_EVENTS = new Set([
 /**
  * Map an engine event batch to animation steps. Events carrying `emotion` + `charId` also get an
  * `emotion` step right after their own (Stage 5 `neutral` = none); consecutive duplicates (same char + emotion, e.g. a
- * moneyChanged followed by its log line) collapse into one.
+ * moneyChanged followed by its log line) collapse into one. A turn that ends (`turnStarted` after something happened in the
+ * batch) gets a `beat` step first.
  * @returns {{kind:string, event:object}[]}
  */
 export function planSteps(events) {
@@ -42,6 +46,7 @@ export function planSteps(events) {
   let lastEmotion = null;
   for (const e of events ?? []) {
     if (!e || typeof e.type !== 'string') continue;
+    if (e.type === 'turnStarted' && steps.length) steps.push({ kind: 'beat', event: e });
     if (ANIMATED_EVENTS.has(e.type)) steps.push({ kind: e.type, event: e });
     if (e.emotion && e.emotion !== 'neutral' && e.charId) {
       const key = `${e.charId}:${e.emotion}`;
@@ -66,10 +71,11 @@ const realClock = {
  *   maxStepMs?: number,      // safety net: a stuck step is abandoned after this long
  *   maxQueue?: number,       // more queued steps than this → play the backlog instantly
  *   isHidden?: () => boolean,
+ *   tempo?: (step) => number, // playback speed of a step (1 = normal, Infinity = instantly); it decides instead of maxQueue
  *   onError?: (err, step) => void,
  * }} opts
  */
-export function createAnimator({ handlers = {}, clock = realClock, maxStepMs = 12000, maxQueue = 40, isHidden = () => false, onError = () => {} } = {}) {
+export function createAnimator({ handlers = {}, clock = realClock, maxStepMs = 12000, maxQueue = 40, isHidden = () => false, tempo = null, onError = () => {} } = {}) {
   const queue = [];
   const idleListeners = new Set();
   let running = false;
@@ -91,7 +97,10 @@ export function createAnimator({ handlers = {}, clock = realClock, maxStepMs = 1
   async function runStep(step) {
     const fn = step.run ?? handlers[step.kind];
     if (typeof fn !== 'function') return;
-    const ctx = { instant: rushing || isHidden() || queue.length > maxQueue, rushed: rushing, sleep, step };
+    let speed = rushing || isHidden() ? Infinity : tempo ? Number(tempo(step)) || 1 : queue.length > maxQueue ? Infinity : 1;
+    if (speed <= 0) speed = 1;
+    const instant = speed === Infinity;
+    const ctx = { instant, speed: instant ? 1 : speed, rushed: rushing, sleep: (ms) => sleep(instant || rushing ? 0 : ms / speed), step, waiting: (kind) => queue.some((s) => s.kind === kind) };
     try {
       const r = fn(step.event, ctx);
       if (r && typeof r.then === 'function') await withTimeout(Promise.resolve(r), step.maxMs ?? maxStepMs);

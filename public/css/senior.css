@@ -1,19 +1,10 @@
-/* 노년 역전 (senior race comeback) — the result panels in the cut-in window (number wheel, trophy, hammer board) and the 👴 노년 활용
+/* 노년 역전 (senior race comeback) — the result panels in the cut-in window (trophy, hammer board) and the 👴 노년 활용
    hints of the side list. (Prompt cards: cutin-cards.css.) */
 .gc-tag.senior { background: #ffedcf; color: #7a3a00; }
 .gd-senior { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .gd-sen { line-height: 1.3; overflow-wrap: anywhere; word-break: keep-all; } .gd-sen b { margin-right: 4px; white-space: nowrap; }
 .ci-chip.senior { background: #ffedcf; color: #7a3a00; }
 
-/* ---------- the number wheel ---------- */
-.ci-island { position: absolute; right: 5%; top: 7%; z-index: 3; width: 40cqw; display: flex; flex-direction: column; align-items: center; animation: gx-pop 0.4s 0.1s var(--ease-pop) both; } .ci-island .isl-wheel { width: 88%; }
-.ci-island-bet { margin-top: -1.4cqw; padding: 0.24em 1.1em 0.1em; white-space: nowrap; font: 400 clamp(15px, 2.5cqw, max(32px, calc(var(--u, 1) * 32px)))/1.3 var(--font-display); color: #fff; background: #2b2328; border: 3px solid #fff; border-radius: 999px; position: relative; z-index: 2; }
-.cutin[data-senior='island-prompt'] .ci-island, .cutin[data-senior='islandPick-prompt'] .ci-island { display: none; } /* the cards cover that half */
-.isl-wheel { position: relative; } .isl-wheel svg { width: 100%; height: auto; display: block; overflow: visible; }
-.isl-wheel .w-rot { transform-box: view-box; transform-origin: 110px 110px; transform: rotate(0deg); } .isl-wheel.spin .w-rot { transform: rotate(var(--rot)); transition: transform 2.2s cubic-bezier(0.12, 0.8, 0.18, 1); } .isl-wheel.spin.instant .w-rot { transition: none; }
-.isl-wheel .w-roll { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 1.5em; height: 1.5em; transform: translate(-50%, -50%) scale(0); font: 400 8cqw/1 var(--font-impact); color: #fff; background: var(--g-red); border: 0.7cqw solid #fff; border-radius: 50%; box-shadow: 0 0 0 0.4cqw #2b2328; }
-.ci-island.done .w-roll { animation: isl-roll 0.4s var(--ease-pop) forwards; } .ci-island.done.lose .w-roll { background: #5a6a90; } .ci-island.done.jackpot .isl-wheel { animation: gx-shake 0.4s 2; } .ci-island.done.bust .isl-wheel { filter: grayscale(0.85); }
-@keyframes isl-roll { to { transform: translate(-50%, -50%) scale(1); } }
 .ci-wishfx.rain i { animation-name: ci-wish-fall; bottom: auto; top: -10%; animation-duration: 2.8s; }
 
 /* ---------- 대회 trophy ---------- */
@@ -29,12 +20,9 @@
 .ci-auction.struck .au-cells i.hit { color: #fff; background: var(--g-red); transform: scale(1.22); box-shadow: 0 0 0 3px #fff, 0 0 0 5px #2b2328; transition: transform 0.2s; } @keyframes au-flick { to { background: var(--g-sel); } }
 .au-price { grid-area: price; justify-self: end; font: 400 6cqw/1.1 var(--font-impact); color: #d3121f; opacity: 0; white-space: nowrap; } .ci-auction.struck .au-price { animation: sm-pop 0.35s 0.3s var(--ease-pop) forwards; } .au-board.fake .au-price { color: #5a6a90; }
 
-/* the result windows draw their own wheel: hide the scene's beach roulette there */
-
 @media (prefers-reduced-motion: reduce) {
-  .isl-wheel.spin .w-rot { transition: none; }
-  .ci-island, .ci-contest.shown, .ci-auction.struck .au-gavel, .au-cells i, .ci-island.done .w-roll, .ci-island.done.jackpot .isl-wheel { animation: none !important; }
-  .ci-contest { opacity: 1; transform: none; } .ci-island .w-roll { transform: translate(-50%, -50%); } .au-price { opacity: 1; }
+  .ci-contest.shown, .ci-auction.struck .au-gavel, .au-cells i { animation: none !important; }
+  .ci-contest { opacity: 1; transform: none; } .au-price { opacity: 1; }
 }
 .cutin:is(.portrait, .short) .ct-label { display: none; } /* the chip names the theme and the place */
 .cutin.portrait .ci-auction { left: 12%; right: 12%; top: auto; bottom: 21%; width: auto; } .cutin.portrait:has(.ci-auction) .ci-sign-sub { display: none; } .cutin.portrait:has(.ci-auction) .ci-sign .gx-lettering { font-size: min(11cqh, calc(56cqw / max(3, var(--n)))); } 

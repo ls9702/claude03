@@ -67,6 +67,44 @@ export function buildMascotGeometry(id) {
 
 /** Height of the booth's disc over the ground. */
 export const BOOTH_LIFT = 1.15;
+/** Size of booth + dogs at scale 1 (world units). */
+export const BOOTH_SIZE = { w: 2.95, h: 2.9 };
+/**
+ * Where the booth waits in the whole-map view (pure): on free ground as near to the acting piece as possible, where neither the booth nor
+ * the dogs come into the picture of a tile or a piece on it. `seen(x, z)` = is that place inside the canvas and clear of the HUD; null =
+ * no such place (the booth stays away). `busy` = tiles with pieces, whose pins stand `tall` units up the picture.
+ * @param {{tile: {x, z}, yaw: number, scale?: number, seen?: (x, z) => boolean, busy?: Set<string>, tall?: number,
+ *   items?: {x, z, r, h}[]}} o  items = things standing around (a roof or a tree in front would hide the booth)
+ */
+export function boothMapSpot(layout, { tile, yaw, scale = 1, seen = () => true, busy = new Set(), tall = 0, items = [] }) {
+  const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
+  const tiles = Object.values(layout.tiles);
+  const box = tiles.reduce((b, t) => [Math.min(b[0], t.x), Math.max(b[1], t.x), Math.min(b[2], t.z), Math.max(b[3], t.z)], [Infinity, -Infinity, Infinity, -Infinity]);
+  const [half, behind, before] = [1.5 * scale + 1, 3 * scale + 1, 1.5 * scale + 2.6];
+  let best = null;
+  for (let x = box[0] - 7; x <= box[1] + 7; x += 1.3)
+    for (let z = box[2] - 7; z <= box[3] + 7; z += 1.3) {
+      let cost = Math.hypot(x - tile.x, z - tile.z);
+      if (best && cost >= best.cost) continue;
+      for (const it of items) {
+        if (it.h <= 0.5) continue;
+        const [dx, dz] = [it.x - x, it.z - z];
+        const near = -(dx * fx + dz * fz); // > 0 = between the camera and the booth
+        const r = it.r + 1.4 * scale;
+        if (Math.hypot(dx, dz) < r) cost += 7;
+        else if (near > 0 && near < it.h * 0.9 + r && Math.abs(dx * fz - dz * fx) < r) cost += 4;
+      }
+      if (best && cost >= best.cost) continue;
+      const hit = tiles.some((t) => {
+        const [dx, dz] = [t.x - x, t.z - z];
+        const f = dx * fx + dz * fz;
+        const pins = busy.has(t.id);
+        return f > -(pins ? Math.max(before, tall + 1.5 * scale) : before) && f < behind && Math.abs(dx * fz - dz * fx) < half + (pins ? tall * 0.6 : 0);
+      });
+      if (!hit && seen(x, z)) best = { x, z, cost };
+    }
+  return best;
+}
 /** Roadside places for the booth: [cells to the side (+ = left of the view), cells ahead]. */
 const BOOTH_PLACES = [[1.75, 1.9], [1.75, 0.9], [2.4, 2.4], [2.4, 1.2], [-1.75, 1.9], [-1.75, 0.9], [-2.4, 2.4], [-2.4, 1.2], [2.6, 3.4], [-2.6, 3.4]];
 /**

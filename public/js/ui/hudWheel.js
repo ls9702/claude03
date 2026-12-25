@@ -1,12 +1,15 @@
 // 2D roulette (the board without WebGL): the same rainbow wheel as the 3D one, drawn as SVG and spun with a CSS transition.
 // Pure markup / angle helpers are node-tested (test/client-hud.test.js); `spinWheel` drives a mounted wheel.
 //
-//   wheelSvg({min, max})            → '<svg class="wh2">…'  numbers outside min..max are greyed (큰 수 / 작은 수 / 딱 그 칸 카드)
-//   wheelAngle(value, from, turns)  → end rotation (deg, clockwise) that brings `value` to the pointer at the bottom
-//   spinWheel(host, value, {ms})    → Promise (resolves when the wheel has stopped)
+//   wheelSvg({min, max} | {exact} | {rush})  → '<svg class="wh2">…'  a roulette card prints its numbers on the segments
+//                                    (6 6 7 7 … 10 10); 월급날 직행 (rush) = 월급날 on every one
+//   wheelAngle(value, from, turns)  → end rotation (deg, clockwise) that brings segment `value` to the pointer at the bottom
+//   spinWheel(host, value, {ms, limit}) → Promise (resolves when the wheel has stopped on a segment that reads `value`)
 import { ROULETTE_COLORS } from '../shared/theme.js';
+import { wheelFaces, wheelSegment } from '../shared/roulette.js';
 
 const SEG = 36;
+const RUSH_COLORS = ['#e8202a', '#ff6a3d']; // (= roulette3d.js)
 const pt = (r, deg) => {
   const a = ((deg - 90) * Math.PI) / 180;
   return [Math.round((200 + r * Math.cos(a)) * 10) / 10, Math.round((200 + r * Math.sin(a)) * 10) / 10];
@@ -20,17 +23,20 @@ const arc = (r0, r1, a0, a1) => {
 };
 
 /** Number v sits centred at (v − 1) × 36° clockwise from the top of the resting wheel. */
-export function wheelSvg({ min = 1, max = 10 } = {}) {
+export function wheelSvg(limit = null) {
+  const faces = wheelFaces(limit);
+  const rush = !!limit?.rush;
   let ring = '';
   let nums = '';
   let ticks = '';
   let posts = '';
   for (let v = 1; v <= 10; v++) {
     const mid = (v - 1) * SEG;
-    const off = v < min || v > max;
-    ring += `<path d="${arc(104, 178, mid - SEG / 2, mid + SEG / 2)}" fill="${off ? '#b9b3c2' : ROULETTE_COLORS[v - 1]}"/>`;
+    const n = faces[v - 1];
+    ring += `<path d="${arc(104, 178, mid - SEG / 2, mid + SEG / 2)}" fill="${rush ? RUSH_COLORS[v % 2] : ROULETTE_COLORS[v - 1]}"/>`;
     const [x, y] = pt(141, mid);
-    nums += `<text x="${x}" y="${y}" transform="rotate(${mid} ${x} ${y})" dy="0.36em"${off ? ' opacity="0.55"' : ''}>${v}</text>`;
+    if (rush) nums += `<text x="${x}" y="${y}" transform="rotate(${mid} ${x} ${y})" dy="0.36em" font-size="29" stroke-width="6">월급날</text>`;
+    else nums += `<text x="${x}" y="${y}" transform="rotate(${mid} ${x} ${y})" dy="0.36em"${n === 6 || n === 9 ? ' text-decoration="underline"' : ''}>${n}</text>`;
     const e = mid + SEG / 2;
     const [ax, ay] = pt(182, e);
     const [bx, by] = pt(100, e);
@@ -50,11 +56,11 @@ export function wheelAngle(value, from = 0, turns = 4) {
 }
 
 /** Spin the wheel inside `host` (`.wh2`) to `value`. */
-export function spinWheel(host, value, { ms = 1500, turns = 4 } = {}) {
+export function spinWheel(host, value, { ms = 1500, turns = 4, limit = null } = {}) {
   const svg = host?.querySelector?.('.wh2');
   if (!svg) return Promise.resolve();
   const from = Number(svg.dataset.rot) || 0;
-  const to = wheelAngle(value, from, turns);
+  const to = wheelAngle(wheelSegment(value, limit, Math.random()), from, turns);
   svg.dataset.rot = String(to);
   svg.style.transition = `transform ${ms}ms cubic-bezier(.12,.62,.16,1)`;
   svg.style.transform = `rotate(${to}deg)`;

@@ -7,7 +7,8 @@
   display: grid; grid-template: 4.3em minmax(0, 1fr) 8.4em 2.7em / minmax(0, 33em) minmax(0, 1fr) 16.6em; grid-template-areas: 'head head head' 'stage panel panel' 'talk talk go' 'bar bar bar';
 }
 @keyframes cp-in { from { opacity: 0; transform: translateX(3em); } }
-.cp-title { grid-area: head; align-self: start; justify-self: start; margin-top: 0.42em; max-width: min(24em, 78vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-title { grid-area: head; align-self: start; justify-self: start; margin-top: 0.42em; position: relative; z-index: 2; max-width: calc(100% - 3.4em); white-space: nowrap; } /* above the beam; the name gives way, never 「꾸미기」 */
+.cp-title > span { flex: none; } .cp-title > .cp-tn { flex: 0 1 auto; min-width: 0; margin-right: -0.35em; overflow: hidden; text-overflow: ellipsis; }
 .cp-x { position: absolute; z-index: 5; right: 0.7em; top: 0.6em; }
 
 /* ---------- stage ---------- */
@@ -33,7 +34,7 @@
 .cp-name { position: absolute; left: 50%; bottom: 0.4em; width: 19em; margin-left: -9.5em; display: grid; justify-items: center; gap: 0.2em; }
 .cp-name > span { position: absolute; right: calc(var(--u) * 20); top: 50%; z-index: 1; color: rgba(255, 255, 255, 0.8); font-size: 0.78em; transform: translateY(-50%); pointer-events: none; }
 .cp-name > span { font-size: 0; } .cp-name .name-count { font-size: 12px; font-size: max(10px, calc(var(--u) * 12)); }
-.cp-name input { width: 100%; min-height: 2.05em; padding: 0.1em 2.6em; color: #fff; background: var(--pc); border: 0.12em solid #fff; border-radius: 99px; box-shadow: 0 0.16em 0 var(--pc-d); font: 400 1.6em/1.2 var(--font-display); text-align: center; }
+.cp-name input { width: 100%; min-height: max(34px, calc(var(--u) * 52)); padding: 0.1em 0; padding-inline: max(14px, calc(var(--u) * 40)) max(38px, calc(var(--u) * 46)); color: #fff; background: var(--pc); border: 0.12em solid #fff; border-radius: 99px; box-shadow: 0 0.16em 0 var(--pc-d); font: 400 max(13px, calc(1.6em * var(--fit, 1)))/1.2 var(--font-display); text-align: center; }
 .cp-name input::placeholder { color: rgba(255, 255, 255, 0.65); font-size: 0.7em; }
 .cp-name input:focus { outline: 0.14em solid var(--sel); outline-offset: 0.08em; }
 .cp-stage .form-error { position: absolute; left: 50%; bottom: 4.2em; margin: 0; padding: 0.4em 1.1em; width: max-content; max-width: 96%; color: #fff; background: var(--g-red); border-radius: 99px; transform: translateX(-50%); z-index: 4; }
@@ -90,8 +91,8 @@
   .cp-preview { width: 17em; margin-left: -8.5em; bottom: calc(19cqh + 1.4em); height: calc(80cqh - 1em); }
   .cp-preview canvas.cz-3d { width: 80cqh; height: 80cqh; bottom: -1.3em; }
   .cp-acts { left: 0.5em; gap: 0.35em; top: 44%; transform: translateY(-50%); } .cp-act { width: 3em; min-height: 2.75em; padding: 0.2em 0; } .cp-act span { display: none; } .cp-act i { font-size: 1.5em; line-height: 1.5; }
-  .cp-view { right: 0.5em; top: 0.2em; }
-  .cp-name { width: 15.5em; margin-left: -7.75em; bottom: 0.1em; } .cp-name input { font-size: 1.36em; }
+  .cp-view { right: 0.5em; top: 0.9em; }
+  .cp-name { width: 18.6em; margin-left: -9.3em; bottom: 0.1em; } .cp-name input { font-size: max(13px, calc(1.36em * var(--fit, 1))); min-height: 38px; padding-inline: 14px 40px; }
   .cp-panel { flex: 1; margin: 0.7em 0.5em 0; }
   .cp-slots { padding: 0 0.3em; gap: 0.2em; } .cp-slots [role='tab'] { height: 3.6em; font-size: 0.84em; } .cp-slots i { font-size: 1.4em; }
   .cp-strip { flex-wrap: wrap; gap: 0 0.6em; padding: 0.35em 0.8em; } .cp-strip span { font-size: 0.78em; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
@@ -105,7 +106,7 @@
 /* ---------- landscape phones ---------- */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .cp { font-size: clamp(9px, calc(100vh / 390 * 11), 14px); grid-template-rows: 3.4em minmax(0, 1fr) 4.6em; grid-template-columns: minmax(0, 30em) minmax(0, 1fr); grid-template-areas: 'head panel' 'stage panel' 'go panel'; }
-  .cp-title { font-size: 1.55em; }
+  .cp-title { font-size: 1.55em; } .cp-name { width: 22em; margin-left: -11em; }
   .cp-panel { margin: 0.7em 4.4em 0.7em 0.4em; }
   .cp-talk, .cp-bar { display: none; }
   .cp-go { padding: 0 3em 0.7em; align-self: end; } .cp-submit { min-height: 40px; }

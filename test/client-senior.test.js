@@ -26,7 +26,9 @@ import {
   standingText,
   themeInfo,
 } from '../public/js/shared/seniorPlay.js';
-import { auctionOptionsHtml, contestOptionsHtml, hammerBoardHtml, islandOptionsHtml, islandPickHtml, islandWheelHtml, seniorOptionsHtml } from '../public/js/ui/seniorArt.js';
+import { chancePlan } from '../public/js/ui/cutinShow.js';
+import { chanceHtml } from '../public/js/ui/cutinArt.js';
+import { auctionOptionsHtml, contestOptionsHtml, hammerBoardHtml, islandOptionsHtml, islandPickHtml, seniorOptionsHtml } from '../public/js/ui/seniorArt.js';
 import { DEFAULT_SCENE_FALLBACKS, SENIOR_ANCHORS, fallbackText, planCutins, tagLabel } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBannerGroup, isBigGroup } from '../public/js/ui/cutinPolicy.js';
 import { eraClock, eraClockText, haltNote, lastTurnHint } from '../public/js/shared/loop.js';
@@ -120,7 +122,7 @@ test('한방역전섬 view model + stake cards + 행운의 숫자 pad from a rea
   const pad = islandPickHtml(pick, { id: pick.charId }, { won });
   noNaN(pad, 'pad');
   assert.equal((pad.match(/class="ci-opt isl-num"/g) ?? []).length, 10);
-  assert.match(pad, /9·10·1·2/);
+  assert.match(pad.replaceAll('<wbr>', ''), /9·10·1·2/);
   // a disabled tier shows its reason
   const poor = senior({ type: 'island', label: '한방역전섬' }, { cash: 5 }).room.turn.pending;
   const ph = islandOptionsHtml(poor, { id: poor.charId }, { won });
@@ -135,10 +137,15 @@ test('islandResult → outcome, wheel, chips / tags; big = 대박 / 쪽박; a pa
   const o = islandOutcome(ev);
   assert.deepEqual([o.result, o.jackpot, o.amount, o.roll, o.covers], ['jackpot', true, 5600, 7, [7]]);
   assert.ok(isIslandBig(ev));
-  const wheel = islandWheelHtml(o);
-  noNaN(wheel, 'wheel');
-  assert.match(wheel, /--rot:-2016deg/); // 6 wedges back + 5 turns
-  assert.equal((wheel.match(/<path d="M110 110/g) ?? []).length, 10);
+  // the number wheel everybody watches: only my number is lit, it stops on the drawn one
+  const wheel = chancePlan(ev);
+  assert.deepEqual([wheel.stop, wheel.outcome, wheel.win, wheel.all], [6, 'ok', true, true]);
+  assert.deepEqual(wheel.segs.map((s, i) => (s === 'ok' ? i + 1 : 0)).filter(Boolean), [7]);
+  assert.match(wheel.percent, /×8$/);
+  const html = chanceHtml(wheel);
+  noNaN(html, 'wheel');
+  assert.equal((html.match(/<text /g) ?? []).length, 10);
+  assert.equal(chancePlan({ ...ev, result: 'retire', roll: null, covers: [] }), null);
   const groups = planCutins(hitR.events);
   const g = groups.find((x) => x.anchor.type === 'islandResult');
   assert.ok(g, 'an islandResult cut-in');

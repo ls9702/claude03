@@ -8,6 +8,7 @@
 //   planResultShow(result, opts)        → show steps with durations (highlights ≤ 60 s budget)
 //   mvpState / voteButtons              → MVP vote rules (players only, not my own character when possible, deadline)
 //   photoLayout(n) / PHOTO_POSES / photoTitle / photoFileName → 단체 사진
+import { graphemes } from '../format.js';
 import { treasureInfo, treasureValueText } from './submaps.js';
 
 export const MEDALS = ['🥇', '🥈', '🥉'];
@@ -216,6 +217,7 @@ export function highlightSlides(result, characters = [], { perChar = PER_CHAR, s
         emotion: h.emotion ?? null,
         line: h.eventRef?.line ?? h.line ?? null, // the character's speech bubble of that moment
         era: h.era ?? null,
+        ref: h.eventRef ?? null, // scalar copy of the engine event (the cut-in's sign)
         ms,
       });
     });
@@ -246,10 +248,10 @@ export function planResultShow(result, { characters = [], meta = null, introMs =
   const cards = awardCards(result, characters, { meta, won });
   const titles = titleBadges(result, { meta });
   const nTitles = Object.values(titles).reduce((s, x) => s + x.length, 0);
-  if (cards.length || nTitles) steps.push({ id: 'awards', cards, titles, ms: 1500 + cards.length * 2200 + (nTitles ? 3500 : 0) });
+  if (cards.length || nTitles) steps.push({ id: 'awards', cards, titles, ms: 700 + awardGroups(cards).length * awardGroupMs(awardGroups(cards).length) + (nTitles ? 3500 : 0) });
   const nRows = rankRows(result, characters).length;
   steps.push({ id: 'ranking', ms: 2500 + nRows * 450 + 2500 });
-  steps.push({ id: 'podium', ms: 6000 });
+  steps.push({ id: 'podium', ms: 7000 });
   const tallyMs = tallyShowMs(rankRows(result, characters)); // the counters fill up before the first step on the stage
   return { steps, tallyMs, totalMs: tallyMs + steps.reduce((s, x) => s + x.ms, 0) };
 }
@@ -265,6 +267,48 @@ export function starTreasure(rows = []) {
 export function awardShowOrder(cards = []) {
   const star = [...cards].sort((a, b) => b.bonus - a.bonus)[0];
   return cards.filter((c) => c !== star).sort((a, b) => a.bonus - b.bonus).concat(star ?? []);
+}
+
+/**
+ * 특별상 in shows of up to three at once (≤ ~10 s for all of them); the biggest prize gets the stage alone, last. `cards` in
+ * awardShowOrder.
+ */
+export function awardGroups(cards = []) {
+  const small = cards.slice(0, -1);
+  const n = Math.ceil(small.length / 3);
+  const out = [];
+  // 4 → 2 + 2, 5 → 3 + 2, 7 → 3 + 2 + 2: never one left over
+  for (let k = 0, at = 0; k < n; k++) {
+    const take = Math.ceil((small.length - at) / (n - k));
+    out.push(small.slice(at, at + take));
+    at += take;
+  }
+  if (cards.length) out.push(cards.slice(-1));
+  return out;
+}
+/** Time per group of awards (ms). */
+export const awardGroupMs = (n) => Math.max(1900, Math.min(2900, Math.floor(9600 / Math.max(1, n))));
+/** What one group adds per character: `{charId, bonus, icons[]}` (somebody may win two of them). */
+export function awardAdds(group = []) {
+  const m = new Map();
+  for (const a of group) {
+    for (const w of a.winners) {
+      const x = m.get(w.charId) ?? { charId: w.charId, bonus: 0, icons: [] };
+      x.bonus += num(a.bonus);
+      x.icons.push(a.icon);
+      m.set(w.charId, x);
+    }
+  }
+  return [...m.values()];
+}
+/** The MC's line for a group (호야 and 봄이 in turns; the server's own lines are for the biggest prize). */
+export function awardLine(group = [], k = 0) {
+  const names = group.map((a) => `「${a.name}」`).join(', ');
+  const who = [...new Set(group.flatMap((a) => a.winners.map((w) => w.name)))];
+  const people = who.length > 2 ? `${who.slice(0, 2).join(' · ')} 외 ${who.length - 2}명` : who.join(' · ');
+  return k % 2
+    ? { speaker: 'hoya', line: `이번엔 ${names}! ${people}, 축하한다멍!`, expression: 'joy', pose: 'clap' }
+    : { speaker: 'bomi', line: `${names} 수상자는 ${people}입니다.`, expression: 'proud', pose: 'mic' };
 }
 
 /** MC lines of the result by part (`result.mc` = [{speaker, line, …, part}]). */
@@ -407,7 +451,7 @@ export function photoLayout(n, { width = PHOTO_W, height = PHOTO_H } = {}) {
   for (let k = 0; k < frontN; k++) {
     const slot = front[k];
     const x = (width * (slot + 0.5)) / frontN;
-    out[k] = { x: Math.round(x), y: Math.round(ground), h: Math.round(frontH), w: Math.round(frontH * FIGURE_ASPECT), row: 'front', z: 10 + k, labelY: Math.round(ground + height * 0.065) };
+    out[k] = { x: Math.round(x), y: Math.round(ground), h: Math.round(frontH), w: Math.round(frontH * FIGURE_ASPECT), row: 'front', z: 10 + k, labelY: Math.round(ground + height * 0.065), labelW: Math.floor(width / frontN - 14) };
   }
   if (backN) {
     const backH = frontH * 0.86;
@@ -416,10 +460,36 @@ export function photoLayout(n, { width = PHOTO_W, height = PHOTO_H } = {}) {
     for (let k = 0; k < backN; k++) {
       const slot = back[k];
       const x = (width * (slot + 1)) / (backN + 1);
-      out[frontN + k] = { x: Math.round(x), y: Math.round(backY), h: Math.round(backH), w: Math.round(backH * FIGURE_ASPECT), row: 'back', z: k, labelY: Math.round(backY - backH * 0.93) };
+      out[frontN + k] = { x: Math.round(x), y: Math.round(backY), h: Math.round(backH), w: Math.round(backH * FIGURE_ASPECT), row: 'back', z: k, labelY: Math.round(backY - backH * 0.93), labelW: Math.floor(width / (backN + 1) - 14) };
     }
   }
   return out;
+}
+
+/**
+ * A name plate of the photo that never reaches the neighbour's: one line at the full size, one line down to 80 %, else the
+ * name on two lines (split at a space near the middle, else in half), shrunk only as far as it must.
+ * @param {string} name  @param {{max: number, fontPx: number, medal?: number, measure: (text: string, px: number) => number}} o
+ *        `max` = plate width allowed (`slot.labelW`), `medal` = width of the medal in font px, `measure` = text width
+ * @returns {{lines: string[], px: number, w: number, h: number}}
+ */
+export function photoPlate(name, { max, fontPx, medal = 1.35, measure }) {
+  const extra = (px) => px * (medal + 1.1); // medal + the padding of both ends
+  const fit = (lines, px) => {
+    const w = Math.max(...lines.map((l) => measure(l, px)));
+    return Math.min(px, (px * max) / (w + extra(px)));
+  };
+  const box = (lines, px) => ({ lines, px, w: Math.min(max, Math.max(...lines.map((l) => measure(l, px))) + extra(px)), h: px * (lines.length > 1 ? 2.55 : 1.6) });
+  const one = fit([name], fontPx);
+  const letters = graphemes(name);
+  if (one >= fontPx * 0.8 || letters.length < 4) return box([name], one);
+  const mid = letters.length / 2;
+  let at = Math.ceil(mid);
+  letters.forEach((ch, i) => {
+    if (ch === ' ' && Math.abs(i - mid) <= 2.5 && (letters[at] !== ' ' || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
+  });
+  const two = [letters.slice(0, at).join('').trim(), letters.slice(at).join('').trim()];
+  return box(two, fit(two, fontPx));
 }
 
 /** Per-figure pose offsets (fraction of the figure height / radians), deterministic: 점프 alternates heights. */

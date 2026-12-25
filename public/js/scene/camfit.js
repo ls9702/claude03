@@ -44,12 +44,6 @@ export function defaultOrbit(w, h) {
   return { azimuth: d.azimuth, polar: d.polar, radius: d.radius, panX: 0, panZ: 0 };
 }
 
-/** Follow-camera radius: a comfortable close view of the current pawn (spectators get a closer spotlight). */
-export function followRadius(w, h, { mine = true } = {}) {
-  const r = defaultOrbit(w, h).radius;
-  return mine ? r : r * 0.68;
-}
-
 const dot = (p, v) => p.x * v.x + (p.y ?? 0) * v.y + p.z * v.z;
 
 /**
@@ -251,17 +245,33 @@ export function viewExtent(layout, pts = viewPoints(layout)) {
 }
 
 /**
- * Whole-map view of the shown era for a canvas aspect and orbit angle.
+ * World points of a screen-sized box (px left / right / up / down of a world point — a balloon pin with its name) as `fit` sees it: a
+ * camera fit can keep things clear that don't shrink with the distance. `height` = canvas height in px.
+ */
+export function screenBoxPoints(p, px, fit, { azimuth, polar, fov = CAMERA_FOV, height = 720, key = true } = {}) {
+  const { depth } = projectPoint(p, { target: fit.target, radius: fit.radius, azimuth, polar, fov });
+  const { right, up } = orbitBasis(azimuth, polar);
+  const k = (2 * Math.max(1, depth) * Math.tan((fov * Math.PI) / 360)) / Math.max(1, height);
+  const at = (x, y) => ({ x: p.x + (right.x * x + up.x * y) * k, y: (p.y ?? 0) + (right.y * x + up.y * y) * k, z: p.z + (right.z * x + up.z * y) * k, key });
+  const xs = [-px.l, (px.r - px.l) / 2, px.r];
+  return [-px.b, (px.t - px.b) / 2, px.t].flatMap((y) => xs.map((x) => at(x, y)));
+}
+
+/**
+ * Whole-map view of the shown era for a canvas aspect and orbit angle. `actor` = the piece whose turn it is ({x, y, z, tile?, px: {l, r, t,
+ * b}} = the px around its pin's tail that pin and name take): when the plain fit would leave it under an overlay (`avoid`) or outside the
+ * canvas (`inset`), the map moves (or gets a little smaller) so that it is seen; `height` = canvas height in px.
  * @returns {{target, radius, camera, axis, extent}}
  */
-export function overviewView(layout, { azimuth, polar, aspect = 1.6, fov = CAMERA_FOV, inset = OVERVIEW_INSET, minRadius = 12, maxRadius = 400, align = OVERVIEW_ALIGN, avoid = null, maxGrow = 1.2, keyGrow = 1.5, points = null } = {}) {
+export function overviewView(layout, { azimuth, polar, aspect = 1.6, fov = CAMERA_FOV, inset = OVERVIEW_INSET, minRadius = 12, maxRadius = 400, align = OVERVIEW_ALIGN, avoid = null, maxGrow = 1.2, keyGrow = 1.5, points = null, actor = null, height = 720 } = {}) {
   const pts = points ?? viewPoints(layout);
   const o = { azimuth, polar, aspect, fov, minRadius, maxRadius, align, avoid };
-  let fit = fitPoints(pts, { ...o, inset });
   const score = (f) => f.hiddenKey * 1000 + f.hidden;
-  // sliding alone can't clear a corner overlay → allow a slightly farther camera that keeps the loop beside it
-  // (≤ maxGrow; ≤ keyGrow while the goal would be hidden)
-  if (fit.hidden + fit.hiddenKey && avoid?.length && maxGrow > 1) {
+  const best = (list) => {
+    let fit = fitPoints(list, { ...o, inset });
+    // sliding alone can't clear a corner overlay → allow a slightly farther camera that keeps the loop beside it
+    // (≤ maxGrow; ≤ keyGrow while the goal / the acting piece would be hidden)
+    if (!(fit.hidden + fit.hiddenKey) || !avoid?.length || maxGrow <= 1) return fit;
     const base = fit;
     const grow = base.hiddenKey ? Math.max(maxGrow, keyGrow) : maxGrow;
     for (const r of avoid) {
@@ -272,10 +282,25 @@ export function overviewView(layout, { azimuth, polar, aspect = 1.6, fov = CAMER
       if (r.x0 < -0.9) alts.push({ ...inset, left: Math.max(inset.left, (r.x1 + 1) / 2 + 0.01) }); // right of a left box
       for (const ins of alts) {
         if (ins.top + ins.bottom >= 0.9 || ins.left + ins.right >= 0.9) continue;
-        const f = fitPoints(pts, { ...o, inset: ins });
+        const f = fitPoints(list, { ...o, inset: ins });
         if (f.depth <= base.depth * grow && (score(f) < score(fit) || (score(f) === score(fit) && f.depth < fit.depth))) fit = f;
       }
     }
+    return fit;
+  };
+  let fit = best(pts);
+  if (actor) {
+    const box = (f) => screenBoxPoints(actor, actor.px, f, { azimuth, polar, fov, height });
+    const clear = (f) => {
+      const s = box(f).map((p) => projectPoint(p, { target: f.target, radius: f.radius, azimuth, polar, fov, aspect }));
+      const [x0, x1, y0, y1] = [Math.min(...s.map((p) => p.x)), Math.max(...s.map((p) => p.x)), Math.min(...s.map((p) => p.y)), Math.max(...s.map((p) => p.y))];
+      const edge = (v = 0) => 1 - 2 * Math.max(0, v - 0.01);
+      if (x0 < -edge(inset.left) || x1 > edge(inset.right) || y0 < -edge(inset.bottom) || y1 > edge(inset.top)) return false;
+      return !(avoid ?? []).some((r) => r && x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1);
+    };
+    const road = (actor.tile ? [actor.tile] : []).flatMap((t) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x: t.x + (x * (t.w ?? 1.9)) / 2, y: 0.3, z: t.z + (z * (t.d ?? 1.9)) / 2, key: true })));
+    // (the box is measured in the last fit: a farther camera makes it cover more of the world)
+    for (let i = 0; i < 2 && !clear(fit); i++) fit = best([...pts, ...road, ...box(fit)]);
   }
   return { ...fit, extent: viewExtent(layout, pts) };
 }
@@ -284,8 +309,8 @@ export function overviewView(layout, { azimuth, polar, aspect = 1.6, fov = CAMER
 export const quantizeAngle = (a, step = 0.02) => Math.round(a / step) * step;
 
 /** View of a few world points (route branch zone etc.) — same fit, a bit more margin. */
-export function zoneView(points, { azimuth, polar, aspect = 1.6, fov = CAMERA_FOV, minRadius = 12, maxRadius = 400 } = {}) {
-  return fitPoints(points, { azimuth, polar, aspect, fov, inset: { top: 0.12, bottom: 0.14, left: 0.08, right: 0.08 }, minRadius, maxRadius });
+export function zoneView(points, { azimuth, polar, aspect = 1.6, fov = CAMERA_FOV, minRadius = 12, maxRadius = 400, inset = null } = {}) {
+  return fitPoints(points, { azimuth, polar, aspect, fov, inset: { top: 0.12, bottom: 0.14, left: 0.08, right: 0.08, ...inset }, minRadius, maxRadius });
 }
 
 /**

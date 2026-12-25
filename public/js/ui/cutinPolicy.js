@@ -47,27 +47,17 @@ export const MY_TURN_CATCHUP_MS = 900;
 /** …and with a turn timer, never hold my spin button once fewer than this many ms are left. */
 export const DEADLINE_RESERVE_MS = 12000;
 /**
- * 3D board vs the HUD (header / side list / log): the HUD waits for the board's animations (no spoilers), but never
- * longer than this on other players' turns / for spectators and TVs — back-to-back CPU turns keep the board busy
- * all the time (the HUD used to stay minutes behind).
+ * What led to my decision plays before it: my own result, the shared new era, a holiday that opens. Without a deadline in full; once
+ * LEAD_RESERVE_MS are left to decide each show gets LEAD_SHOW_MS ('short'), under LEAD_MIN_MS the decision opens at once ('none').
  */
-export const HUD_HOLD_MS = 3000;
-/** My own turn: the board plays my move before the HUD shows its result (a long move + roulette ≈ 6 s). */
-export const HUD_HOLD_MINE_MS = 8000;
-/** The 3D board this many turns behind the state → it plays its backlog instantly (others' cut-ins → banners). */
-export const BOARD_BEHIND_TURNS = 2;
-
-/** How much longer the HUD may wait for the board (ms; 0 = show the state now). */
-export function hudHoldLeft({ heldMs = 0, mine = false } = {}) {
-  return Math.max(0, (mine ? HUD_HOLD_MINE_MS : HUD_HOLD_MS) - Math.max(0, Number(heldMs) || 0));
-}
-
-/** Is the 3D board so far behind the state (turn numbers) that it should rush its backlog? */
-export function boardBehind({ stateTurn, boardTurn } = {}) {
-  if (stateTurn == null || boardTurn == null) return false;
-  const s = Number(stateTurn);
-  const b = Number(boardTurn);
-  return Number.isFinite(s) && Number.isFinite(b) && s - b >= BOARD_BEHIND_TURNS;
+export const LEAD_RESERVE_MS = 15000;
+export const LEAD_SHOW_MS = 3000;
+export const LEAD_MIN_MS = 9000;
+/** @param {number|null} leftMs ms to the prompt's deadline (null = no deadline) @returns {'full'|'short'|'none'} */
+export function promptLead(leftMs = null) {
+  if (leftMs == null) return 'full';
+  const left = Number(leftMs) || 0;
+  return left < LEAD_MIN_MS ? 'none' : left < LEAD_RESERVE_MS ? 'short' : 'full';
 }
 
 /** Tiles that will become marriage / job events (Stage 6) — always full cut-ins. */
@@ -167,17 +157,22 @@ function toSet(mine) {
  * How to present a cut-in group.
  * @param {object} g  planCutins group
  * @param {{mine?: Set<string>|string[], mode?: 'full'|'compact'|'off', promptForMe?: boolean, gameOver?: boolean,
- *          queued?: number, globalOff?: boolean}} ctx
- *   `promptForMe` = a prompt waits for one of my characters (it pre-empts every event cut-in);
+ *          queued?: number, globalOff?: boolean, lead?: 'full'|'short'|'none'}} ctx
+ *   `promptForMe` = a prompt waits for one of my characters (it pre-empts other players' event cut-ins);
+ *   `lead` (promptLead) = that prompt is not on screen yet and leaves time → my own results and the shared shows (new era, holiday)
+ *   that led to the decision play first; 'none' = it is open already / its deadline is near;
  *   `queued` = full cut-ins already shown/queued (spectator backlog cap); `globalOff` = ?cutins=off
  * @returns {'full'|'banner'|'skip'|'defer'}  'defer' = show it (again through this policy) once my prompt is answered
  */
-export function classifyGroup(g, { mine = [], mode = DEFAULT_CUTIN_MODE, promptForMe = false, gameOver = false, queued = 0, globalOff = false, fastForward = false, myTurn = false } = {}) {
+export function classifyGroup(g, { mine = [], mode = DEFAULT_CUTIN_MODE, promptForMe = false, gameOver = false, queued = 0, globalOff = false, fastForward = false, myTurn = false, lead = 'none' } = {}) {
   if (!g?.anchor || gameOver || g.anchor.type === 'gameOver') return 'skip';
   if (globalOff) return 'skip';
   const own = isOwnGroup(g, mine);
-  if (promptForMe && DEFER_TYPES.includes(g.anchor.type)) return 'defer';
-  if (promptForMe) return own || mode !== 'off' ? 'banner' : 'skip';
+  // my decision: what led to it (mine / shared by everyone) comes first; the rest stays small or waits for the answer
+  if (promptForMe && !(lead !== 'none' && (own || involvesMe(g, mine)))) {
+    if (DEFER_TYPES.includes(g.anchor.type)) return 'defer';
+    return own || mode !== 'off' ? 'banner' : 'skip';
+  }
   if (isBannerGroup(g) && !g.studio?.length) return own || normalizeCutinMode(mode) !== 'off' ? 'banner' : 'skip';
   // 💵 월급날: the board shows the pay (float / banner); only a big payday of mine takes the screen
   if (isPaydayGroup(g) && !(own && Number(g.delta) >= PAYDAY_BIG)) return own || normalizeCutinMode(mode) !== 'off' ? 'banner' : 'skip';
@@ -192,7 +187,7 @@ export function classifyGroup(g, { mine = [], mode = DEFAULT_CUTIN_MODE, promptF
   // repeated shows of other players (2nd+ entrant of an era, 2nd+ wedding) → one small banner in 「간단히」
   if (g.repeat && m === 'compact') return 'banner';
   const want = m === 'full' || isBigGroup(g) ? 'full' : 'banner';
-  if (want === 'full' && queued >= SPECTATOR_BACKLOG) return 'banner';
+  if (want === 'full' && queued >= SPECTATOR_BACKLOG && !(promptForMe && involvesMe(g, mine))) return 'banner';
   return want;
 }
 

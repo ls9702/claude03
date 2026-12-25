@@ -118,8 +118,8 @@ export function createPiece({ id = 'piece', char, meta, color = null, material }
     },
     /** The figures of this piece for `standees.set`. */
     cast: () => [...(art && !template ? [{ key: `${id}:driver`, look }] : []), ...riders.map((r, i) => ({ key: `${id}:back${i}`, look: r.look, small: true }))],
-    /** Where they are right now, for `standees.update`: at their seats, scaled and tilted with the car. */
-    figures(camera, mood = 'neutral') {
+    /** Where they are right now, for `standees.update`: at their seats, scaled and tilted with the car. `alpha` < 1 = see-through. */
+    figures(camera, mood = 'neutral', alpha = 1) {
       holder.updateWorldMatrix(true, false);
       const m = holder.matrixWorld;
       const e = m.elements;
@@ -132,8 +132,13 @@ export function createPiece({ id = 'piece', char, meta, color = null, material }
       return piece.cast().map((f) => {
         const [x, y, z, h] = f.small ? riders[Number(f.key.split(':back')[1])].seat : SEAT.driver;
         v.set(x, y, z).applyMatrix4(m);
-        return { key: f.key, x: v.x, y: v.y, z: v.z, h, sx, sy, roll, mood };
+        return { key: f.key, x: v.x, y: v.y, z: v.z, h, sx, sy, roll, mood, alpha };
       });
+    },
+    /** Draw the car with another material (see-through while it stands in front of the acting piece). */
+    wear(m = material) {
+      car.material = m;
+      if (body?.isMesh) body.material = m;
     },
     /** Body language: lean into a bend (roll), nose up / down (pitch), both in radians. */
     pose({ lean = 0, pitch = 0 } = {}) {
@@ -161,8 +166,10 @@ export function createPiece({ id = 'piece', char, meta, color = null, material }
 
 /**
  * Places of n pieces standing on one tile, in the tile's own frame: `side` (+ = left of the driving direction), `along`
- * (+ = forwards), `scale` (relative to a lone piece). One in the middle, two side by side, then neat rows that still fit the tile.
+ * (+ = forwards), `scale` (relative to a lone piece). One in the middle, two side by side, then neat rows that still fit the tile. The last
+ * place is in the rearmost row: nearest to the camera, which hangs behind — the board gives it to the acting piece (× `ACTING_SCALE`).
  */
+export const ACTING_SCALE = 1.25;
 export function pieceSlots(n) {
   if (n <= 1) return [{ side: 0, along: 0, scale: 1 }];
   const cols = n <= 4 ? 2 : 3;

@@ -35,6 +35,28 @@ export function dampAngle(a, b, dt, { rate = CHASE.rate, maxTurn = CHASE.maxTurn
   return a + clamp(step, -maxTurn * dt, maxTurn * dt);
 }
 
+/** How far the view swings aside when pieces stand between the camera and the acting one (≈ 27°). */
+export const SIDE_STEP = 0.47;
+/**
+ * Pieces right behind the acting one (within ~2 tiles on the line to the camera) would cover it: swing the view aside, to the side
+ * where fewer stand in the way (0 = nobody does). `at` / `others` = {x, z}, yaw = the view along the road.
+ */
+export function sideStep(at, others, yaw, { near = 0.8, far = 4.4, half = 1.25 } = {}) {
+  const inWay = (a) => others.filter((o) => {
+    const [dx, dz] = [o.x - at.x, o.z - at.z];
+    const back = -(dx * Math.sin(a) + dz * Math.cos(a));
+    return back > near && back < far && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < half;
+  }).length;
+  if (!inWay(yaw)) return 0;
+  return inWay(yaw - SIDE_STEP) < inWay(yaw + SIDE_STEP) ? -SIDE_STEP : SIDE_STEP;
+}
+/** Share of box `a` that box `b` covers ({x, y, w, h}). */
+export function overlapShare(a, b) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? (w * h) / Math.max(1e-6, a.w * a.h) : 0;
+}
+
 /** Tile types a move always stops at. */
 export const HALTS = new Set(['salary', 'stop', 'goal', 'island']);
 

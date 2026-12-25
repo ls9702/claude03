@@ -44,7 +44,8 @@ export function createBanner(root, { colorOf = () => null, blocked = () => !!glo
     host.hidden = false;
     host.classList.remove('leaving');
     host.classList.remove('in');
-    void host.offsetWidth;
+    // what stands under the strip (「앞으로 n칸」, the board's banner) moves down by its height
+    root.style?.setProperty?.('--eb-h', `${Math.round(host.getBoundingClientRect().height / (parseFloat(getComputedStyle(host).zoom) || 1))}px`);
     host.classList.add('in');
   }
 

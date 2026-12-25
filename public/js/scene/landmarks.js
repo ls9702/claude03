@@ -399,7 +399,6 @@ const puff = (b, r, rows, n = 10) => {
   b.lathe(n, [[r * k * 0.52, y + h - 0.02], [0, y + h + 0.16]], `leaf:${T.leaf}@1.22`, { mod: (i) => (i % 2 ? 1.15 : 0.5) });
 };
 def('tree-round', 'tree', (b) => puff(b, 0.86, [[1, 0.6, 0.85], [0.78, 1.3, 0.72]]), { low: 'tree-round-low', tags: ['round'], crease: 50 });
-def('tree-big', 'tree', (b) => puff(b, 1.15, [[1, 0.75, 0.95], [0.86, 1.5, 0.85], [0.56, 2.2, 0.65]], 8), { low: 'tree-round-low', tags: ['round'], crease: 50 });
 def('tree-round-low', 'tree', (b) => {
   b.lathe(3, [[0.17, 0], [0.13, 0.75]], `bark:${T.bark}`);
   b.lathe(6, [[0.45, 0.62], [0.86, 1.1], [0.62, 1.8], [0, 2.15]], `leaf:${T.leaf}`);
@@ -423,12 +422,6 @@ def('tree-apple', 'tree', (b) => {
   puff(b, 0.8, [[1, 0.6, 0.85], [0.74, 1.28, 0.7]], 8);
   for (const [a, y, r] of [[10, 0.95, 0.76], [80, 1.12, 0.74], [150, 0.9, 0.75], [225, 1.1, 0.73], [300, 0.92, 0.76], [45, 1.62, 0.55], [255, 1.6, 0.56]]) b.lathe(4, [[0, -0.1], [0.1, 0], [0, 0.1]], `accent:${T.red}`, { x: Math.sin(a * D) * r, y, z: Math.cos(a * D) * r });
 }, { low: 'tree-round-low', tags: ['round', 'farm'], crease: 50 });
-def('bamboo', 'tree', (b) => {
-  for (const [x, z, h, l] of [[0, 0, 2.8, 5], [0.3, 0.18, 2.3, -6], [-0.28, 0.12, 2.5, 7], [0.08, -0.3, 2.1, -4], [-0.2, -0.24, 1.8, 3]]) b.at({ x, z, rz: l }, () => {
-    b.lathe(4, [[0.055, 0], [0.045, h]], 'bark:#8fbf4a');
-    for (const [y, a] of [[h * 0.55, 20], [h * 0.72, 150], [h * 0.88, 270], [h, 60]]) b.at({ y, ry: a }, () => b.leaf([-0.12, 0, 0.02], [0.12, 0, 0.02], [0, -0.12, 0.56], `leaf:${T.leaf}`));
-  });
-}, { tags: ['hanok'], crease: 20 });
 def('bush', 'bush', (b) => {
   b.lathe(8, [[0.4, 0], [0.5, 0.18], [0.4, 0.42], [0, 0.56]], `leaf:${T.leaf}`, { mod: (i) => (i % 2 ? 1 : 0.88) });
   b.lathe(6, [[0.26, 0], [0.31, 0.12], [0, 0.34]], `leaf:${T.leaf}@0.9`, { x: 0.46, z: 0.16 });
@@ -442,9 +435,6 @@ def('hedge', 'bush', (b) => {
   b.box(2, 0.42, 0.48, `leaf:${T.leaf}@0.95`, { top: null });
   b.box(2, 0.13, 0.48, `leaf:${T.leaf}@1.04`, { y: 0.42, taper: [0.94, 0.72], top: `leaf:${T.leaf}@1.12` });
 }, { tags: ['park'], crease: 10 });
-def('hedge-round', 'bush', (b) => {
-  for (const x of [-0.66, 0, 0.66]) b.lathe(6, [[0.34, 0], [0.4, 0.22], [0, 0.6]], `leaf:${T.leaf}@${x ? 0.95 : 1.06}`, { x, mod: (i) => (i % 2 ? 1 : 0.92) });
-}, { tags: ['park'], crease: 60 });
 def('topiary', 'bush', (b) => {
   b.box(0.5, 0.3, 0.5, T.cream, { taper: [1.15, 1.15], top: T.soil });
   b.lathe(4, [[0.05, 0.3], [0.05, 0.55]], T.bark);
@@ -467,14 +457,6 @@ def('flowerbed', 'flower', (b) => {
     b.lathe(5, [[0.12, 0.15], [0.05, 0.27]], cols[(i * 5 + (i > 5 ? 2 : 0)) % 6], { cap: T.yellow });
   });
 }, { tags: ['park'], crease: 10 });
-def('sunflower', 'flower', (b) => {
-  b.lathe(4, [[0.045, 0], [0.035, 1.1]], `leaf:${T.leaf}@0.85`);
-  for (const a of [60, 240]) b.at({ y: 0.45, ry: a }, () => b.leaf([-0.12, 0.02, 0.05], [0.12, 0.02, 0.05], [0, 0.16, 0.42], `leaf:${T.leaf}`));
-  b.at({ y: 1.12, z: 0.03, rx: 65 }, () => {
-    b.lathe(12, [[0.34, 0], [0.18, 0.05]], `body:${T.yellow}`, { mod: (i, k) => (k ? 1 : i % 2 ? 1 : 0.72) });
-    b.lathe(8, [[0.19, 0.04], [0, 0.1]], T.brown);
-  });
-}, { tags: ['farm'], crease: 25 });
 def('yuchae', 'flower', (b) => {
   // 유채꽃 field tile 2 × 2
   b.box(2, 0.05, 2, '#8fc648', { back: true });
@@ -485,16 +467,6 @@ def('yuchae', 'flower', (b) => {
     b.lathe(5, [[0.16, h - 0.04], [0, h + 0.17]], `body:${(r + c) % 3 ? '#ffd52e' : '#ffe35c'}`, { x, z });
   }
 }, { tags: ['field', 'jeju'], variants: 'flower', crease: 40 });
-def('rice', 'farm', (b) => {
-  // paddy tile 2.4 × 2.4 with dykes; tint {leaf: '#f2c440'} = golden autumn rice
-  b.box(2.4, 0.14, 2.4, '#a7c957', { top: '#a7c957' });
-  b.panel(0, 0, T.sky);
-  b.quad([-1.08, 0.15, 1.08], [1.08, 0.15, 1.08], [1.08, 0.15, -1.08], [-1.08, 0.15, -1.08], 'water:#8edcf5');
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) b.lathe(4, [[0.05, 0.14], [0.15, 0.5], [0, 0.4]], `leaf:#8ad13c@${(r + c) % 2 ? 1 : 0.92}`, { x: -0.86 + c * 0.345, z: -0.8 + r * 0.4, turn: 45 });
-}, { tags: ['field'], crease: 30 });
-def('cloud', 'sky', (b) => {
-  for (const [x, y, z, r] of [[-0.9, 0.42, 0, 0.55], [0, 0.62, 0.1, 0.82], [0.95, 0.42, 0, 0.6], [0.35, 0.35, 0.45, 0.5]]) b.ball(r, 8, 4, 'body:#ffffff', { x, y, z, sy: 0.72 });
-}, { tags: ['far'], crease: 80 });
 
 // ---- the player's piece: a classic open peg car
 const CAR = { w: 1.12, l: 1.92, r: 0.24, wx: 0.49, wz: [0.58, -0.58] };
@@ -560,17 +532,11 @@ const CAR_INFO = {
   wheels: [[CAR.wx, CAR.r, CAR.wz[0]], [-CAR.wx, CAR.r, CAR.wz[0]], [CAR.wx, CAR.r, CAR.wz[1]], [-CAR.wx, CAR.r, CAR.wz[1]]],
   sign: sign(0, 0.35, -0.95, 0.3, 0.13, 180),
 };
-def('piece-car-body', 'piece', carBody, CAR_INFO);
-def('piece-car-wheel', 'piece', (b) => wheel(b), { tags: ['piece'], crease: 30, origin: 'centre', radius: CAR.r });
 def('piece-car', 'piece', (b) => {
   carBody(b);
   for (const [x, y, z] of CAR_INFO.wheels) b.at({ x, y, z, ry: x > 0 ? 0 : 180 }, () => wheel(b, false));
 }, CAR_INFO);
 /** Peg riders (classic Game of Life pegs) for tiny / low-quality seats. */
-def('piece-peg', 'piece', (b) => {
-  b.lathe(8, [[0.14, 0], [0.1, 0.28]], `body:${T.sky}`);
-  b.ball(0.13, 8, 5, `skin:${T.white}`, { y: 0.35 });
-}, { tags: ['piece'], crease: 60 });
 
 // ---- Korean landmarks
 const TILE = '#5d6f94'; // giwa blue-grey
@@ -616,13 +582,6 @@ def('hanok-gate', 'house', (b) => {
   b.panel(0.7, 0.2, `sign:${T.black}`, { y: 1.43, z: 0.32 });
   b.giwa(3.1, 1.5, 0.55, { y: 1.72, col: `roof:${TILE}`, nx: 6, nv: 2 });
 }, { world: 'real', tags: ['hanok', 'korean', 'gate'], eras: ['senior'], variants: 'hanok', sign: sign(0, 1.53, 0.32, 0.7, 0.2) });
-def('wall-giwa', 'fence', (b) => {
-  // 기와 담장 2 long; put end to end along x
-  b.box(2, 0.42, 0.26, T.stone, { top: null });
-  b.box(2, 0.34, 0.22, `wall:${T.cream}`, { y: 0.42, top: null });
-  b.gable(2, 0.2, 0.3, `roof:${TILE}`, { y: 0.78, t: 0.05, over: 0.0 });
-  b.box(2, 0.07, 0.1, '#f4efe2', { y: 0.98 });
-}, { world: 'real', tags: ['hanok', 'korean'], eras: ['senior'], variants: 'hanok' });
 def('jangdokdae', 'farm', (b) => {
   // 장독대: soy-sauce jars on a stone step
   b.box(1.5, 0.16, 0.95, T.stone);
@@ -726,23 +685,6 @@ def('school', 'landmark', (b) => {
   b.panel(1.1, 0.42, `glass:${T.glass}`, { y: 1.6, z: 1.06 });
   b.panel(1.1, 0.42, `glass:${T.glass}`, { y: 2.3, z: 1.06 });
 }, { world: 'real', tags: ['school', 'korean'], eras: ['elem', 'middle', 'high'], variants: 'school', sign: sign(0, 1.2, 1.06, 1.2, 0.3) });
-def('flagpole', 'street', (b) => {
-  b.cyl(0.24, 0.14, 8, T.stone);
-  b.lathe(5, [[0.045, 0.1], [0.03, 3.3]], T.white);
-  b.ball(0.07, 6, 4, T.gold, { y: 3.36 });
-  // 태극기 on both sides
-  b.at({ y: 2.62, x: 0.46 }, () => {
-    b.extrude([[-0.43, 0], [0.43, 0], [0.43, 0.58], [-0.43, 0.58]], 0.02, T.white, { back: true });
-    const half = (k) => Array.from({ length: 7 }, (_, i) => [Math.cos((k + i / 6) * Math.PI) * 0.14, Math.sin((k + i / 6) * Math.PI) * 0.14]);
-    for (const ry of [0, 180]) b.at({ y: 0.29, ry }, () => b.at({ z: 0.014, rz: -30 }, () => {
-      for (const [k, c] of [[0, '#d8383f'], [1, '#2f5fb8']]) {
-        const pts = half(k);
-        for (let i = 0; i < 6; i++) b.tri([0, 0, 0], [...pts[i], 0], [...pts[i + 1], 0], c);
-      }
-      for (const a of [2, 62, 182, 242]) b.at({ rz: a }, () => b.panel(0.05, 0.13, T.black, { x: 0.27, y: -0.065 }));
-    }));
-  });
-}, { world: 'real', tags: ['school', 'korean'], crease: 30 });
 def('school-field', 'ground', (b) => {
   // running track 6 × 4 with a goal at each end
   const oval = (rx, rz, y, col) => {
@@ -881,24 +823,6 @@ def('rail-tunnel', 'train', (b) => {
     b.box(0.34, 0.42, 0.3, T.cream, { y: 2.36, z: z + 0.16 });
   });
 }, { tags: ['railway', 'mountain'], crease: 25, opening: [2.1, 2.3] });
-def('rail-viaduct', 'train', (b) => {
-  // one arch of a railway bridge: 4 long (z), deck top at y = 1.6; put end to end, add `rail` on top
-  const c = `wall:${'#d9a07c'}`;
-  const arc = Array.from({ length: 9 }, (_, i) => [Math.cos((i / 8) * Math.PI) * -1.45, Math.sin((i / 8) * Math.PI) * 1.05 + 0.1]);
-  b.at({ ry: 90 }, () => {
-    b.extrude([[-2, 0], [-1.45, 0], ...arc, [1.45, 0], [2, 0], [2, 1.5], [-2, 1.5]], 1.9, c, { side: `${c}@0.82`, back: true, open: [0, 10, 11, 12, 13] });
-    b.box(4, 0.12, 2.3, T.cream, { y: 1.48, bottom: true });
-    for (const s of [1, -1]) b.box(4, 0.24, 0.12, T.cream, { y: 1.6, z: 1.08 * s });
-  });
-}, { tags: ['railway', 'water'], crease: 25, deck: 1.6 });
-def('rail-crossing', 'train', (b) => {
-  // 건널목 barrier, arm towards +x
-  b.box(0.3, 0.5, 0.3, T.dark);
-  b.lathe(6, [[0.05, 0.5], [0.05, 1.9]], T.white);
-  for (const s of [1, -1]) b.at({ y: 1.72, z: 0.06, rz: 45 * s }, () => b.box(0.7, 0.14, 0.03, T.yellow, { y: -0.07 }));
-  for (const s of [1, -1]) b.at({ x: 0.17 * s, y: 1.32, z: 0.05, rx: 90 }, () => b.cyl(0.1, 0.06, 8, T.dark, { cap: '#ff5348' }));
-  for (let i = 0; i < 6; i++) b.box(0.42, 0.1, 0.07, i % 2 ? T.white : T.red, { x: 0.36 + i * 0.42, y: 0.62, bottom: true });
-}, { tags: ['railway'] });
 def('ferris-wheel', 'landmark', (b) => {
   const H = 3.35;
   const R = 2.55;
@@ -978,18 +902,6 @@ def('silo', 'farm', (b) => {
   for (const y of [0.6, 1.3, 2.0]) b.lathe(10, [[0.64, y], [0.64, y + 0.09]], T.slate);
   b.ball(0.66, 10, 4, `roof:${'#7f97b8'}`, { y: 2.6, half: true, sy: 0.85 });
 }, { tags: ['farm'], variants: 'barn', crease: 40 });
-def('greenhouse', 'farm', (b) => {
-  // 비닐하우스
-  const n = 7;
-  const p = (i) => [Math.cos((i / n) * Math.PI) * 0.85, Math.sin((i / n) * Math.PI) * 0.95];
-  for (let i = 0; i < n; i++) b.quad([...p(i), 1.5], [...p(i), -1.5], [...p(i + 1), -1.5], [...p(i + 1), 1.5], `glass:${'#e6f7f6'}@${i % 2 ? 1 : 0.96}`);
-  b.extrude(Array.from({ length: n + 1 }, (_, i) => p(i)), 3, `glass:${'#cfeee9'}`, { back: true, open: Array.from({ length: n + 1 }, (_, i) => i) });
-  for (const z of [-1.5, -0.5, 0.5, 1.5]) for (let i = 0; i < n; i++) {
-    const [a, c] = [p(i), p(i + 1)].map(([x, y]) => [x * 1.02, y * 1.02]);
-    b.quad([...a, z + 0.05], [...a, z - 0.05], [...c, z - 0.05], [...c, z + 0.05], T.white);
-  }
-  b.panel(0.5, 0.72, T.leaf, { z: 1.52 });
-}, { world: 'real', tags: ['farm', 'korean'], crease: 40 });
 def('kindergarten', 'landmark', (b) => {
   // colourful nursery with a turret
   b.box(3.6, 1.25, 2, `wall:${'#fff3c9'}`, { top: null });
@@ -1044,22 +956,6 @@ def('campus', 'landmark', (b) => {
   b.extrude([[-0.3, 0], [0.3, 0], [0.3, 0.6], [0.16, 0.82], [-0.16, 0.82], [-0.3, 0.6]], 0.03, T.brown, { z: 1.08 });
   for (const s of [1, -1]) b.panel(0.2, 0.5, `glass:${T.glass}`, { x: 0.2 * s, y: 2.0, z: 1.085 });
 }, { tags: ['school', 'city'], eras: ['high', 'young'], variants: 'brick', sign: sign(0, 1.35, 1.085, 0.7, 0.3) });
-def('chapel', 'landmark', (b) => {
-  // wedding chapel: white walls, sky roof, heart window, bell
-  const w = `wall:${T.white}`;
-  const r = `roof:${T.sky}`;
-  b.at({ ry: 90 }, () => { b.box(3, 1.4, 1.8, w, { top: null }); b.gable(3, 1.1, 1.8, r, { y: 1.4, over: 0.15, gable: w }); });
-  b.box(0.95, 2.7, 0.8, w, { z: 1.55, top: null });
-  b.lathe(4, [[0.82, 2.7], [0, 4.1]], r, { z: 1.55, turn: 45 });
-  b.at({ y: 4.05, z: 1.55 }, () => { b.box(0.07, 0.42, 0.07, T.gold); b.box(0.26, 0.07, 0.07, T.gold, { y: 0.24 }); });
-  b.panel(0.5, 0.56, T.navy, { y: 1.95, z: 1.955 });
-  b.at({ y: 2.08, z: 1.97 }, () => b.lathe(6, [[0.17, 0], [0.13, 0.2], [0, 0.3]], T.gold, { sz: 0.3 }));
-  const heart = [[0, -0.22], [0.24, 0.04], [0.22, 0.18], [0.1, 0.22], [0, 0.13], [-0.1, 0.22], [-0.22, 0.18], [-0.24, 0.04]];
-  b.at({ y: 1.5, z: 1.96 }, () => b.extrude(heart, 0.03, `accent:${T.pink}`));
-  b.extrude([[-0.27, 0], [0.27, 0], [0.27, 0.62], [0.13, 0.86], [-0.13, 0.86], [-0.27, 0.62]], 0.04, T.brown, { z: 1.96 });
-  for (const s of [1, -1]) b.at({ x: 0.905 * s, ry: 90 * s }, () => { for (const x of [-1, -0.2, 0.6]) b.extrude([[-0.15, 0.4], [0.15, 0.4], [0.15, 0.9], [0, 1.1], [-0.15, 0.9]], 0.02, `glass:${T.glass}`, { x }); });
-  b.box(1.4, 0.1, 0.5, T.stone, { z: 2.1 });
-}, { tags: ['wedding', 'town'], eras: ['young'], variants: 'house', crease: 25 });
 /** City bus, front +z. */
 def('bus', 'vehicle', (b) => {
   const c = `body:${T.blue}`;
@@ -1154,73 +1050,6 @@ def('beach-hut', 'beach', (b) => {
   b.at({ x: 0.72, y: 0.7, z: 0.6, rz: 6 }, () => b.extrude([[-0.12, 0.1], [0, 0], [0.12, 0.1], [0.14, 0.7], [0, 1.15], [-0.14, 0.7]], 0.05, T.yellow, { back: true }));
 }, { tags: ['beach', 'stall'], eras: ['middle'], variants: 'car', sign: sign(0, 1.52, 0.43, 0.9, 0.2) });
 
-// ---- animals: round mochi bodies like the player characters (front +z)
-const critter = (b, { col, r = 0.42, sz = 1.1, belly = null, legs = T.black, ear = null, snout = null, tail = null, cheek = '#ff9db5', legH = 0.14, feet = [[0.5, 0.55], [-0.5, 0.55], [0.5, -0.55], [-0.5, -0.55]] }) => {
-  for (const [x, z] of feet) b.lathe(5, [[r * 0.24, 0], [r * 0.24, legH + r * 0.3]], legs, { x: x * r, z: z * r * sz });
-  b.at({ y: legH + r * 0.8 }, () => {
-    b.ball(r, 10, 6, `body:${col}`, { sy: 0.84, sz });
-    const f = (x, y, k = 1) => [x * r, y * r, Math.sqrt(Math.max(0, 1 - x * x - (y / 0.84) ** 2)) * r * sz * k];
-    for (const s of [1, -1]) {
-      const [ex, ey, ez] = f(0.34 * s, 0.24);
-      b.at({ x: ex, y: ey, z: ez, ry: 20 * s, rx: 76 }, () => b.lathe(6, [[r * 0.11, -0.01], [r * 0.09, r * 0.05]], T.black, { cap: true }));
-      const [cx, cy, cz] = f(0.56 * s, 0.0);
-      b.at({ x: cx, y: cy, z: cz, ry: 36 * s, rx: 88 }, () => b.lathe(5, [[r * 0.13, 0], [0, r * 0.03]], cheek));
-      ear?.(s, r);
-    }
-    if (snout) b.at({ z: r * sz * 0.94, y: r * 0.02, rx: 90 }, () => b.lathe(7, [[r * 0.3, -r * 0.1], [r * 0.27, r * 0.14]], snout, { cap: true, sz: 0.72 }));
-    belly?.(r);
-    tail?.(r);
-  });
-};
-def('cow', 'animal', (b) => critter(b, {
-  col: T.white, r: 0.46, sz: 1.25, legs: T.black, snout: '#ffc2c9',
-  ear: (s, r) => { b.at({ x: 0.52 * r * s, y: 0.72 * r, z: 0.62 * r }, () => { b.at({ rz: -72 * s }, () => b.lathe(4, [[0.07, 0], [0.09, 0.09], [0, 0.22]], T.black, { sz: 0.6 })); b.at({ x: -0.12 * s, rz: -12 * s }, () => b.lathe(4, [[0.05, 0], [0, 0.17]], T.sand)); }); },
-  belly: (r) => { for (const [ry, rx, k] of [[62, 48, 0.42], [-78, 60, 0.36], [160, 40, 0.4], [-140, 74, 0.3]]) b.at({ ry }, () => b.at({ rx }, () => b.lathe(6, [[r * k, r * 0.8], [0, r * 1.03]], T.black, { sz: 1.15 }))); },
-  tail: (r) => b.tube([[0, 0.1, -r * 1.2], [0, -0.05, -r * 1.45], [0, -0.2, -r * 1.42]], [0.03, 0.03, 0.06], 3, T.black),
-}), { tags: ['farm'], crease: 60 });
-def('pig', 'animal', (b) => critter(b, {
-  col: '#ffaeca', r: 0.38, legs: '#f58db1', snout: '#ff86ae',
-  ear: (s, r) => b.at({ x: 0.45 * r * s, y: 0.68 * r, z: 0.35 * r, rz: -18 * s, rx: 24 }, () => b.lathe(3, [[0.1, 0], [0, 0.18]], '#ff86ae', { sz: 0.6 })),
-  tail: (r) => b.tube([[0, 0.08, -r * 1.05], [0.06, 0.16, -r * 1.2], [-0.02, 0.2, -r * 1.3]], 0.025, 3, '#ff86ae'),
-}), { tags: ['farm'], crease: 60 });
-def('sheep', 'animal', (b) => {
-  for (const [x, z] of [[0.2, 0.24], [-0.2, 0.24], [0.2, -0.24], [-0.2, -0.24]]) b.lathe(4, [[0.06, 0], [0.06, 0.28]], T.dark, { x, z });
-  b.at({ y: 0.55 }, () => {
-    b.lathe(10, [[0, -0.34], [0.36, -0.26], [0.45, 0], [0.36, 0.26], [0, 0.35]], `body:${T.white}`, { sz: 1.2, mod: (i) => (i % 2 ? 1.06 : 0.9) });
-    b.at({ z: 0.52, y: 0.1 }, () => {
-      b.ball(0.2, 8, 5, '#ffe3cc');
-      for (const s of [1, -1]) { b.at({ x: 0.08 * s, y: 0.03, z: 0.18, rx: 80 }, () => b.cyl(0.028, 0.02, 5, T.black)); b.at({ x: 0.17 * s, y: 0.06, rz: -80 * s }, () => b.lathe(4, [[0.05, 0], [0, 0.17]], '#ffcfae', { sz: 0.6 })); }
-      b.lathe(6, [[0.17, 0.1], [0.12, 0.24], [0, 0.28]], `body:${T.white}`, { z: -0.04 });
-    });
-  });
-}, { tags: ['farm'], crease: 60 });
-def('chick', 'animal', (b) => critter(b, {
-  col: T.yellow, r: 0.22, sz: 1, legs: T.orange, legH: 0.06, feet: [[0.4, 0.1], [-0.4, 0.1]],
-  ear: (s, r) => b.at({ x: 0.92 * r * s, y: -0.05 * r, rz: -30 * s }, () => b.ball(r * 0.4, 5, 3, '#ffd95e', { sy: 0.7, sx: 0.45 })),
-  belly: (r) => { b.at({ y: r * 0.06, z: r * 0.92, rx: 90 }, () => b.lathe(4, [[r * 0.2, 0], [0, r * 0.32]], T.orange, { sz: 0.6 })); b.lathe(3, [[r * 0.1, r * 0.78], [0, r * 1.15]], '#ffd95e'); },
-}), { tags: ['farm'], crease: 60 });
-def('dog', 'animal', (b) => critter(b, {
-  col: '#e3a562', r: 0.34, sz: 1.08, legs: T.cream, snout: T.cream,
-  ear: (s, r) => b.at({ x: 0.5 * r * s, y: 0.66 * r, z: 0.1 * r, rz: -14 * s }, () => b.lathe(4, [[0.1, 0], [0, 0.22]], `body:${'#c98544'}`, { sz: 0.6 })),
-  belly: (r) => b.at({ z: r * 1.2, y: r * 0.12 }, () => b.ball(0.035, 5, 3, T.black)),
-  tail: (r) => b.tube([[0, 0.05, -r], [0.02, 0.24, -r * 1.22], [0, 0.32, -r * 0.98]], [0.07, 0.07, 0.03], 5, 'body:#c98544'),
-}), { tags: ['town', 'farm'], crease: 60 });
-def('bunny', 'animal', (b) => critter(b, {
-  col: T.white, r: 0.28, sz: 1, legs: T.white, legH: 0.07,
-  ear: (s, r) => b.at({ x: 0.32 * r * s, y: 0.72 * r, rz: -9 * s }, () => { b.lathe(5, [[0.05, 0], [0.07, 0.2], [0, 0.4]], `body:${T.white}`, { sz: 0.55 }); b.at({ z: 0.036 }, () => b.tri([-0.032, 0.06, 0], [0.032, 0.06, 0], [0, 0.32, 0], '#ffb3cb')); }),
-  belly: (r) => b.at({ z: r * 0.99, y: r * 0.06 }, () => b.ball(0.022, 4, 3, '#ff8fb1')),
-  tail: (r) => b.ball(0.08, 5, 3, T.white, { y: -r * 0.3, z: -r }),
-}), { tags: ['town', 'forest'], crease: 60 });
-def('duck', 'animal', (b) => {
-  b.lathe(9, [[0, 0.02], [0.24, 0.06], [0.3, 0.2], [0.2, 0.34], [0, 0.38]], `body:${T.white}`, { sz: 1.35 });
-  b.tri([-0.1, 0.24, -0.3], [0, 0.42, -0.5], [0.1, 0.24, -0.3], 'body:#fdfaf2');
-  b.tri([0.1, 0.24, -0.3], [0, 0.42, -0.5], [-0.1, 0.24, -0.3], 'body:#fdfaf2');
-  b.at({ y: 0.56, z: 0.22 }, () => {
-    b.ball(0.18, 8, 5, `body:${T.white}`);
-    b.at({ z: 0.15, y: -0.03, rx: 90 }, () => b.lathe(5, [[0.075, 0], [0.05, 0.13]], T.orange, { cap: true, sz: 0.5 }));
-    for (const s of [1, -1]) b.at({ x: 0.09 * s, y: 0.05, z: 0.15, ry: 28 * s, rx: 80 }, () => b.cyl(0.025, 0.02, 5, T.black));
-  });
-}, { tags: ['farm', 'water'], crease: 60 });
 
 // ---- passenger coach (matches the pack engines: rails 0.16 high, 3.2 long, front +z) and a market stall with goods
 def('train-coach', 'train', (b) => {
@@ -1261,11 +1090,6 @@ def('crop-corn', 'farm', (b) => {
   for (const [y, a] of [[0.5, 60], [0.72, 240]]) b.at({ y, ry: a, x: Math.sin(a * D) * 0.05, z: Math.cos(a * D) * 0.05, rx: 22 }, () => b.lathe(5, [[0.05, 0], [0.07, 0.1], [0, 0.32]], T.yellow));
   b.lathe(4, [[0.03, 1.12], [0.06, 1.22], [0, 1.4]], T.sand);
 }, { tags: ['crop'], crease: 30 });
-def('food-onigiri', 'food', (b) => {
-  const pts = [[-0.3, 0], [0.3, 0], [0.42, 0.1], [0.42, 0.24], [0.12, 0.76], [-0.12, 0.76], [-0.42, 0.24], [-0.42, 0.1]];
-  b.extrude(pts, 0.34, T.white, { back: true });
-  b.extrude([[-0.17, -0.01], [0.17, -0.01], [0.17, 0.32], [-0.17, 0.32]], 0.37, T.black, { back: true });
-}, { tags: ['ramen'], crease: 50 });
 def('coin', 'prize', (b) => {
   b.at({ y: 0.32, rx: 90 }, () => {
     b.lathe(14, [[0.24, -0.035], [0.26, -0.06], [0.32, -0.05], [0.32, 0.05], [0.26, 0.06], [0.24, 0.035]], `gold:${T.gold}`);
@@ -1275,12 +1099,6 @@ def('coin', 'prize', (b) => {
     });
   });
 }, { tags: ['gold'], crease: 24 });
-def('campfire', 'forest', (b) => {
-  for (let i = 0; i < 7; i++) b.at({ ry: (i * 360) / 7 }, () => b.ball(0.11, 5, 3, T.stone, { y: 0.05, z: 0.38 }));
-  for (const a of [20, 80, 140]) b.at({ ry: a, y: 0.1, rx: 90 }, () => b.lathe(5, [[0.055, -0.27], [0.055, 0.27]], T.brown, { cap: T.tan }));
-  b.lathe(6, [[0.12, 0.12], [0.18, 0.24], [0.07, 0.48], [0, 0.66]], T.orange, { mod: (i, k) => (i % 2 ? 0.82 : 1.1) });
-  b.lathe(5, [[0.1, 0.2], [0.13, 0.27], [0, 0.5]], T.yellow, { z: 0.09, x: 0.03 });
-}, { tags: ['camp'], crease: 40 });
 
 // ---- 🐹 world
 const NOREN = (b, w, h, n, col, z, y) => {
@@ -1434,36 +1252,6 @@ def('cottage-round', 'house', (b) => {
   for (const [x, c] of [[0.35, T.pink], [0.55, T.yellow], [0.75, T.pink]]) b.lathe(5, [[0.09, 0], [0, 0.14]], c, { x, y: 0.43, z: 1.06 });
   b.at({ x: 0.72, y: 1.7, z: -0.5 }, () => { b.box(0.28, 0.8, 0.28, '#c9714e'); b.box(0.36, 0.1, 0.36, T.cream, { y: 0.78 }); });
 }, { world: 'chiikawa', tags: ['cottage'], eras: ['baby', 'elem', 'middle', 'high', 'young', 'middle_age', 'senior'], variants: 'cottage', crease: 40 });
-const eyes = (b, y, z, gap = 0.2, r = 0.09) => { for (const s of [1, -1]) b.at({ x: gap * s, y, z, rx: 90 }, () => { b.cyl(r, 0.03, 7, '#ffe75a'); b.at({ y: 0.03 }, () => b.cyl(r * 0.45, 0.02, 5, T.black)); }); };
-def('chimera-cave', 'landmark', (b) => {
-  // 토벌 숲의 굴: dark mouth, glowing eyes, bones and warning sign
-  const c = `rock:${'#9a94a3'}`;
-  b.lathe(9, [[2.0, 0], [1.85, 0.8], [1.3, 1.7], [0.55, 2.2], [0, 2.3]], c, { sz: 0.8, mod: (i, k) => 1 + (((i * 5 + k * 7) % 4) - 1.5) * 0.06 });
-  b.lathe(6, [[0.7, 1.9], [0.45, 2.2], [0, 2.4]], `leaf:${T.deepLeaf}`, { x: -0.1, z: -0.1 });
-  const arch = [[-0.85, 0], [0.85, 0], [0.92, 0.65], [0.6, 1.2], [0, 1.42], [-0.6, 1.2], [-0.92, 0.65]];
-  b.extrude(arch.map(([x, y]) => [x * 1.22, y * 1.15]), 0.7, `${c}@0.86`, { z: 1.38 });
-  b.panel(0, 0, T.black);
-  b.extrude(arch, 0.02, '#33293f', { z: 1.75 });
-  for (const x of [-0.55, -0.2, 0.18, 0.52]) b.tri([x - 0.13, 1.18 - Math.abs(x) * 0.42, 1.78], [x, 0.9 - Math.abs(x) * 0.3, 1.8], [x + 0.13, 1.18 - Math.abs(x) * 0.42, 1.78], T.white);
-  eyes(b, 0.62, 1.77, 0.26, 0.13);
-  for (const [x, z, r] of [[-1.45, 1.3, 0.34], [1.5, 1.2, 0.4], [1.85, 0.7, 0.28]]) b.lathe(6, [[r, 0], [r * 0.9, r * 0.6], [0, r]], `${c}@1.05`, { x, z, turn: x * 50 });
-  b.at({ x: -1.15, z: 1.85, ry: 12 }, () => { b.box(0.08, 0.8, 0.08, T.brown); b.box(0.72, 0.42, 0.06, `accent:${T.yellow}`, { y: 0.55, z: 0.05 }); b.panel(0.6, 0.31, `sign:${'#fff3b8'}`, { y: 0.605, z: 0.085 }); });
-  b.at({ x: 0.95, y: 0.08, z: 1.95, ry: 35 }, () => { b.box(0.5, 0.08, 0.09, T.white, { bottom: true }); for (const s of [1, -1]) for (const q of [0.05, -0.05]) b.ball(0.07, 5, 3, T.white, { x: 0.26 * s, y: 0.04, z: q }); });
-}, { world: 'chiikawa', tags: ['hunt', 'forest'], eras: ['young', 'middle_age'], crease: 25, sign: sign(-1.13, 0.76, 1.94, 0.6, 0.31, 12) });
-def('chimera-bush', 'bush', (b) => {
-  b.lathe(9, [[0.8, 0], [0.95, 0.35], [0.72, 0.8], [0, 1.02]], `leaf:${T.deepLeaf}`, { mod: (i) => (i % 2 ? 1 : 0.86), sz: 0.85 });
-  for (const s of [1, -1]) b.lathe(5, [[0.1, 0.8], [0.06, 1.05], [0, 1.3]], '#8e6bd0', { x: 0.32 * s });
-  b.at({ y: 0.52, z: 0.6, rx: -14 }, () => { b.at({ rx: 90 }, () => b.cyl(0.36, 0.09, 8, '#33293f')); eyes(b, 0.02, 0.1, 0.14, 0.09); });
-}, { world: 'chiikawa', tags: ['hunt', 'forest'], eras: ['young', 'middle_age', 'middle'], crease: 45 });
-def('sasumata-rack', 'street', (b) => {
-  // 토벌 weapon stand
-  for (const x of [-0.5, 0.5]) b.box(0.08, 0.9, 0.08, T.brown, { x });
-  b.box(1.2, 0.08, 0.1, T.brown, { y: 0.68, bottom: true });
-  for (const x of [-0.36, 0, 0.36]) b.at({ x, z: 0.08, rx: -8 }, () => {
-    b.lathe(4, [[0.03, 0], [0.03, 1.35]], T.tan);
-    b.tube([[-0.13, 1.68, 0], [-0.12, 1.45, 0], [0, 1.35, 0], [0.12, 1.45, 0], [0.13, 1.68, 0]], 0.03, 4, `body:${T.sky}`);
-  });
-}, { world: 'chiikawa', tags: ['hunt'], eras: ['young', 'middle_age'], crease: 40 });
 
 
 // ---------------------------------------------------------------- seasons

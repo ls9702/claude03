@@ -3,13 +3,14 @@
 // buttons, or the 3D board pawn via scene/pawnPreview.js), an icon panel at the right with tabs 캐릭터 · 머리 · 얼굴 · 목 · 손 · 등
 // (selected = yellow + ✓, 「없음」 first), the MCs comment below, key hints in the footer. 🎲 random look / slot. Two players may
 // pick the same character. Styles: css/picker.css.
-//   openCharaPicker(host, {title, initial: {name, avatar}, submitLabel, onSave({name, avatar}), onCancel, meta, color, mc})
+//   openCharaPicker(host, {title, titleName?, initial: {name, avatar}, submitLabel, onSave({name, avatar}), onCancel, meta, color, mc})
 //     → {destroy, getAvatar}
 // Pure helpers (node-tested): propThumbCrop, randomizeSlot, autoName, rosterCardsModel, propsSummary, pickLines.
+import { watchDialog } from './dialogFocus.js';
 import { charaSvg, renderChara } from './chara.js';
 import { bindNameInput } from './nameInput.js';
 import { createTalk, sfx } from './menuKit.js';
-import { NAME_MAX, cleanName, nameFits } from '../format.js';
+import { NAME_MAX, cleanName, nameFits, nameLength } from '../format.js';
 import { PROP_SLOTS, normalizeLook, propInfo, propList, propSlots, randomLook, rosterInfo, rosterList } from '../shared/roster.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -102,7 +103,7 @@ const CHARA_TAB = 'chara';
  * @param {{color?: string, mc?: boolean}} o color = the player's colour (disc, name plate), mc = the MCs talk (default)
  * @returns {{destroy(): void, getAvatar(): object}}
  */
-export function openCharaPicker(host, { title = '캐릭터 고르기', initial = {}, submitLabel = '저장', onSave, onCancel, meta = null, color = '', mc = true } = {}) {
+export function openCharaPicker(host, { title = '캐릭터 고르기', titleName = '', initial = {}, submitLabel = '저장', onSave, onCancel, meta = null, color = '', mc = true } = {}) {
   let look = initial.avatar ? normalizeLook(initial.avatar, meta) : randomLook(meta, Math.random, { maxProps: 1 });
   let tab = CHARA_TAB; // 'chara' | a prop slot
   if (initial.avatar) {
@@ -123,8 +124,8 @@ export function openCharaPicker(host, { title = '캐릭터 고르기', initial =
 
   host.innerHTML = `
     <div class="cz-overlay cp-overlay">
-      <form class="customizer cp gx-star-bg" novalidate role="dialog" aria-modal="true" aria-label="${esc(title)}"${color ? ` style="${esc(color)}"` : ''}>
-        <h2 class="tab-title cp-title">${esc(title)}</h2>
+      <form class="customizer cp gx-star-bg" novalidate role="dialog" aria-modal="true" aria-label="${esc(titleName ? `「${titleName}」 ${title}` : title)}"${color ? ` style="${esc(color)}"` : ''}>
+        <h2 class="tab-title cp-title">${titleName ? `<span class="cp-tn">「<bdi>${esc(titleName)}</bdi></span><span>」 ${esc(title)}</span>` : esc(title)}</h2>
         <button type="button" class="gw-x cp-x" data-act="cancel" data-sfx="cancel" aria-label="닫기">✕</button>
         <section class="cp-stage">
           <div class="cp-light" aria-hidden="true"></div>
@@ -137,7 +138,7 @@ export function openCharaPicker(host, { title = '캐릭터 고르기', initial =
             ${PREVIEW_ACTIONS.map((a) => `<button type="button" class="cp-act" data-action="${a.id}" data-sfx="pop" title="${esc(a.label)}" aria-label="${esc(a.label)}"><i>${a.icon}</i><span>${esc(a.label)}</span></button>`).join('')}
           </div>
           <div class="cp-view" role="group" aria-label="미리보기 방식"${can3d ? '' : ' hidden'}>
-            <button type="button" data-view="2d" aria-pressed="true">그림</button><button type="button" data-view="3d" aria-pressed="false">3D 말</button>
+            <button type="button" data-view="2d" aria-pressed="true">그림</button><button type="button" data-view="3d" aria-pressed="false">말판 모습</button>
           </div>
           <label class="cp-name">
             <span>이름 <span class="name-count" data-name-count aria-live="polite"></span></span>
@@ -173,6 +174,8 @@ export function openCharaPicker(host, { title = '캐릭터 고르기', initial =
   const form = host.querySelector('form');
   const nameInput = form.elements.name;
   bindNameInput(nameInput, form.querySelector('[data-name-count]'));
+  // a long name shrinks to fit its plate (a field can't do that by itself)
+  nameInput.addEventListener('input', () => nameInput.style.setProperty('--fit', Math.min(1, 7.5 / Math.max(1, nameLength(nameInput.value))).toFixed(2)));
   if (!nameInput.value) nameInput.value = rosterInfo(look.character, meta).name;
   nameInput.dispatchEvent(new Event('input'));
   const errEl = form.querySelector('.form-error');
@@ -186,6 +189,7 @@ export function openCharaPicker(host, { title = '캐릭터 고르기', initial =
   if (talk) form.querySelector('.cp-talk').append(talk.el);
   form.classList.toggle('no-mc', !talk);
   document.body.classList.add('cz-open');
+  const unwatch = watchDialog(host.querySelector('.cp-overlay')); // Tab stays in, the opener gets the focus back
 
   // roster cards: one live (idle) figure each, built once
   rosterEl.innerHTML = rosterCardsModel(look, meta)
@@ -444,6 +448,7 @@ export function openCharaPicker(host, { title = '캐릭터 고르기', initial =
       preview3d = null;
       host.innerHTML = '';
       document.body.classList.remove('cz-open');
+      unwatch();
     },
   };
 }

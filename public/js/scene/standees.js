@@ -112,9 +112,10 @@ export function createStandees(scene, { res = 1, big = COLS * 3, small = COLS * 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_QUADS * 12), 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(MAX_QUADS * 8), 2).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_QUADS * 16).fill(1), 4).setUsage(THREE.DynamicDrawUsage)); // (premultiplied: r = g = b = a = opacity)
   geo.setIndex(Array.from({ length: MAX_QUADS }, (_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)).flat());
   geo.setDrawRange(0, 0);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, depthWrite: true, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, alphaTest: 0.3, depthWrite: true, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 3;
@@ -216,6 +217,7 @@ export function createStandees(scene, { res = 1, big = COLS * 3, small = COLS * 
       back.setFromMatrixColumn(camera.matrixWorld, 2);
       const P = geo.attributes.position;
       const U = geo.attributes.uv;
+      const C = geo.attributes.color;
       const list = [];
       for (const it of items) {
         const f = figures.get(it.key);
@@ -236,6 +238,11 @@ export function createStandees(scene, { res = 1, big = COLS * 3, small = COLS * 
           P.setXYZ(q * 4 + n, base.x, base.y, base.z);
           U.setXY(q * 4 + n, tu / W, 1 - tv / H);
         });
+        const a = it.alpha ?? 1;
+        if (C.array[q * 16] !== a) {
+          C.array.fill(a, q * 16, q * 16 + 16);
+          C.needsUpdate = true;
+        }
         q++;
       }
       geo.setDrawRange(0, q * 6);

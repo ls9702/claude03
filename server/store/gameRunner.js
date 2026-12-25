@@ -10,6 +10,7 @@
 import { randomBytes } from 'node:crypto';
 import { EngineError, applyAction, endGame, isLoopBoard, migrateLoopBoard, startGame } from '../game/engine.js';
 import { CPU_OWNER, cpuDecide, cpuDue } from '../game/cpu.js';
+import { showMs } from '../../public/js/shared/pacing.js';
 
 /**
  * Why a restored PLAYING room cannot be run by the engine (Korean), or null (other statuses: null). Checks the shape
@@ -28,14 +29,17 @@ export function playingRoomProblem(room) {
 export const randomSecret = () => randomBytes(4).readUInt32LE(0);
 
 /**
- * CPU pacing (ms): a human-watchable delay before a CPU spins (or plays a card), answers a prompt or an offer;
- * `cutin` is added when the action that led there produced a cut-in (`event.cutin`), so screens can show it first.
+ * CPU pacing (ms): a CPU spins (or plays a card) / answers a prompt this long after the screens have shown what happened before
+ * (`shared/pacing.js showMs`: wheel, drive, landing, cut-in) — a board would drop whole turns otherwise. `show` scales that part
+ * (0 = don't wait for the screens); an offer (`trade`) is answered without waiting for the board.
  */
-export const CPU_DELAY_MS = Object.freeze({ spin: 1000, prompt: 800, trade: 800, cutin: 1200 });
+export const CPU_DELAY_MS = Object.freeze({ spin: 700, prompt: 700, trade: 800, show: 1 });
+/** Longest wait for a show (several batches in a row add up). */
+export const MAX_SHOW_MS = 15000;
 
-/** `cpuDelayMs` option → {spin, prompt, trade, cutin} (a number sets all four; 0 in tests). */
+/** `cpuDelayMs` option → {spin, prompt, trade, show} (a number = a fixed delay for all three; 0 in tests). */
 export function cpuDelays(opt) {
-  if (Number.isFinite(opt)) return { spin: opt, prompt: opt, trade: opt, cutin: opt };
+  if (Number.isFinite(opt)) return { spin: opt, prompt: opt, trade: opt, show: 0 };
   return { ...CPU_DELAY_MS, ...(opt && typeof opt === 'object' ? opt : {}) };
 }
 
@@ -48,11 +52,13 @@ export class GameRunner {
     this.timers = new Map(); // roomId -> { timer, key }
     this.cpuTimers = new Map(); // roomId -> { timer, key } (Stage 9-C)
     this.cpuDelay = cpuDelays(cpuDelayMs);
+    this.shownUntil = new Map(); // roomId -> ms: the screens are busy with earlier events until then
     this.broken = new Map(); // roomId -> Korean reason: a restored save the engine cannot run (no timers / actions)
     // a deleted room (admin / TTL prune) drops its deadline + CPU timers
     store.onRoomDeleted?.((roomId) => {
       this.#clear(roomId);
       this.#clearCpu(roomId);
+      this.shownUntil.delete(roomId);
     });
   }
 
@@ -123,7 +129,11 @@ export class GameRunner {
       },
       now,
     );
-    if (r.ok) this.schedule(r.room, r.events);
+    if (r.ok) {
+      // a person who spins or answers has seen everything up to here (the client offers it only then): the estimate starts afresh
+      if (action?.actor?.sessionId && (action.type === 'spin' || action.type === 'choose')) this.shownUntil.delete(roomId);
+      this.schedule(r.room, r.events);
+    }
     return r;
   }
 
@@ -149,7 +159,8 @@ export class GameRunner {
   /** (Re)arm the deadline timer of a room. */
   schedule(room, events = null) {
     if (!room || this.broken.has(room.id)) return;
-    this.scheduleCpu(room, events);
+    this.#noteShow(room, events);
+    this.scheduleCpu(room);
     const d = GameRunner.deadlineOf(room);
     const cur = this.timers.get(room.id);
     if (cur && d && cur.key === d.key) return;
@@ -185,19 +196,30 @@ export class GameRunner {
     if (!r.ok) this.log(`${{ prompt: '타임아웃', trades: '거래 만료', spin: '자동 룰렛', vote: 'MVP 투표 마감' }[d.kind]} 처리 실패 (${roomId}): ${r.error}`);
   }
 
+  /** Remember how long the screens are busy with this batch (it starts when the one before has been shown). */
+  #noteShow(room, events) {
+    if (room.status !== 'playing') this.shownUntil.delete(room.id);
+    else if (events?.length && this.cpuDelay.show > 0) {
+      const cpus = new Set(room.characters.filter((c) => c.ownerSessionId === CPU_OWNER).map((c) => c.id));
+      const ms = showMs(events, { isCpu: (id) => cpus.has(id) }) * this.cpuDelay.show;
+      const now = this.clock();
+      this.shownUntil.set(room.id, Math.min(now + MAX_SHOW_MS, Math.max(now, this.shownUntil.get(room.id) ?? 0) + ms));
+    }
+  }
+
   /** (Re)arm the CPU timer of a room: act for the CPU the room waits on after the pacing delay. */
-  scheduleCpu(room, events = null) {
+  scheduleCpu(room) {
     if (!room || this.broken.has(room.id)) return;
     const due = cpuDue(room);
     const cur = this.cpuTimers.get(room.id);
     if (cur && due && cur.key === due.key) return;
     this.#clearCpu(room.id);
     if (!due) return;
-    const extra = events?.some((e) => e.cutin) ? this.cpuDelay.cutin ?? 0 : 0;
+    const show = due.kind === 'trade' ? 0 : Math.max(0, (this.shownUntil.get(room.id) ?? 0) - this.clock());
     const timer = setTimeout(() => {
       this.cpuTimers.delete(room.id);
       this.runCpu(room.id, due.key);
-    }, Math.max(0, (this.cpuDelay[due.kind] ?? 0) + extra));
+    }, Math.max(0, (this.cpuDelay[due.kind] ?? 0) + show));
     timer.unref?.();
     this.cpuTimers.set(room.id, { timer, key: due.key });
   }

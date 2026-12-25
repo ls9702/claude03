@@ -2,7 +2,7 @@
 // tile art, balloon pins and roulette as the 3D board. Plays its own short animation (wheel → the pin hops tile by tile) so the HUD can
 // treat it like the 3D board: `isBusy()`, `onStep(event)` in order, `onSteps(remaining)`, `onRoulette(mode)`.
 //
-//   const b = createBoard2D({scroll, track, scene, pop, getMeta, world, colorOf, hooks: {onStep, onSteps, onRoulette, onIdle, onLand}})
+//   const b = createBoard2D({scroll, track, scene, pop, getMeta, world, colorOf, hooks: {tempo, onStep, onSteps, onRoulette, onIdle}})
 //   b.render(room, eraIndex, {curId})   tiles (rebuilt only when the map changes) + pins (kept at their old tile while events are due)
 //   b.playEvents(events) → Promise      b.rush()  b.isBusy()  b.whenIdle()  b.setMap(on)  b.resize()  b.clear()
 import { esc } from '../format.js';
@@ -19,7 +19,7 @@ export const GRACE_MS = 420;
 const HOP_MS = 190;
 const SPIN_MS = 1500;
 const HOLD_MS = 520;
-const MAX_BACKLOG = 3; // more waiting batches than this → play at once
+const MAX_BACKLOG = 12; // more waiting batches than this → play at once (hooks.tempo shortens a backlog long before)
 
 /** Town pictures around the strip per era (Fluent Emoji art), by world: [tall, small]. */
 const TOWN = {
@@ -51,9 +51,9 @@ export function pinSlots(n) {
 }
 
 export function createBoard2D({ scroll, track, scene, pop, getMeta, world, colorOf, hooks = {} }) {
-  const S = { room: null, era: null, key: '', shown: new Map(), pending: new Map(), queue: [], busy: false, rushing: false, map: false, waiters: [], ts: 120, zoom: 1, curId: null, stateAt: -1e9 };
+  const S = { room: null, era: null, key: '', shown: new Map(), pending: new Map(), queue: [], busy: false, rushing: false, speed: 1, map: false, waiters: [], ts: 120, zoom: 1, curId: null, stateAt: -1e9 };
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const wait = (ms) => new Promise((r) => setTimeout(r, S.rushing ? 0 : ms));
+  const wait = (ms) => new Promise((r) => setTimeout(r, S.rushing ? 0 : ms / S.speed));
   const pins = document.createElement('div');
   pins.className = 'pins';
 
@@ -274,15 +274,17 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
     const c = S.room?.characters?.find((x) => x.id === e.charId);
     const aim = e.skill && Number.isInteger(e.target);
     const range = modRange((Array.isArray(e.mods) ? e.mods : []).find((m) => m?.kind === 'range'));
+    const only = (Array.isArray(e.mods) ? e.mods : []).some((m) => m?.kind === 'exact');
     const n = spinNote(e);
+    const limit = n?.rush ? { rush: true } : only ? { exact: e.value } : range ? { min: range.min, max: range.max } : null; // the card's numbers on the wheel
     const note = n && (n.rush || n.icon === '🎯') ? n.text : aim ? aimText(e) : '';
     hooks.onRoulette?.('active');
     pop.hidden = false;
     pop.classList.remove('done', 'out');
-    pop.innerHTML = `<div class="rp-name">${esc(c?.name ?? '')}의 룰렛${aim ? ` <span class="rp-aim">🎯 ${e.target}</span>` : ''}${range ? ` <span class="rp-aim">${esc(range.icon)} ${esc(range.text)}</span>` : ''}</div><div class="rp-wheel">${wheelSvg(range ?? {})}<i class="rp-ball"></i></div><div class="rp-num">${Number(e.value)}</div>${note ? `<div class="rp-res">${esc(note)}</div>` : ''}`;
+    pop.innerHTML = `<div class="rp-name"><span class="rp-who">${esc(c?.name ?? '')}</span>의 룰렛${aim ? ` <span class="rp-aim">🎯 ${e.target}</span>` : ''}${range ? ` <span class="rp-aim">${esc(range.icon)} ${esc(range.text)}</span>` : ''}</div><div class="rp-wheel">${wheelSvg(limit)}<i class="rp-ball"></i></div><div class="rp-num${n?.rush ? ' txt' : ''}">${n?.rush ? '월급날!' : Number(e.value)}</div>${note ? `<div class="rp-res">${esc(note)}</div>` : ''}`;
     void pop.offsetWidth;
-    if (!S.rushing && !reduced()) await Promise.race([spinWheel(pop, e.value, { ms: SPIN_MS }), rushed()]);
-    else spinWheel(pop, e.value, { ms: 0 });
+    if (!S.rushing && !reduced()) await Promise.race([spinWheel(pop, e.value, { ms: SPIN_MS / S.speed, limit }), rushed()]);
+    else spinWheel(pop, e.value, { ms: 0, limit });
     pop.classList.add('done');
     hooks.onSpinDone?.(e);
     await Promise.race([wait(note ? HOLD_MS + 600 : HOLD_MS), rushed()]);
@@ -323,16 +325,19 @@ export function createBoard2D({ scroll, track, scene, pop, getMeta, world, color
     while (S.queue.length) {
       const { events, done } = S.queue.shift();
       for (const e of events) {
-        const instant = S.rushing || document.hidden;
+        const speed = Number(hooks.tempo?.({ kind: e.type, event: e })) || 1;
+        const instant = S.rushing || document.hidden || speed === Infinity;
+        S.speed = instant ? 1 : speed;
         if (e.type === 'spun' && !instant) {
-          hooks.onStep?.(e);
+          await hooks.onStep?.(e);
           await spin(e).catch(() => {});
-        } else if (e.type === 'moved' && !instant && !reduced()) {
-          await move(e).catch(() => {});
-          hooks.onStep?.(e);
-        } else hooks.onStep?.(e);
+        } else {
+          if (e.type === 'moved' && !instant && !reduced()) await move(e).catch(() => {});
+          await hooks.onStep?.(e); // a promise: the HUD wants a moment (the plate's count-up)
+        }
       }
       done();
+      await null; // the batch's cut-ins open before the board calls itself idle
     }
     S.busy = false;
     S.rushing = false;

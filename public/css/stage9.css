@@ -86,8 +86,6 @@
 .sm-race.gate .sm-horse { animation: sm-idle 0.9s ease-in-out infinite alternate; }
 @keyframes sm-idle { to { transform: translateY(-6%); } }
 
-.cutin[data-submap='temple'] .sm-bell { transform-box: fill-box; transform-origin: 50% 0; animation: sm-bell 2.6s ease-in-out infinite; }
-@keyframes sm-bell { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 
 .ci-wishfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
 .ci-wishfx i {
@@ -114,7 +112,7 @@
   position: absolute; left: 50%; bottom: -6%; transform: translateX(-50%); white-space: nowrap; font-size: clamp(11px, 1.9cqw, 20px);
   background: #fff; color: #7a4b00; border: 0.3cqw solid #d4a017; border-radius: 999px; padding: 0 0.7em; opacity: 0;
 }
-.ci-treasure.opened .ci-tr-name { animation: sm-pop 0.3s 0.4s forwards; }
+.ci-treasure.opened .ci-tr-name { animation: sm-pop 0.3s 0.4s forwards; } .cutin.has-mc .ci-tr-name { display: none; } /* the hosts stand there; the card and the chip carry the name */
 @keyframes ci-chest-shake { 50% { transform: rotate(-5deg) translateY(-3%); } }
 @keyframes ci-tr-pop { to { transform: translate(-50%, -30%) scale(1); } }
 .ci-lotto.small9 { position: absolute; right: 4%; top: 18%; z-index: 2; }

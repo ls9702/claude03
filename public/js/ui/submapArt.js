@@ -28,11 +28,6 @@ export function raceHtml(plan, { still = false } = {}) {
     .join('')}<i class="sm-finish" aria-hidden="true"></i><div class="sm-flag ${p.won ? 'win' : 'lose'}" style="--d:${p.durationMs}ms">${p.won ? '🏆 적중!' : '💸 꽝…'}</div></div>`;
 }
 
-/** Starting gate (reversal prompt window): the three horses with their odds. */
-export function raceGateHtml() {
-  return `<div class="sm-race gate">${HORSES.map((h) => `<div class="sm-lane"><span class="sm-odds">×${h.odds}</span><span class="sm-horse">${horseSvg(h.color, { num: h.lane + 1 })}</span><b class="sm-hname">${esc(h.name)}</b></div>`).join('')}<i class="sm-finish" aria-hidden="true"></i></div>`;
-}
-
 /** Treasure chest (viewBox 0 0 120 100); `open` shows the lid up and a glow. */
 export function treasureChestSvg({ open = false } = {}) {
   return `<svg class="chest-svg${open ? ' open' : ''}" viewBox="0 0 120 100" aria-hidden="true">${open ? '<ellipse cx="60" cy="46" rx="46" ry="26" fill="#fff3b0" opacity=".8"/>' : ''}

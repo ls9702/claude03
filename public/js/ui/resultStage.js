@@ -1,5 +1,5 @@
 // The line-up of the 결산 방송 (ui/resultShow.js): every contestant on the stage with a name plate in the player's colour, a counter
-// (「?????만원」 → fills up), a picture card that pops over the head (집 · 아이템 · 보물 · 특별상), 칭호 ribbon and the rank stamp.
+// (「?????만원」 → fills up), a picture card that pops up above it and drops in (집 · 아이템 · 보물 · 특별상), 칭호 ribbon and the rank stamp.
 //
 //   const line = createLineup({ rows, chars, room, meta });  host.append(line.el)
 //   line.open(totals?) / line.add(charId, n, {ms}) / line.pop(charId, html, {amount, cls}) / line.clear(charId?)
@@ -19,7 +19,7 @@ export function createLineup({ rows, chars, room, meta }) {
   el.className = 'rsx-line';
   const n = Math.max(1, rows.length);
   el.style.setProperty('--n', n);
-  el.style.setProperty('--n4', Math.min(4, n)); // portrait: rows of four
+  el.style.setProperty('--n4', n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4); // portrait: columns of the two rows
   el.dataset.n = n;
   const reduced = prefersReducedMotion();
   const byId = new Map(rows.map((r) => [r.charId, r]));
@@ -35,8 +35,8 @@ export function createLineup({ rows, chars, room, meta }) {
     s.style.cssText = `${playerColorVars(playerColor(room, id))};--i:${i}`;
     s.innerHTML = `<i class="ct-rays" aria-hidden="true"></i>
       <div class="ct-cnt unknown"><b>?????</b><small>만원</small></div>
-      <div class="ct-spot"><i class="ct-disc" aria-hidden="true"></i><span class="ct-fig"></span><span class="ct-stamp"></span><div class="ct-pop"></div></div>
-      <div class="ct-name"><bdi>${esc(r.name)}</bdi></div><div class="ct-titles"></div>`;
+      <div class="ct-spot"><i class="ct-disc" aria-hidden="true"></i><span class="ct-fig"></span><span class="ct-stamp"></span></div>
+      <div class="ct-pop"></div><div class="ct-name"><bdi>${esc(r.name)}</bdi></div><div class="ct-titles"></div>`;
     const fig = r.char ? renderChara(r.char.avatar, { size: 220, crop: 'fit', meta, title: r.name }) : null;
     if (fig) s.querySelector('.ct-fig').append(fig);
     el.append(s);
@@ -86,7 +86,7 @@ export function createLineup({ rows, chars, room, meta }) {
       const sl = slots.get(id);
       if (sl) roll(sl, sl.value + v, ms);
     },
-    /** A dark picture card over the head: `html` = art, `amount` = a signed number (+n만원) or a ready text. */
+    /** A dark picture card above the counter (never over the character): `html` = art, `amount` = a signed number (+n만원) or a ready text. */
     pop(id, html, { amount = null, cls = '', name = '' } = {}) {
       const sl = slots.get(id);
       if (!sl) return null;

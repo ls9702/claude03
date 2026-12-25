@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { slotOffset } from '../public/js/scene/layout.js';
 import { createGovernor, MAX_PIXELS, pickQuality, renderSize, shouldFallback, stepDown, particleCount, QUALITY_PRESETS } from '../public/js/scene/quality.js';
 import {
   catmullRom, resample, arcLengths, rouletteRestAngle, rouletteTargetAngle, rouletteValueAt, rouletteRegion, hopHeight,
@@ -17,15 +16,6 @@ import { vendor, THREE_FILES } from '../scripts/vendor.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // The loop-map layout (one era per board view) is tested in test/client-loop.test.js.
-
-test('layout: pawn slot offsets are distinct and small', () => {
-  assert.deepEqual(slotOffset(0, 1), { x: 0, z: 0 });
-  for (const n of [2, 4, 8]) {
-    const offs = Array.from({ length: n }, (_, k) => slotOffset(k, n));
-    for (const o of offs) assert.ok(Math.hypot(o.x, o.z) <= 0.63);
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) assert.ok(dist(offs[i], offs[j]) > 0.3);
-  }
-});
 
 test('quality presets: param > stored > device heuristic; tv renders at 720p', () => {
   assert.equal(pickQuality({ param: 'tv', stored: 'high' }), 'tv');

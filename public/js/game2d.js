@@ -6,9 +6,11 @@
 // animation (3D: animator paused meanwhile), prompts use the cut-in dialogue box, sounds via audio.js.
 import { preloadChara, portraitHtml, hydratePortraits } from './ui/chara.js';
 import { createCutin, PROMPT_GUARD_MS } from './ui/cutin2d.js';
+import { bigStake } from './ui/cutinShow.js';
 import { createBanner } from './ui/banner.js';
 import { moneyParts, plateHtml, statusCardHtml } from './ui/hudPlate.js';
-import { cashLine, catchUpMs, coverInsets, eraSteps, fanLayout, haltLine, hudCommands, hudKeys, hudLayout, moveSelection, promptWaitMs, standings } from './ui/hudModel.js';
+import { MY_TURN_GRACE_MS, cashLine, coverInsets, eraSteps, fanLayout, haltLine, hudCommands, hudHoldLeft, hudKeys, hudLayout, hudStep, moveSelection, promptWaitMs, standings, turnReady } from './ui/hudModel.js';
+import { CASH_DWELL_MS, QUICK_TURNS, boardTempo } from './shared/pacing.js';
 import { createBoard2D } from './ui/hudBoard2d.js';
 import { wheelSvg } from './ui/hudWheel.js';
 import { playerColor, playerColorVars } from './shared/playerColors.js';
@@ -18,18 +20,19 @@ import {
   CUTIN_MODES,
   CUTIN_MODE_LABEL,
   DEADLINE_RESERVE_MS,
+  LEAD_SHOW_MS,
   MY_TURN_CATCHUP_MS,
   PROMPT_BOARD_WAIT_MS,
   betPicks,
-  boardBehind,
   classifyGroup,
   eraBannerText,
-  hudHoldLeft,
   involvesMe,
+  isBannerGroup,
   markRepeats,
   mergeGroups,
   myPendingChars,
   normalizeCutinMode,
+  promptLead,
   routeOptionInfo,
   seenFromRoom,
 } from './ui/cutinPolicy.js';
@@ -78,7 +81,8 @@ import { createResultScreen } from './ui/resultShow.js';
 import { audio } from './audio.js';
 import { loadAssetIndex, findAsset, assetUrl } from './assets.js';
 import { won, esc, isCpu, secondsLeft, ownerHtml, josa, nameHtml, cpuPersonalityHtml } from './format.js';
-import { aimShort, aimText, isSkillRoom } from './ui/rouletteSkill.js';
+import { aimText, isSkillRoom } from './ui/rouletteSkill.js';
+import { keepFocus, watchDialog } from './ui/dialogFocus.js';
 import { createSkillPanel } from './ui/skillPanel.js';
 import { pickQuality, QUALITY_PRESETS, shouldFallback } from './scene/quality.js';
 import {
@@ -131,10 +135,13 @@ const WORLD_CUTIN_TYPES = ['huntResult', 'weedResult'];
 const SENIOR_CUTIN_TYPES = ['islandResult', 'contestResult', 'auctionResult', 'seniorItem'];
 const CUTIN_TYPES = ['landed', 'eraChanged', 'eraTransition', 'routeChosen', 'finished', 'promptResolved', ...STAGE6_CUTIN_TYPES, ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, ...STAGE9_CUTIN_TYPES, ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES];
 /** Animated event types that may carry MC lines shown in the board corner (Stage 5.6). */
+/** Board steps that change what plate / list / counters show (hudModel.hudStep); every step tells the HUD that the board is alive. */
+const HUD_STEP_TYPES = ['turnStarted', 'spun', 'moved', 'moneyChanged', 'statChanged', 'cardGained', 'cardUsed', 'cardLost', 'finished', 'eraTransition'];
 const MC_CORNER_TYPES = ['turnStarted', 'landed', 'moneyChanged', 'betResolved', 'promptResolved', 'routeChosen', 'finished', 'eraChanged', 'eraTransition', 'gameOver', ...STAGE6_CUTIN_TYPES, 'salary', 'statChanged', ...STAGE7_CUTIN_TYPES, ...STAGE8_CUTIN_TYPES, 'allowance', 'houseSold', ...STAGE9_CUTIN_TYPES, 'submapEntered', ...WORLD_CUTIN_TYPES, ...SENIOR_CUTIN_TYPES];
 /** Life strip (map view): one picture per era. */
 const ERA_ICON = { baby: '🍼', elem: '🎒', middle: '⚽', high: '📚', young: '🏢', middle_age: '🏡', senior: '🍵' };
 const FALLBACK_KEY = 'jinsei.board3dFallback'; // sessionStorage: auto-fallback happened this session
+const PROMPT_RUSH_MS = 2500; // … and this long for a hurried board before my prompt opens over it
 const FPS_MIN = 15;
 const FPS_PROBE_MS = 3000;
 
@@ -180,7 +187,6 @@ function webglAvailable() {
 
 const EMOTION = { joy: '😆', cry: '😭', angry: '😡', sweat: '😅', love: '😍', shock: '😱' };
 const FINISH_BOARD_MS = 1500; // 3D at game over: the board may animate this long before the result screen (A8)
-const TURN_GRACE_MS = 700; // new turn → spin/bet controls wait for the previous turn's events (cut-ins)
 
 /**
  * @param {HTMLElement} root  container inside #screen-game
@@ -206,7 +212,6 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       <section class="hud-tl" aria-label="지금 차례">
         <button type="button" class="hud-plate" data-el="now" data-cmd="status" data-sfx="open" aria-label="지금 차례인 캐릭터 · 눌러서 스테이터스 보기"></button>
         <div class="hud-badges" data-el="badges"></div>
-        <div class="trade-inbox" data-el="inbox" hidden aria-live="polite"></div>
       </section>
       <section class="hud-tc">
         <div class="era-strip" data-el="tabs" role="tablist" aria-label="시대"></div>
@@ -220,7 +225,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         <ul class="g-chars" data-el="chars" aria-label="캐릭터"></ul>
       </section>
       <section class="hud-bl" data-el="dock" aria-label="명령">
-        <div class="hud-wait" data-el="wait" hidden><span class="hw-face" data-el="waitface"></span><span class="hw-main"><b class="hw-t" data-el="waitname"></b><span class="hw-s" data-el="hint" aria-live="polite"></span></span><span class="hw-dial" data-el="dial" title="최근 룰렛">?</span></div>
+        <div class="hud-wait" data-el="wait" hidden><span class="hud-wf" data-el="waitface"></span><span class="hw-main"><b class="hw-t" data-el="waitname"></b><span class="hw-s" data-el="hint" aria-live="polite"></span></span><span class="hw-dial" data-el="dial" title="최근 룰렛">?</span></div>
         <div class="g-bet bet-panel" data-el="bet" hidden></div>
         <nav class="hud-cmds" data-el="cmds" aria-label="내 차례 명령" hidden>
           <button type="button" class="cmd cmd-spin" data-el="spin" data-cmd="spin" data-sfx="confirm" hidden disabled></button>
@@ -232,6 +237,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       </section>
     </div>
     <div class="hud-keys" data-el="keys" role="toolbar" aria-label="바로 가기"></div>
+    <div class="trade-inbox" data-el="inbox" hidden aria-live="polite"></div>
     <div class="hud-tray" data-el="tray" hidden role="dialog" aria-label="손패"><div class="hand" data-el="hand"></div></div>
     <aside class="hud-log" data-el="logbox" hidden aria-label="기록"><header><b>📜 기록</b><button type="button" class="hud-x" data-close="log" data-sfx="close" aria-label="기록 닫기">✕</button></header><ul class="g-log" data-el="log"></ul></aside>
     <div class="g-modal status-wrap" data-el="status" hidden role="dialog" aria-modal="true" aria-label="스테이터스"><div class="g-sheet status-sheet"><div class="ss-tabs" data-el="sstabs" role="tablist" aria-label="캐릭터"></div><div class="ss-main"><div class="ss-card" data-el="sscard"></div><div class="gd-body" data-el="ssbody"></div></div><footer class="cs-actions"><span class="gd-acts" data-el="ssacts"></span><button type="button" class="btn ghost" data-close="status" data-sfx="close">닫기</button></footer></div></div>
@@ -243,6 +249,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
 
   root.dataset.wheel = 'hidden'; // hidden | idle (my turn) | active (spinning) — the pins slide away while the giant wheel is out
   const el = Object.fromEntries([...root.querySelectorAll('[data-el]')].map((n) => [n.dataset.el, n]));
+  for (const d of [el.status, el.settings, el.modal, el.cardsheet, el.tradedlg]) watchDialog(d, d === el.modal ? { also: '.trade-inbox' } : {});
+  document.body.append(el.inbox); // over cut-ins, which live on the body (the game itself is one layer below them)
   const reactBar = typeof document !== 'undefined' ? document.getElementById('reaction-bar') : null;
   const params = new URLSearchParams(location.search);
   const modeParam = params.get('board');
@@ -275,6 +283,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     gameOver: false,
     promptSeen: { id: null, at: 0, bannered: null },
     cutinGroups: new WeakMap(), // engine event (animator step) → cut-in group
+    due: new Set(), // … those of mine / of everyone that the board has not reached yet (showsDue)
     mcCornerEvents: new WeakSet(), // 3D: events whose MC lines go to the corner when the animator plays them
     promptTimer: null,
     assetsReady: false,
@@ -296,6 +305,12 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     modalAt: 0, // 2D decision sheet: when its options appeared (input guard)
     // HUD
     layout: { mode: 'wide', zoom: 1 }, // hudLayout
+    hudRoom: null, // the room as the board has played it so far: plate, counters, list, log (hudModel.hudStep)
+    hudStepAt: null, // the board's last step while the HUD waits for it
+    cashAt: -1e9, // the plate's money started counting
+    askKey: null, // my roulette is asked for (turn) …
+    freeAt: null, // … and its commands have appeared (ui.turnAt of that moment)
+    hurry3: false, // the board hurries through other players' steps until it is idle (hurryBoard)
     plate: null, // {id, money} shown on the plate (its money counts up / down)
     cmdSel: 'spin', // selected command pill
     cmdIds: [],
@@ -308,17 +323,29 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
 
 
   // ---------- Stage 5: cut-ins + sound ----------
-  const cutin = createCutin(document.body, { getMeta, assets: { findAsset, assetUrl }, audio, now: () => Date.now() + clockOffset() });
+  const cutin = createCutin(document.body, { getMeta, assets: { findAsset, assetUrl }, audio, now: () => Date.now() + clockOffset(), hold: () => skillPanel.isOpen || aimedSpin(), onBoard: () => ui.b3?.showFork?.() ?? null });
+  /** My aimed roulette is on its way / turning: event cut-ins wait for it too (8 s at most). */
+  const aimedSpin = () => {
+    const ms = Date.now() - (ui.aimedAt ?? 0);
+    return ms < 8000 && (ms < 1200 || root.dataset.wheel === 'active');
+  };
   const banner = createBanner(document.body, { colorOf: (id) => (ui.rawRoom?.characters?.some((c) => c.id === id) ? colorOf({ id }) : null) });
   // 룰렛 실력 모드: my spin opens the aim panel (shake / gauge) and sends {target, input}
   const skillPanel = createSkillPanel(document.body, {
-    onToggle: () => applyBoardCover(),
+    onToggle: () => {
+      applyBoardCover();
+      cutin.poke(); // event cut-ins wait while I aim
+    },
+    // the wheel shows what the needle points at; on an upright phone it stands on the sheet
+    onPoint: (aim) => ui.b3?.setAim?.(aim && { ...aim, sheet: ui.layout.mode === 'port' ? Math.max(0, innerHeight - skillPanel.el.getBoundingClientRect().top + 6) : 0 }),
     getMeta,
     now: () => Date.now() + clockOffset(),
     onAim: async (target, input) => {
       const cur = currentChar();
       if (!cur?.isMe || cur.id !== skillPanel.charId) return true; // the turn moved on → just close
       audio.play('pop');
+      ui.aimedAt = Date.now();
+      for (const ms of [1250, 8050]) setTimeout(() => cutin.poke(), ms);
       return run({ type: 'spin', characterId: cur.id, target, input });
     },
   });
@@ -422,16 +449,22 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const cur = currentChar();
     return r?.status === 'playing' && !!cur?.isMe && !cur.finished && r.turn.phase === 'awaitSpin' && !r.turn.pending;
   };
-  const policyCtx = () => ({
+  const policyCtx = ({ quick = false } = {}) => ({
     mine: myIds(),
     mode: ui.cutinMode,
     promptForMe: promptForMe(),
+    lead: ui.room?.turn?.pending && !promptOpen() ? leadOf(ui.room.turn.pending) : 'none',
     gameOver: ui.gameOver,
     queued: cutin.size(),
     globalOff: !cutinsOn(),
-    fastForward: ui.fastForward,
+    fastForward: ui.fastForward || quick,
     myTurn: myTurnWaiting(),
   });
+  /** My decision is on screen already (cut-in or sheet). */
+  const promptOpen = () => (!!cutin.promptId && cutin.promptId === ui.room?.turn?.pending?.promptId) || !el.modal.hidden;
+  const leadOf = (p) => promptLead(p.deadlineAt ? Number(p.deadlineAt) - serverNow() : null);
+  /** Shows of mine / of everyone that the board has not reached yet: my roulette and my decision come after them. */
+  const showsDue = () => ui.due.size > 0 && (!ui.b3 || boardBusy());
   /** Banner of one group; later entrants of an era merge into one strip (「민수·지영 청년 시대 진입」). */
   function bannerSpec(g) {
     const base = cutin.specFromGroup(g, cutinOpts(g));
@@ -452,8 +485,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     return mk([byId(g.charId)?.name].filter(Boolean));
   }
 
-  function presentGroup(g) {
-    const kind = classifyGroup(g, policyCtx());
+  function presentGroup(g, { quick = false } = {}) {
+    const kind = classifyGroup(g, policyCtx({ quick }));
     if (kind === 'full') return showGroup(g);
     if (kind === 'defer') {
       // Stage 7: a lotto draw / holiday result waits until my prompt is answered (flushDeferred on render)
@@ -481,10 +514,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   /** A cut-in group, preceded by the MC studio cut-in when it opens an era (Stage 5.6). */
   function showGroup(g) {
     // Stage 7 lotto: one studio cut-in (MCs + ball draw) built by cutin2d from the group
-    if (g.anchor?.type === 'lottoDraw' || g.anchor?.type === 'houseValueChanged') return cutin.show(mcOn() ? g : { ...g, mc: null, studio: null }, cutinOpts(g));
-    const jobs = [];
-    // my events / shared shows I take part in are "own": my turn never pre-empts them (A3 catch-up)
+    // my events / shared shows I take part in are "own": neither my turn (A3 catch-up) nor my next decision pre-empts them
     const own = involvesMe(g, myIds()) || undefined;
+    if (g.anchor?.type === 'lottoDraw' || g.anchor?.type === 'houseValueChanged') return cutin.show(mcOn() ? g : { ...g, mc: null, studio: null }, { ...cutinOpts(g), own });
+    const jobs = [];
     if (g.news) noteNews(g.news);
     if (g.studio && mcOn()) jobs.push(cutin.show(studioSpecFor(g.studio, g.anchor, g.news, g), { own }));
     else if (g.news && g.anchor?.type !== 'newsFlash') jobs.push(cutin.show({ anchor: { type: 'newsFlash', ...g.news, cutin: true }, charId: null, texts: [], money: [], delta: 0, involved: [], mc: null, studio: null, mcEvents: [], news: g.news }, cutinOpts()));
@@ -570,19 +603,56 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     placeKeys();
     ui.b2?.resize();
     fitHand();
+    placeInbox();
     applyBoardCover();
     if (changed && ui.room?.status === 'playing') render(ui.room);
   }
   window.addEventListener('resize', () => applyHudLayout(), { passive: true });
+  if (typeof ResizeObserver === 'function') for (const n of [el.inbox, el.badges]) new ResizeObserver(() => el.inbox.hidden || placeInbox()).observe(n);
 
   // ---------- plate, counters, news ----------
-  /** Whose turn the screen shows: the 3D board may still be playing an earlier turn than the state's → the plate and the list follow it. */
-  function actingChar() {
-    if (!ui.b3 || !ui.boardChar || ui.myTurnFree || !boardBusy() || !((ui.animTurnNo ?? 0) < (Number(ui.room?.turn?.turnNo) || 0))) return currentChar();
-    return byId(ui.boardChar) ?? currentChar();
+  /** Whose turn a room (view) is in. */
+  const actingChar = (room) => {
+    const id = room?.turn?.order?.[room.turn.currentIndex];
+    return room?.characters?.find((c) => c.id === id);
+  };
+  /** Turns between the game and what the board has shown (0–1 = live). */
+  const turnsBehind = () => Math.max(0, (Number(ui.room?.turn?.turnNo) || 0) - (Number((ui.hudRoom ?? ui.room)?.turn?.turnNo) || 0));
+  /** How fast the board plays its next step (pacing.boardTempo): my own turns in full, others' shortened when it falls behind. */
+  function boardSpeed(step) {
+    const who = actingChar(ui.hudRoom ?? ui.room);
+    const mine = !!who?.isMe || !!byId(step?.event?.charId)?.isMe;
+    if (ui.hurry3 && !mine) return Infinity;
+    return boardTempo({ mine, cpu: !!who && isCpu(who), behind: turnsBehind(), fast: ui.fastForward });
   }
+  /** Get on with it: other players' steps play at once until the board is idle (a deadline / my open decision is waiting). */
+  function hurryBoard() {
+    if (boardBusy()) ui.hurry3 = true;
+  }
+  /** The board has played one event → the HUD shows its result (hudModel.hudStep), not the final state of the batch. */
+  function boardStep(e) {
+    ui.hudStepAt = performance.now();
+    if (!ui.hudRoom || ui.gameOver) return;
+    const next = hudStep(ui.hudRoom, e);
+    if (next !== ui.hudRoom) paintHud(next);
+  }
+  /** The board has shown a whole batch: the HUD takes over the room that came with it. */
+  function boardDone(room) {
+    ui.hudStepAt = performance.now();
+    if (ui.hudRoom && !ui.gameOver && room?.id === ui.roomId && room.turn.turnNo >= ui.hudRoom.turn.turnNo) paintHud(room);
+  }
+  function paintHud(view) {
+    ui.hudRoom = view;
+    renderTop(view);
+    renderTabs(view, Math.min(ui.viewEra ?? currentEraIndex(view), view.board.eras.length - 1));
+    renderChars(view);
+    renderLog(view);
+  }
+  /** The plate's count-up is watched before the next player's name takes its place. */
+  const cashLeft = () => CASH_DWELL_MS - (performance.now() - ui.cashAt);
+
   function renderTop(room) {
-    const cur = actingChar();
+    const cur = actingChar(room);
     const meta = getMeta();
     // loop maps: everyone is in the same era; 「청년 7/15턴」 (the final race: 「노년 5/12턴」 with the 노년 마감 clock)
     const clock = eraClock(room);
@@ -617,7 +687,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     const was = ui.plate;
     const changed = setHtml(el.now, plateHtml(cur, { room, meta, color: colorOf(cur), compact: ui.layout.mode !== 'wide', artFor }), true);
-    if (changed && was?.id === cur.id && was.money !== cur.money && cur.money > 0 && was.money > 0) countUp(el.now.querySelector('.plate-cash'), was.money, cur.money);
+    if (changed && was?.id === cur.id && was.money !== cur.money) {
+      ui.cashAt = performance.now();
+      if (cur.money > 0 && was.money > 0) countUp(el.now.querySelector('.plate-cash'), was.money, cur.money);
+    }
     if (was?.id !== cur.id) {
       for (const f of el.now.parentNode.querySelectorAll(':scope > .gc-float')) f.remove(); // they were somebody else's
       replay(el.now, 'swap');
@@ -733,6 +806,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   function setWheel(mode) {
     if (root.dataset.wheel === mode) return;
     root.dataset.wheel = mode;
+    cutin.poke();
     placeKeys();
     applyBoardCover();
     setTimeout(applyBoardCover, 320); // the list has slid away
@@ -767,7 +841,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   }
 
   // ---------- commands ----------
-  const cmdInner = (c) => `<span class="cmd-hand" aria-hidden="true">👉</span><span class="cmd-ic" aria-hidden="true">${c.id === 'spin' ? wheelSvg() : c.icon}</span><span class="cmd-l">${esc(c.label)}</span>${c.n != null ? `<b class="cmd-n">${c.n}</b>` : ''}`;
+  const cmdInner = (c) => `<span class="cmd-hand" aria-hidden="true">👉</span><span class="cmd-ic" aria-hidden="true">${c.id === 'spin' ? wheelSvg() : c.icon}</span><span class="cmd-l">${esc(c.label)}</span>${c.n ? `<b class="cmd-n">${c.n}</b>` : ''}`;
   /** My-turn pills + the key hints of the corner (`hudCommands` / `hudKeys`). */
   function renderCommands(room) {
     const view = mapOn() ? 'overview' : 'follow';
@@ -795,7 +869,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     setHtml(
       el.keys,
       keys
-        .map((k) => `<button type="button" class="hkey k-${k.id}" data-cmd="${k.id}" data-sfx="open" aria-label="${esc(k.label)}"><kbd>${k.key}</kbd><i aria-hidden="true">${k.icon}</i><span>${esc(k.label)}</span>${k.n != null ? `<b>${k.n}</b>` : ''}</button>`)
+        .map((k) => `<button type="button" class="hkey k-${k.id}" data-cmd="${k.id}" data-sfx="open" aria-label="${esc(k.label)}"><kbd>${k.key}</kbd><i aria-hidden="true">${k.icon}</i><span>${esc(k.label)}</span>${k.n ? `<b>${k.n}</b>` : ''}</button>`)
         .join(''),
     );
   }
@@ -858,12 +932,20 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       if (r) reactBar.style.setProperty('--stamp-r', `${Math.max(12, Math.round(innerWidth - r.right - 40))}px`);
     }
     document.body.classList.toggle('stamp-open', on);
+    // keyboard: the first stamp takes the focus (a cut-in may lie behind the tray), closing gives it back
+    if (on) {
+      ui.stampFrom = document.activeElement;
+      reactBar?.querySelector('button')?.focus({ preventScroll: true });
+    } else if (reactBar?.contains(document.activeElement)) {
+      document.activeElement.blur();
+      if (ui.stampFrom?.isConnected) ui.stampFrom.focus({ preventScroll: true });
+    }
   }
   function toggleLog(on = el.logbox.hidden) {
     if (on === !el.logbox.hidden) return;
     el.logbox.hidden = !on;
     applyBoardCover();
-    if (on && ui.room) renderLog(ui.room);
+    if (on && ui.room) renderLog(ui.hudRoom ?? ui.room);
   }
 
   // ---------- spin + bets ----------
@@ -1196,7 +1278,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       }</div></div>`;
     el.cardsheet.hidden = false;
     if (el.cardsheet.dataset.html === html) return; // unchanged → keep focus / portraits
-    el.cardsheet.innerHTML = html;
+    keepFocus(el.cardsheet, () => (el.cardsheet.innerHTML = html));
     el.cardsheet.dataset.html = html;
     hydratePortraits(el.cardsheet);
   }
@@ -1291,7 +1373,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       mine.length > 1
         ? `<label class="td-from">보내는 캐릭터 <select data-td-from>${mine.map((c) => `<option value="${esc(c.id)}"${c.id === from.id ? ' selected' : ''}>${esc(c.name)} (${won(c.money)})</option>`).join('')}</select></label>`
         : `<p class="small muted td-from">보내는 캐릭터: <b>${esc(from.name)}</b> (${won(from.money)})</p>`;
-    el.tradedlg.innerHTML = `<div class="g-sheet trade-sheet">
+    const html = `<div class="g-sheet trade-sheet">
       <div class="sheet-who">${portraitHtml(to, { size: 48 })}<div><h2>${t.mode === 'gift' ? '🎁 선물하기' : '🤝 거래 제안'}</h2><p class="small muted">받는 사람: <b>${esc(to.name)}</b> (${esc(to.ownerName ?? '')}${to.isMe ? ' · 내 캐릭터' : ''})</p></div></div>
       ${fromSel}
       ${
@@ -1303,6 +1385,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       <p class="td-error" data-td-error role="alert">${check.ok ? '' : esc(check.error ?? '')}</p>
       <div class="cs-actions"><button type="button" class="btn ghost" data-td-close>닫기</button><button type="button" class="btn primary" data-td-send${check.ok ? '' : ' disabled'}>${t.mode === 'gift' ? '🎁 보내기' : '🤝 제안하기'}</button></div>
     </div>`;
+    keepFocus(el.tradedlg, () => (el.tradedlg.innerHTML = html));
     hydratePortraits(el.tradedlg);
     el.tradedlg.hidden = false;
   }
@@ -1354,10 +1437,24 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       }),
     ];
     el.inbox.hidden = !rows.length;
+    el.inbox.dataset.in = String(lists.incoming.length); // only offers to me stay above a cut-in (hud.css)
     el.inbox.innerHTML = rows.join('');
     document.body.classList.toggle('has-inbox', rows.length > 0);
-    document.body.style.setProperty('--inbox-h', rows.length ? `${el.inbox.offsetHeight + 8}px` : '0px');
     tickDeadlines();
+    placeInbox();
+  }
+
+  /** The offers hang under the plate (upright phones: under the pins); over a cut-in they are a slim strip at the top edge. */
+  function placeInbox() {
+    const px = (node) => node.getBoundingClientRect().bottom;
+    const { mode, zoom } = ui.layout;
+    const under = mode === 'port' ? px(el.chars) : mode === 'land' ? px(el.now) : Math.max(px(el.now), px(el.badges));
+    if (under > 0) document.body.style.setProperty('--inbox-y', `${Math.round((under + 8) / zoom)}px`);
+    const h = el.inbox.hidden ? 0 : Math.round(el.inbox.getBoundingClientRect().height);
+    const next = h ? `${h + 8}px` : '0px';
+    if (document.body.style.getPropertyValue('--inbox-h') === next) return;
+    document.body.style.setProperty('--inbox-h', next);
+    cutin.refit?.(); // an upright cut-in starts below the strip
   }
 
   // ---------- character list (pins) / status sheet / log ----------
@@ -1366,8 +1463,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     return `<span class="gc-money${m.bad ? ' debt' : ''}">${esc(m.text)}${m.debt ? ` <small class="gc-debt">${esc(m.debt)}</small>` : ''}</span>`;
   };
   function renderChars(room) {
-    const cur = actingChar();
-    const order = room.turn.order.map(byId).filter(Boolean);
+    const cur = actingChar(room);
+    const order = room.turn.order.map((id) => room.characters.find((c) => c.id === id)).filter(Boolean);
     const race = eraClock(room).race;
     const jobs = getMeta()?.jobs;
     const rank = standings(order, getMeta());
@@ -1419,7 +1516,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   /** Replace an element's markup only when it changed (+ hydrate its portraits). */
   function setHtml(node, html, portraits = false) {
     if (node.dataset.html === html) return false;
-    node.innerHTML = html;
+    keepFocus(node, () => (node.innerHTML = html));
     node.dataset.html = html;
     if (portraits) hydratePortraits(node);
     return true;
@@ -1428,7 +1525,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   function openStatus(id) {
     if (!byId(id)) return;
     ui.openChar = id;
-    renderStatus(ui.room);
+    renderStatus(ui.hudRoom ?? ui.room);
     el.status.hidden = false;
     el.ssbody.scrollTop = 0;
     el.sstabs.querySelector('.on')?.focus({ preventScroll: true });
@@ -1439,21 +1536,21 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   }
   /** Status sheet: every character as a tab, the chosen one's card (figure, stats, money) and all facts; keyed like the list. */
   function renderStatus(room) {
-    const order = room?.turn?.order?.map(byId).filter(Boolean) ?? [];
-    const c = byId(ui.openChar);
+    const order = room?.turn?.order?.map((id) => room.characters.find((x) => x.id === id)).filter(Boolean) ?? [];
+    const c = order.find((x) => x.id === ui.openChar) ?? byId(ui.openChar);
     if (!c) return closeStatus();
     const meta = getMeta();
     const rank = standings(order, meta);
     const jobs = meta?.jobs;
     el.status.style.cssText = colorVars(c);
-    const curId = currentChar()?.id;
+    const curId = actingChar(room)?.id;
     if (
       setHtml(
         el.sstabs,
         order
           .map(
             (x) =>
-              `<button type="button" role="tab" class="ss-tab${x.id === c.id ? ' on' : ''}${x.id === curId ? ' cur' : ''}" data-char-detail="${esc(x.id)}" data-sfx="select" aria-selected="${x.id === c.id}" style="${colorVars(x)}"><span class="gc-pin"><span class="gc-portrait">${portraitHtml(x, { size: 44 })}</span></span><span class="gc-body"><span class="gc-name">${nameHtml(x.name)}</span>${cashHtml(x)}</span><span class="gc-rank r${rank.get(x.id)?.rank}">${rank.get(x.id)?.rank}<small>위</small></span></button>`,
+              `<button type="button" role="tab" class="ss-tab${x.id === c.id ? ' on' : ''}${x.id === curId ? ' cur' : ''}" data-char-detail="${esc(x.id)}" data-sfx="select" aria-selected="${x.id === c.id}" style="${colorVars(x)}"><span class="gc-pin"><span class="gc-portrait">${portraitHtml(x, { size: 44 })}</span></span><span class="gc-body"><span class="gc-name">${nameHtml(x.name)}</span>${cashHtml(x, ui.layout.mode === 'land')}</span><span class="gc-rank r${rank.get(x.id)?.rank}">${rank.get(x.id)?.rank}<small>위</small></span></button>`,
           )
           .join(''),
         true,
@@ -1620,7 +1717,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         ${seg('ff', '⏩', '빨리 감기', onOff, ui.fastForward ? 'on' : 'off', { off: !cutinsOn(), note: '다른 사람 컷인은 알림만' })}
         ${seg('sound', '🔊', '소리', onOff, st.muted ? 'off' : 'on')}
         ${seg('bgm', '🎵', '배경음악', onOff, st.bgm ? 'on' : 'off', { off: st.muted })}
-        <label class="st-row${st.muted ? ' off' : ''}"><span class="st-l"><i aria-hidden="true">🎚️</i>음량</span><input type="range" min="0" max="100" step="5" value="${Math.round((st.volume ?? 1) * 100)}" data-vol aria-label="음량"${st.muted ? ' disabled' : ''}></label>
+        <label class="st-row${st.muted ? ' off' : ''}"><span class="st-l"><i aria-hidden="true">🎚️</i>음량</span><input type="range" min="0" max="100" step="5" data-vol aria-label="음량"${st.muted ? ' disabled' : ''}></label>
       </div>
       <div class="st-tools">
         <button type="button" class="btn" data-set="camera:reset"${on3d && QUALITY_PRESETS[ui.quality]?.controls ? '' : ' hidden'}>🎥 카메라 되돌리기</button>
@@ -1632,6 +1729,10 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           : '<button type="button" class="btn danger" data-set="leave:ask">🚪 나가기</button>'
       }</footer></div>`,
     );
+    // not in the markup: a new value would replace the slider under the finger that drags it
+    const vol = el.settings.querySelector('[data-vol]');
+    const v = String(Math.round((st.volume ?? 1) * 100));
+    if (vol.value !== v) vol.value = v;
   }
   /** One tap in the settings sheet (`data-set="key:value"`). */
   function applySetting(key, value) {
@@ -1674,24 +1775,26 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (!p) return cutin.closePrompt();
     if (cutin.promptId && cutin.promptId !== p.promptId) cutin.closePrompt();
     const forMe = myPendingChars(p, chars());
-    const seenAt = promptSeenAt(p.promptId);
+    promptSeenAt(p.promptId);
     let urgent = false;
     if (cutin.promptId !== p.promptId) {
       if (forMe.length) {
-        // mine: pre-empt queued spectator cut-ins at once (the current one closes within 1.5 s); the roulette and the walk
-        // that lead to it are watched to the end, a board that lags behind is not (promptWait)
-        const waiting = boardBusy() || performance.now() - ui.lastStateAt < 380;
-        cutin.preempt();
-        banner.clear();
-        if (waiting && performance.now() - seenAt < promptWait(room, p)) {
+        // mine: what led to it plays first (leadWait), other players' cut-ins go at once
+        if (leadWait(room, p)) {
           ui.promptTimer = setTimeout(() => ui.room && renderModal(ui.room), 150);
           return;
         }
+        banner.clear();
         urgent = true;
       } else {
         // someone else's decision: 「간단히」/「끄기」/⏩ → a small banner (the spin dock shows who is choosing)
         if (ui.cutinMode !== 'full' || ui.fastForward) {
           if (ui.promptSeen.bannered !== p.promptId && ui.cutinMode !== 'off') {
+            // … once the board has shown the way there
+            if (boardBusy() || performance.now() - ui.lastStateAt < 380) {
+              ui.promptTimer = setTimeout(() => ui.room && renderModal(ui.room), 250);
+              return;
+            }
             ui.promptSeen.bannered = p.promptId;
             const who = byId(p.charId);
             const names = p.forCharacterIds.map((id) => byId(id)?.name).filter(Boolean);
@@ -1744,7 +1847,6 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     cutin.closePrompt();
     const p = room.status === 'playing' ? room.turn.pending : null;
     const forMe = myPendingChars(p, chars());
-    if (forMe.length) cutin.preempt(); // queued spectator cut-ins must not keep playing under my decision
     if (!forMe.length) {
       el.modal.hidden = true;
       ui.modalKey = null;
@@ -1757,14 +1859,12 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     // (Switching to my next character within an already open prompt happens right away.)
     const samePrompt = !el.modal.hidden && ui.modalKey?.startsWith(`${p.promptId}:`);
     if (!samePrompt) {
-      // …but never longer than promptWait: my prompt opens over a board that lags behind
-      const age = performance.now() - promptSeenAt(p.promptId);
-      const wait = age >= promptWait(room, p) ? 0 : boardBusy() ? 150 : 380 - (performance.now() - ui.lastStateAt);
-      if (wait > 0) {
+      // …and what led to it (leadWait); never longer than that over a board that lags behind
+      if (leadWait(room, p)) {
         el.modal.hidden = true; // never leave a stale prompt clickable meanwhile
         ui.modalKey = null;
         clearTimeout(ui.modalTimer);
-        ui.modalTimer = setTimeout(() => ui.room && renderModal(ui.room), wait);
+        ui.modalTimer = setTimeout(() => ui.room && renderModal(ui.room), 150);
         return;
       }
     }
@@ -1810,12 +1910,14 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     el.modal.hidden = false;
     const list = el.modal.querySelector('.choice-list');
     list?.classList.add('arming');
-    el.modal.querySelector('.choice')?.focus();
+    // the cursor starts on the harmless option (the prompt's default), like the cut-in
+    const open = [...el.modal.querySelectorAll('.choice:not(:disabled)')];
+    (open.find((b) => b.dataset.choose === String(p.defaultOptionId ?? '')) ?? open[0])?.focus();
   }
 
   function tickDeadlines() {
     const off = clockOffset();
-    for (const d of root.querySelectorAll('[data-deadline]')) {
+    for (const d of [...root.querySelectorAll('[data-deadline]'), ...el.inbox.querySelectorAll('[data-deadline]')]) {
       const left = secondsLeft(d.dataset.deadline, Date.now(), off);
       d.textContent = `${d.dataset.icon ? `${d.dataset.icon} ` : ''}${left}초`;
       d.classList.toggle('urgent', left <= 5);
@@ -1827,13 +1929,35 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   const promptWait = (room, p) =>
     promptWaitMs({
       base: PROMPT_BOARD_WAIT_MS,
-      behind: Math.max(0, (Number(room.turn.turnNo) || 0) - (ui.b3 ? ui.animTurnNo ?? 0 : Number(room.turn.turnNo) || 0)),
+      behind: turnsBehind(),
       leftMs: p.deadlineAt ? Number(p.deadlineAt) - serverNow() : null,
     });
   /** When this client first saw a prompt (my prompt waits ≤ promptWait for the board). */
   function promptSeenAt(promptId) {
-    if (ui.promptSeen.id !== promptId) ui.promptSeen = { id: promptId, at: performance.now(), bannered: null };
+    if (ui.promptSeen.id !== promptId) ui.promptSeen = { id: promptId, at: performance.now(), asked: performance.now(), bannered: null };
     return ui.promptSeen.at;
+  }
+  /**
+   * What led to my decision plays before it: the wheel and the walk (≤ promptWait, then the board hurries through the rest), my own results,
+   * the opening of a new era / a holiday. Other players' cut-ins go at once. Close to the deadline (cutinPolicy.promptLead) a show gets 3 s,
+   * then the decision opens over whatever is left. → true = ask again in a moment
+   */
+  function leadWait(room, p) {
+    const lead = leadOf(p);
+    cutin.preempt(lead === 'full' ? { keepOwn: true } : { keepMs: lead === 'short' ? LEAD_SHOW_MS : 700 });
+    const now = performance.now();
+    promptSeenAt(p.promptId);
+    const seen = ui.promptSeen;
+    const show = cutin.busyEvents();
+    if (show) seen.at += now - seen.asked; // the board's time stands still under a cut-in
+    seen.asked = now;
+    if (show && lead !== 'none') return true;
+    if (!boardBusy() && !showsDue() && now - ui.lastStateAt >= 380) return false;
+    const over = now - seen.at - promptWait(room, p);
+    if (over < 0) return true;
+    if (lead === 'none') return false;
+    hurryBoard();
+    return over < PROMPT_RUSH_MS;
   }
   const ticker = setInterval(tickDeadlines, 250);
 
@@ -1900,6 +2024,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   });
 
   // ---------- interactions ----------
+  el.inbox.addEventListener('click', (ev) => void stage7Click(ev.target, ev));
   root.addEventListener('click', (ev) => {
     const t = ev.target;
     if (stage7Click(t, ev)) return;
@@ -1945,6 +2070,13 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const choice = t.closest('[data-choose]');
     if (choice) {
       if (el.modal.contains(choice) && performance.now() - ui.modalAt < PROMPT_GUARD_MS) return; // A5 input guard
+      const p = ui.room?.turn?.pending;
+      const stake = el.modal.contains(choice) && !choice.dataset.sure ? bigStake(p, p?.options?.find((o) => String(o.id) === choice.dataset.choose), { cash: byId(choice.dataset.char)?.money }) : null;
+      if (stake) {
+        choice.dataset.sure = '1';
+        toast(`${stake.text} 한 번 더 누르면 걸어요. (${stake.sub})`, 'info');
+        return;
+      }
       run({ type: 'choose', characterId: choice.dataset.char, promptId: choice.dataset.prompt, optionId: choice.dataset.choose });
       return;
     }
@@ -2193,11 +2325,17 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     }
     if (room.id !== ui.roomId) {
       ui.roomId = room.id;
-      ui.hudShown = false;
-      ui.animTurnNo = null;
-      ui.boardChar = null;
-      ui.hudHeldAt = null;
+      ui.hudRoom = null;
+      ui.hudStepAt = null;
+      ui.askKey = null;
+      ui.freeAt = null;
+      ui.hurry3 = false;
       ui.gameOver = false;
+      // prompt ids / turn numbers start again in every room
+      cutin.reset();
+      ui.promptSeen = { id: null, at: 0, bannered: null };
+      ui.turnChime = null;
+      ui.due.clear();
       ui.seen = seenFromRoom(raw, { mine: raw.characters?.filter((c) => c.isMe).map((c) => c.id) ?? [] });
     }
     if (room.status !== 'playing') finish();
@@ -2208,78 +2346,64 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       clearTimeout(ui.graceTimer);
       ui.graceTimer = setTimeout(() => ui.room && !boardBusy() && render(ui.room), 420);
     }
-    // a new turn: the previous turn's events / cut-ins are still on their way → the spin button waits for
-    // them (2D: TURN_GRACE_MS or until the event cut-ins close) instead of popping up under a cut-in
+    // my roulette is asked for from now on: a new turn, or my last answer before it. Its events / cut-ins are still on their way →
+    // 「룰렛」 waits until they have been seen (turnReady)
     const turnKey = `${room.turn.turnNo}:${room.turn.currentIndex}`;
-    if (turnKey !== ui.turnKey) {
+    const askKey = myTurnWaiting() ? turnKey : null;
+    if (turnKey !== ui.turnKey || askKey !== ui.askKey) {
       ui.turnKey = turnKey;
+      ui.askKey = askKey;
       ui.turnAt = performance.now();
       clearTimeout(ui.turnTimer);
-      ui.turnTimer = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), TURN_GRACE_MS + 20);
-      // my roulette is up: other players' cut-ins / board replays must not keep the button hidden (A3)
+      ui.turnTimer = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), MY_TURN_GRACE_MS + 20);
+      // other players' cut-ins must not keep the button hidden (A3)
       clearTimeout(ui.catchupTimer);
-      clearTimeout(ui.rushTimer);
       clearTimeout(ui.deadlineTimer);
-      if (myTurnWaiting()) {
-        ui.showMs = catchUpMs({ base: MY_TURN_CATCHUP_MS, behind: ui.b3 ? (Number(room.turn.turnNo) || 0) - (ui.animTurnNo ?? 0) : 1 });
+      if (askKey) {
         ui.catchupTimer = setTimeout(() => catchUp('turn'), MY_TURN_CATCHUP_MS);
-        ui.rushTimer = setTimeout(() => rushBoard(), ui.showMs);
         const at = Number(room.turn.spinDeadlineAt);
         if (at > 0) ui.deadlineTimer = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), Math.max(0, at - (Date.now() + clockOffset()) - DEADLINE_RESERVE_MS + 50));
       }
     }
     const shown = Math.min(ui.viewEra ?? currentEraIndex(room), room.board.eras.length - 1);
     if (!ui.b3 && !ui.b3Loading && !ui.b3Failed && wants3D()) ensureBoard3D();
-    // keep the plate / counters / character list / log on the previous state until the board has played the
-    // events (no spoilers while the roulette spins); onIdle and the grace timer render again.
-    // my turn (A3): only my own cut-ins / the board's last steps may hold the spin button — never other players'
-    // cut-ins once caught up, never into the turn deadline; the HUD then shows the new turn at once
-    let myTurnFree = false;
-    if (myTurnWaiting()) {
-      const since = performance.now() - (ui.turnAt ?? 0);
-      const own = cutin.busyEvents() && !cutin.busyOthers();
-      const playing = boardBusy() || performance.now() - ui.lastStateAt < 400;
-      const caught = since >= (ui.showMs ?? MY_TURN_CATCHUP_MS) + 1600; // a rushed board is idle by now
-      myTurnFree = since >= TURN_GRACE_MS && !own && (caught || (!playing && !cutin.busyOthers()));
+    // my turn: the board stands still, no cut-in is open or on its way (showsDue: the era's opening …) → my commands appear and stay
+    // for this roulette; only the turn deadline brings them earlier
+    const now = performance.now();
+    let myTurnFree = !!askKey && ui.freeAt === ui.turnAt;
+    if (askKey && !myTurnFree) {
+      myTurnFree = turnReady({ sinceMs: now - ui.turnAt, stateMs: now - ui.lastStateAt, board: boardBusy(), cutin: cutin.busyEvents() || showsDue() });
       if (!myTurnFree && deadlineNear(room)) {
         catchUp('deadline');
         myTurnFree = true;
       }
+      if (myTurnFree) ui.freeAt = ui.turnAt;
     }
-    // the board several turns behind the state (back-to-back CPU turns while spectating) → it plays its backlog
-    // instantly; others' cut-ins on rushed steps become banners
-    ui.myTurnFree = myTurnFree;
-    if (ui.b3 && !ui.gameOver) {
-      const tn = Number(room.turn.turnNo) || 0;
-      if (ui.animTurnNo == null || tn < ui.animTurnNo) {
-        ui.animTurnNo = tn;
-        ui.boardChar = cur?.id ?? null;
-      } else if (boardBehind({ stateTurn: tn, boardTurn: ui.animTurnNo }) && !ui.b3.animator?.rushing) ui.b3.animator?.rush();
-    }
-    let holdHud = !myTurnFree && ui.hudShown && (boardBusy() || cutin.busyEvents() || performance.now() - ui.lastStateAt < 400);
+    // plate / counters / list / log follow the board step by step (boardStep): the state behind them waits until it stands still.
+    // Only a board that got stuck (no step, no cut-in for HUD_HOLD_MS) gives way.
+    let holdHud = !myTurnFree && !!ui.hudRoom && (boardBusy() || cutin.busyEvents() || now - ui.lastStateAt < 400);
     if (holdHud) {
-      // never minutes behind: the HUD follows the state ≤ 3 s late (others' turns, spectators, TV) / ≤ 8 s (mine)
-      const now = performance.now();
-      ui.hudHeldAt ??= now;
-      const left = hudHoldLeft({ heldMs: now - ui.hudHeldAt, mine: !!cur?.isMe && !isSpectator() });
+      if (ui.hudStepAt == null || cutin.busyEvents()) ui.hudStepAt = now;
+      const left = hudHoldLeft({ heldMs: now - ui.hudStepAt });
+      clearTimeout(ui.hudTimer);
       if (left <= 0) holdHud = false;
-      else {
-        clearTimeout(ui.hudTimer);
-        ui.hudTimer = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), left + 30);
-      }
+      else ui.hudTimer = setTimeout(() => ui.room?.status === 'playing' && render(ui.room), left + 30);
     }
-    if (!holdHud) ui.hudHeldAt = null;
-    const bgmEra = room.board.eras[currentEraIndex(room)]?.id;
+    if (!holdHud) {
+      ui.hudStepAt = null;
+      ui.hudRoom = room;
+      if (!boardBusy()) ui.hurry3 = false;
+    }
+    const view = ui.hudRoom;
+    const bgmEra = view.board.eras[currentEraIndex(view)]?.id;
     if (bgmEra) audio.setEra(bgmEra, { world: worldOf(raw) });
     preloadLayers();
     root.classList.toggle('spectator', isSpectator());
-    if (!holdHud) {
-      renderTop(room);
-      renderTabs(room, shown);
-    }
+    renderTop(view);
+    renderTabs(view, ui.viewEra != null ? shown : currentEraIndex(view));
     if (ui.b3) sync3D(room);
     else if (!ui.b3Loading) board2D().render(room, shown, { curId: cur?.id ?? null, preview: ui.viewEra != null });
-    const holdSpin = !myTurnFree && (!!holdHud || cutin.busyEvents() || performance.now() - (ui.turnAt ?? 0) < TURN_GRACE_MS);
+    const holdSpin = !myTurnFree && (!!askKey || holdHud || cutin.busyEvents() || now - (ui.turnAt ?? 0) < MY_TURN_GRACE_MS);
     renderSpin(room, { hold: holdSpin });
     renderHand(room, { hold: holdSpin });
     renderBets(room, { hold: holdSpin });
@@ -2298,11 +2422,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     renderInbox(room);
     if (reactBar) scrollHint(reactBar);
     flushDeferred();
-    if (!holdHud) {
-      renderChars(room);
-      renderLog(room);
-      ui.hudShown = true;
-    }
+    renderChars(view);
+    renderLog(view);
     renderModal(room);
     tickDeadlines();
   }
@@ -2344,13 +2465,21 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       world: () => worldOf(ui.rawRoom ?? ui.room),
       colorOf,
       hooks: {
-        onStep: (e) => feedback(e, false),
+        tempo: boardSpeed,
+        // (a promise = the board waits: the plate counts up before the next player takes it)
+        onStep: async (e) => {
+          if (e.type === 'turnStarted' && cashLeft() > 0 && !document.hidden) await new Promise((r) => setTimeout(r, cashLeft()));
+          boardStep(e);
+          feedback(e, false);
+        },
         onSteps: showSteps,
         onHop: (i, total) => audio.hop(i, { total }),
         onRoulette: setWheel,
         onSpinDone: (e) => {
-          const c = e.skill ? byId(e.charId) : null;
-          if (c?.isMe) toast(`${c.name}: ${aimText(e)}`, 'info');
+          // (the wheel's own label tells the aim) what cards / the uniform made of the number
+          const n = spinNote(e);
+          if (e.halved && Number.isFinite(e.steps) && e.steps !== e.value) floatOn(e.charId, `🪖 ${e.steps}칸만 이동`, 'minus');
+          else if (n && !n.rush && n.icon !== '🎯') floatOn(e.charId, n.text, n.steps < e.value ? 'minus' : 'plus');
         },
         onIdle: () => ui.room?.status === 'playing' && render(ui.room),
       },
@@ -2388,6 +2517,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
           quality: ui.quality,
           meta: getMeta(),
           hooks: {
+            tempo: boardSpeed,
             onStep: (e) => feedback(e, true),
             onRouletteTap: () => spinNow(),
             onViewChange: (mode) => {
@@ -2396,10 +2526,8 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
             },
             onSteps: showSteps,
             onRoulette: setWheel,
-            onSpinResult: (e) => {
-              const c = e.skill ? byId(e.charId) : null;
-              if (c?.isMe) toast(`${c.name}: ${aimText(e)}`, 'info');
-            },
+            covered: () => cutin.covers?.() ?? false,
+            moneyHome: (id) => (ui.plate?.id === id ? el.now.querySelector('.plate-cash') : null)?.getBoundingClientRect() ?? null, // coins fly there
             onError: (err) => console.warn('[board3d]', err),
           },
         });
@@ -2449,17 +2577,19 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         const g = ui.cutinGroups.get(e);
         if (!g) return;
         ui.cutinGroups.delete(e);
+        ui.due.delete(g);
         if (!cutinsOn() || ui.b3 !== b3 || ui.gameOver) return;
+        // a board that catches up: my own cut-ins still play, others' become banners
+        const quick = ctx.instant || ctx.speed >= QUICK_TURNS;
         if (ctx.instant) {
-          // caught up (my turn): my own cut-ins still play (queued, the board keeps going), others' become banners
-          if (ctx.rushed) presentGroup(g);
+          if (!document.hidden) presentGroup(g, { quick });
           return;
         }
         // policy decides at play time (my prompt may have arrived meanwhile → banner, no pause)
-        const kind = classifyGroup(g, policyCtx());
+        const kind = classifyGroup(g, policyCtx({ quick }));
         if (kind !== 'full') {
           // 'defer' (Stage 7 lotto / holiday result under my prompt) is queued by presentGroup
-          presentGroup(g);
+          presentGroup(g, { quick });
           return;
         }
         anim.pause();
@@ -2478,17 +2608,16 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
         }
       });
     }
-    // the turn the board is showing (render() compares it with the state's to rush a backlog)
-    const turnStarted = anim.getHandler('turnStarted');
-    anim.setHandler('turnStarted', (e, ctx) => {
-      if (Number.isFinite(Number(e?.turnNo))) ui.animTurnNo = Math.max(ui.animTurnNo ?? 0, Number(e.turnNo));
-      ui.boardChar = e?.charId ?? null;
-      if (ui.hudShown && ui.room?.status === 'playing' && !ctx.instant) {
-        renderTop(ui.room);
-        renderChars(ui.room);
-      }
-      return turnStarted?.(e, ctx);
-    });
+    // the HUD shows what the board has played so far
+    for (const type of HUD_STEP_TYPES) {
+      const orig = anim.getHandler(type);
+      anim.setHandler(type, async (e, ctx) => {
+        if (type === 'turnStarted' && !ctx.instant && cashLeft() > 0) await ctx.sleep(cashLeft());
+        if (type !== 'moved') boardStep(e);
+        await orig?.(e, ctx);
+        if (type === 'moved') boardStep(e);
+      });
+    }
   }
 
   function setBoardMode(mode, { explicit = false } = {}) {
@@ -2533,14 +2662,18 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   // ---------- engine events → feedback ----------
   /** Small result text that rises from the plate (the acting character) or its row / pin of the list. */
   function floatOn(charId, text, kind) {
-    const away = root.dataset.wheel !== 'hidden' && ui.layout.mode !== 'port'; // the list has slid away
-    const host = ui.plate?.id === charId ? el.now : away ? null : el.chars.querySelector(`[data-id="${CSS.escape(charId)}"]`);
+    const port = ui.layout.mode === 'port';
+    const away = root.dataset.wheel !== 'hidden' && !port; // the list has slid away
+    const row = away ? null : el.chars.querySelector(`[data-id="${CSS.escape(charId)}"]`);
+    // upright phones: under the character's own pin (over the row of pins it would hide the money of the others)
+    const host = ui.plate?.id === charId && !(port && row) ? el.now : row;
     if (!host) return;
     const f = document.createElement('span');
     f.className = `gc-float ${kind}`;
     f.textContent = text;
-    f.style.setProperty('--k', String(host.querySelectorAll('.gc-float').length));
-    (host === el.now ? host.parentNode : host).appendChild(f);
+    const box = host === el.now ? host.parentNode : host;
+    f.style.setProperty('--k', String(box.querySelectorAll(':scope > .gc-float').length)); // several at once: one under the other
+    box.appendChild(f);
     f.addEventListener('animationend', () => f.remove());
   }
 
@@ -2553,15 +2686,16 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       if (e.type !== 'tradeOffered') continue;
       const to = byId(e.toId);
       if (to?.isMe && !byId(e.fromId)?.isMe) {
-        audio.play('pop');
-        toast(`🤝 ${josa(byId(e.fromId)?.name ?? '누군가', '이/가')} ${to.name}에게 거래를 제안했어요!`);
+        audio.play('pop'); // the offer itself pops up in the inbox (hidden behind a sheet of mine: say so)
+        if (ui.cardSheet || ui.trade || !el.settings.hidden || !el.status.hidden) toast(`🤝 ${josa(byId(e.fromId)?.name ?? '상대', '이/가')} 거래를 제안했어요!`, 'info');
       }
       ui.inboxKey = '';
     }
     const go = events.find((e) => e.type === 'gameOver');
     if (go) {
       ui.gameOverLine = go.line ?? null;
-      finish(); // straight to the MC result intro: no more spectator cut-ins / banners
+      if (ui.finale) ui.finale.arrived();
+      else finish(); // forced end: straight to the MC result intro, no more spectator cut-ins / banners
     }
     // gameOver is shown as the result screen's intro instead of a board cut-in; one turn's events of another
     // character merge into a single cut-in (e.g. landing + era change)
@@ -2580,14 +2714,26 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       else mcFeedback(start);
       ui.b3?.mascotReact?.('spin');
     }
+    const mineDue = groups.filter((g) => involvesMe(g, myIds()) && !isBannerGroup(g));
     if (ui.b3) {
       // the merged cut-in plays after the last merged anchor's board animation
       for (const g of groups) ui.cutinGroups.set(g.anchors?.at(-1) ?? g.anchor, g);
+      if (!hidden) for (const g of mineDue) ui.due.add(g);
       for (const e of corner) ui.mcCornerEvents.add(e);
-      ui.b3.playEvents(events);
+      if (go && ui.finale && ui.b3.isBusy()) {
+        // turns the board has not shown yet play instantly, the last one of the game at normal speed
+        const b3 = ui.b3;
+        b3.animator.rush();
+        b3.animator.whenIdle().then(() => ui.b3 === b3 && b3.playEvents(events));
+      } else {
+        ui.b3.playEvents(events);
+        const at = ui.room; // the state that came with this batch
+        ui.b3.animator.enqueue(() => boardDone(at), { label: 'hud' });
+      }
       return;
     }
     const after = () => {
+      for (const g of mineDue) ui.due.delete(g);
       if (hidden || ui.gameOver) return;
       for (const g of groups) presentGroup(g); // full / banner / skip (spectator backlog capped by policy)
       for (const e of corner) mcFeedback(e);
@@ -2595,7 +2741,16 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (ui.b3Loading || ui.gameOver) {
       for (const e of events) feedback(e, false);
       after();
-    } else board2D().playEvents(events).then(after); // wheel → walk → the cut-ins
+    } else {
+      for (const g of mineDue) ui.due.add(g);
+      const at = ui.room;
+      board2D()
+        .playEvents(events) // wheel → walk → the cut-ins
+        .then(() => {
+          boardDone(at);
+          after();
+        });
+    }
   }
 
   /** The turn timer runs out soon (≤ DEADLINE_RESERVE_MS): my spin button is shown whatever still plays. */
@@ -2605,12 +2760,12 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   }
 
   /**
-   * My roulette is waiting (A3): other players' queued cut-ins become banners, the one on screen closes soon. The board may finish
-   * the turn before mine (`catchUpMs`), then plays any backlog instantly. `deadline`: at once, my own cut-ins go too.
+   * My roulette is waiting (A3): other players' queued cut-ins become banners, the one on screen closes soon; the board finishes the
+   * turns before mine at its own speed (boardSpeed). `deadline`: my own cut-ins go too and the board plays the rest at once.
    */
   function catchUp(reason) {
     if (!myTurnWaiting() || ui.gameOver) return;
-    const mark = `${ui.turnKey}|${reason}`;
+    const mark = `${ui.turnKey}|${ui.turnAt}|${reason}`;
     if (ui.caughtUp === mark) return; // once per turn and reason (render calls this)
     ui.caughtUp = mark;
     const own = reason !== 'deadline';
@@ -2624,7 +2779,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     if (!own) rushBoard();
     setTimeout(() => ui.room?.status === 'playing' && render(ui.room), 0);
   }
-  /** Play the board's backlog instantly (my spin button must not wait for it any longer). */
+  /** Play the board's backlog instantly (the turn deadline is close). */
   function rushBoard() {
     if (!myTurnWaiting() || ui.gameOver) return;
     ui.b3?.animator?.rush?.();
@@ -2648,7 +2803,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
 
   /** Game over / finished room: drop every pending cut-in, banner and MC line; controls are locked. */
   function finish() {
-    if (ui.gameOver) return;
+    if (ui.gameOver || ui.finale) return; // finale(): the last events are still playing, it calls finish() itself
     ui.gameOver = true;
     if (ui.hurry) audio.setHurry((ui.hurry = false));
     teardown();
@@ -2668,13 +2823,42 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
   }
 
   /**
+   * Natural end of the game: the controls lock, but the last roll, the drive and the GOAL cut-in play like any other turn (the
+   * `gameOver` batch follows its state: ≤ `graceMs`; a backlog of earlier turns is rushed); then finish(). Resolves when the result
+   * show may open, `maxMs` at the latest.
+   */
+  async function finale({ graceMs = 1500, maxMs = 13000 } = {}) {
+    if (ui.gameOver || ui.finale) return;
+    const t0 = performance.now();
+    const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+    let arrived;
+    const batch = new Promise((r) => (arrived = r));
+    const f = (ui.finale = { arrived: () => arrived(true) });
+    teardown();
+    if (await Promise.race([batch, sleep(graceMs)])) {
+      const left = () => maxMs - (performance.now() - t0);
+      // quiet twice in a row: a cut-in opens a moment after its board step
+      for (let quiet = 0; quiet < 2 && left() > 0 && ui.finale === f; ) {
+        const busy = boardBusy() || cutin.busy();
+        quiet = busy ? 0 : quiet + 1;
+        if (busy) await gameApi.whenIdle({ maxMs: left() });
+        else await sleep(Math.min(200, left()));
+      }
+    }
+    if (ui.finale !== f) return; // the room was left meanwhile
+    ui.finale = null;
+    finish();
+  }
+
+  /**
    * Close everything the game screen put on top of the page: cut-ins (event + prompt), banners, the MC corner, the
    * decision sheet, card sheet, trade dialog, status / settings sheets, tray, drawer, inbox; controls locked. Used by `finish()` (game
    * over, forced end: A1) and by the app when leaving a room / the room is deleted (A6).
    */
   function teardown() {
-    for (const t of ['promptTimer', 'modalTimer', 'promptCloseTimer', 'catchupTimer', 'rushTimer', 'catchupRender', 'deadlineTimer', 'turnTimer', 'graceTimer']) clearTimeout(ui[t]);
+    for (const t of ['promptTimer', 'modalTimer', 'promptCloseTimer', 'catchupTimer', 'catchupRender', 'deadlineTimer', 'turnTimer', 'graceTimer']) clearTimeout(ui[t]);
     ui.promptCloseTimer = null;
+    ui.due.clear();
     cutin.hide();
     banner.clear();
     mcCorner.clear();
@@ -2715,12 +2899,9 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
       switch (e.type) {
         case 'spun':
           if (e.auto) toast(`⏰ 시간 초과! ${c?.name ?? ''}의 룰렛을 자동으로 돌렸어요.`);
-          if (ui.b3) break; // the 3D board pops all of this over the piece
-          if (e.skill) floatOn(e.charId, aimShort(e), e.value === e.target || e.rolls?.[0] === e.target ? 'plus aim' : 'aim');
-          if (e.halved && Number.isFinite(e.steps) && e.steps !== e.value) floatOn(e.charId, `🪖 ${e.steps}칸만 이동`, 'minus');
-          else if (spinNote(e)) floatOn(e.charId, spinNote(e).text, spinNote(e).steps < e.value ? 'minus' : 'plus');
-          break;
+          break; // the number and what the cards made of it: once the wheel has stopped (3D: over the piece, 2D: onSpinDone)
         case 'moneyChanged':
+          if (in3d && ui.layout.mode !== 'wide' && ui.plate?.id === e.charId) break; // the big number stands over the piece, the coins fly to the plate
           floatOn(e.charId, `${EMOTION[e.emotion] ?? ''}${e.delta > 0 ? '+' : ''}${won(e.delta)}`, e.delta > 0 ? 'plus' : 'minus');
           break;
         case 'eraChanged':
@@ -3090,7 +3271,7 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     const h = c ? houseOf(c, meta) : null;
     const value = Number(r.house) > 0 ? Number(r.house) : h?.value ?? 0;
     const icons = c ? familyIcons(c, meta) : '';
-    const fam = c ? familySummary(c, meta).replace(/^💞 /, '') : ''; // the icons already show the 💞
+    const fam = c ? familySummary(c, meta).replace(/^(💞|💕) /u, '') : ''; // the icons already show the 💞 / 💕
     if (!h && !icons) return '';
     return `<span class="rk-family">${
       h ? `<span class="rk-house" title="${esc(`${h.name} · 자산가치 ${won(value)}`)}">${houseArtHtml(h.id, { art: artFor('house', h.id), label: h.name, cls: 'rk-house-art' })}<small>${esc(h.name)} ${esc(won(value))}</small></span>` : ''
@@ -3127,9 +3308,12 @@ export function createGameUI(root, { getMeta: getMetaIn, act, toast, resync = nu
     },
     /** Game over / forced end: lock the controls, close cut-ins / prompts / dialogs, rush the board (A1, A8). */
     finish,
+    /** Natural end: play the last turn, then finish() (resolves when the result show may open). */
+    finale,
     /** Close every overlay of the game screen (leaving a room, room deleted: A6). */
     teardown() {
       teardown();
+      ui.finale = null;
       ui.roomId = null; // re-entering (same room) starts fresh: HUD, repeat marks, game-over flag
       ui.seen = null;
       ui.room = null; // idle callbacks / timers have nothing left to draw

@@ -4,7 +4,6 @@
 //   houseArtHtml(id, {art, size}) → generated art (`findAsset({kind:'house', house: id})`) when accepted, else the SVG
 //   houseOptionsHtml(p, who, …)   → 매물 listing cards of the `house` prompt (cut-in + 2D modal)
 //   marketChartSvg(mult)          → 부동산 시세 chart (↑ / ↓) for the houseValueChanged cut-in
-//   dolTableSvg()                 → 입양 파티 table (childGrew kind dol)
 import { esc, won as wonFmt } from '../format.js';
 import { houseInfo, houseOptions } from '../shared/family.js';
 import { optionLabel } from '../shared/growth.js';
@@ -110,9 +109,9 @@ export function houseOptionsHtml(p, who, { meta = null, room = null, artFor = ()
         ${l.discount > 0 ? `<span class="hi-disc">🎫 청약 -${esc(won(l.discount))}</span>` : h.lucky ? '<span class="hi-disc gold">✨ 골드 매물</span>' : ''}
         ${houseArtHtml(h.id, { art: artFor('house', h.id), label: h.name, cls: 'hi-art' })}
         <span class="hi-name">${esc(h.icon)} ${esc(h.name)}</span>
-        <span class="hi-price">${l.discount > 0 && l.basePrice ? `<s>${esc(won(l.basePrice))}</s>` : ''}<b>${esc(won(l.price))}</b>${
-          l.tradeIn > 0 ? `<small class="hi-trade">🔁 보상판매 +${esc(won(l.tradeIn))} → 실제 ${esc(won(l.net))}</small>` : ''
-        }${l.value != null && l.value !== l.price ? `<small class="hi-val">💎 자산가치 ${esc(won(l.value))}</small>` : ''}</span>
+        <span class="hi-price">${l.discount > 0 && l.basePrice ? `<s>${esc(won(l.basePrice))}</s>` : ''}<b>${esc(won(l.price))}</b></span>
+        ${l.tradeIn > 0 ? `<small class="hi-trade">🔁 보상판매 +${esc(won(l.tradeIn))} → 실제 ${esc(won(l.net))}</small>` : ''}
+        ${l.value != null && l.value !== l.price ? `<small class="hi-val">💎 자산가치 ${esc(won(l.value))}</small>` : ''}
         <span class="hi-cap">👥 ${esc(cap)}${l.owners.length ? ` · 🏠 ${esc(l.owners.join(', '))}` : ''}</span>
         ${h.desc ? `<span class="hi-desc">${esc(h.desc)}</span>` : ''}
         ${l.disabled ? `<span class="hi-off">${esc(l.reason || '살 수 없어요')}</span>` : ''}
@@ -141,20 +140,5 @@ export function marketChartSvg(mult) {
     <circle cx="104" cy="${end}" r="5" fill="${color}"/>
     <text x="60" y="${up ? 88 : 22}" text-anchor="middle" font-size="15" font-weight="900" fill="${color}" font-family="system-ui,sans-serif">${up ? '▲' : '▼'} ${pct > 0 ? '+' : ''}${pct}%</text>`,
     { label: `부동산 시세 ${pct > 0 ? '+' : ''}${pct}%`, cls: `market-svg ${up ? 'up' : 'down'}` },
-  );
-}
-
-/** 입양 파티 table (childGrew kind dol): a cake with a candle, a bone, a ball, a cushion and a little gift box. */
-export function dolTableSvg() {
-  return svg(
-    `<ellipse cx="60" cy="84" rx="54" ry="10" fill="#7b3f1d" opacity=".25"/>
-    <rect x="8" y="56" width="104" height="14" rx="5" fill="#f2a1b8" stroke="#b5546f" stroke-width="2"/><rect x="16" y="70" width="8" height="18" fill="#b5546f"/><rect x="96" y="70" width="8" height="18" fill="#b5546f"/>
-    <rect x="44" y="36" width="32" height="20" rx="4" fill="#fff6e8" stroke="#b5546f" stroke-width="2"/><path d="M44 43 q4 4 8 0 q4 4 8 0 q4 4 8 0 q4 4 8 0" fill="none" stroke="#ff8fb8" stroke-width="2"/>
-    <rect x="58.5" y="26" width="3" height="10" rx="1" fill="#7ec8f2"/><path d="M60 20 q3 4 0 6 q-3 -2 0 -6z" fill="#ffb547"/>
-    <path d="M14 50 l6 -4 q4 -2 5 2 l8 0 q1 -4 5 -2 l6 4 q-2 4 -6 2 l-12 0 q-4 2 -6 -2z" fill="#fffaf0" stroke="#8a6a4a" stroke-width="1.5"/>
-    <circle cx="90" cy="49" r="6.5" fill="#7cc6e8" stroke="#2f6f94" stroke-width="1.5"/><path d="M84 49 q6 -4 12 0" fill="none" stroke="#fff" stroke-width="1.5"/>
-    <rect x="100" y="42" width="11" height="11" rx="1.5" fill="#ffd23f" stroke="#b58a1d" stroke-width="1.5"/><path d="M105.5 42 v11 M100 47.5 h11" stroke="#ef5b6b" stroke-width="2"/>
-    <text x="60" y="16" text-anchor="middle" font-size="12" font-weight="900" fill="#b5546f" font-family="system-ui,sans-serif">🎂 입양 파티</text>`,
-    { label: '입양 파티 상', cls: 'dol-svg' },
   );
 }

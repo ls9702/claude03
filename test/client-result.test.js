@@ -12,7 +12,11 @@ import {
   PHOTO_W,
   appraisalRows,
   appraisalTotals,
+  awardAdds,
   awardCards,
+  awardGroupMs,
+  awardGroups,
+  awardLine,
   breakdown,
   breakdownBars,
   centerOut,
@@ -24,6 +28,7 @@ import {
   mvpState,
   photoFileName,
   photoLayout,
+  photoPlate,
   photoTitle,
   planResultShow,
   podiumLayout,
@@ -32,7 +37,7 @@ import {
   titleBadges,
   voteButtons,
 } from '../public/js/shared/result.js';
-import { podiumSlots } from '../public/js/scene/podiumLayout.js';
+import { podiumAxes, podiumFit, podiumSlots } from '../public/js/scene/podiumLayout.js';
 
 const won = (n) => `${n}만원`;
 const chars = (n, mineIds = []) =>
@@ -97,6 +102,59 @@ test('podiumSlots (3D): tied pawns spread on their step, others in the two flank
   const four = podiumSlots([2, 2, 2, 2]);
   const xs = four.map((x) => x.x).sort((a, b) => a - b);
   assert.ok(xs[0] >= -2.3 - 1.1 && xs[3] <= -2.3 + 1.1, 'stays on the step');
+});
+
+test('podiumFit (3D): every guest, tag and step stays in the picture for 1–8 characters, any picture shape, all along the swing', () => {
+  const fov = 38;
+  const el = 0.24;
+  const top = { 1: 1.6, 2: 1.0, 3: 0.7, 0: 0 };
+  for (const inset of [{ top: 0.035, bottom: 0.03, side: 0.02 }, { top: 0.19, bottom: 0.2, side: 0.03 }]) {
+    for (const aspect of [0.46, 0.8, 1.33, 1.78, 2.17]) {
+      let last = 0;
+      for (const n of [1, 3, 4, 8]) {
+        const points = podiumSlots(Array.from({ length: n }, (_, i) => (i < 3 ? i + 1 : 0))).flatMap((s) => [
+          { x: s.x, y: top[s.step], z: s.z, w: 0.7 },
+          { x: s.x, y: top[s.step] + 2, z: s.z, w: 1.1 },
+        ]);
+        const swing = 0.3;
+        const { r, y } = podiumFit(points, { aspect, fov, el, swing, inset });
+        const tV = Math.tan((fov * Math.PI) / 360);
+        for (let a = -swing; a <= swing + 1e-9; a += swing / 4) {
+          const { back, right, up } = podiumAxes(a, el);
+          const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+          for (const p of points) {
+            const v = [p.x, p.y - y, p.z];
+            const depth = r - dot(v, back);
+            assert.ok(depth > 0);
+            const px = (Math.abs(dot(v, right)) + p.w) / (depth * tV * aspect);
+            const py = dot(v, up) / (depth * tV);
+            const at = `n ${n} aspect ${aspect} angle ${a.toFixed(2)}`;
+            assert.ok(px <= 1 - 2 * inset.side + 0.01, `side: ${at}`);
+            assert.ok(py <= 1 - 2 * inset.top + 0.01 && -py <= 1 - 2 * inset.bottom + 0.01, `height: ${at}`);
+          }
+        }
+        assert.ok(r >= last - 1e-6, 'more guests never bring the camera closer');
+        last = r;
+      }
+    }
+  }
+});
+
+test('특별상 groups: up to three at once, never one left over, the biggest prize alone at the end, ≤ ~10 s', () => {
+  const cards = (n) => Array.from({ length: n }, (_, i) => ({ id: `a${i}`, name: `상${i}`, icon: '🏅', bonus: 10 * (i + 1), winners: [{ charId: `c${(i % 2) + 1}`, name: `캐릭${(i % 2) + 1}` }] }));
+  const sizes = (n) => awardGroups(cards(n)).map((g) => g.length);
+  assert.deepEqual([0, 1, 2, 4, 5, 6, 8].map(sizes), [[], [1], [1, 1], [3, 1], [2, 2, 1], [3, 2, 1], [3, 2, 2, 1]]);
+  for (let n = 1; n <= 12; n++) {
+    const g = awardGroups(cards(n));
+    assert.deepEqual(g.flat().map((a) => a.id), cards(n).map((a) => a.id), 'nobody lost, order kept');
+    assert.ok(g.length * awardGroupMs(g.length) <= 10000 && awardGroupMs(g.length) >= 1900);
+  }
+  // two prizes of one character in a group are one addition with both icons
+  assert.deepEqual(awardAdds(cards(3)), [{ charId: 'c1', bonus: 40, icons: ['🏅', '🏅'] }, { charId: 'c2', bonus: 20, icons: ['🏅'] }]);
+  assert.match(awardLine(cards(2), 1).line, /「상0」, 「상1」.*캐릭1 · 캐릭2.*멍/);
+  assert.equal(awardLine(cards(2), 0).speaker, 'bomi');
+  const many = [{ name: '상', winners: ['가', '나', '다', '라'].map((name) => ({ name })) }];
+  assert.match(awardLine(many, 0).line, /가 · 나 외 2명/);
 });
 
 test('appraisal rows: cheapest first (biggest reveal last), fakes 💥, totals per owner; awards + titles from meta', () => {
@@ -268,4 +326,29 @@ test('photo layout: 1–8 characters inside the frame, rank 1 front and centre, 
   assert.equal(photoTitle({ code: 'AB3DEF', date: d }), '인생게임 · 방 AB3DEF · 2026. 9. 27.');
   assert.equal(photoFileName({ code: 'AB3DEF', date: d }), 'jinsei-AB3DEF-20260927.png');
   assert.equal(photoFileName({ code: '../x', date: d }), 'jinsei-x-20260927.png');
+});
+
+test('단체 사진 name plates: never reach the neighbour, for 1–8 characters with 12-letter names', () => {
+  // like the display font: Hangul ≈ 0.92 em, a space / a digit narrower
+  const measure = (t, px) => [...t].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 0.92 : 0.5) * px, 0);
+  const names = ['우사기가최고야정말로요요', '모몽가 친구들과 함께', '시사'];
+  for (let n = 1; n <= 8; n++) {
+    const slots = photoLayout(n);
+    for (const row of ['front', 'back']) {
+      const at = slots.filter((s) => s.row === row).sort((a, b) => a.x - b.x);
+      for (const name of names) {
+        const w = at.map((s) => photoPlate(name, { max: Math.min(s.labelW, row === 'back' ? 230 : 300), fontPx: row === 'back' ? 25 : 30, medal: 1.95, measure }));
+        at.forEach((s, i) => {
+          assert.ok(w[i].w <= s.labelW + 1e-6, `${row} n=${n}: ${name}`);
+          assert.ok(w[i].px >= 15, `still readable: ${w[i].px.toFixed(1)}px (${row} n=${n})`);
+          if (i) assert.ok(s.x - at[i - 1].x >= (w[i].w + w[i - 1].w) / 2, `overlap ${row} n=${n}`);
+          assert.equal(w[i].lines.join('').replace(/ /g, ''), name.replace(/ /g, ''), 'the whole name');
+        });
+      }
+    }
+  }
+  const o = { max: 200, fontPx: 30, measure };
+  assert.deepEqual(photoPlate('시사', o).lines, ['시사']);
+  assert.equal(photoPlate('시사', o).px, 30, 'a short name keeps the full size');
+  assert.ok(photoPlate('모몽가 친구들과 함께', o).lines.length === 2 && !/^ | $/.test(photoPlate('모몽가 친구들과 함께', o).lines.join('|')), 'split at a space, trimmed');
 });

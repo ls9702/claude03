@@ -79,7 +79,7 @@
           <div class="jf-say" data-tt="say"><span class="jf-dog" data-tt="say-dog"></span><p><span data-tt="hint"></span><span class="form-error" role="alert"></span></p></div>
           <div class="join-actions">
             <button class="btn primary jf-play" type="submit" value="player">입장하기!</button>
-            <button class="btn jf-spec" type="submit" value="spectator" data-spectate>👀 관전하기 <small>TV 화면용</small></button>
+            <button class="btn jf-spec" type="submit" value="spectator" data-spectate><span>👀 관전하기</span><small>TV 화면용</small></button>
           </div>
         </form>
       </div>
@@ -92,7 +92,7 @@
         <small>방 코드</small><b id="lobby-code"></b><span class="tk-cut" aria-hidden="true"></span><span class="tk-copy">초대 링크<br>복사</span>
       </button>
 
-      <div class="lb-left">
+      <div class="lb-left" id="lobby-team">
         <h2 class="lb-h">참가자 <span class="count" id="player-count"></span></h2>
         <ul id="player-list" class="teams"></ul>
         <div id="cpu-tools" class="cpu-tools" hidden></div>
@@ -103,6 +103,7 @@
         <div class="lb-floor" aria-hidden="true"></div>
         <span class="lb-cnt"><span class="count" id="char-count"></span></span>
         <div id="char-grid" class="spots"></div>
+        <div id="own-bar" class="own-bar" hidden></div>
       </div>
 
       <div class="lb-right">
@@ -120,6 +121,7 @@
       </div>
       <footer class="kbar lb-bar">
         <button type="button" class="kh" id="log-open" aria-expanded="false" aria-controls="log-drawer"><kbd>L</kbd><span>소식</span></button>
+        <button type="button" class="kh lb-to-team" id="team-open" aria-controls="lobby-team"><kbd>▼</kbd><span>참가자</span></button>
         <span class="lb-ticker" id="log-line" aria-hidden="true"></span>
       </footer>
       <div class="lb-log" id="log-drawer" hidden><h2>소식</h2><ul id="log-list" class="log-list"></ul></div>

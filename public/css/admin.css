@@ -35,6 +35,10 @@ table.rooms { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
 
+#detail { scroll-margin-top: 122px; } /* (the toast stands above the title) */
+#detail.fresh { animation: adm-fresh 2.4s ease-out; }
+@keyframes adm-fresh { 0%, 45% { box-shadow: 0 0 0 5px var(--sel), 0 0 0 9px #fff; } 100% { box-shadow: 0 0 0 5px transparent, 0 0 0 9px transparent; } }
+
 /* ---------- verification fixes (post-5.6): host tools, era hints, 390 px ---------- */
 .era-row input:invalid, .era-row.bad input { border-color: var(--danger); background: #fff3f2; }
 .era-row .min { color: var(--danger); font-size: 0.75rem; font-weight: 700; }

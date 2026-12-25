@@ -1,4 +1,5 @@
 // Game page controller: title + join (ui/title.js) → 대기실 (ui/lobbyView.js) → game (game2d.js) → result.
+import { watchDialog } from './ui/dialogFocus.js';
 import {
   api,
   connectEvents,
@@ -14,10 +15,10 @@ import {
   setSavedName,
   setSavedRoomId,
 } from './api.js';
-import { NAME_MAX, cleanName, cpuHandicapText, cpuLevelOf, cpuLevelOptions, cpuPersonalityOptions, josa, nameFits } from './format.js';
+import { CPU_LEVEL_IDS, NAME_MAX, cleanName, cpuHandicapText, cpuLevelInfo, cpuLevelOf, cpuPersonalityOptions, josa, nameFits } from './format.js';
 import { bindNameInput } from './ui/nameInput.js';
 import { worldMeta, worldOf } from './shared/world.js';
-import { scrollCue } from './ui/lobbyText.js';
+import { answersInvite, inviteCode, scrollCue, withoutInvite } from './ui/lobbyText.js';
 import { createLobbyView } from './ui/lobbyView.js';
 import { createTitle } from './ui/title.js';
 import { stageBackHtml } from './ui/resultStage.js';
@@ -239,9 +240,21 @@ function leaveRoom(message) {
   if (message) toast(message);
 }
 
+/** In a room the invite code has done its job: without it in the address a refresh comes back to THIS room. */
+function dropInvite() {
+  const clean = withoutInvite(location.href);
+  if (clean === null) return;
+  try {
+    history.replaceState(history.state, '', clean);
+  } catch {
+    /* history unavailable */
+  }
+}
+
 function enterRoom(room) {
   state.room = room;
   setSavedRoomId(room.id);
+  dropInvite();
   state.closeEvents?.();
   state.connectedAt = Date.now();
   armBackGuard();
@@ -298,25 +311,41 @@ function render() {
       showScreen('game');
       renderGame(room);
     } else {
-      // game over / forced end: controls lock, prompt cut-ins / dialogs close at once, the 3D backlog rushes (A1, A8)
-      state.game?.finish?.();
-      if (state.screen === 'game' && state.resultWait !== room.id && state.game?.isBusy?.()) {
-        // let the 3D board finish the last hops / goal confetti — at most ~2.5 s — before the result screen
-        renderGame(room);
-        if (!state.waitingResult) {
-          state.waitingResult = true;
-          state.game.whenIdle({ maxMs: 2500 }).then(() => {
-            state.waitingResult = false;
-            state.resultWait = room.id;
-            if (state.room?.id === room.id) render();
-          });
-        }
-      } else {
-        showScreen('result');
-        renderResult(room);
-      }
+      renderFinished(room);
     }
   }
+}
+
+/**
+ * The room is finished. Natural end while the board is on screen: the last roll, the drive and the GOAL cut-in play first
+ * (`game.finale()`, ≤ ~13 s), then the result show opens. The admin's forced end switches at once (the 3D backlog rushes, ≤ 2.5 s:
+ * A1, A8); a reload of a finished room goes straight to the result.
+ */
+function renderFinished(room) {
+  const onBoard = state.screen === 'game' && state.resultWait !== room.id;
+  if (onBoard && !state.waitingResult) {
+    let wait = null;
+    if (!room.result?.forced && state.game?.finale) wait = state.game.finale(); // (before the board draws the finished room)
+    else {
+      state.game?.finish?.();
+      if (state.game?.isBusy?.()) wait = state.game.whenIdle({ maxMs: 2500 });
+    }
+    if (wait) {
+      state.waitingResult = true;
+      wait
+        .catch((err) => console.warn('[finale]', err))
+        .then(() => {
+          if (state.room?.id !== room.id || !state.waitingResult) return;
+          state.waitingResult = false;
+          state.resultWait = room.id;
+          render();
+        });
+    }
+  }
+  if (state.waitingResult) return renderGame(room);
+  state.game?.finish?.();
+  showScreen('result');
+  renderResult(room);
 }
 
 // ---------- lobby ----------
@@ -409,7 +438,7 @@ function renderCpuTools(room) {
   const level = cpuLevelOf(room);
   const handicap = level === 'easy' ? cpuHandicapText(state.meta) : ''; // the handicap exists only at 쉬움
   const html = `
-    <label class="cpu-level"><span>CPU 난이도</span><select data-cpu-level aria-label="CPU 난이도">${cpuLevelOptions(level, state.meta)}</select></label>
+    <label class="cpu-level"><span>CPU 난이도 <small>${esc(cpuLevelInfo(level, state.meta).desc)}</small></span><select data-cpu-level aria-label="CPU 난이도">${CPU_LEVEL_IDS.map((id) => cpuLevelInfo(id, state.meta)).map((x) => `<option value="${esc(x.id)}"${x.id === level ? ' selected' : ''}>${x.icon} ${esc(x.name)}</option>`).join('')}</select></label>
     ${cpus.length ? `<div class="cpu-list">${cpus.map(cpuChipHtml).join('')}</div>` : ''}
     <div class="cpu-add">
       <select data-cpu-new aria-label="새 CPU 성향" title="새 CPU의 성향">${cpuPersonalityOptions(pick)}</select>
@@ -439,7 +468,8 @@ function startCustomizer(charId = null) {
   const existing = charId ? room.characters.find((c) => c.id === charId) : null;
   closeCustomizer();
   const ui = openCharaPicker($('#customizer-host'), {
-    title: existing ? `「${existing.name}」 꾸미기` : '새 캐릭터 고르기',
+    title: existing ? '꾸미기' : '새 캐릭터 고르기',
+    titleName: existing?.name ?? '',
     submitLabel: existing ? '저장' : '만들기',
     initial: existing ? { name: existing.name, avatar: existing.avatar } : {},
     meta: roomMeta(room),
@@ -720,6 +750,7 @@ function wireTitle() {
   });
   $('#title-start').addEventListener('click', () => openJoin(true));
   $('#join-close').addEventListener('click', () => openJoin(false));
+  watchDialog($('#join-dialog'));
   $('#join-dialog').addEventListener('click', (ev) => ev.target === ev.currentTarget && openJoin(false));
   window.addEventListener('keydown', (ev) => {
     if (state.screen !== 'join' || ev.isComposing) return;
@@ -739,8 +770,8 @@ async function boot() {
   wireTitle();
   form.name.value = savedName();
   bindNameInput(form.name, form.querySelector('[data-name-count]'));
-  const params = new URLSearchParams(location.search);
-  if (params.get('code')) form.code.value = params.get('code').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const invite = inviteCode(location.search);
+  if (invite) form.code.value = invite;
   audio.install();
   audio.bindUi?.(document);
 
@@ -765,6 +796,18 @@ async function boot() {
     $('#log-open').setAttribute('aria-expanded', String(open));
   };
   $('#log-open').addEventListener('click', () => toggleLog());
+  // phones: 참가자 + CPU stand below the stage — one tap there and back
+  const lobbyEl = $('#screen-lobby');
+  const teamBtn = $('#team-open');
+  const teamTop = () => Math.min($('#lobby-team').offsetTop - teamBtn.parentElement.offsetHeight * 1.7, lobbyEl.scrollHeight - lobbyEl.clientHeight);
+  const atTeam = () => lobbyEl.scrollTop > teamTop() * 0.6 && lobbyEl.scrollTop > 0;
+  teamBtn.addEventListener('click', () => lobbyEl.scrollTo({ top: atTeam() ? 0 : teamTop(), behavior: 'smooth' }));
+  lobbyEl.addEventListener('scroll', () => {
+    const at = atTeam();
+    if (teamBtn.classList.contains('up') === at) return;
+    teamBtn.classList.toggle('up', at);
+    teamBtn.lastElementChild.textContent = at ? '무대로' : '참가자';
+  }, { passive: true });
   window.addEventListener('keydown', (ev) => {
     if (state.screen !== 'lobby' || document.body.classList.contains('cz-open') || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.target.closest?.('input, select, textarea')) return;
@@ -796,17 +839,19 @@ async function boot() {
     return;
   }
 
+  // the room this browser remembers — unless an invite link asks for another one (then it waits behind 「이어하기」)
   const saved = savedRoomId();
   if (saved) {
     try {
       const room = await api('GET', `/api/rooms/${saved}`);
-      return enterRoom(room);
+      if (answersInvite(room, invite)) return enterRoom(room);
+      rememberRoom(room);
     } catch {
       setSavedRoomId(null);
     }
   }
   showScreen('join');
-  if (params.get('code')) openJoin(true); // an invite link lands right in the dialog
+  if (invite) openJoin(true); // an invite link lands right in the dialog
 }
 
 boot();

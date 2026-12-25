@@ -4,8 +4,24 @@
 //   lobbyGuide(room, {spectator}) → [{speaker, line, expression, pose}]  what 호야·봄이 tell the viewer to do next
 //   teamRows(room, colorOf) → one panel per player + a CPU panel + spectators
 //   spotRows(n, perRow) → {back, front}  how n characters stand on the lobby stage
+//   inviteCode(search) / answersInvite(room, code) / withoutInvite(href)  invite links 「/?code=ABC234」
 //   scrollCue({scrollLeft, scrollWidth, clientWidth}) → '' | 'left' | 'right' | 'both'  (which side of a scroller hides more)
 import { cpuLevelText } from '../format.js';
+
+/** The room code of an invite link (`location.search`), cleaned like the code boxes; null without a whole one. */
+export function inviteCode(search) {
+  const code = (new URLSearchParams(search ?? '').get('code') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  return code.length === 6 ? code : null;
+}
+/** May the browser go straight back into `room` (the one it remembers)? Not when an invite link asks for another room. */
+export const answersInvite = (room, code) => !!room && (!code || room.code === code);
+/** The same address without the invite (it did its job once a room is open: a refresh must keep THAT room). Null = nothing to drop. */
+export function withoutInvite(href) {
+  const url = new URL(href);
+  if (!url.searchParams.has('code')) return null;
+  url.searchParams.delete('code');
+  return url.pathname + url.search + url.hash;
+}
 
 /**
  * @param {object} room  lobby room view (config.mode / eraTurns / finalLength / startingMoney / rouletteMode)

@@ -12,6 +12,7 @@ import {
   mergeGroups,
   myPendingChars,
   normalizeCutinMode,
+  promptLead,
   routeOptionInfo,
 } from '../public/js/ui/cutinPolicy.js';
 import { planCutins, tagLabel } from '../public/js/ui/cutinMap.js';
@@ -61,6 +62,23 @@ test('classifyGroup: a pending prompt of mine pre-empts every event cut-in (bann
   assert.equal(classifyGroup(big, { mine, mode: 'full', promptForMe: true }), 'banner');
   assert.equal(classifyGroup(own, { mine, mode: 'compact', promptForMe: true }), 'banner');
   assert.equal(classifyGroup(big, { mine, mode: 'off', promptForMe: true }), 'skip');
+});
+
+test('promptLead: what led to my decision plays before it, shortened only when the deadline is near', () => {
+  assert.equal(promptLead(null), 'full'); // no turn timer
+  assert.equal(promptLead(40000), 'full');
+  assert.equal(promptLead(15000), 'full');
+  assert.equal(promptLead(14999), 'short');
+  assert.equal(promptLead(8999), 'none');
+  const own = g({ type: 'rankUp', charId: 'c1' });
+  const shared = g({ type: 'eraTransition', toEraId: 'young' });
+  const other = g({ type: 'rankUp', charId: 'c2' });
+  for (const lead of ['full', 'short']) {
+    assert.equal(classifyGroup(own, { mine, promptForMe: true, lead }), 'full');
+    assert.equal(classifyGroup(shared, { mine, promptForMe: true, lead }), 'full');
+    assert.equal(classifyGroup(other, { mine, promptForMe: true, lead }), 'banner');
+  }
+  assert.equal(classifyGroup(own, { mine, promptForMe: true, lead: 'none' }), 'banner');
 });
 
 test('classifyGroup: spectator backlog cap, game over, global off', () => {

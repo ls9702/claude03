@@ -11,7 +11,8 @@ import { DETOUR_TILES, LAYOUT_DEFAULTS, STOP_TILES, TILE_TOP, layoutBoard, roadP
 import { PAD_MODELS, PLATE_SIZE, SIGHT, TOWNS, liteItem, onWater, planTown, standSize, sightLimits } from '../public/js/scene/town.js';
 import { STOP_PLATE, trackGeometry } from '../public/js/scene/trackMesh.js';
 import { TOWN_TRIS, fitBudget, flatsGeometry } from '../public/js/scene/eraWorld.js';
-import { SEASONS, kitInfo, kitLow, kitTris, loadKit, resetKit } from '../public/js/scene/kit.js';
+import { SEASONS, kitInfo, kitLow, kitTris, loadKit, mergeKit, resetKit } from '../public/js/scene/kit.js';
+import { ERA_SKY, isLamp, isPane, nightLights } from '../public/js/scene/eraWorld.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/assets/models/kit');
 const withKit = async (t) => {
@@ -107,7 +108,19 @@ test('town: deterministic, nothing on the track, both worlds and every era with 
       // streets run on free lattice cells: they meet the strip, they never replace a tile
       for (const s of P.streets) assert.ok(!L.grid.used.has(`${s.i},${s.k}`), `${tag}: street on the track`);
       assert.ok(P.streets.some((s) => s.zebra), `${tag}: zebra crossings at the track`);
-      assert.ok(P.signs.length >= 1 && P.signs.every((s) => /[가-힣郎]/.test(s.text)), `${tag}: Korean shop signs`);
+      assert.ok(P.signs.length >= 1 && P.signs.every((s) => s.text === 'STOP' || /[가-힣郎]/.test(s.text)), `${tag}: Korean shop signs`);
+      // a standing STOP sign at the paydays / forks / islands (where there is room), looking at the pieces that come
+      const halts = tiles.filter((q) => ['salary', 'stop', 'island'].includes(q.type));
+      const stops = P.items.filter((it) => it.id === 'sign-stop');
+      assert.ok(stops.length >= Math.ceil(halts.length * 0.6), `${tag}: ${stops.length} STOP signs for ${halts.length} halts`);
+      assert.equal(P.signs.filter((s) => s.text === 'STOP').length, stops.length);
+      for (const it of stops) {
+        const q = L.tiles[it.tile];
+        assert.ok(Math.sin(it.yaw) * q.dir[0] + Math.cos(it.yaw) * q.dir[1] < -0.9, `${tag}: STOP sign faces the road`);
+      }
+      // nobody models creatures, and the landmarks of one kind keep their distance
+      const spots = [...new Set(P.items.filter((it) => /^(temple|pagoda)$/.test(it.id) && it.tile).map((it) => it.tile))].map((id) => L.tiles[id]);
+      for (const a of spots) for (const b of spots) if (a !== b) assert.ok(Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z)) >= L.spacing * 6, `${tag}: pagodas side by side`);
       seen.add(JSON.stringify([...new Set(P.items.map((it) => it.id))].sort()));
     });
   assert.equal(seen.size, WORLDS.length * board.eras.length, 'every era × world has its own set of models');
@@ -234,4 +247,23 @@ test('ground flats: streets, floors and pads are one geometry just above the gra
     assert.ok(g.attributes.position.count / 3 < 16000);
     g.dispose();
   }
+});
+
+test('the night town of 중년: only panes and lamp heads light up, the glow repaints them and nothing else', async (t) => {
+  await withKit(t);
+  assert.deepEqual(Object.keys(ERA_SKY).filter((id) => ERA_SKY[id].night), ['middle_age']);
+  assert.ok(isPane({ slot: 'glass', hex: '#ff0000' }) && !isPane({ slot: 'wall', hex: '#8bdbff' }) && isPane({ slot: null, hex: '#8bdbff' }));
+  assert.ok(isLamp({ slot: null, hex: '#fffcad' }) && !isLamp({ slot: null, hex: '#fff0d2' }));
+  assert.deepEqual([nightLights({ id: 'car-taxi', x: 1, z: 1 }), nightLights({ id: 'lamp-street', x: 1, z: 1 }), nightLights({ id: 'tower-a', x: 4, z: 9 })], [0, 2, 2]);
+  const homes = Array.from({ length: 40 }, (_, i) => nightLights({ id: 'house-a', x: i * 1.95, z: i * 3.9 }));
+  assert.ok(homes.some((v) => v === 0) && homes.filter((v) => v > 0).length > 20, 'most houses are awake, some sleep');
+  const item = { id: 'house-a', x: 0, z: 0 };
+  const day = mergeKit([item]).attributes.color.array;
+  const lit = mergeKit([item], { glow: (p) => (isPane(p) ? [9, 5, 1] : null) }).attributes.color.array;
+  let changed = 0;
+  for (let i = 0; i < day.length; i += 3) {
+    if (lit[i] === 9) changed++;
+    else assert.deepEqual([...lit.slice(i, i + 3)], [...day.slice(i, i + 3)]);
+  }
+  assert.ok(changed > 0 && changed < day.length / 6, `${changed} of ${day.length / 3} corners are window`);
 });

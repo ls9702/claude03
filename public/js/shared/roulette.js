@@ -14,6 +14,27 @@ export const DEFAULT_JITTER = Object.freeze({ 0: 0.5, 1: 0.4, 2: 0.1 });
 
 export const isSkillRoom = (room) => room?.config?.rouletteMode === 'skill';
 
+/** Segments of the wheel (1 … 10 when no card changes them). */
+export const WHEEL_SEGMENTS = 10;
+/**
+ * What the ten segments of the wheel read, in segment order. A roulette card ({min, max} | {exact}, null = none) prints its numbers over
+ * them: 큰 수 → 6 6 7 7 8 8 9 9 10 10, 작은 수 → 1 1 2 2 3 3 4 4 5 5, 딱 그 칸 → the same number ten times.
+ */
+export function wheelFaces(limit = null) {
+  const num = (x, d) => (Number.isInteger(x) ? Math.max(1, Math.min(WHEEL_SEGMENTS, x)) : d);
+  const one = num(limit?.exact, null);
+  const lo = one ?? num(limit?.min, 1);
+  const hi = one ?? num(limit?.max, WHEEL_SEGMENTS);
+  const n = Math.max(1, hi - lo + 1);
+  return Array.from({ length: WHEEL_SEGMENTS }, (_, i) => lo + Math.floor((i * n) / WHEEL_SEGMENTS));
+}
+/** The segment (1 … 10) the wheel stops on for `value`: one that shows it (`pick` 0 … 1 chooses among several); no such one → the value's own place. */
+export function wheelSegment(value, limit = null, pick = 0) {
+  const hits = wheelFaces(limit).flatMap((v, i) => (v === value ? [i + 1] : []));
+  if (!hits.length) return Math.max(1, Math.min(WHEEL_SEGMENTS, Math.round(Number(value) || 1)));
+  return hits[Math.min(hits.length - 1, Math.floor(Math.max(0, pick) * hits.length))];
+}
+
 /** A target number within [min, max], or null (missing / not an integer / out of range → a random spin). */
 export function parseTarget(x, { min = 1, max = 10 } = {}) {
   const n = typeof x === 'string' && /^\d{1,2}$/.test(x.trim()) ? Number(x.trim()) : x;

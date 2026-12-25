@@ -306,6 +306,7 @@ async function onCreate(ev) {
     toast(`방을 만들었습니다. 코드: ${room.code}`);
     selectedId = room.id;
     await refresh();
+    revealDetail({ flash: true }); // the form's button is far below the card on a small screen
   } catch (err) {
     errEl.innerHTML = (err.data?.errors ?? [err.message]).map(esc).join('<br>');
   }
@@ -332,6 +333,18 @@ async function refresh() {
     .join('');
   if (selectedId && !rooms.some((r) => r.id === selectedId)) selectedId = null;
   await renderDetail();
+}
+
+/** Bring the room card into view (its top is off screen: a phone, or the bottom of the long form); `flash` = a new room: it lights up. */
+function revealDetail({ flash = false } = {}) {
+  const box = $('#detail');
+  if (box.hidden) return;
+  const { top } = box.getBoundingClientRect();
+  if (top < 60 || top > innerHeight * 0.6) box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (!flash) return;
+  box.classList.remove('fresh');
+  void box.offsetWidth; // replay
+  box.classList.add('fresh');
 }
 
 /** The personality picked for the next 「🤖 CPU 추가」 (kept across the 3 s re-renders). */
@@ -595,7 +608,7 @@ $('#room-rows').addEventListener('click', (ev) => {
   if (!tr) return;
   selectedId = tr.dataset.id;
   for (const row of document.querySelectorAll('#room-rows tr')) row.classList.toggle('sel', row === tr);
-  renderDetail();
+  renderDetail().then(() => revealDetail());
 });
 $('#detail').addEventListener('click', onDetailClick);
 $('#detail').addEventListener('change', onDetailChange);

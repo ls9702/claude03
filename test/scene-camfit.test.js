@@ -6,7 +6,7 @@ import { makeLoopBoard } from './client-loopFixture.js';
 import { layoutBoard } from '../public/js/scene/layout.js';
 import {
   orbitBasis, cameraPosition, projectPoint, fitPoints, viewPoints, viewExtent, overviewView, zoneView, fogRange, ndcBox,
-  defaultOrbit, followRadius, isPortrait, coverInset, OVERVIEW_ALIGN, DEFAULT_ORBIT, TV_ORBIT, OVERVIEW_INSET, BASE_FOG, LOOK_Y, CAMERA_FOV,
+  defaultOrbit, isPortrait, coverInset, screenBoxPoints, OVERVIEW_ALIGN, DEFAULT_ORBIT, TV_ORBIT, OVERVIEW_INSET, BASE_FOG, LOOK_Y, CAMERA_FOV,
 } from '../public/js/scene/camfit.js';
 import { AGAIN, runSteps, stepStats } from '../public/js/scene/chunks.js';
 import { rouletteRegion } from '../public/js/scene/math.js';
@@ -238,9 +238,6 @@ test('camfit: defaults — orientation picks the orbit, the follow view stays cl
   assert.equal(isPortrait(778, 418), false);
   assert.deepEqual(defaultOrbit(390, 439), { ...DEFAULT_ORBIT.portrait, panX: 0, panZ: 0 });
   assert.deepEqual(defaultOrbit(778, 418), { ...DEFAULT_ORBIT.landscape, panX: 0, panZ: 0 });
-  assert.equal(followRadius(778, 418), 17);
-  assert.equal(followRadius(390, 439), 19);
-  assert.ok(near(followRadius(778, 418, { mine: false }), 17 * 0.68));
   // follow camera: the fog of the old board (55 → 140, far plane 260) for small eras, ≈ the same for the big loops
   assert.deepEqual(fogRange(17, 12), { near: BASE_FOG.near, far: BASE_FOG.far, cameraFar: BASE_FOG.cameraFar });
   const young = layoutBoard(makeLoopBoard({ seed: 3 }), { eraIndex: 4 });
@@ -322,4 +319,32 @@ test('chunks: long steps cut themselves into pieces (AGAIN); a machine that is n
   j2.flush();
   assert.equal(n, 0);
   assert.equal(j2.done, true);
+});
+
+test('overview: the acting piece (its pin and name, sized in px) is never under the HUD or outside the canvas', () => {
+  const board = makeLoopBoard({ seed: 3 });
+  const px = { l: 70, r: 70, t: 110, b: 40 };
+  for (const [w, h, rects] of [
+    [1280, 720, [{ x: 16, y: 16, w: 470, h: 140 }, { x: 16, y: 400, w: 270, h: 300 }, { x: 1040, y: 140, w: 224, h: 370 }]],
+    [844, 390, [{ x: 8, y: 8, w: 300, h: 70 }, { x: 8, y: 200, w: 170, h: 180 }, { x: 690, y: 60, w: 146, h: 260 }]],
+  ])
+    for (const eraIndex of [4, 5, 6]) {
+      const L = layoutBoard(board, { eraIndex });
+      const cam = { azimuth: 0, polar: 0.62, fov: CAMERA_FOV };
+      const avoid = rects.map((r) => ndcBox(r, w, h));
+      for (const n of [0, 5, 20, L.era.tileIds.length - 1]) {
+        const t = L.tiles[L.era.tileIds[n]];
+        const actor = { x: t.x, y: 1.6, z: t.z, px };
+        const v = overviewView(L, { ...cam, aspect: w / h, avoid, actor, height: h });
+        const pts = screenBoxPoints(actor, px, v, { ...cam, height: h }).map((p) => projectPoint(p, { ...v, ...cam, aspect: w / h }));
+        assert.equal(pts.length, 9);
+        // the points are the px box on the screen
+        const xs = pts.map((p) => (p.x * w) / 2);
+        assert.ok(near(Math.max(...xs) - Math.min(...xs), px.l + px.r, 1.5), 'px width');
+        const tag = `${w}×${h} era ${eraIndex} tile ${n}`;
+        assert.ok(pts.every((p) => Math.abs(p.x) <= 1.001 && Math.abs(p.y) <= 1.001), `${tag}: on the canvas`);
+        const c = { x: (pts[0].x + pts[8].x) / 2, y: (pts[0].y + pts[8].y) / 2 };
+        for (const b of avoid) assert.ok(!(c.x > b.x0 && c.x < b.x1 && c.y > b.y0 && c.y < b.y1), `${tag}: out from under the HUD`);
+      }
+    }
 });

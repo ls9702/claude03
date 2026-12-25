@@ -44,6 +44,14 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
   let talk = null;
   let roomId = null;
   let first = true;
+  let shown = null; // the room on screen
+  let own = null; // my character the shared ✏️ / 🗑️ pair (`#own-bar`, phones) acts on
+  const ownBar = $('#own-bar');
+  ownBar.addEventListener('click', (ev) => {
+    const act = ev.target.closest('[data-own]')?.dataset.own;
+    if (act === 'edit') onEdit(own);
+    else if (act === 'delete') onDelete(own);
+  });
 
   grid.addEventListener('click', (ev) => {
     const act = ev.target.closest('[data-act]');
@@ -53,13 +61,17 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     if (spot.classList.contains('add')) return onAdd();
     if (act?.dataset.act === 'edit') return onEdit(spot.dataset.id);
     const s = spots.get(spot.dataset.id);
+    if (spot.classList.contains('mine') && spot.dataset.id !== own) {
+      own = spot.dataset.id;
+      renderOwn(shown);
+    }
     if (s) s.fig.play(Math.random() < 0.5 ? 'jump' : 'wave', { times: 2 }); // a tap on anyone: they wave / hop
   });
 
   function spotHtml(c, room) {
     const mine = c.isMe && !isSpectator(room);
     return `<span class="spot-beam"></span><span class="spot-disc"></span><span class="spot-fig"></span>
-      <span class="spot-ok">준비!</span>
+      <span class="spot-ok">${isCpu(c) ? '<i class="ok-cpu">🤖 CPU</i>' : ''}<i class="ok-t">준비!</i></span>
       <span class="spot-tag"><b>${nameHtml(c.name)}</b></span>
       ${mine ? '' : `<span class="spot-own">${isCpu(c) ? `${ownerHtml(c)}${cpuPersonalityHtml(c, { short: true })}` : nameHtml(c.ownerName)}</span>`}
       ${mine ? `<span class="spot-act"><button type="button" class="sa" data-act="edit" aria-label="${esc(c.name)} 꾸미기" title="꾸미기">✏️</button><button type="button" class="sa" data-act="delete" data-sfx="cancel" aria-label="${esc(c.name)} 삭제" title="삭제">🗑️</button></span>` : ''}`;
@@ -75,6 +87,8 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     const { back, front } = spotRows(n, narrow ? 4 : 5);
     grid.dataset.rows = back ? '2' : '1';
     grid.style.setProperty('--cols', Math.max(back, front, 1));
+    grid.parentElement.dataset.rows = grid.dataset.rows; // phones: the stage is as tall as its figures
+    grid.parentElement.style.setProperty('--cols', Math.max(back, front, 1));
     grid.classList.toggle('narrow', narrow);
     const seen = new Set();
     list.forEach((c, i) => {
@@ -89,6 +103,7 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
         spots.set(id, s);
         if (!first && c) {
           el.classList.add('drop');
+          if (c.isMe) own = c.id;
           sfx('boing', { delay: 0.18 });
         }
       }
@@ -134,6 +149,21 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     }
     $('#char-count').textContent = `${chars.length}/${max}`;
     first = false;
+    renderOwn(room);
+  }
+
+  /** Phones: one ✏️ / 🗑️ pair for the chosen character (a pair under each of four figures would overlap); a tap on another of mine moves it. */
+  function renderOwn(room) {
+    const mine = isSpectator(room) ? [] : room.characters.filter((c) => c.isMe);
+    const c = mine.find((x) => x.id === own) ?? mine[0] ?? null;
+    own = c?.id ?? null;
+    ownBar.hidden = !c;
+    setHtml(
+      ownBar,
+      c ? `<span class="ob-n">${nameHtml(c.name)}</span><button type="button" class="sa" data-own="edit" aria-label="${esc(c.name)} 꾸미기">✏️<span>꾸미기</span></button><button type="button" class="sa" data-own="delete" data-sfx="cancel" aria-label="${esc(c.name)} 삭제">🗑️</button>` : '',
+    );
+    ownBar.setAttribute('style', c ? playerColorVars(playerColor(room, c.id)) : '');
+    for (const [id, s] of spots) s.el.classList.toggle('sel', mine.length > 1 && id === own);
   }
 
   function renderTeams(room) {
@@ -198,6 +228,7 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     render(room) {
       if (roomId !== room.id) this.leave();
       roomId = room.id;
+      shown = room;
       $('#lobby-code').textContent = room.code;
       renderStage(room);
       renderTeams(room);
@@ -210,7 +241,9 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     },
     /** Stage rows depend on the width (rotation, resize). */
     relayout(room) {
-      if (room) renderStage(room);
+      if (!room) return;
+      shown = room;
+      renderStage(room);
     },
     leave() {
       for (const s of spots.values()) {
@@ -221,6 +254,7 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
       talk?.destroy();
       talk = null;
       roomId = null;
+      own = null;
       first = true;
     },
   };

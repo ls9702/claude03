@@ -3,7 +3,7 @@
 
 /* ---------- cut-in cast: friend / pets ---------- */
 .ci-slot.fam { z-index: 1; } .ci-slot.child { z-index: 2; } /* pets stand in front */
-.ci-famtag { position: absolute; left: 50%; bottom: 19%; z-index: 3; transform: translateX(-50%); max-width: 150%; padding: 0.12em 0.8em 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 clamp(13px, 4.4cqh, max(21px, calc(var(--u, 1) * 21px)))/1.4 var(--font-ui); color: #fff; background: #ec3f96; border: 2px solid #fff; border-radius: 999px; pointer-events: none; }
+.ci-famtag { position: absolute; left: 50%; bottom: max(12%, calc(var(--ci-chips-h, 0px) - var(--cast-b, 0px) + 5px)); z-index: 3; transform: translateX(-50%); max-width: 150%; padding: 0.12em 0.8em 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 clamp(13px, 4.4cqh, max(21px, calc(var(--u, 1) * 21px)))/1.4 var(--font-ui); color: #fff; background: #ec3f96; border: 2px solid #fff; border-radius: 999px; pointer-events: none; }
 .ci-slot.child .ci-famtag { background: #2f6fe0; } .ci-slot.child.genius .ci-famtag { color: #4a2c00; background: linear-gradient(#ffe86b, #ffb400); }
 .ci-badge.partner { background: #ffeaf4; } .ci-badge.baby.genius { background: linear-gradient(135deg, #fff8d6, #ffe38a); }
 
@@ -27,7 +27,7 @@
 .ci-market { right: 4%; top: 12%; width: 36%; padding: 1cqw 1.2cqw; border-top-width: 1.6cqw; } .ci-market.down { border-top-color: #2f6fdb; } .ci-market.up { border-top-color: #e60012; }
 .ci-market-t { font: 400 clamp(15px, 2.7cqw, max(32px, calc(var(--u, 1) * 32px)))/1.3 var(--font-display); text-align: center; } .ci-market svg { width: 100%; height: auto; display: block; }
 .cutin[data-kind='market'] .ci-cast { display: none; } .cutin[data-kind='market'] .ci-market { left: 29%; right: 29%; width: auto; top: 14%; }
-.ci-dol { position: absolute; left: 50%; bottom: 1%; z-index: 2; width: 26%; margin-left: -13%; animation: ci-badge-in 0.5s 0.3s var(--ease-pop) both; } .ci-dol svg { width: 100%; height: auto; display: block; }
+.ci-dol { position: absolute; left: 50%; bottom: max(17%, calc(var(--ci-chips-h, 0px) + 4px)); z-index: 2; display: flex; align-items: flex-end; justify-content: center; width: 19%; margin-left: -9.5%; animation: ci-badge-in 0.5s 0.3s var(--ease-pop) both; } .ci-dol .emo { flex: none; width: 88%; height: auto; } .ci-dol .emo + .emo { width: 40%; margin-left: -26%; }
 .ci-houserow { position: absolute; right: 2%; bottom: 4%; width: 58%; display: flex; align-items: flex-end; justify-content: flex-end; gap: 1.2cqw; }
 .ci-hr-item { position: relative; flex: 1; max-width: 19cqw; animation: ci-badge-in 0.5s calc(0.25s + var(--i) * 0.15s) var(--ease-pop) both; } .ci-hr-item .house-art, .ci-hr-item svg, .ci-hr-item img { width: 100%; height: auto; display: block; }
 .ci-hr-item i { position: absolute; left: 50%; top: -4%; transform: translateX(-50%) rotate(-6deg); padding: 0 0.5em; font: 400 clamp(13px, 1.8cqw, max(21px, calc(var(--u, 1) * 21px)))/1.4 var(--font-display); white-space: nowrap; color: #fff; background: var(--g-red); border: 2px solid #fff; border-radius: 6px; }

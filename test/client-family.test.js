@@ -33,7 +33,7 @@ import {
   traitInfo,
   weddingGifts,
 } from '../public/js/shared/family.js';
-import { dolTableSvg, houseArtHtml, houseOptionsHtml, houseSvg, marketChartSvg } from '../public/js/ui/houseArt.js';
+import { houseArtHtml, houseOptionsHtml, houseSvg, marketChartSvg } from '../public/js/ui/houseArt.js';
 import { dateOptionsHtml, familyDetailHtml, familyOptionsHtml, meetOptionsHtml, proposeOptionsHtml } from '../public/js/ui/familyArt.js';
 import { planCutins, tagLabel, fallbackText } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBigGroup, mergeGroups } from '../public/js/ui/cutinPolicy.js';
@@ -180,7 +180,6 @@ test('house art: 6 distinct SVG houses (+ generic fallback), asset img when acce
   assert.match(marketChartSvg(1.3), /\+30%/);
   assert.match(marketChartSvg(0.8), /class="market-svg down"/);
   assert.match(marketChartSvg(0.8), /-20%/);
-  assert.match(dolTableSvg(), /입양 파티/);
   // server-side data (8-A) uses the same six ids when present
   let houses = null;
   try {
@@ -206,6 +205,19 @@ test('house info / ownership / market: capacity null = many owners, derived owne
   assert.deepEqual([marketInfo({ mult: 1.2 }).dir, marketInfo({ mult: 1.2 }).pct], ['up', 20]);
   assert.match(marketInfo({ mult: 0.85 }).text, /📉 시세 ×0\.85 \(-15%\)/);
   assert.equal(marketInfo(null), null);
+});
+
+test('같이 놀기 is ONE cut-in: the answer and its cost join the dated group', () => {
+  const batch = [
+    { type: 'promptResolved', kind: 'date', charId: 'c1', result: 'dated', cutin: true },
+    { type: 'moneyChanged', charId: 'c1', delta: -15, reason: 'date' },
+    { type: 'dated', charId: 'c1', partner: partner('pt1'), dateId: 'walk', gain: 5, affection: 35 },
+    { type: 'log', text: '산책!' },
+  ];
+  const groups = planCutins(batch);
+  assert.deepEqual(groups.map((g) => g.anchor.type), ['dated']);
+  assert.deepEqual([groups[0].delta, groups[0].money.length, groups[0].texts], [-15, 1, ['산책!']]);
+  assert.equal(planCutins(batch.slice(0, 2)).length, 1, 'without an outcome the answer keeps its own');
 });
 
 test('prompt options: meet candidates, date cost / ❤️, propose chance, house listings (trade-in, 청약, sold out)', () => {
@@ -307,6 +319,8 @@ test('prompt options: meet candidates, date cost / ❤️, propose chance, house
   assert.match(houseHtml, /🔁 보상판매 \+210만원 → 실제 630만원/);
   assert.match(houseHtml, /💎 자산가치 2,500만원/);
   assert.match(houseHtml, /이미 팔린 매물이에요/);
+  // only the amount stands in the price pill: the notes below it can wrap, the pill never gets wider than the card
+  assert.doesNotMatch(houseHtml, /class="hi-price">(?:(?!<\/span>).)*(보상판매|자산가치)/s);
   assert.match(houseHtml, /여러 명 가능 · 🏠 지영/);
   assert.match(houseHtml, /<img src="\/a.png"/);
   assert.match(houseHtml, /data-choose="pass"/);
@@ -386,6 +400,7 @@ test('panel helpers: family icons / summary / 3D tag badge, detail rows (❤️ 
   assert.equal(familyIcons(chars[1]), '💞 🐢🌟🐠');
   assert.equal(familyIcons(chars[2]), '');
   assert.equal(familySummary(chars[1], META), '💞 단짝 친구pt2(★3) · 반려동물 2마리 (🌟 1)');
+  assert.equal(familySummary(chars[0], META), '💕 단짝 후보 친구pt1', 'never an icon without a text');
   assert.equal(familyTagBadge(chars[1]), '💞🐾2🏠');
   assert.equal(familyTagBadge(chars[2]), '');
   const f = familyOf(chars[0], META);

@@ -172,20 +172,25 @@ function indexTemplate({ pos, nor, col }) {
 /**
  * Place many models into ONE geometry: items [{id, x = 0, y = 0, z = 0, yaw = 0 (radians, + = counter-clockwise from above), scale = 1
  * (number | [x, y, z]), variant, tint, palette, snow}]. Unknown / missing ids are skipped (collected in `userData.missing`). `indexed: true` ≈
- * half the vertices, but then it can't be merged with non-indexed geometry. null when nothing was placed.
+ * half the vertices, but then it can't be merged with non-indexed geometry. `glow(entry, item)` → [r, g, b] (linear, may be > 1) | null
+ * repaints palette entries `{hex, slot}` (lit windows at night). null when nothing was placed.
  */
-export function mergeKit(items, { indexed = false } = {}) {
+export function mergeKit(items, { indexed = false, glow = null } = {}) {
   const templates = new Map();
   const missing = new Set();
   const jobs = [];
   let verts = 0;
   let index = 0;
   for (const it of items) {
-    const key = `${it.id}|${it.variant || 0}|${it.snow || 0}|${it.tint || it.palette ? JSON.stringify([it.tint, it.palette]) : ''}`;
+    const key = `${it.id}|${it.variant || 0}|${it.snow || 0}|${it.tint || it.palette ? JSON.stringify([it.tint, it.palette]) : ''}|${it.lights ?? ''}`;
     let t = templates.get(key);
     if (t === undefined) {
       const m = modelOf(it.id);
       t = m ? { pos: m.pos, nor: m.nor, col: paintModel(m, paintOptions(it.id, it)), idx: null } : null;
+      if (t && glow) {
+        const lit = m.pal.map((p) => glow(p, it));
+        if (lit.some(Boolean)) m.ci.forEach((c, i) => lit[c] && t.col.set(lit[c], i * 3));
+      }
       if (t && indexed) t = indexTemplate(t);
       templates.set(key, t);
     }

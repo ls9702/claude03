@@ -21,7 +21,7 @@ import {
   treasuresOf,
   wishUnlockAt,
 } from '../public/js/shared/submaps.js';
-import { raceGateHtml, raceHtml, submapOptionsHtml, treasureArtHtml, treasureChestSvg, treasureListHtml } from '../public/js/ui/submapArt.js';
+import { raceHtml, submapOptionsHtml, treasureArtHtml, treasureChestSvg, treasureListHtml } from '../public/js/ui/submapArt.js';
 import { planCutins, resolveSceneBg, tagLabel, fallbackText } from '../public/js/ui/cutinMap.js';
 import { classifyGroup, isBannerGroup, isBigGroup, mergeGroups } from '../public/js/ui/cutinPolicy.js';
 
@@ -178,13 +178,12 @@ test('treasures: info from /api/meta, per character list, value hidden until the
   assert.equal(treasureValueText({ uid: 'tr2', treasureId: 'old_coin', value: 0 }, { won }).fake, true); // no flag: 0 = fake
 });
 
-test('submap art: race / gate / chest / option cards / treasure list markup', () => {
+test('submap art: race / chest / option cards / treasure list markup', () => {
   const race = raceHtml(racePlan({ charId: 'c1', optionId: 'horse:2', result: 'horseWin', amount: 100 }));
   assert.equal((race.match(/class="sm-lane/g) ?? []).length, 3);
   assert.equal((race.match(/sm-lane chosen winner/g) ?? []).length, 1);
   assert.match(race, /🏆 적중!/);
   assert.match(raceHtml(racePlan({ charId: 'c1', optionId: 'horse:10', result: 'horseLose' })), /💸 꽝/);
-  assert.equal((raceGateHtml().match(/class="sm-lane/g) ?? []).length, 3);
   assert.match(treasureChestSvg({ open: true }), /chest-svg open/);
   assert.match(treasureArtHtml('celadon', { meta: META }), /🏺/);
   assert.match(treasureArtHtml('celadon', { meta: META, art: '/a/t.png' }), /<img src="\/a\/t.png"/);

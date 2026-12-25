@@ -98,7 +98,7 @@ const townOf = (eraId) => TOWNS[eraId] ?? TOWNS.elem;
 /** Shop names for the sign atlas. */
 export const SIGN_TEXTS = {
   real: { store: ['편의점', '문구점', '슈퍼'], 'stall-bunsik': ['분식'], school: { elem: '초등학교', middle: '중학교', high: '고등학교', default: '학교' }, campus: ['대학교'], hospital: ['병원'], kindergarten: ['어린이집'], apartment: ['101동', '102동', '103동', '105동'], temple: ['산사'], 'gate-goal': ['골인!'], 'hanok-gate': ['한옥마을'], 'bus-stop': ['버스'], 'beach-hut': ['튜브'] },
-  chiikawa: { 'ramen-shop': ['라멘 郎'], 'armor-workshop': ['갑옷씨 공방'], sento: ['목욕탕'], 'kuji-stall': ['쿠지'], 'weed-field': ['풀뽑기'], 'chimera-cave': ['토벌 구역'], store: ['편의점', '잡화점'], campus: ['대학교'], hospital: ['병원'], kindergarten: ['어린이집'], temple: ['산사'], 'gate-goal': ['골인!'], 'beach-hut': ['튜브'] },
+  chiikawa: { 'ramen-shop': ['라멘 郎'], 'armor-workshop': ['갑옷씨 공방'], sento: ['목욕탕'], 'kuji-stall': ['쿠지'], 'weed-field': ['풀뽑기'], store: ['편의점', '잡화점'], campus: ['대학교'], hospital: ['병원'], kindergarten: ['어린이집'], temple: ['산사'], 'gate-goal': ['골인!'], 'beach-hut': ['튜브'] },
 };
 /** Names for the roof boards of shops without their own sign plate. */
 const ROOF_SIGNS = {
@@ -109,18 +109,32 @@ const ROOFED = { 'shop-awning': [2.5, 0.78], 'shop-brick': [2.9, 0.86], 'shop-co
 const CROPS = [['#79b93a', '#b5e05a'], ['#e0a92e', '#ffe071'], ['#5fae48', '#a4db62'], ['#c9a13f', '#f2d566']];
 const SIGN_COLORS = ['#e8202a', '#2f5fe0', '#ff8a00', '#1f9d5b', '#d63fa8', '#7a49d8', '#0fa3a3', '#c98a00'];
 
-/** Landmark on the side pad of a tile: [models for a wide pad (2 × 2 cells)], [models for a narrow pad (1 cell)]. Positions in pad halves. */
+/**
+ * Landmark on the side pad of a tile: [models for a wide pad (2 × 2 cells)], [models for a narrow pad (1 cell)], `lite` = the low things for
+ * a tile whose neighbours have the landmark already. [id, x, z (pad halves), scale, turn in degrees?, text on its board?].
+ */
 export const PAD_MODELS = {
-  pass: { wide: [['tent-big', -0.1, -0.3, 1.02], ['prize-wheel', 0.8, 0.72, 0.72], ['flag', -0.9, 0.84, 0.9]], slim: [['prize-wheel', 0, 0, 0.8]], floor: '#ffd7e8' },
-  hometown: { real: [['hanok-small', 0, -0.1, 0.92], ['jangdokdae', 0.55, 0.72, 0.7]], chiikawa: [['cottage-round', 0, -0.1, 1.05], ['flowerbed', 0.1, 0.8, 0.7]], slim: [['well', 0, 0, 0.85]], floor: '#f1dfb5' },
-  temple: { wide: [['temple', 0, 0, 0.72]], slim: [['pagoda', 0, 0, 0.8]], floor: '#ded8cc' },
-  jeju: { wide: [['dolharubang', -0.35, 0.1, 1.15], ['palm', 0.5, -0.45, 0.8], ['yuchae', 0.42, 0.55, 0.62]], slim: [['dolharubang', 0, 0, 0.9]], floor: '#ffe58a' },
-  reversal: { wide: [['prize-wheel', -0.3, 0, 1.5], ['claw-machine', 0.55, 0.1, 1.1], ['coins-tall', 0.1, 0.7, 0.9]], slim: [['prize-wheel', 0, 0, 0.95]], floor: '#ffc3d3' },
-  hunt: { wide: [['chimera-cave', 0, -0.1, 0.8], ['sasumata-rack', 0.55, 0.78, 0.7]], slim: [['tent-big', 0, -0.08, 0.54], ['flag', 0.68, 0.62, 0.8]], floor: '#7fae5d' },
-  weed: { wide: [['weed-field', 0, 0, 1.25]], slim: [['weed-field', 0, 0, 0.62]], floor: '#b7d86a' },
+  pass: { wide: [['tent-big', -0.1, -0.3, 1.02], ['prize-wheel', 0.8, 0.72, 0.72], ['flag', -0.9, 0.84, 0.9]], slim: [['prize-wheel', 0, 0, 0.8]], lite: [['gift-cube', -0.35, -0.1, 1], ['gift-round', 0.4, 0.2, 1]], floor: '#ffd7e8' },
+  hometown: { real: [['hanok-small', 0, -0.1, 0.92], ['jangdokdae', 0.55, 0.72, 0.7]], chiikawa: [['cottage-round', 0, -0.1, 1.05], ['flowerbed', 0.1, 0.8, 0.7]], slim: [['well', 0, 0, 0.85]], lite: [['bench', 0, -0.2, 0.9], ['flowerbed', 0, 0.5, 0.6]], floor: '#f1dfb5' },
+  temple: { wide: [['temple', 0, 0, 0.72]], slim: [['pagoda', 0, 0, 0.62]], lite: [['lamp-old', -0.42, -0.2, 0.62], ['rock-b', 0.36, -0.1, 0.55], ['planter', 0.1, 0.6, 0.6]], floor: '#ded8cc' },
+  jeju: { wide: [['dolharubang', -0.35, 0.1, 1.15], ['palm', 0.5, -0.45, 0.8], ['yuchae', 0.42, 0.55, 0.62]], slim: [['dolharubang', 0, 0, 0.9]], lite: [['yuchae', 0, 0, 0.6]], floor: '#ffe58a' },
+  reversal: { wide: [['prize-wheel', -0.3, 0, 1.5], ['claw-machine', 0.55, 0.1, 1.1], ['coins-tall', 0.1, 0.7, 0.9]], slim: [['prize-wheel', 0, 0, 0.95]], lite: [['coins-tall', -0.3, 0, 0.9], ['chest', 0.4, 0.1, 0.8]], floor: '#ffc3d3' },
+  // the hunting ground = a camp among rocks: ready-made pack models, all low, readable from above
+  hunt: {
+    wide: [['tent', -0.42, -0.3, 0.78, 40], ['campfire', 0.32, 0.28, 1.15], ['logs', -0.5, 0.66, 0.7, 70], ['rock-tall', 0.66, -0.66, 0.62, 30], ['rock-b', 0.1, -0.82, 0.62, 200], ['stump-old', 0.86, -0.02, 0.9], ['signpost', 0.84, 0.82, 1.35, -18, '토벌']],
+    slim: [['campfire', 0.28, 0.3, 0.9], ['rock-b', -0.4, -0.45, 0.6, 30], ['stump-old', 0.5, -0.55, 0.85], ['signpost', -0.52, 0.55, 1.05, 14, '토벌']],
+    lite: [['rock-b', -0.3, -0.3, 0.6, 30], ['stump-old', 0.4, -0.2, 0.8], ['rock-c', 0.2, 0.55, 0.45]],
+    floor: '#7fae5d',
+  },
+  weed: { wide: [['weed-field', 0, 0, 1.25]], slim: [['weed-field', 0, 0, 0.62]], lite: [['crop-leaf', -0.4, -0.3, 1], ['crop-leaf', 0.35, 0.1, 1.1], ['wheelbarrow', 0.1, 0.6, 0.7, 60]], floor: '#b7d86a' },
   island: { wide: [['palm-bend', -0.3, -0.2, 0.9], ['beach-set', 0.35, 0.2, 0.75], ['chest', -0.1, 0.65, 0.8]], slim: [['palm', 0, 0, 0.62]], floor: '#ffe6a6' },
   salary: { wide: [['money-pile', 0.1, 0.1, 1.6], ['coins-tall', -0.55, -0.4, 1.3], ['gold-bars', 0.5, -0.45, 1.1]], slim: [['money-pile', 0, 0.1, 1.1], ['coins-tall', -0.45, -0.45, 0.8]], floor: '#fff0b8' },
 };
+/** Pack models with a plain board to write on: {pos, size, yaw} of the board (model units). */
+const BOARDS = { signpost: { pos: [0, 0.665, 0.075], size: [0.52, 0.24], yaw: 0 }, 'sign-stop': { pos: [0, 1.29, 0.12], size: [0.36, 0.17], yaw: 0 } };
+/** Tiles that stop a move and get a little STOP sign at their entry; how near two pads of one kind may have their landmark (tiles). */
+const STOP_SIGNS = new Set(['salary', 'stop', 'island']);
+const PAD_GAP = 6;
 /** Small things beside ordinary tiles (one cell). */
 const TILE_PROPS = {
   heart: [['heart', 1.9]], treasure: [['chest', 1.25]], money: [['coin', 1.75], ['money-pile', 0.95], ['coin', 1.75]], loss: [['cone', 1.2], ['sack', 1.3], ['trash', 1.1]], contest: [['star', 1.7], ['flag', 0.9]],
@@ -264,15 +278,27 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
     return [[-dz, dx], [dz, -dx]]; // left / right of the driving direction
   };
   const nodeOf = (t) => [(t.x - x0) / step, (t.z - z0) / step];
+  // the side away from the map camera (−z) first: what stands there covers no tile
+  const farFirst = (sides) => sides.sort((a, b) => a[1] - b[1]);
+  const rad = Math.PI / 180;
+  const stand = (parts, cx, cz, half, yaw, t) => {
+    for (const [id, px, pz, sc, turn = 0, text] of parts) {
+      const [rx, rz] = [px * half, pz * half];
+      add(id, cx + rx * Math.cos(yaw) + rz * Math.sin(yaw), cz - rx * Math.sin(yaw) + rz * Math.cos(yaw), { yaw: yaw + turn * rad, scale: sc, y: 0.17, tile: t.id, variant: id === 'temple' ? 0 : 1, ...(text ? { text } : {}) });
+    }
+  };
+  const landmarks = []; // tiles whose landmark stands already
   const placePads = (want) => {
   for (const t of Object.values(layout.tiles)) {
     if (!PAD_MODELS[t.type] || !want(t)) continue;
     const def = PAD_MODELS[t.type];
     const [ti, tk] = nodeOf(t);
     let done = false;
+    // one landmark per group of tiles of a kind; the others get the low things
+    const lite = def.lite && landmarks.some((o) => o.type === t.type && Math.max(Math.abs(o.x - t.x), Math.abs(o.z - t.z)) < step * PAD_GAP);
     // wide pad: 2 × 2 cells whose near edge touches the tile
     const wide = def[W] ?? def.wide;
-    for (const [sx, sz] of wide ? sidesOf(t) : []) {
+    for (const [sx, sz] of wide && !lite ? farFirst(sidesOf(t)) : []) {
       if (done) break;
       const along = [t.out[0], t.out[1]];
       const i = Math.round(ti);
@@ -285,21 +311,17 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
         const cz = cells.reduce((s, c) => s + Z(c[1]), 0) / 4;
         const half = step * 0.94;
         const yaw = yawTo(-sx, -sz); // front to the road
-        const parts = wide.map(([id, px, pz, sc]) => ({ id, px, pz, sc, h: (info(id)?.size[1] ?? 1) * sc }));
         const limit = sight.limitAt(cx - half, cz - half, cx + half, cz + half);
-        if (parts.some((p) => p.h > limit + 0.9)) continue;
+        if (wide.some(([id, , , sc]) => (info(id)?.size[1] ?? 1) * sc > limit + 0.5)) continue;
         cells.forEach(([a, b]) => set(a, b, TAKEN));
         plan.pads.push({ x: cx - sx * 0.05, z: cz - sz * 0.05, w: half * 2, d: half * 2, floor: def.floor, tile: t.id });
-        for (const p of parts) {
-          const rx = p.px * half * 0.86;
-          const rz = p.pz * half * 0.86;
-          add(p.id, cx + rx * Math.cos(yaw) + rz * Math.sin(yaw), cz - rx * Math.sin(yaw) + rz * Math.cos(yaw), { yaw, scale: p.sc, y: 0.17, tile: t.id, variant: p.id === 'temple' ? 0 : 1 });
-        }
+        stand(wide, cx, cz, half * 0.86, yaw, t);
+        landmarks.push(t);
         done = true;
         break;
       }
     }
-    for (const [sx, sz] of sidesOf(t)) {
+    for (const [sx, sz] of farFirst(sidesOf(t))) {
       if (done) break;
       const [i, k] = [Math.round(ti) + sx, Math.round(tk) + sz];
       if (!free(i, k)) continue;
@@ -307,7 +329,8 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
       const half = step * 0.46;
       plan.pads.push({ x: X(i), z: Z(k), w: half * 2, d: half * 2, floor: def.floor, tile: t.id });
       const yaw = yawTo(-sx, -sz);
-      for (const [id, px, pz, sc] of def.slim) add(id, X(i) + px * half * Math.cos(yaw) + pz * half * Math.sin(yaw), Z(k) - px * half * Math.sin(yaw) + pz * half * Math.cos(yaw), { yaw, scale: sc, y: 0.17, tile: t.id, variant: 1 });
+      stand(lite ? def.lite : def.slim, X(i), Z(k), half, yaw, t);
+      if (!lite) landmarks.push(t);
       done = true;
     }
   }
@@ -391,24 +414,26 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
   const signFor = (it) => {
     const n = info(it.id);
     if (!n) return;
-    const text = SIGN_TEXTS[W][it.id];
+    const text = it.text ?? SIGN_TEXTS[W][it.id];
+    const plate = n.sign ?? (it.text ? BOARDS[it.id] : null);
     const c = Math.cos(it.yaw);
     const s = Math.sin(it.yaw);
     const put = (p, w, h, yaw, value, color, back = false) => {
       const [px, py, pz] = p.map((v) => v * it.scale);
       plan.signs.push({ x: it.x + px * c + pz * s, y: (it.y ?? 0) + py, z: it.z - px * s + pz * c, yaw: it.yaw + yaw, w: w * it.scale, h: h * it.scale, text: value, color, back, of: it });
     };
-    if (n.sign && text) {
-      const value = Array.isArray(text) ? pick(text) : text[eraId] ?? text.default;
-      for (const p of [n.sign, ...(n.sign.also ?? [])]) {
+    if (plate && text) {
+      const value = typeof text === 'string' ? text : Array.isArray(text) ? pick(text) : text[eraId] ?? text.default;
+      for (const p of [plate, ...(plate.also ?? [])]) {
         const a = (p.yaw * Math.PI) / 180;
-        put([p.pos[0] + Math.sin(a) * 0.03, p.pos[1], p.pos[2] + Math.cos(a) * 0.03], p.size[0], p.size[1], a, value, /apartment|temple|school|campus|hospital/.test(it.id) ? '#2f4a7d' : pick(SIGN_COLORS));
+        put([p.pos[0] + Math.sin(a) * 0.03, p.pos[1], p.pos[2] + Math.cos(a) * 0.03], p.size[0], p.size[1], a, value, it.id === 'sign-stop' ? '#e8202a' : it.id === 'signpost' ? '#8a5a2c' : /apartment|temple|school|campus|hospital/.test(it.id) ? '#2f4a7d' : pick(SIGN_COLORS));
       }
     } else if (ROOFED[it.id] && rng() < 0.8) {
       const [w, h] = ROOFED[it.id];
       put([0, n.size[1] + h * 0.42, n.size[2] * 0.36], w, h, 0, roofBoards[board++ % roofBoards.length], pick(SIGN_COLORS), true);
     }
   };
+  for (const it of plan.items) if (it.tile && (it.text || (info(it.id)?.sign && SIGN_TEXTS[W][it.id]))) signFor(it);
   const build = (id, i, k, q, o = {}) => {
     const f = footprint(id, q);
     if (!f || !fits(i, k, f.cw, f.cd)) return null;
@@ -506,7 +531,7 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
       case 'pond':
         plan.flats.push({ x: mid[0], z: mid[1], w: step * 1.9, d: step * 1.8, color: '#e8dcae', y: 0.014, round: 1.4 }, { x: mid[0], z: mid[1], w: step * 1.6, d: step * 1.5, color: '#55cdf2', y: 0.024, round: 1.2 });
         add('lily', mid[0] - 0.6, mid[1] + 0.4, { y: 0.02 });
-        add('duck', mid[0] + 0.4, mid[1] - 0.2, { y: -0.05, yaw: rng() * 6 });
+        add('lily', mid[0] + 0.7, mid[1] - 0.5, { y: 0.02, yaw: 2, scale: 0.8 });
         if (rng() < 0.5) add('rock-c', mid[0] + 1.3, mid[1] + 1.1, { scale: 0.7 });
         break;
       case 'plaza':
@@ -578,7 +603,7 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
       case 'animals':
         for (const [a, b] of [[-1.2, 0], [1.2, 0]]) add('fence-white', mid[0] + a, mid[1] + b, { yaw: Math.PI / 2, scale: 1.1 });
         add('fence-white', mid[0], mid[1] - 1.2, { scale: 1.1 });
-        for (const [a, b] of [[-0.5, 0.2], [0.5, -0.3], [0.2, 0.7]]) add(pick(['cow', 'pig', 'sheep', 'bunny', 'chick']), mid[0] + a, mid[1] + b, { yaw: rng() * 6.28, scale: 0.85 });
+        for (const [a, b] of [[-0.5, 0.2], [0.5, -0.3], [0.2, 0.7]]) add(pick(['cow', 'pig', 'dog', 'bunny', 'chick']), mid[0] + a, mid[1] + b, { yaw: rng() * 6.28, scale: 0.85 });
         break;
       case 'gold':
         add('gold-bars', x, z, { scale: 0.95 });
@@ -723,6 +748,15 @@ export function* planTownSteps(layout, { eraId = layout.era.id, world = 'real', 
     const { hw, hd } = standSize(it, info);
     return !plates.some((t) => Math.abs(it.x - t.x) < half + hw - 0.03 && Math.abs(it.z - t.z) < half + hd - 0.03);
   });
+  // a little STOP sign at the entry of the tiles every move halts at, facing the pieces that come
+  for (const t of plates) {
+    if (!STOP_SIGNS.has(t.type)) continue;
+    const [dx, dz] = t.dir;
+    const near = (x, z) => Object.values(layout.tiles).some((q) => q !== t && Math.abs(q.x - x) < step / 2 + 0.22 && Math.abs(q.z - z) < step / 2 + 0.22) || plan.items.some((it) => !it.far && Math.hypot(it.x - x, it.z - z) < 0.3 + Math.min(...(info(it.id)?.size ?? [1, 1, 1]).filter((_, n) => n !== 1)) * 0.4);
+    const spots = [[-1, 1.42], [1, 1.42], [-1, 0.4], [1, 0.4]].map(([side, back]) => [t.x - dx * back - dz * side * (half + 0.16), t.z - dz * back + dx * side * (half + 0.16)]);
+    const at_ = spots.find(([x, z]) => !near(x, z));
+    if (at_) signFor(add('sign-stop', at_[0], at_[1], { yaw: yawTo(-dx, -dz), scale: 1.35, tile: t.id, snow: 0, text: 'STOP' }));
+  }
   yield;
   // --- beyond the town
   edges(plan, { T, layout, rng, add, pick, info, season, density, low, plant, W });
@@ -888,7 +922,7 @@ const LITE = [
   [/^(stall-(fruit|food)|kuji-stall)$/, (id) => (id === 'kuji-stall' ? id : 'stall-market')],
   [/^bush(-flower)?$/, () => 'bush-low'],
   [/^(flower-(?!low)|flowerbed)/, () => 'flower-low'],
-  [/^(bench|crate|barrel|sack|trash|logs|lamp-old|mushrooms?|snow-pile|gift-(round|flat|cube)|stump|sled|duck|lily|grass-tuft|pumpkin)$/, (id, it) => (it.tile ? id : null)], // too small to be missed
+  [/^(bench|crate|barrel|sack|trash|logs|lamp-old|mushrooms?|snow-pile|gift-(round|flat|cube)|stump|sled|lily|grass-tuft|pumpkin)$/, (id, it) => (it.tile ? id : null)], // too small to be missed
 ];
 // `*-low` ids are low-detail builds of the same pack models (scripts/build-models.mjs).
 /** The cheap stand-in of an item (null = left out), scaled to the original's footprint and height; `lowOf` = kitLow for everything else. */

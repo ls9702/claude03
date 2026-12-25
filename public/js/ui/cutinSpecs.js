@@ -342,7 +342,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
     if (s9.race) autoMs = Math.max(autoMs, s9.race.durationMs + 2600);
     if (s9.treasure) autoMs = Math.max(autoMs, 4600);
     if (wx.hunt || wx.weed?.action === 'exam') autoMs = Math.max(autoMs, owner ? 5200 : 3400); // 토벌 / 검정 animations
-    if (sx.island && !sx.island.retire) autoMs = Math.max(autoMs, (owner ? 6200 : 4600) + (sx.island.jackpot ? 1500 : 0)); // 노년 역전: the wheel
+    if (sx.island && !sx.island.retire) autoMs = Math.max(autoMs, (owner ? 5200 : 3600) + (sx.island.jackpot ? 1500 : 0)); // 노년 역전 (after the number wheel)
     if (sx.auction || sx.contest) autoMs = Math.max(autoMs, owner ? 4800 : 3200);
     // other players' plain event cut-ins: ≤ 3 s even with MC lines (post-simulation waiting-time fix); shows keep theirs
     const capMs = !owner && !holiday && !s9.race && !s9.treasure && !wx.big && !sx.big && !sx.island ? Math.min(autoMs, wx.hunt || sx.auction || sx.contest ? 3400 : OTHERS_AUTO_MS) : null;
@@ -392,7 +392,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
       submap: a.type === 'submapResult' ? submapOf(a) : null,
       hunt: wx.hunt, // 세계 설정: 토벌 — the chimera in the window (poof / gloat)
       weed: wx.weed, // 풀뽑기 검정 — stamp + grade badge / work basket
-      island: sx.island, // 노년 역전: 한방역전섬 — the number wheel (대박 / 쪽박)
+      island: sx.island, // 노년 역전: 한방역전섬 (대박 / 적중 / 꽝 / 쪽박 / 은퇴)
       contest: sx.contest, // 노년 대회 — trophy / medal
       auction: sx.auction, // 골동품 경매 — hammer board
       characters,
@@ -918,6 +918,7 @@ export function createSpecs({ getMeta, artFor, pres, isReduced }) {
         promptId: p.promptId,
         charId: p.charId,
         kind: p.kind,
+        defaultOptionId: p.defaultOptionId ?? null, // where the cursor starts
         options: (p.options ?? []).map((o) => {
           const x = optionExtras(p, o, { jobs: getMeta()?.jobs, character: subject, cards: getMeta()?.cards });
           const px = passOptionExtras(p, o, { won }); // loop maps: 찬스 광장 (시주 / 확률 / 찬스 버프)

@@ -26,19 +26,20 @@
 // Throws when WebGL is unavailable (the caller falls back to the 2D board).
 import * as THREE from 'three';
 import { layoutBoard, roadPath, TILE_TOP, ROUTE_ORDER, ROUTE_COLORS, themeFor } from './layout.js';
-import { overviewView, zoneView, viewPoints, viewExtent, quantizeAngle, fogRange, defaultOrbit as orbitDefaults, isPortrait, TV_ORBIT, LOOK_Y, CAMERA_FOV, coverInset, ndcBox } from './camfit.js';
+import { overviewView, zoneView, viewPoints, viewExtent, quantizeAngle, fogRange, defaultOrbit as orbitDefaults, isPortrait, TV_ORBIT, LOOK_Y, CAMERA_FOV, coverInset, ndcBox, projectPoint } from './camfit.js';
 import { runSteps, stepStats } from './chunks.js';
 import { haltNote, tileIdForPosition as loopTileId } from '../shared/loop.js';
 import { QUALITY_PRESETS, renderSize, particleCount, createGovernor } from './quality.js';
-import { boothSpot, createMascots } from './mascots.js';
+import { boothMapSpot, boothSpot, createMascots, BOOTH_SIZE } from './mascots.js';
 import { createAnimator } from './animator.js';
 import { loadPawnTemplate } from './pawn.js';
-import { createBlobShadows, createPiece, pieceSlots, PIECE_SCALE } from './vehicle.js';
+import { ACTING_SCALE, createBlobShadows, createPiece, pieceSlots, PIECE_SCALE } from './vehicle.js';
 import { createStandees } from './standees.js';
-import { createPins } from './pins.js';
+import { createPins, pinPixels } from './pins.js';
 import { createRouletteStage } from './rouletteStage.js';
 import { createTileGlow, tileTop } from './tileGlow.js';
-import { chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, lensOffset, lookYaw, reachable, roadAhead, turnTo } from './chase.js';
+import { createForkLanes } from './forkLanes.js';
+import { chaseOrbit, dampAngle, driveEase, driveTime, flyOver, focusPoint, lensOffset, lookYaw, overlapShare, reachable, roadAhead, sideStep, turnTo } from './chase.js';
 import { createEmotionLayer, createThrottle, FLOAT_COLORS } from './emotion.js';
 import { createParticles, BURST_FOR_TILE, coinCount } from './particles.js';
 import { createOrbitControls, ORBIT_LIMITS } from './controls.js';
@@ -56,6 +57,10 @@ import { aimShort, aimText } from '../ui/rouletteSkill.js';
 
 const SETTLE_SEC = 0.28; // CH-1 pawn settle wobble after a move
 const REST_POSE = { y: 0, sy: 1, sxz: 1 };
+/** How long the board stays with the acting piece (ms) after it landed / after money or a stat changed; less while more turns wait. */
+const LINGER = { landed: 700, result: 1300, waiting: 750 };
+/** A piece between the camera and the acting one: this much see-through and this much smaller. */
+const GHOST = { alpha: 0.42, shrink: 0.3 };
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Stage 9 board reactions: submap arrival / outcome, treasure find. */
 const SUBMAP_POP = { hometown: '🏡', temple: '🛕', jeju: '🌴', reversal: '🎰', casino: '🎰' };
@@ -154,6 +159,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   // shared by every era of a board (never disposed with an era's group): the vertex-colour material, the materials, light
   // and tile atlas of eraWorld.js and the cached label textures
   const vcMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const ghostMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: GHOST.alpha, depthWrite: false }); // cars in front of the acting piece
   const world = createEraWorld({ renderer, scene, warmScene, material: vcMat, quality: preset.name, reduced: reducedMotion() });
   const SHARED = world.shared;
   const shared = { labels: new Map() };
@@ -193,6 +199,9 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     fps: 0,
     fpsWindow: { t: 0, n: 0 },
     stats: { calls: 0, triangles: 0 },
+    lingerUntil: 0, // the acting piece keeps the stage until then (performance.now())
+    net: new Map(), // charId → money of the steps that were rushed over (shown once as one amount when the queue is empty)
+    covered: false, // an opaque page overlay (cut-in, result show) hides the canvas: nothing is drawn
     disposed: false,
   };
 
@@ -209,7 +218,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     ov: null, // the last whole-map fit used
     ovCache: new Map(), // fit key → whole-map fit (a few angles: the transition swing, a drag)
     lens: { x: 0.5, y: 0.5 }, // where the looked-at point stands on the canvas (fractions; the lens is shifted)
-    push: 0, // 0..1 landing push-in
+    push: 0, // 0..1 landing push-in (held while the acting piece keeps the stage)
+    side: { key: '', yaw: 0 }, // looking past pieces that stand behind the acting one
     swing: null, // big-event orbit around the followed piece: { t, sec, amp }
     actor: null, // the character the free (user-turned) camera belongs to
     cover: { top: 0, bottom: 0 }, // canvas fractions hidden under page overlays (sticky spin dock, reaction bar, top bar)
@@ -247,7 +257,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const tileId = P?.goalTile ?? P?.tileId ?? S.layout.startId;
     const narrow = cssH > cssW;
     const map = preset.fixedCamera || rig.view === 'overview';
-    const key = `${S.layoutSeq}|${tileId}|${!!S.shown?.plan}|${narrow}|${map}`;
+    const key = `${S.layoutSeq}|${tileId}|${!!S.shown?.plan}|${narrow}|${map}${map ? `|${rig.avoidKey}|${rig.userRotate ? quantizeAngle(orbit.azimuth, 0.2) : ''}` : ''}`;
     if (key !== mascotState.key) {
       const tile = S.layout.tiles[tileId] ?? S.layout.tiles[S.layout.startId];
       const c = S.chars.find((x) => x.id === id);
@@ -258,16 +268,45 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
         const k = typeof it.scale === 'number' ? it.scale : it.scale?.[0] ?? 1;
         return { x: it.x, z: it.z, r: (Math.max(w, d) * k) / 2, h: h * k + (it.y ?? 0) };
       });
-      const spot = boothSpot(S.layout, { tile, yaw, ahead, items: S.shown?.things ?? [], narrow });
-      mascots.setScale(map ? 1.5 : narrow ? 0.78 : 1);
+      let spot;
+      if (map) {
+        // the whole map: small, on free ground outside the road and the HUD, never over a tile
+        const v = overviewFor(viewAngles().azimuth, viewAngles().polar);
+        const ppu = (cssH || 720) / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(8, v?.depth ?? 40));
+        const px = preset.fixedCamera ? 118 : 74;
+        const k = clamp(px / (BOOTH_SIZE.h * ppu), 0.5, 1.7);
+        const busy = new Set([...S.pawns.values()].map((q) => q.goalTile ?? q.tileId));
+        const tall = (pinPixels(0, { current: true, canvasH: cssH }) * pinBoost() * 1.2) / ppu / Math.cos(viewAngles().polar) + 1.5;
+        spot = boothMapSpot(S.layout, { tile, yaw, scale: k, busy, tall, items: S.shown?.things ?? [], seen: (x, z) => onScreen({ x, y: BOOTH_SIZE.h * 0.6 * k, z }, v, { x: BOOTH_SIZE.w * 0.5 * k * ppu, y: BOOTH_SIZE.h * 0.62 * k * ppu }) });
+        // (nearer than the middle of the map: smaller, so that it takes the same room on the screen)
+        const depth = spot && v ? onView({ x: spot.x, y: 1, z: spot.z }, v).depth : 0;
+        mascots.setScale(k * clamp(depth / Math.max(1, v?.depth ?? 1) || 1, 0.5, 1.3));
+      } else {
+        mascots.setScale(narrow ? 0.66 : 0.8); // (not taller than the acting piece)
+        spot = boothSpot(S.layout, { tile, yaw, ahead, items: S.shown?.things ?? [], narrow });
+      }
       const first = mascotState.key == null || mascotState.layout !== S.layoutSeq;
       mascotState.key = key;
       mascotState.layout = S.layoutSeq;
-      mascots.setTarget(spot.x, spot.z, orbit.azimuth, first);
-      mascots.setVisible(true);
+      if (spot) mascots.setTarget(spot.x, spot.z, orbit.azimuth, first);
+      mascots.setVisible(!!spot);
     }
     mascots.face(orbit.azimuth);
     mascots.update(dt, t, camera);
+  }
+  const onView = (p, view) => {
+    const a = viewAngles();
+    return projectPoint(p, { target: view.target, radius: view.radius, azimuth: a.azimuth, polar: a.polar, fov: camera.fov, aspect: camera.aspect || 1.6 });
+  };
+  /** Is a world point of the whole-map view inside the canvas and clear of the HUD boxes, with `half` px around it? */
+  function onScreen(p, view, half) {
+    if (!view) return true;
+    const q = onView(p, view);
+    const [x, y] = [((q.x + 1) / 2) * cssW, ((1 - q.y) / 2) * cssH];
+    if (x < half.x || x > cssW - half.x || y < half.y || y > cssH - half.y) return false;
+    const r = rouletteRegion('mini', cssW, cssH, { beside: dialBeside(cssW, cssH) });
+    const gap = Math.min(26, cssW * 0.02);
+    return [...rig.avoid, { x: r.x, y: r.y, w: r.size, h: r.size }].every((b) => x + half.x + gap < b.x || x - half.x - gap > b.x + b.w || y + half.y < b.y || y - half.y > b.y + b.h);
   }
   const pinAt = (P) => P.pawn.height * (P.pawn.group.scale.y || 1) + P.pawn.holder.position.y + 0.16; // the tail's height over the tile
   /** Where popups of a character hang: the tail of its pin + the pin's size on the screen. */
@@ -275,9 +314,12 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const P = S.pawns.get(charId);
     if (!P) return null;
     const g = P.pawn.group.position;
-    return { x: g.x, y: g.y + pinAt(P), z: g.z, ...pins.sizeOf(charId), ...pins.axes };
+    const at = { x: g.x, y: g.y + pinAt(P), z: g.z };
+    const q = tmpTail.copy(at).project(camera);
+    return { ...at, ...pins.sizeOf(charId), ...pins.axes, sx: ((q.x + 1) / 2) * cssW, sy: ((1 - q.y) / 2) * cssH, width: cssW, top: rig.cover.top * cssH };
   };
-  const emotion = createEmotionLayer(scene, { anchor: pawnAnchor });
+  const tmpTail = new THREE.Vector3();
+  const emotion = createEmotionLayer(scene, { anchor: pawnAnchor, lead: () => S.shownCurrent, blocks: () => rig.avoid });
   // the characters, their friends and pets and the MC dogs: the delivered 2D art as cut-out standees
   const standees = createStandees(scene, { res: preset.name === 'high' ? 1 : 0.75 });
   const syncCast = () => standees.set([...[...S.pawns.values()].flatMap((P) => P.pawn.cast()), ...mascots.cast()]);
@@ -552,7 +594,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       groups.get(P.tileId).push(id);
     }
     for (const [tileId, ids] of groups) {
-      ids.sort((a, b) => S.pawns.get(a).order - S.pawns.get(b).order);
+      // the acting piece takes the last place = nearest to the camera
+      ids.sort((a, b) => (a === S.shownCurrent) - (b === S.shownCurrent) || S.pawns.get(a).order - S.pawns.get(b).order);
       const base = tileWorld(tileId);
       const t = S.layout?.tiles[tileId];
       const h = t?.heading ?? t?.yaw ?? 0;
@@ -563,9 +606,16 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
         const P = S.pawns.get(id);
         P.target.set(base.x + cs * o.side + sn * o.along, base.y, base.z - sn * o.side + cs * o.along);
         P.yaw = h;
-        P.scale = o.scale;
+        P.scale = id === S.shownCurrent ? Math.min(1, o.scale * ACTING_SCALE) : o.scale;
       });
     }
+  }
+
+  /** Whose turn the board shows: bigger, in front, under the ring. */
+  function setShown(id) {
+    if (S.shownCurrent === id) return;
+    S.shownCurrent = id;
+    arrange();
   }
 
   function placeAt(P, tileId, snap = true) {
@@ -606,6 +656,30 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     return P.aheadYaw;
   }
 
+  /** Pieces on the road right behind the acting one stand between it and the camera: look from a little to the side then. */
+  function sideYaw(P, yaw) {
+    const at = P.goalTile ?? P.tileId;
+    const others = [...S.pawns.values()].filter((q) => q !== P && !q.moving && q.tileId !== at);
+    const key = `${S.layoutSeq}|${at}|${Math.round(yaw * 4)}|${others.map((q) => q.tileId).join()}`;
+    if (key !== rig.side.key) {
+      const t = S.layout.tiles[at];
+      rig.side = { key, yaw: t ? sideStep(t, others.map((q) => q.target), yaw) : 0 };
+    }
+    return rig.side.yaw;
+  }
+
+  /** The acting piece for the whole-map fit: its pin and name must be seen beside the HUD. */
+  function mapActor(h) {
+    const id = S.shownCurrent;
+    const P = S.pawns.get(id);
+    const tile = P && S.layout.tiles[P.goalTile ?? P.tileId];
+    if (!tile) return null;
+    const pin = pinPixels(0, { current: true, canvasH: h }) * pinBoost();
+    const name = (clamp(pin * 0.3, 20, 36) * pins.nameOf(id)) / 2;
+    const side = Math.ceil(Math.max(pin * 0.4, name)) + 6;
+    return { key: `${tile.id}|${Math.round(side)}`, x: tile.x, y: P.pawn.height + TILE_TOP, z: tile.z, tile, px: { l: side, r: side, t: Math.ceil(pin * 1.3) + 4, b: 6 } };
+  }
+
   /**
    * Whole-map fit of the shown era for these angles and the canvas (cached per quantized angle / aspect / cover —
    * a drag or the transition swing refits about every degree, not every frame).
@@ -618,7 +692,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const cv = rig.cover;
     const w = cssW || canvas.clientWidth || 1;
     const h = cssH || canvas.clientHeight || 1;
-    const key = `${az.toFixed(2)}|${pol.toFixed(2)}|${aspect.toFixed(4)}|${camera.fov}|${cv.top}|${cv.bottom}|${w}x${h}|${rig.avoidKey ?? ''}`;
+    const actor = mapActor(h);
+    const key = `${az.toFixed(2)}|${pol.toFixed(2)}|${aspect.toFixed(4)}|${camera.fov}|${cv.top}|${cv.bottom}|${w}x${h}|${rig.avoidKey ?? ''}|${actor?.key ?? ''}`;
     // the list of players leaves the right edge during a spin: the map doesn't move for that
     const size = `${w}x${h}|${S.layoutSeq}`;
     if (stage.mode === 'active' && rig.ov && rig.ovSize === size) return rig.ov;
@@ -629,10 +704,22 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       // a high panel at the right edge (the list of players): the map stands beside it
       const list = w > h ? rig.avoid.filter((b) => b.x > w * 0.6 && b.x + b.w > w * 0.95 && b.h > h * 0.2) : [];
       if (list.length) inset.right = Math.max(inset.right, 1 - Math.min(...list.map((b) => b.x)) / w + 0.01);
+      for (const b of rig.avoid) {
+        // a bar across the middle of the top / bottom (the timeline of the eras) takes its whole edge
+        if (!(b.x < w * 0.6 && b.x + b.w > w * 0.4 && b.h < h * 0.3)) continue;
+        if (b.y < h * 0.06) inset.top = Math.max(inset.top, (b.y + b.h) / h + 0.015);
+        else if (b.y + b.h > h * 0.94) inset.bottom = Math.max(inset.bottom, 1 - b.y / h + 0.015);
+      }
+      if (preset.fixedCamera) {
+        // the sofa view: the pieces on a tile at the edge and their (bigger) pins stand beside it too
+        const half = (pinPixels(0, { current: true, canvasH: h }) * pinBoost() * 0.5 + 30) / w;
+        inset.left = Math.max(inset.left, half);
+        inset.right = Math.max(inset.right, half);
+      }
       // stay clear of the small roulette dial (always, so the view doesn't move when it shows / hides) and buttons
       const r = rouletteRegion('mini', w, h, { beside: dialBeside(w, h) });
       const avoid = [ndcBox({ x: r.x, y: r.y, w: r.size, h: r.size }, w, h), ...rig.avoid.map((b) => ndcBox(b, w, h))].filter(Boolean);
-      ov = overviewView(S.layout, { azimuth: az, polar: pol, aspect, fov: camera.fov, inset, avoid, points: S.viewPts });
+      ov = overviewView(S.layout, { azimuth: az, polar: pol, aspect, fov: camera.fov, inset, avoid, points: S.viewPts, actor, height: h });
       if (rig.ovCache.size >= 8) rig.ovCache.delete(rig.ovCache.keys().next().value);
       rig.ovCache.set(key, ov);
     }
@@ -648,11 +735,10 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     if (rig.view === 'follow') rig.userRotate = rig.userPan = false;
     if (rig.view === 'follow') orbit.panX = orbit.panZ = 0;
   }
-  /** Short moves of the follow camera on top of everything: 'push' = landing push-in, 'orbit' = a swing around the piece. */
+  /** A swing of the follow camera around the piece ('orbit'), on top of everything. */
   function accent(kind, { sec = 1.1, amp = 0.5 } = {}) {
     if (S.reduced || preset.fixedCamera) return;
-    if (kind === 'push') rig.pushT = 0;
-    else rig.swing = { t: 0, sec, amp: Math.random() < 0.5 ? -amp : amp };
+    rig.swing = { t: 0, sec, amp: Math.random() < 0.5 ? -amp : amp };
   }
 
   /** 'follow' | 'overview' — a fresh framing (zoom / pan reset); hooks.onViewChange reports changes. */
@@ -677,6 +763,50 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     rig.target.set(lerp(ov.target.x, st.x, f.near), 0, lerp(ov.target.z, st.z, f.near));
     Object.assign(orbit, { azimuth: a.azimuth + f.swing, polar: a.polar + f.polar, radius: ov.radius * f.radius });
     rig.lens = { x: 0.5, y: 0.5 };
+  }
+
+  /**
+   * 인생 갈림길: the camera looks over the three lanes for as long as the choice is open. → {focus(route), frame({top, bottom}), end()}
+   * (`frame`: shares of the canvas the page covers), null without lanes / on the TV's fixed view.
+   */
+  let fork = null;
+  function showFork() {
+    const L = S.layout;
+    const R = L?.era?.routes;
+    if (!R || preset.fixedCamera) return null;
+    fork?.end();
+    const lanes = createForkLanes(scene, R, { colors: ROUTE_COLORS });
+    const pts = Object.values(R).flatMap((r) => [...r.ribbon.map((p) => ({ x: p.x, y: 0.3, z: p.z })), ...(r.label ? [{ x: r.label.x, y: 4, z: r.label.z }] : [])]);
+    const signs = (on, focus = null) => {
+      for (const [id, sp] of Object.entries(S.labels.routes[S.eraIndex] ?? {})) sp.userData.pulse = !on ? 1 : id === focus ? 2.1 : focus ? 1.35 : 1.7;
+    };
+    let inset = {};
+    const hold = { kind: 'fork', t: 0, sec: Infinity, resolve() {} };
+    const aim = () => (hold.view = zoneView(pts, { ...viewAngles(), aspect: camera.aspect || 1.6, fov: camera.fov, inset }));
+    aim();
+    rig.hold?.resolve();
+    rig.hold = hold;
+    signs(true);
+    fork = {
+      update: lanes.update,
+      focus(id) {
+        lanes.focus(id);
+        glow.focusFork(id);
+        signs(true, id);
+      },
+      frame(cover) {
+        inset = cover;
+        aim();
+      },
+      end() {
+        if (rig.hold === hold) rig.hold = null;
+        lanes.dispose();
+        glow.focusFork(null);
+        signs(false);
+        if (fork === this) fork = null;
+      },
+    };
+    return fork;
   }
 
   /** A timed camera shot ({kind: 'flyover'} | {kind: 'zone', view}); resolves when it ends. */
@@ -748,7 +878,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       const o = chaseOrbit(w, h, { mine: S.mine || !S.spectating });
       let far = 0;
       if (P) {
-        const yaw = chaseYaw(P);
+        const road = chaseYaw(P);
+        const yaw = road + (rig.userRotate ? 0 : sideYaw(P, road));
         const g = P.pawn.group.position;
         // look a little ahead of the piece; pans move the looked-at point
         rig.goal.set(g.x + Math.sin(yaw) * 0.9 + orbit.panX, 0, g.z + Math.cos(yaw) * 0.9 + orbit.panZ);
@@ -761,16 +892,14 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       }
       // flying to a piece far away: rise on the way so the map can be read
       if (!rig.userZoom) orbit.radius = lerp(orbit.radius, o.radius * (1 + Math.min(0.75, far / 45)), ease(far > 8 ? 4 : 2.4));
-      const box = stage.mode === 'hidden' ? null : rouletteRegion(stage.mode, w, h);
+      const box = stage.mode === 'hidden' ? null : rouletteRegion(stage.mode, w, h, { sheet: stage.sheet });
       // my turn: the command menu stands at the left edge while the wheel waits (unless the HUD says how wide it is)
       const left = rig.cover.left || (box && stage.mode === 'idle' && w > h && w > 700 ? 0.2 : 0);
       lens = focusPoint(w, h, { ...rig.cover, left, box });
-      if (rig.pushT != null) {
-        rig.pushT += dt;
-        const k = rig.pushT / 1.25;
-        if (k >= 1) rig.pushT = null;
-        else zoom *= 1 - 0.24 * Math.min(1, k * 5) * (1 - easeInOutCubic(clamp((k - 0.45) / 0.55, 0, 1)));
-      }
+      // the landing: closer while the acting piece keeps the stage
+      const close = !S.reduced && P && !P.moving && performance.now() < S.lingerUntil ? 1 : 0;
+      rig.push += (close - rig.push) * ease(close ? 7 : 3.2);
+      zoom *= 1 - 0.16 * rig.push;
       if (rig.swing) {
         const q = rig.swing;
         q.t += dt;
@@ -807,7 +936,9 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
 
   // ---------- overlays ----------
   let bannerTimer = null;
+  let bannerAt = 0;
   function banner(text, ms = 1600) {
+    bannerAt = performance.now();
     elBanner.textContent = text;
     elBanner.hidden = false;
     elBanner.classList.remove('show');
@@ -815,6 +946,15 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     elBanner.classList.add('show');
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => (elBanner.hidden = true), ms);
+  }
+  /** The amount over the piece takes over from the banner in front of it (which was up long enough to be read). */
+  function bannerAway() {
+    if (elBanner.hidden) return;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => {
+      elBanner.classList.remove('show'); // (its CSS: opacity 0 without `show`)
+      elBanner.hidden = true;
+    }, Math.max(0, 700 - (performance.now() - bannerAt)));
   }
   function renderSubtitle() {
     const text = S.animSubtitle || S.subtitle;
@@ -827,7 +967,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     elNum.textContent = String(v);
     elNum.style.left = `${r.x + r.size / 2}px`;
     elNum.style.top = `${r.y + r.size / 2}px`;
-    elNum.style.fontSize = `${Math.round(r.size * 0.32)}px`;
+    elNum.style.fontSize = `${Math.round(r.size * (typeof v === 'number' ? 0.32 : 0.17))}px`;
     elNum.hidden = false;
     elNum.classList.remove('show');
     void elNum.offsetWidth;
@@ -839,12 +979,24 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   function syncRoulette() {
     if (stage.mode === 'active') return;
     stage.setSmall(preset.fixedCamera || rig.view === 'overview');
-    stage.setLimit(S.limit?.rush ? null : S.limit);
+    stage.setLimit(S.limit);
     // it waits only for somebody who can pull it here; other players' wheels slide in for their spin
     const waits = S.rouletteIdleWanted && S.rouletteIdleTappable;
     stage.setMode(waits ? 'idle' : 'hidden');
     stage.setTappable(waits);
     syncGlow();
+  }
+  /** Somebody stands at the fork and has no route yet: arrows on the first tile of every route. */
+  function syncFork(P) {
+    const era = S.layout?.era;
+    const at = era?.fork != null ? S.layout.tiles[era.tileIds[era.fork]] ?? S.layout.tiles[era.fork] : null;
+    const c = S.chars.find((x) => x.id === S.shownCurrent);
+    const on = !!at && !!P && !P.moving && P.tileId === at.id && !c?.route;
+    const key = on ? at.id : '';
+    if (on) glow.forkScale = clamp(camera.position.distanceTo(P.pawn.group.position) / 27, 1, 1.9);
+    if (key === S.forkKey) return;
+    S.forkKey = key;
+    glow.setFork(on ? Object.entries(era.routes ?? {}).map(([id, r]) => [id, S.layout.tiles[r.tileIds[0]]]).filter(([, t]) => t).map(([id, t]) => ({ id, x: t.x, z: t.z, yaw: Math.atan2(t.x - at.x, t.z - at.z) })) : null);
   }
   function syncGlow() {
     const P = S.pawns.get(S.shownCurrent);
@@ -861,7 +1013,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     if (!animator.busy()) {
       // the state moved on to another era without an eraTransition animation (reload / missed events) → rebuild now
       if (S.wantEra != null && S.wantEra !== S.eraIndex) buildEra(S.wantEra);
-      S.shownCurrent = id;
+      setShown(id);
       S.animSubtitle = '';
       renderSubtitle();
       followChar(id); // (the overview view keeps showing the whole map)
@@ -904,7 +1056,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const P = S.pawns.get(e.charId);
     if (!P || !S.layout) return;
     clearTimeout(S.syncTimer);
-    S.shownCurrent = e.charId;
+    setShown(e.charId);
     cameraOn(e.charId);
     const name = S.chars.find((c) => c.id === e.charId)?.name ?? '';
     S.animSubtitle = e.resumed ? `🚶 ${name} 이어서 ${e.path.length}칸` : `🚶 ${name} ${e.path.length}칸 이동`;
@@ -952,7 +1104,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       const dust = particleCount(preset.name, 4);
       if (dust && !S.reduced) particles.burst('puff', { x: g.x - Math.sin(y) * 0.8, y: TILE_TOP - 0.25, z: g.z - Math.cos(y) * 0.8 }, dust, { up: 0.9, spread: 0.8, life: 0.5, floor: TILE_TOP });
     };
-    const sec = driveTime(n, preset.name !== 'high');
+    const sec = driveTime(n, preset.name !== 'high') / (ctx.speed ?? 1);
     let prev = 0;
     await tweens.add(sec, (k) => {
       const s = driveEase(k, n) * line.length;
@@ -995,12 +1147,47 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     if (!t) return;
     const tone = toneOf(LAND_TONE[e.tileType] ?? 'neutral');
     glow.light(t, tone.main, { strong: preset.name !== 'tv' });
-    accent('push');
+    linger(LINGER.landed);
     const kind = BURST_FOR_TILE[e.tileType];
     const n = particleCount(preset.name, 14);
     if (e.tileType === 'loss' && n) moodOf(e.charId, 'cry') || particles.rain(() => overHead(e.charId), { sec: 1.5, drops: n });
     else if (kind === 'confetti') cheer(e.charId, 40);
     else if (kind && n) particles.burst(kind, { x: t.x, y: TILE_TOP, z: t.z }, n);
+  }
+  /** The board stays with the acting piece for at least `ms` more (the camera close, no turn change: the `beat` step waits for it). */
+  function linger(ms) {
+    S.lingerUntil = Math.max(S.lingerUntil, performance.now() + ms);
+  }
+  /** Upright phones: the row of pins under the plate names everybody else's gains, their pieces stay quiet (four on one tile = a heap of numbers). */
+  const toldByPins = (charId) => cssW < 700 && cssH > cssW && charId !== S.shownCurrent;
+  /** Money: the one big amount over the pin, the face, coins that fly to the player's plate. */
+  function money(charId, delta) {
+    const P = S.pawns.get(charId);
+    if (P) P.paidUntil = performance.now() + LINGER.result;
+    if (charId === S.shownCurrent) bannerAway();
+    if (!toldByPins(charId)) emotion.amount(charId, delta, (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${won(Math.abs(v))}`);
+    moodOf(charId, delta > 0 ? 'joy' : 'cry', LINGER.result / 1000 + 0.2);
+    if (delta > 0) coinsHome(charId, delta);
+  }
+  function coinsHome(charId, delta) {
+    const n = particleCount(preset.name, coinCount(delta) / 2);
+    const to = n && !S.reduced && !document.hidden ? hooks.moneyHome?.(charId) : null;
+    const at = to && pins.sizeOf(charId);
+    if (!at) return;
+    const P = S.pawns.get(charId);
+    const q = tmpLabel.copy(P.pawn.group.position).setY(P.pawn.group.position.y + pinAt(P)).project(camera);
+    const box = canvas.getBoundingClientRect();
+    const [x0, y0] = [((q.x + 1) / 2) * cssW, ((1 - q.y) / 2) * cssH];
+    const [x1, y1] = [to.x + to.width / 2 - box.left, to.y + to.height / 2 - box.top];
+    for (let i = 0; i < Math.min(10, n); i++) {
+      const c = document.createElement('i');
+      c.className = 'b3-coin';
+      overlay.appendChild(c);
+      const [sx, sy] = [x0 + (Math.random() - 0.5) * 90, y0 - 20 + (Math.random() - 0.5) * 70];
+      const at3 = (x, y, k) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k})`;
+      const a = c.animate([{ transform: at3(x0, y0, 0.2), opacity: 1 }, { transform: at3(sx, sy, 1), opacity: 1, offset: 0.3, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: at3(x1, y1, 0.55), opacity: 1 }], { duration: 720 + i * 45, delay: 260 + i * 35, easing: 'ease-out', fill: 'backwards' });
+      a.onfinish = a.oncancel = () => c.remove();
+    }
   }
   /** World point just over a piece (under its pin). */
   function overHead(charId) {
@@ -1027,9 +1214,15 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
 
   const handlers = {
     turnStarted: () => {},
+    // the end of a turn: what it did stays on the stage for a moment before the next player gets the camera
+    beat: (e, ctx) => {
+      const left = S.lingerUntil - performance.now();
+      if (ctx.instant || left <= 0) return;
+      return ctx.sleep(ctx.waiting('spun') ? Math.min(left, LINGER.waiting) : left);
+    },
     spun: async (e, ctx) => {
       hooks.onStep?.(e);
-      S.shownCurrent = e.charId;
+      setShown(e.charId);
       cameraOn(e.charId);
       const name = S.chars.find((c) => c.id === e.charId)?.name ?? '';
       // 룰렛 실력 모드: everyone sees what was aimed, then 「🎯 목표 7 → 결과 8」
@@ -1045,13 +1238,13 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       glow.setPath(null);
       const at = S.pawns.get(e.charId)?.tileId;
       const only = (Array.isArray(e.mods) ? e.mods : []).find((m) => m?.kind === 'exact');
-      stage.setLimit(only ? { exact: e.value } : rng ? { min: rng.min, max: rng.max } : null);
+      stage.setLimit(spinNote(e)?.rush ? { rush: true } : only ? { exact: e.value } : rng ? { min: rng.min, max: rng.max } : null);
       stage.setMode('active');
       stage.setTappable(false);
-      await stage.spin(e.value, { duration: preset.name === 'high' ? 2.6 : 2.2, target: e.skill ? e.target : null });
+      await stage.spin(e.value, { duration: (preset.name === 'high' ? 2.6 : 2.2) / (ctx.speed ?? 1), target: e.skill ? e.target : null });
       stage.wheel.highlight(true);
       audio.play('ding');
-      showNumber(e.value);
+      showNumber(spinNote(e)?.rush ? '월급날!' : e.value);
       // the tile this roll leads to blinks before the car starts
       const era = S.board?.eras?.[S.eraIndex];
       const goal = at && roadAhead(era, at, e.steps ?? e.value, { route: S.chars.find((c) => c.id === e.charId)?.route ?? null, halt: true }).at(-1);
@@ -1100,14 +1293,19 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     landed: async (e, ctx) => {
       if (ctx.instant) return;
       landedFx(e);
-      await ctx.sleep(260);
+      await ctx.sleep(360);
     },
     moneyChanged: (e, ctx) => {
       hooks.onStep?.(e);
-      if (ctx.instant || !e.delta) return;
-      emotion.float(e.charId, `${e.delta > 0 ? '+' : ''}${won(e.delta)}`, e.delta > 0 ? FLOAT_COLORS.gain : FLOAT_COLORS.loss, { big: Math.min(1.5, 1 + Math.abs(e.delta) / 900) });
+      if (!e.delta) return;
+      if (ctx.instant) {
+        if (ctx.rushed) S.net.set(e.charId, (S.net.get(e.charId) ?? 0) + e.delta);
+        return;
+      }
+      money(e.charId, e.delta);
+      linger(LINGER.result);
       if (e.delta > 0) burstAt(e.charId, 'coin', coinCount(e.delta), { up: 4 + Math.min(3, e.delta / 200), spread: 1.3, life: 1.15 });
-      return ctx.sleep(160);
+      return ctx.sleep(180);
     },
     routeChosen: async (e, ctx) => {
       hooks.onStep?.(e);
@@ -1150,15 +1348,17 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       banner('🏆 게임 종료! 결과 발표', 1800);
       if (!ctx.instant) await ctx.sleep(1500);
     },
-    emotion: (e) => {
-      if (emotionThrottle(`${e.charId}:${e.emotion}`)) emotion.pop(e.charId, e.emotion);
+    emotion: (e, ctx) => {
+      if (!ctx.instant && performance.now() < (S.pawns.get(e.charId)?.paidUntil ?? 0)) return; // the pin's face and the amount say it already
+      if (!ctx.instant && emotionThrottle(`${e.charId}:${e.emotion}`)) emotion.pop(e.charId, e.emotion);
     },
     // ---------- Stage 6 ----------
     statChanged: (e, ctx) => {
       hooks.onStep?.(e);
       if (ctx.instant || !e.delta) return;
       const [icon, color] = STAT_FLOAT[e.stat] ?? ['⭐', '#1f7a45'];
-      emotion.float(e.charId, `${e.reason === 'thanks' ? '🎁' : ''}${icon}${e.delta > 0 ? '+' : ''}${e.delta}`, e.delta > 0 ? color : FLOAT_COLORS.loss);
+      if (!toldByPins(e.charId)) emotion.float(e.charId, `${e.reason === 'thanks' ? '🎁' : ''}${icon}${e.delta > 0 ? '+' : ''}${e.delta}`, e.delta > 0 ? color : FLOAT_COLORS.loss);
+      linger(LINGER.result);
       return ctx.sleep(120);
     },
     salary: (e, ctx) => {
@@ -1368,10 +1568,14 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   const animator = createAnimator({
     handlers,
     isHidden: () => typeof document !== 'undefined' && document.hidden,
+    tempo: (step) => hooks.tempo?.(step) ?? 1, // the HUD decides: my own turns in full, others' backlog shortened
     onError: (err) => hooks.onError?.(err),
   });
   animator.onIdle(() => {
     S.animSubtitle = '';
+    // a backlog was rushed over: what it came to, one amount per character
+    if (!document.hidden) for (const [id, sum] of S.net) if (sum) money(id, sum);
+    S.net.clear();
     applyCurrent();
     applyOutfits();
   });
@@ -1381,7 +1585,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     P.pawn.update({ ...c, avatar: P.avatar }, colorOf(c, P.order));
     syncPins();
   }
-  const syncPins = () => (syncCast(), pins.set(S.chars.map((c, i) => ({ id: c.id, look: S.pawns.get(c.id)?.avatar ?? c.avatar, name: tagName(c), color: colorOf(c, i), isMe: !!c.isMe }))));
+  const syncPins = () => (syncCast(), pins.set(S.chars.map((c, i) => ({ id: c.id, look: c.chosenAvatar ?? S.pawns.get(c.id)?.avatar ?? c.avatar, name: tagName(c), color: colorOf(c, i), isMe: !!c.isMe }))));
   /** Costumes held back during the animation (Stage 6 growth outfits) → put on with a sparkle. */
   function applyOutfits() {
     if (S.disposed) return;
@@ -1410,6 +1614,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
+    sizeDue = false;
     cssW = w;
     cssH = h;
     // pick the default view for the orientation (path runs up the screen on portrait phones); the whole-map fit
@@ -1427,7 +1632,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+  let sizeDue = false; // a new size clears the canvas → it is set right before the next frame is drawn, never after one (an empty frame)
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => (sizeDue = true)) : null;
   ro?.observe(canvas);
 
   /** The three lane names keep a readable size on the screen in every view (never a wall of letters in front of the road). */
@@ -1441,6 +1647,30 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
   }
   const tmpLabel = new THREE.Vector3();
 
+  /** Pieces that stand in front of the acting one on the screen turn see-through and smaller (and lose their pin). */
+  function ghostPieces(dt) {
+    const me = S.pawns.get(S.shownCurrent);
+    const f = cssH / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    const boxOf = (P) => {
+      const g = P.pawn.group;
+      const q = tmpLabel.copy(g.position).setY(g.position.y + P.pawn.height * 0.5 * (P.scale ?? 1)).applyMatrix4(camera.matrixWorldInverse);
+      const depth = Math.max(0.5, -q.z);
+      q.applyMatrix4(camera.projectionMatrix);
+      const k = ((P.scale ?? 1) * f) / depth;
+      const [w, h] = [1.25 * k, P.pawn.height * k];
+      return { x: ((q.x + 1) / 2) * cssW - w / 2, y: ((1 - q.y) / 2) * cssH - h / 2, w, h, depth };
+    };
+    const mine = me && boxOf(me);
+    for (const P of S.pawns.values()) {
+      const b = mine && P !== me && !P.moving ? boxOf(P) : null;
+      const over = b && b.depth < mine.depth - 0.25 ? overlapShare(mine, b) : 0;
+      const to = over > (P.ghost > 0.5 ? 0.06 : 0.12) ? 1 : 0; // (a little sticky)
+      P.ghost = (P.ghost ?? 0) + (to - (P.ghost ?? 0)) * (1 - Math.exp(-dt * 8));
+      if (P.ghost < 0.01) P.ghost = 0;
+      P.pawn.wear(P.ghost > 0.4 ? ghostMat : undefined);
+    }
+  }
+
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (!canvas.isConnected || canvas.clientWidth === 0) return;
@@ -1448,12 +1678,20 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     lastRender = now;
-    if (canvas.clientWidth !== cssW || canvas.clientHeight !== cssH) resize();
+    if (sizeDue || canvas.clientWidth !== cssW || canvas.clientHeight !== cssH) resize();
 
     tweens.update(dt);
     stage.update(dt, cssW, cssH);
+    if (S.covered || hooks.covered?.()) {
+      // nobody sees the canvas: time goes on (tweens, wheel), nothing is placed or drawn; the frame rate isn't judged meanwhile
+      if (S.warmQueue.length && !animator.busy()) warmUp(S.warmQueue.shift());
+      for (const p of fpsProbes) p.t0 += dt * 1000;
+      S.fpsWindow = { t: now, n: 0 };
+      return;
+    }
     particles.update(dt);
     glow.update(dt);
+    fork?.update(dt);
     const t = now / 1000;
     updateMascots(dt, t);
     for (const [id, P] of S.pawns) {
@@ -1469,15 +1707,17 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
         h.position.y = lerp(h.position.y, pose.y, 0.3);
         h.scale.set(lerp(h.scale.x, bs * pose.sxz, 0.35), lerp(h.scale.y, bs * pose.sy, 0.35), lerp(h.scale.z, bs * pose.sxz, 0.35));
         grp.rotation.y = dampAngle(grp.rotation.y, P.yaw ?? 0, dt, { rate: 10, maxTurn: 9 });
-        grp.scale.setScalar(lerp(grp.scale.x, P.scale ?? 1, 1 - Math.exp(-dt * 9)));
+        grp.scale.setScalar(lerp(grp.scale.x, (P.scale ?? 1) * (1 - GHOST.shrink * (P.ghost ?? 0)), 1 - Math.exp(-dt * 9)));
         // the fallback pawn turns round to the camera while it waits for the roulette, on the road it looks ahead
         const back = id === S.shownCurrent && stage.mode !== 'hidden' && !calm ? 1 : 0;
         P.pawn.driver.rotation.y = lerp(P.pawn.driver.rotation.y, back * 2.5, 1 - Math.exp(-dt * 6));
       } else P.pawn.driver.rotation.y = lerp(P.pawn.driver.rotation.y, 0, 1 - Math.exp(-dt * 12));
     }
+    syncFork(S.pawns.get(S.shownCurrent));
     updateCamera(dt);
     camera.updateMatrixWorld();
-    const figures = [...S.pawns.values()].flatMap((P) => (P.pawn.group.visible ? P.pawn.figures(camera, P.mood?.until > now ? P.mood.kind : 'neutral') : []));
+    ghostPieces(dt);
+    const figures = [...S.pawns.values()].flatMap((P) => (P.pawn.group.visible ? P.pawn.figures(camera, P.mood?.until > now ? P.mood.kind : 'neutral', 1 - (1 - GHOST.alpha) * P.ghost) : []));
     standees.update(dt, camera, mascots.group.visible ? [...figures, ...mascots.figures(camera)] : figures);
     sizeLabels();
     world.update(dt, t, camera);
@@ -1489,7 +1729,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     for (const [id, P] of S.pawns) {
       const g = P.pawn.group;
       shade.push({ x: g.position.x, y: g.position.y + 0.015, z: g.position.z, yaw: g.rotation.y, scale: g.scale.x * PIECE_SCALE, lift: P.pawn.holder.position.y });
-      tags.push({ id, x: g.position.x, y: g.position.y + pinAt(P), z: g.position.z, current: id === S.shownCurrent, moving: P.moving, hidden: near && !P.moving && id !== S.shownCurrent && onTile.get(P.tileId) > 2 });
+      tags.push({ id, x: g.position.x, y: g.position.y + pinAt(P), z: g.position.z, current: id === S.shownCurrent, moving: P.moving, mood: P.mood?.until > now ? P.mood.kind : null, hidden: near && !P.moving && id !== S.shownCurrent && (onTile.get(P.tileId) > 2 || P.ghost > 0.25) });
     }
     shadows.update(shade);
     pins.update(dt, { camera, width: cssW, height: cssH, items: tags, reduced: S.reduced || preset.name === 'tv', boost: pinBoost() });
@@ -1523,7 +1763,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     if (now - S.fpsWindow.t >= 1000) {
       S.fps = (S.fpsWindow.n * 1000) / (now - S.fpsWindow.t);
       S.fpsWindow = { t: now, n: 0 };
-      if (governor.sample(S.fps, { busy: document.hidden })) resize();
+      if (governor.sample(S.fps, { busy: document.hidden })) sizeDue = true;
     }
   }
   resize();
@@ -1621,6 +1861,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       scheduleSync();
     },
 
+    /** 실력 룰렛: what my aim panel points at (rouletteStage.setAim), null = closed. */
+    setAim: (aim) => stage.setAim(aim),
     /**
      * Current character from the room state. Applied right away when idle (after a short grace so the
      * matching SSE `events` can arrive first), otherwise once the animation queue drains.
@@ -1651,6 +1893,8 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       if (eraIndex !== S.eraIndex || !S.layout) return;
       setView('overview');
     },
+
+    showFork,
 
     /** Default orbit angle / zoom, back to following the current pawn. */
     resetCamera() {
@@ -1759,7 +2003,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
     stats() {
       return { ...S.stats, fps: Math.round(S.fps * 10) / 10, quality: preset.name, popups: emotion.count, bursts: particles.count, busy: animator.busy(),
         mascots: { visible: mascots.group.visible, triangles: mascots.triangles, x: mascots.group.position.x, z: mascots.group.position.z },
-        buffer: { width: canvas.width, height: canvas.height }, css: { width: canvas.clientWidth, height: canvas.clientHeight }, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, frames: S.frames, build: S.lastBuild ?? null, scale: governor.scale, town: { ready: world.ready, late: !!S.shown?.lateTown, items: S.shown?.townItems ?? 0, step: Math.round(stepStats([...(S.shown?.job?.times ?? []), ...(S.shown?.lateJob?.times ?? [])]).max * 10) / 10 },
+        buffer: { width: canvas.width, height: canvas.height }, css: { width: canvas.clientWidth, height: canvas.clientHeight }, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, frames: S.frames, pops: emotion.count, build: S.lastBuild ?? null, scale: governor.scale, town: { ready: world.ready, late: !!S.shown?.lateTown, items: S.shown?.townItems ?? 0, step: Math.round(stepStats([...(S.shown?.job?.times ?? []), ...(S.shown?.lateJob?.times ?? [])]).max * 10) / 10 },
         pieces: [...S.pawns.values()].reduce((n, P) => n + P.pawn.triangles, 0), roulette: { mode: stage.mode, box: stage.box() }, reach: glow.reach, lens: { ...rig.lens }, azimuth: orbit.azimuth, polar: orbit.polar,
         view: rig.view, shot: rig.hold?.kind ?? null, radius: Math.round(orbit.radius * 10) / 10, cover: { ...rig.cover }, eras: [...S.eras.values()].map((E) => ({ index: E.index, built: E.built, late: !!E.lateTown, warm: E.warm, next: E.job?.next ?? 0 })) };
     },
@@ -1786,6 +2030,7 @@ export function createBoard3D(canvas, { quality = 'high', meta = null, hooks = {
       clearEras();
       world.dispose();
       vcMat.dispose();
+      ghostMat.dispose();
       stage.dispose();
       pins.dispose();
       standees.dispose();

@@ -14,9 +14,9 @@ const MARGIN = 0.22;
 export function createRouletteStage({ onMode = () => {}, onPull = () => {}, anisotropy = 1 } = {}) {
   const wheel = createRoulette3D({ onTick: (speed) => audio.tick(speed), anisotropy });
   wheel.camera.setViewOffset(1, 1, -MARGIN, -MARGIN, 1 + MARGIN * 2, 1 + MARGIN * 2);
-  const S = { mode: 'hidden', small: false, tappable: false, show: 0, box: null, w: 1, h: 1, beside: 0, drag: null, v: 0, told: 'hidden' };
+  const S = { mode: 'hidden', small: false, tappable: false, show: 0, box: null, w: 1, h: 1, beside: 0, sheet: 0, drag: null, v: 0, told: 'hidden' };
 
-  const target = () => rouletteRegion(S.mode === 'active' ? 'active' : S.small ? 'mini' : 'idle', S.w, S.h, { beside: S.beside });
+  const target = () => rouletteRegion(S.mode === 'active' ? 'active' : S.small && !S.sheet ? 'mini' : 'idle', S.w, S.h, { beside: S.beside, sheet: S.sheet });
   /** Current box in canvas px, slide included; null while it is out of sight. */
   function box() {
     if (S.show < 0.004 || !S.box) return null;
@@ -97,6 +97,17 @@ export function createRouletteStage({ onMode = () => {}, onPull = () => {}, anis
       };
     },
     setLimit: (limit) => wheel.setLimit(limit),
+    /**
+     * My aim panel is open: `{cell, reach: [chance per segment], pick, sheet}` (px of the panel at the bottom of an upright phone) →
+     * the segments a roll can land on stay lit, the aimed one is framed; null = closed.
+     */
+    setAim(aim) {
+      S.sheet = aim?.sheet ?? 0;
+      wheel.setAim(S.mode === 'active' ? null : aim);
+    },
+    get sheet() {
+      return S.sheet;
+    },
     async spin(value, opts) {
       audio.play('roulette_go');
       await wheel.spin(value, opts);

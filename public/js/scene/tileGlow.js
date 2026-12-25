@@ -1,5 +1,6 @@
-// Lights on the road (at most 3 draw calls): the tiles the coming roll can reach shimmer in a running wave with their step number,
-// a big blue arrow bounces in front of the piece, and the tile somebody lands on lights up with a beam and a ring.
+// Lights on the road (at most 3 draw calls, 1 at a fork): the tiles the coming roll can reach shimmer in a running wave with their step number,
+// a big blue arrow bounces in front of the piece, two or three of them on the first tiles of the routes while somebody chooses one, and
+// the tile somebody lands on lights up with a beam and a ring.
 import * as THREE from 'three';
 import { COLORS, FONT_IMPACT, fontsReady } from '../shared/theme.js';
 import { TILE_TOP } from './layout.js';
@@ -95,6 +96,15 @@ export function createTileGlow(scene) {
   arrow.visible = false;
   scene.add(arrow);
 
+  // the fork: one arrow on the first tile of every route
+  const FORK = 4;
+  const forks = new THREE.InstancedMesh(arrowGeo, arrow.material, FORK);
+  forks.count = 0;
+  forks.visible = false;
+  forks.frustumCulled = false;
+  scene.add(forks);
+  const dummy = new THREE.Object3D();
+
   // landing light: an open cone of light fading upwards + a ring
   const beamGeo = new THREE.CylinderGeometry(1.25, 0.95, 3.4, 20, 1, true).translate(0, 1.7, 0);
   const bc = new Float32Array(beamGeo.attributes.position.count * 4);
@@ -109,7 +119,7 @@ export function createTileGlow(scene) {
   ring.renderOrder = 3;
   scene.add(ring);
 
-  const S = { tiles: [], from: null, t: 0, lit: null, key: '' };
+  const S = { tiles: [], from: null, fork: [], t: 0, lit: null, key: '' };
 
   /** Frame on a tile's face (quad i) + its step badge at the corner nearest to somebody looking along `h` (quad i + n, solid). */
   function place(i, n, tile, steps, h) {
@@ -149,6 +159,20 @@ export function createTileGlow(scene) {
       geo.setDrawRange(0, S.tiles.length * 12);
       mesh.visible = S.tiles.length > 0;
     },
+    /** … as big as this distance needs (1 = the chase camera; the choice looks at the whole branch zone from far). */
+    set forkScale(k) {
+      S.forkK = k;
+    },
+    /** Somebody chooses a route: big arrows on these places ([{id, x, z, yaw}], the first tiles of the routes); null = off. */
+    setFork(list) {
+      S.fork = (list ?? []).slice(0, FORK);
+      forks.count = S.fork.length;
+      forks.visible = S.fork.length > 0;
+    },
+    /** The route under the cursor gets the biggest arrow (null = all the same). */
+    focusFork(id) {
+      S.forkFocus = id ?? null;
+    },
     /** Light up a tile for a moment (landing). `strong` = with the beam. */
     light(tile, color = '#ffffff', { strong = true, sec = 0.9 } = {}) {
       if (!tile) return;
@@ -178,6 +202,19 @@ export function createTileGlow(scene) {
         arrow.position.set(S.from.x + Math.sin(S.from.yaw) * f, TILE_TOP + 0.34 + b * 0.16, S.from.z + Math.cos(S.from.yaw) * f);
         arrow.rotation.y = S.from.yaw;
       }
+      if (forks.visible) {
+        S.fork.forEach((q, i) => {
+          const b = still ? 0.5 : Math.abs(Math.sin(S.t * 3.4 - i * 0.45));
+          const k = S.forkK ?? 1;
+          const f = (b * 0.24 - 0.12) * k + (k - 1) * 1.2;
+          dummy.position.set(q.x + Math.sin(q.yaw) * f, TILE_TOP + 0.26 + b * 0.42 * k, q.z + Math.cos(q.yaw) * f);
+          dummy.rotation.y = q.yaw;
+          dummy.scale.setScalar(k * (!S.forkFocus ? 1.55 : q.id === S.forkFocus ? 1.95 : 1.2));
+          dummy.updateMatrix();
+          forks.setMatrixAt(i, dummy.matrix);
+        });
+        forks.instanceMatrix.needsUpdate = true;
+      }
       if (S.lit) {
         S.lit.t += dt;
         const k = Math.min(1, S.lit.t / S.lit.sec);
@@ -192,11 +229,15 @@ export function createTileGlow(scene) {
       }
     },
     /** For tests / stats. */
+    get forks() {
+      return S.fork.length;
+    },
     get reach() {
       return S.tiles.map((r) => ({ id: r.tile.id, steps: r.steps }));
     },
     dispose() {
-      for (const m of [mesh, arrow, beam, ring]) {
+      forks.dispose();
+      for (const m of [mesh, arrow, forks, beam, ring]) {
         m.removeFromParent();
         m.geometry.dispose();
         m.material.dispose();

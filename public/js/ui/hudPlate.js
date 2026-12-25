@@ -35,7 +35,7 @@ export function moneyHtml(n, { cls = '' } = {}) {
 /** What the white pill of the plate says: job (icon · name · ★) > school enrolled > era role. */
 export function plateRole(character, { room = null, meta = null } = {}) {
   const jb = jobBadge(character, meta?.jobs);
-  if (jb) return { text: jb.name, icon: jb.icon, stars: jb.stars, kind: jb.partTime ? 'part' : 'job' };
+  if (jb) return { text: jb.name, icon: jb.icon, stars: jb.stars, rank: jb.rank, kind: jb.partTime ? 'part' : 'job' };
   if (character?.school) return { text: character.school.tier === 'elite' ? '명문대생' : '대학생', icon: '🎓', stars: '', kind: 'school' };
   const eraId = character?.era ?? room?.board?.eras?.[room?.eraIndex ?? 0]?.id ?? null;
   const edu = educationLabel(character?.education);
@@ -70,7 +70,7 @@ export function plateHtml(character, { room = null, meta = null, color = null, c
     : '';
   return `<div class="plate${compact ? ' compact' : ''}" style="${styleOf(color)}" data-char="${esc(character.id ?? '')}">
     <span class="plate-face">${portraitHtml(character, { size: compact ? 52 : 76 })}</span>
-    <span class="plate-band"><b class="plate-name">${nameHtml(character.name)}</b>${role.text ? `<span class="plate-role k-${role.kind}">${roleIcon}<span>${esc(role.text)}</span>${role.stars ? `<u>${esc(role.stars)}</u>` : ''}</span>` : ''}</span>
+    <span class="plate-band"><b class="plate-name">${nameHtml(character.name)}</b>${role.text ? `<span class="plate-role k-${role.kind}">${roleIcon}<span>${esc(role.text)}</span>${role.stars ? `<u>${compact ? `★${role.rank}` : esc(role.stars)}</u>` : ''}</span>` : ''}</span>
     <span class="plate-row"><span class="plate-stats">${stats}</span><span class="plate-cash${character.debt > 0 ? ' debt' : ''}">${character.debt > 0 && !(character.money > 0) ? `<em>빚</em>${moneyHtml(character.debt)}` : `${character.debt > 0 ? `<em class="plate-debt">빚 ${esc(moneyParts(character.debt).num)}</em>` : ''}${moneyHtml(character.money)}`}</span></span>${slots}
   </div>`;
 }

@@ -7,13 +7,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pawnSpecs, pawnLook, lookKey, lineColor, charaHeight, isHumanAvatar, paintColor, bumpFactor, resolveAvatar, rosterEntry, normalizeLook } from './pawnParts.js';
-import { makeTextSprite, disposeSprite } from './sprites.js';
 
-export const PAWN_SCALE = 0.78; // CH-1 roster pawns are wider than the old human ones (big round heads)
 const HUMAN_HEIGHT = 1.6;
 const GEO_CACHE_MAX = 48;
 
-const pawnMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 const geoCache = new Map(); // look key → merged geometry (shared by identical looks; LRU)
 
 function specGeometry(s) {
@@ -249,81 +246,3 @@ export async function cloneTemplate(template, colors) {
   return obj;
 }
 
-/**
- * A board pawn. `avatar` = the look to draw (the display room's effective look `{character, props}`; any other value
- * is normalised like the 2D renderer does). `defs` = `/api/meta`.
- * @returns {{group, holder, body, tag, height, baseScale, update(avatar,name,isMe), useTemplate(t), dispose()}}
- * `group` = tile position + yaw; `holder` = hop / squash transforms (its origin is the feet, scale baseScale).
- */
-export function createPawn({ avatar: rawAvatar, defs, name, isMe = false }) {
-  let avatar = pawnLook(rawAvatar, defs);
-  const group = new THREE.Group();
-  const holder = new THREE.Group(); // hop/squash transforms live here; group = tile position
-  holder.scale.setScalar(PAWN_SCALE);
-  group.add(holder);
-  let body = new THREE.Mesh(buildPawnGeometry(avatar, defs), pawnMaterial);
-  holder.add(body);
-  let tag = null;
-  let key = '';
-  let label = '';
-  const placeTag = () => {
-    if (tag) tag.position.y = pawn.height + 0.36;
-  };
-  const pawn = {
-    group,
-    holder,
-    baseScale: PAWN_SCALE,
-    get body() {
-      return body;
-    },
-    get tag() {
-      return tag;
-    },
-    height: pawnHeight(avatar, defs) * PAWN_SCALE,
-    update(nextRaw, nextName, nextIsMe) {
-      const nextAvatar = pawnLook(nextRaw, defs);
-      const k = `${JSON.stringify(nextAvatar)}|${nextName}|${nextIsMe}`;
-      if (k === key) return;
-      const avatarChanged = key && JSON.stringify(nextAvatar) !== JSON.stringify(avatar);
-      key = k;
-      if (avatarChanged) {
-        avatar = nextAvatar;
-        pawn.height = pawnHeight(avatar, defs) * PAWN_SCALE;
-        if (body.isMesh) body.geometry = buildPawnGeometry(avatar, defs);
-      }
-      const nextLabel = `${nextIsMe ? '★ ' : ''}${nextName}|${nextIsMe}`;
-      if (tag && nextLabel === label) {
-        placeTag();
-        return;
-      }
-      label = nextLabel;
-      if (tag) {
-        group.remove(tag);
-        disposeSprite(tag);
-      }
-      tag = makeTextSprite(`${nextIsMe ? '★ ' : ''}${nextName}`, {
-        height: 0.42,
-        size: 40,
-        color: nextIsMe ? '#ffffff' : '#2d2a32',
-        bg: nextIsMe ? 'rgba(255,122,47,0.95)' : 'rgba(255,255,255,0.92)',
-        pad: 14,
-        renderOrder: 15,
-      });
-      group.add(tag);
-      placeTag();
-    },
-    async useTemplate(template) {
-      if (!template) return;
-      const obj = await cloneTemplate(template, templateColors(avatar, defs));
-      holder.remove(body);
-      body = obj;
-      holder.add(obj);
-    },
-    dispose() {
-      if (tag) disposeSprite(tag);
-      group.removeFromParent();
-    },
-  };
-  pawn.update(rawAvatar, name, isMe);
-  return pawn;
-}

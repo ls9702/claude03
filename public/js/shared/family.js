@@ -289,6 +289,7 @@ export function familySummary(character, meta) {
   const f = familyOf(character, meta);
   const parts = [];
   if (f.spouse) parts.push(`${SPOUSE_ICON} 단짝 ${f.spouse.name}${f.spouse.stars ? `(★${f.spouse.stars})` : ''}`);
+  else if (f.partner) parts.push(`${PARTNER_ICON} 단짝 후보 ${f.partner.name}`);
   if (f.children.length) {
     const g = f.children.filter((k) => k.genius).length;
     parts.push(`반려동물 ${f.children.length}마리${g ? ` (🌟 ${g})` : ''}`);

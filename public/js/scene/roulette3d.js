@@ -1,17 +1,20 @@
 // The giant roulette over the board: a white disc tilted in perspective, a rainbow ring 1–10 with fat white numerals (upright at
 // the near side, where the pointer is), tapered dark ticks, a faceted knob, rim posts and a white ball on a flexible stick whose
 // tip is flicked by every passing post. Own little scene, rendered by the board's renderer into a scissored viewport on top of the
-// board (one WebGL context, ≤ 9 draw calls, ≈ 2.6k triangles).
+// board (one WebGL context, ≤ 12 draw calls, ≈ 2.8k triangles).
 //
 //   const rl = createRoulette3D({ onTick: (speed 0..1) => {} });
 //   await rl.spin(7, { target: 7 });    // real deceleration, stops on the server's value, a small settle at the end
 //   rl.highlight(true);                 // the winning segment glows and the camera pushes in
-//   rl.setLimit({ min: 6, max: 10 });   // roulette cards: the other numbers are greyed (null = all)
+//   rl.setLimit({ min: 6, max: 10 });   // roulette cards: the segments read 6 6 7 7 8 8 9 9 10 10 (null = 1 … 10)
+//   rl.setLimit({ rush: true });        // 월급날 직행: every segment reads 월급날
+//   rl.setAim({ cell: 7, reach: [0, …], pick: 7 }); // 실력 룰렛: the segments a roll can land on stay lit, the aimed one is framed
 //   rl.setPull(0..1); rl.setAsk('돌려요!'); // pull ball + speech pill while it waits for my tap
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colored, mat4 as M } from './geo.js';
 import { ROULETTE_COLORS, FONT_IMPACT, FONT_DISPLAY, COLORS, fontsReady, mixHex } from '../shared/theme.js';
+import { wheelFaces, wheelSegment } from '../shared/roulette.js';
 import { ROULETTE_SEGMENTS, rouletteTargetAngle, rouletteRestAngle, rouletteValueAt, clamp, lerp, smoothstep } from './math.js';
 
 export { ROULETTE_COLORS };
@@ -24,13 +27,6 @@ const TOP = 0.06;
 /** Angle (screen CCW from +x) of the middle of number v on the unturned wheel: 1 starts right after the pointer (bottom). */
 const midAngle = (v) => -Math.PI / 2 + (v - 0.5) * SEG;
 const TEX = 1024;
-
-/** Is number v allowed by a roulette card limit ({min, max} | {exact})? */
-export function limitAllows(limit, v) {
-  if (!limit) return true;
-  if (Number.isFinite(limit.exact)) return v === limit.exact;
-  return v >= (limit.min ?? 1) && v <= (limit.max ?? ROULETTE_SEGMENTS);
-}
 
 /**
  * Wheel progress at spin time k ∈ [0, 1]: a short spin-up, then friction — the speed falls linearly to almost nothing, so the
@@ -47,7 +43,11 @@ export function spinProgress(k) {
   return (A + B * (1 - ((1 - q) / (1 - up)) ** (p + 1))) / (A + B);
 }
 
-function paintFace(ctx, limit) {
+/** Bill green → payday red for the 월급날 직행 wheel: every segment leads there. */
+const RUSH_COLORS = ['#e8202a', '#ff6a3d'];
+
+/** `faces` = what the ten segments read (shared/roulette.js `wheelFaces`); `rush` (월급날 직행) = 월급날 on every one. */
+function paintFace(ctx, faces, { rush = false } = {}) {
   const R = TEX / 2;
   ctx.clearRect(0, 0, TEX, TEX);
   ctx.save();
@@ -62,13 +62,12 @@ function paintFace(ctx, limit) {
   ctx.arc(0, 0, R, 0, TAU);
   ctx.fill();
   for (let v = 1; v <= ROULETTE_SEGMENTS; v++) {
-    const ok = limitAllows(limit, v);
     const a = midAngle(v);
     ctx.beginPath();
     ctx.arc(0, 0, R * RING.r1, -(a + SEG / 2) - 0.004, -(a - SEG / 2) + 0.004);
     ctx.arc(0, 0, R * RING.r0, -(a - SEG / 2) + 0.004, -(a + SEG / 2) - 0.004, true);
     ctx.closePath();
-    ctx.fillStyle = ok ? ROULETTE_COLORS[v - 1] : mixHex(mixHex(ROULETTE_COLORS[v - 1], '#8d8a94', 0.86), '#b9b7c0', 0.35);
+    ctx.fillStyle = rush ? RUSH_COLORS[v % 2] : ROULETTE_COLORS[v - 1];
     ctx.fill();
   }
   ctx.fillStyle = g;
@@ -92,13 +91,28 @@ function paintFace(ctx, limit) {
     ctx.save();
     ctx.translate(Math.cos(a) * r, -Math.sin(a) * r);
     ctx.rotate(Math.atan2(-Math.cos(a), -Math.sin(a)));
-    const px = Math.round(R * 0.29);
+    if (rush) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `400 ${Math.round(R * 0.15)}px ${FONT_DISPLAY}`;
+      ctx.fillText('월급날', 0, R * 0.055);
+      ctx.restore();
+      continue;
+    }
+    const n = faces[v - 1];
+    const marked = n === 6 || n === 9; // a turned wheel shows them upside down: the bar under them tells which way is up
+    const px = Math.round(R * (marked ? 0.255 : 0.29));
     ctx.font = `400 ${px}px ${FONT_IMPACT}`;
-    ctx.scale(v === 10 ? 0.92 : 1.06, 1);
-    const m = ctx.measureText(String(v));
+    ctx.scale(n === 10 ? 0.92 : 1.06, 1);
+    const m = ctx.measureText(String(n));
     const h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent;
-    ctx.fillStyle = limitAllows(limit, v) ? '#ffffff' : 'rgba(255,255,255,0.5)';
-    ctx.fillText(String(v), 0, h / 2);
+    const y = h / 2 - (marked ? R * 0.02 : 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(n), 0, y);
+    if (marked) {
+      ctx.beginPath();
+      ctx.roundRect(-R * 0.07, y + R * 0.024, R * 0.14, R * 0.027, R * 0.0135);
+      ctx.fill();
+    }
     ctx.restore();
   }
   ctx.restore();
@@ -212,6 +226,42 @@ function pillTexture(text) {
   return { tex, paint };
 }
 
+/** 「목표 7」 on a little flag; its pole stands on the aimed segment. */
+function flagTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+  const paint = (text) => {
+    ctx.clearRect(0, 0, 256, 192);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.strokeStyle = COLORS.dark;
+    ctx.beginPath();
+    ctx.moveTo(128, 100);
+    ctx.lineTo(128, 182);
+    ctx.lineWidth = 20;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(10, 10, 236, 100, 30);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = COLORS.dark;
+    ctx.lineWidth = 12;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 62px ${FONT_DISPLAY}`;
+    ctx.fillText(text, 128, 64, 212);
+  };
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return { tex, paint };
+}
+
 function shadowTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -260,7 +310,7 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
   faceTex.anisotropy = anisotropy;
   let limit = null;
   const repaint = () => {
-    paintFace(faceCtx, limit);
+    paintFace(faceCtx, wheelFaces(limit), { rush: !!limit?.rush });
     faceTex.needsUpdate = true;
   };
   repaint();
@@ -280,17 +330,63 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
   glow.position.y = TOP + 0.004;
   glow.visible = false;
   wheel.add(glow);
-  const aimParts = [sectorGeometry(RING.r1 - 0.028, RING.r1 + 0.004, SEG), sectorGeometry(RING.r0 - 0.004, RING.r0 + 0.028, SEG)];
-  for (const s of [-1, 1]) {
-    const g = sectorGeometry(RING.r0, RING.r1, 0.034, 1);
-    g.rotateY((s * (SEG - 0.034)) / 2);
-    aimParts.push(g);
-  }
-  const aim = new THREE.Mesh(mergeGeometries(aimParts), basic({ color: 0xfff100, side: THREE.DoubleSide }));
-  for (const g of aimParts) g.dispose();
-  aim.position.y = TOP + 0.006;
+  // … white on a dark edge, so it shows on every colour; it floats a little over the disc
+  const frame = (grow) => {
+    const w = 0.022 + grow;
+    const parts = [sectorGeometry(RING.r1 - w, RING.r1 + 0.012 + grow, SEG + grow), sectorGeometry(RING.r0 - 0.012 - grow, RING.r0 + w, SEG + grow)];
+    for (const s of [-1, 1]) {
+      const g = sectorGeometry(RING.r0, RING.r1, 0.034 + grow * 2, 1);
+      g.rotateY((s * (SEG - 0.034)) / 2);
+      parts.push(g);
+    }
+    const out = mergeGeometries(parts);
+    for (const g of parts) g.dispose();
+    return out;
+  };
+  const aim = new THREE.Group();
+  const aimEdge = new THREE.Mesh(frame(0.018), basic({ color: COLORS.dark, side: THREE.DoubleSide }));
+  const aimLine = new THREE.Mesh(frame(0), basic({ color: 0xffffff, side: THREE.DoubleSide }));
+  aimLine.position.y = 0.004;
+  aim.add(aimEdge, aimLine);
+  aim.position.y = TOP + 0.02;
   aim.visible = false;
   wheel.add(aim);
+  const flagTex = flagTexture();
+  const flag = new THREE.Sprite(new THREE.SpriteMaterial({ map: flagTex.tex, transparent: true, depthTest: false, toneMapped: false }));
+  flag.center.set(0.5, 0.05);
+  flag.scale.set(0.5, 0.375, 1);
+  flag.position.set(0, 0.02, 0.86); // (the group turns with the wheel; sector angles count from the pointer side)
+  flag.renderOrder = 6;
+  flag.visible = false;
+  aim.add(flag);
+  // while the needle moves: the segments it cannot reach are in the shade (one mesh, alpha per vertex)
+  const SHADE_N = 6;
+  const shadeGeo = mergeGeometries(Array.from({ length: ROULETTE_SEGMENTS }, (_, i) => sectorGeometry(RING.r0, RING.r1, SEG, SHADE_N).rotateY(midAngle(i + 1) + Math.PI / 2)));
+  shadeGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(shadeGeo.attributes.position.count * 4), 4));
+  const shade = new THREE.Mesh(shadeGeo, basic({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  shade.position.y = TOP + 0.003;
+  shade.visible = false;
+  wheel.add(shade);
+  /** Frame segment `cell` (1 … 10), flag text or none. */
+  function mark(cell, text = '') {
+    aim.visible = Number.isFinite(cell);
+    if (!aim.visible) return;
+    aim.rotation.y = midAngle(cell) + Math.PI / 2;
+    flag.visible = !!text;
+    if (text && flag.userData.text !== text) {
+      flag.userData.text = text;
+      flagTex.paint(text);
+      flagTex.tex.needsUpdate = true;
+    }
+  }
+  function shadeSegments(reach) {
+    shade.visible = Array.isArray(reach);
+    if (!shade.visible) return;
+    const c = shadeGeo.attributes.color;
+    const per = SHADE_N * 6;
+    for (let i = 0; i < c.count; i++) c.setXYZW(i, 0.1, 0.07, 0.14, reach[Math.floor(i / per)] > 0 ? 0 : 0.66);
+    c.needsUpdate = true;
+  }
 
   // pull ball + stick + small tip ball at the pointer
   const BALL = { x: 0.1, y: 0.02, z: 1.4, r: 0.145 };
@@ -308,7 +404,7 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
   S.lastPost = Math.floor(S.angle / SEG);
   wheel.rotation.y = -S.angle;
 
-  fontsReady({ text: '0123456789돌려요! ' }).then(() => {
+  fontsReady({ text: '0123456789돌려요!월급날목표 ' }).then(() => {
     if (S.disposed) return;
     repaint();
     if (pill.tex) {
@@ -396,12 +492,18 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
     get angle() {
       return S.angle;
     },
-    /** Grey the numbers a roulette card rules out: {min, max} | {exact} | null. */
+    /** A roulette card prints its numbers on the segments: {min, max} | {exact} | null (the usual 1 … 10). */
     setLimit(next) {
-      const norm = next && (Number.isFinite(next.exact) || (next.min ?? 1) > 1 || (next.max ?? ROULETTE_SEGMENTS) < ROULETTE_SEGMENTS) ? { min: next.min, max: next.max, exact: next.exact } : null;
+      const norm = next?.rush ? { rush: true } : next && (Number.isFinite(next.exact) || (next.min ?? 1) > 1 || (next.max ?? ROULETTE_SEGMENTS) < ROULETTE_SEGMENTS) ? { min: next.min, max: next.max, exact: next.exact } : null;
       if (JSON.stringify(norm) === JSON.stringify(limit)) return;
       limit = norm;
       repaint();
+    },
+    /** The aim panel is open: what it points at (rouletteStage.setAim); null = closed. No 「돌려요!」 meanwhile. */
+    setAim(next) {
+      S.aiming = !!next;
+      mark(next?.cell ?? null, next?.pick ? `목표 ${next.pick}` : '');
+      shadeSegments(next?.reach);
     },
     /** The wheel waits for my pull: speech pill beside the ball (null = off). */
     setAsk(text) {
@@ -426,6 +528,7 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
       S.hotWanted = !!on;
       if (on) glow.rotation.y = midAngle(rouletteValueAt(S.angle)) + Math.PI / 2;
       if (on) S.waiting = false;
+      else if (!S.aiming) mark(null); // the next roulette: last time's 「목표 7」 is history
     },
     /** Spin to `value`; resolves when the wheel stops (at once when instant). */
     spin(value, { instant = false, duration = 2.5, turns = 4, target = null } = {}) {
@@ -433,9 +536,11 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
       S.settle = null;
       S.hotWanted = false;
       S.waiting = false;
-      aim.visible = Number.isFinite(target);
-      if (aim.visible) aim.rotation.y = midAngle(target) + Math.PI / 2;
-      const to = rouletteTargetAngle(S.angle, value, turns, Math.random() * 1.7 - 0.85);
+      S.aiming = false;
+      shadeSegments(null);
+      mark(Number.isFinite(target) ? wheelSegment(target, limit) : null, `목표 ${target}`);
+      // (a segment that shows the number: the aimed one when it was hit)
+      const to = rouletteTargetAngle(S.angle, wheelSegment(value, limit, aim.visible && target === value ? 0 : Math.random()), turns, Math.random() * 1.7 - 0.85);
       if (instant) {
         setAngle(to);
         S.lastPost = Math.floor(S.angle / SEG);
@@ -488,7 +593,7 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
       // ball pull follows with a snappy spring
       S.pullV += ((pullWanted - S.pullShown) * 380 - S.pullV * 22) * dt;
       S.pullShown = clamp(S.pullShown + S.pullV * dt, -0.6, 1.15);
-      const idle = !an && S.waiting;
+      const idle = !an && S.waiting && !S.aiming;
       const nudge = idle && !still ? Math.max(0, Math.sin(S.t * 2.6)) : 0;
       if (idle && S.pull < 0.02) S.pullShown = lerp(S.pullShown, nudge * 0.42, 1 - Math.exp(-dt * 14));
       root.rotation.x = idle && !still ? Math.sin(S.t * 1.7) * 0.012 : 0;
@@ -501,7 +606,7 @@ export function createRoulette3D({ onTick = null, anisotropy = 4 } = {}) {
       glow.material.opacity = S.hot * (0.26 + 0.24 * Math.sin(S.t * 11));
       placeCamera();
       if (pill.mesh) {
-        pill.k += ((S.waiting ? 1 : 0) - pill.k) * (1 - Math.exp(-dt * 14));
+        pill.k += ((S.waiting && !S.aiming ? 1 : 0) - pill.k) * (1 - Math.exp(-dt * 14));
         pill.mesh.visible = pill.k > 0.02;
         const s = 0.62 * pill.k * (still ? 1 : 1 + 0.05 * Math.sin(S.t * 5.2));
         pill.mesh.scale.set(s, (s * 200) / 512, 1);
