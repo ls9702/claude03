@@ -1509,8 +1509,15 @@ function resolveLook(look, meta) {
   return { kind: 'character', info, ft: featuresOf(n.character, info.ears, raw?.features), anchors: info.anchors ?? scaledAnchors(info.size), look: n };
 }
 
-/** viewBox of a crop for a figure geometry. */
-function cropBox(crop, g, kind, petBox) {
+/** Square crop grown upwards (≤ 20 %) so that tall ears (`top` = the drawing's highest point) aren't cut off. */
+function withEars({ x, y, w, h }, top) {
+  if (!Number.isFinite(top) || top - 12 >= y) return { x, y, w, h };
+  const side = Math.min(h * 1.2, y + h - (top - 12));
+  return { x: x - (side - w) / 2, y: y + h - side, w: side, h: side };
+}
+
+/** viewBox of a crop for a figure geometry (`artTop` = top of a drawn figure incl. its ears). */
+export function cropBox(crop, g, kind, petBox, artTop = NaN) {
   if (typeof crop === 'object' && crop && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(crop[k]))) return crop;
   if (crop === 'full') return FULL_VIEW;
   if (kind === 'pet') {
@@ -1521,7 +1528,7 @@ function cropBox(crop, g, kind, petBox) {
   }
   if (crop === 'fit') {
     // the figure with room for hats / tall ears and side items (tails, wings, hand props)
-    const top = g.top - g.H * 0.42;
+    const top = Math.min(g.top - g.H * 0.42, Number.isFinite(artTop) ? artTop - 24 : Infinity);
     return { x: CX - g.rx * 1.6, y: top, w: g.rx * 3.2, h: F + 40 - top };
   }
   if (crop === 'head') {
@@ -1533,12 +1540,12 @@ function cropBox(crop, g, kind, petBox) {
   if (crop === 'bust') {
     const side = g.rx * 2.8;
     const cy = g.cy + g.H * 0.12;
-    return { x: CX - side / 2, y: cy - side / 2, w: side, h: side };
+    return withEars({ x: CX - side / 2, y: cy - side / 2, w: side, h: side }, artTop);
   }
   // face
   const side = g.rx * 2.42;
   const cy = g.cy - g.H * 0.04;
-  return { x: CX - side / 2, y: cy - side / 2, w: side, h: side };
+  return withEars({ x: CX - side / 2, y: cy - side / 2, w: side, h: side }, artTop);
 }
 
 /**
@@ -1560,7 +1567,7 @@ export function charaSvg(look, opts = {}) {
   let pet = null;
   const C0 = colorsFor(r.info, 10);
   if (isPet) pet = petSvg(r.look.pet, C0, r.ft, expression);
-  const vb = cropBox(crop, g, r.kind, isPet && artFig && raster.bbox ? raster.bbox : pet?.box);
+  const vb = cropBox(crop, g, r.kind, isPet && artFig && raster.bbox ? raster.bbox : pet?.box, artFig ? raster.bbox?.y : NaN);
   const px = Math.max(8, Number(size) || 96);
   const lw = clamp((Math.max(vb.w, vb.h) / px) * 1.15, 8, 40);
   const C = colorsFor(r.info, lw);

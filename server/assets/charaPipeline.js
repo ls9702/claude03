@@ -12,7 +12,9 @@
 //   extractArms(base, body)             base − noarms diff → both arms in one layer + pivots (shoulder joints) + hand tips
 //   extractOverlay(edit, base, {box})   edit − base diff inside a box (registered ±4 px, opened, dilated, holes filled):
 //                                       the edit's own pixels, so they cover the old eyes / mouth; + changed-pixel stats
-//   measureAnchors(raw, {arms})         head top / eye line / chin / hands / back → prop anchors in logical coordinates
+//   ownFamily(raw)                     placement of a character by its OWN drawing (head top between the ears → y 420, feet → y 1303)
+//   measureAnchors(raw)                 head top / eye line / mouth / chin / hands / back → prop anchors in logical
+//                                       coordinates (the head inside a mane, sleepy eyes instead of the blush hatches)
 //   normalizeSheet(raw, {grid, targetHeight})  2×2 sheet → frames keyed, uniformly scaled (median frame height = the
 //                                       character's base height), feet bottom-aligned on y 1303, centred — every cell is the
 //                                       whole logical canvas, so a frame drops in for the base figure
@@ -30,6 +32,8 @@ export const SHEET_RES = 0.5;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const r1 = (v) => Math.round(v * 10) / 10;
 const r4 = (v) => Math.round(v * 10000) / 10000;
+/** [r, g, b] → '#rrggbb' */
+export const hex = (c) => `#${c.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('')}`;
 
 function hueSat(r, g, b) {
   const mx = Math.max(r, g, b);
@@ -149,6 +153,40 @@ export function figureStats(raw, thr = 128) {
  */
 export function familyFrom(stats, w, h, canvas = CANVAS) {
   return { unit: r4(((canvas.feetY - canvas.headTop) * h) / stats.height), cx: r4((stats.cx - w / 2) / h), feet: r4(stats.feetY / h) };
+}
+
+/** First opaque row of a figure on its centre line (a band around the feet centre) = the head top between the ears. */
+export function headTopRow(raw, stats = figureStats(raw)) {
+  if (!stats) return null;
+  const { data, w } = raw;
+  const { bbox } = stats;
+  const band = Math.max(2, Math.round(bbox.width * 0.04));
+  const tops = [];
+  for (let x = Math.max(0, Math.round(stats.cx - band)); x <= Math.min(w - 1, Math.round(stats.cx + band)); x++) {
+    for (let y = bbox.top; y <= bbox.bottom; y++) {
+      if (data[(y * w + x) * 4 + 3] > 128) {
+        tops.push(y);
+        break;
+      }
+    }
+  }
+  tops.sort((a, b) => a - b);
+  return tops.length ? tops[tops.length >> 1] : bbox.top;
+}
+
+/**
+ * Placement of a base by its own drawing (characters drawn from their own reference picture have their own proportions):
+ * head top between the ears → CANVAS.headTop, feet → CANVAS.feetY, feet centre → CANVAS.cx; smaller only when long ears or
+ * a big tail would leave the canvas. Same shape as `familyFrom`.
+ */
+export function ownFamily(raw, canvas = CANVAS, { margin = 16 } = {}) {
+  const st = figureStats(raw);
+  if (!st) return null;
+  const top = headTopRow(raw, st);
+  let k = (canvas.feetY - canvas.headTop) / Math.max(1, st.feetY - top);
+  k = Math.min(k, (canvas.feetY - margin) / Math.max(1, st.feetY - st.bbox.top));
+  k = Math.min(k, (canvas.w / 2 - margin) / Math.max(1, st.cx - st.bbox.left, st.bbox.right - st.cx));
+  return { unit: r4(k * raw.h), cx: r4((st.cx - raw.w / 2) / raw.h), feet: r4(st.feetY / raw.h) };
 }
 
 /**
@@ -500,13 +538,119 @@ export function extractOverlay(edit, base, { box = null, thr = 56, open = 1, gro
 
 // ---------- anchors ----------
 
+/** Proportions of the shared reference face, in eye distances (the delivered figures: 215 units apart on the canvas). */
+export const FACE_RATIO = Object.freeze({ half: 1.598, top: 1.21, chin: 0.99, mouth: 0.376 });
+
 /**
- * Prop anchors measured on a placed base figure (+ the arms layer when known), in LOGICAL canvas units (÷ res):
- * head = head top on the centre line (between the ears), face = eye line, neck = chin (narrowest row under the widest
- * head row), handL / handR = arm tips, back = middle of the body; plus `eyes`, `headBox` and the figure `bbox`.
+ * Outline colour of a figure: the median of the darkest pixel of every short walk from the silhouette inwards (the outline
+ * is 7–8 px of flat ink) → [r, g, b].
  */
-export function measureAnchors(raw, { res = CHARA_RES, arms = null, hands = null } = {}) {
+export function sampleLine(raw) {
+  const { data, w } = raw;
+  const st = figureStats(raw);
+  if (!st) return null;
+  const { bbox } = st;
+  const cols = [];
+  const depth = Math.max(3, Math.round(bbox.height * 0.014));
+  for (let y = bbox.top + 2; y <= bbox.bottom - 2; y += Math.max(1, Math.round(bbox.height / 160))) {
+    for (const dir of [1, -1]) {
+      let x = dir > 0 ? bbox.left : bbox.right;
+      while (x >= bbox.left && x <= bbox.right && data[(y * w + x) * 4 + 3] < 250) x += dir;
+      let best = null;
+      for (let k = 1; k <= depth; k++) {
+        const i = (y * w + x + dir * k) * 4;
+        if (data[i + 3] < 250) break;
+        const l = data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+        if (!best || l < best.l) best = { l, c: [data[i], data[i + 1], data[i + 2]] };
+      }
+      if (best) cols.push(best.c);
+    }
+  }
+  if (!cols.length) return null;
+  return [0, 1, 2].map((k) => cols.map((c) => c[k]).sort((a, b) => a - b)[cols.length >> 1]);
+}
+
+/** Mask of the ink pixels (outline, eyes, brows, mouth, hatches): close to the outline colour or darker than it. */
+export function inkMask(raw, line, { near = 38, y0 = 0, y1 = raw.h } = {}) {
   const { data, w, h } = raw;
+  const out = new Uint8Array(w * h);
+  const dark = line[0] * 0.3 + line[1] * 0.59 + line[2] * 0.11 + 4;
+  for (let p = y0 * w; p < y1 * w; p++) {
+    const i = p * 4;
+    if (data[i + 3] < 200) continue;
+    const d = Math.sqrt((data[i] - line[0]) ** 2 + (data[i + 1] - line[1]) ** 2 + (data[i + 2] - line[2]) ** 2);
+    if (d < near || data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11 < dark) out[p] = 1;
+  }
+  return out;
+}
+
+/**
+ * Free-standing ink drawings of the face (nothing that touches the silhouette outline: caps, masks and manes hang on it):
+ * components with their holes filled → [{id, minX.., area (filled), ink, cx, cy (centre of the box), w, h, solid}].
+ */
+export function faceInk(raw, line, { y0, y1 }) {
+  const { data, w, h } = raw;
+  const ink = inkMask(raw, line, { y0, y1 });
+  const { labels, comps } = components(ink, w, h);
+  const touching = new Set();
+  for (let y = y0; y < y1; y++) {
+    for (let x = 0; x < w; x++) {
+      const id = labels[y * w + x];
+      if (!id || touching.has(id)) continue;
+      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h || data[(yy * w + xx) * 4 + 3] < 128) touching.add(id);
+      }
+    }
+  }
+  const list = comps
+    .filter((c) => !touching.has(c.id) && c.maxY < y1 - 1 && c.area >= 6)
+    .map((c) => {
+      const bw = c.maxX - c.minX + 1;
+      const bh = c.maxY - c.minY + 1;
+      // filled area (the highlights of an eye are holes of its disc)
+      const sub = new Uint8Array(bw * bh);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (labels[(c.minY + y) * w + c.minX + x] === c.id) sub[y * bw + x] = 1;
+      const padded = new Uint8Array((bw + 2) * (bh + 2));
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) padded[(y + 1) * (bw + 2) + x + 1] = sub[y * bw + x];
+      const full = fillHoles(padded, bw + 2, bh + 2);
+      let area = 0;
+      for (const v of full) area += v;
+      return { ...c, ink: c.area, area, w: bw, h: bh, cx: (c.minX + c.maxX + 1) / 2, cy: (c.minY + c.maxY + 1) / 2, solid: area / (bw * bh) };
+    });
+  return { labels, list };
+}
+
+/** The eyes among the free drawings: a mirrored pair, at least as wide as tall (never the blush hatches), the heaviest one. */
+function findEyes(list, { cx, headW, figH }) {
+  let best = null;
+  for (const a of list) {
+    if (a.cx >= cx || a.w / a.h < 0.75) continue;
+    for (const b of list) {
+      if (b.cx <= cx || b.w / b.h < 0.75) continue;
+      const ratio = Math.min(a.area, b.area) / Math.max(a.area, b.area);
+      const gap = b.cx - a.cx;
+      if (ratio < 0.6 || Math.abs(a.cy - b.cy) > figH * 0.03 || Math.abs((a.cx + b.cx) / 2 - cx) > headW * 0.06) continue;
+      if (gap < headW * 0.12 || gap > headW * 0.62) continue;
+      const score = (a.area + b.area) * Math.min(a.solid, b.solid);
+      if (!best || score > best.score) best = { score, a, b };
+    }
+  }
+  return best;
+}
+
+/**
+ * Prop anchors measured on a placed base figure, in LOGICAL canvas units (÷ res): head = head top on the centre line
+ * (between the ears), face = eye line, neck = chin (the notch over the arms), handL / handR = middle of the paws, back =
+ * middle of the body; plus `eyes` (centres; sleepy strokes count, blush hatches don't), `eyeKind` disc | narrow, `mouth`
+ * (where the ω meets), `headBox` (the drawn head, not a mane or ears around it), `line` (ink colour) and the `bbox`.
+ *
+ * The silhouette alone misleads when something surrounds the head (a mane): the eyes give the size of the face, and the
+ * head outline is the ink line closest to where that face's head ends (FACE_RATIO, ± 16 %).
+ */
+export function measureAnchors(raw, { res = CHARA_RES, hands = null } = {}) {
+  const { data, w } = raw;
   const A = (x, y) => data[(y * w + x) * 4 + 3] > 128;
   const st = figureStats(raw);
   if (!st) return null;
@@ -524,7 +668,7 @@ export function measureAnchors(raw, { res = CHARA_RES, arms = null, hands = null
     }
   }
   tops.sort((a, b) => a - b);
-  const headTop = tops.length ? tops[tops.length >> 1] : bbox.top;
+  let headTop = tops.length ? tops[tops.length >> 1] : bbox.top;
   // width profile (silhouette span) per row
   const span = (y) => {
     let l = -1;
@@ -554,63 +698,91 @@ export function measureAnchors(raw, { res = CHARA_RES, arms = null, hands = null
       neck = { y, w: s.w };
     } else if (s.w > minW * 1.18 && minW < wide.w * 0.97) break;
   }
-  // eyes: the two largest solid dark blobs inside the face (not touching the silhouette outline) between the head top
-  // and the chin — the eyes are only a little darker than the warm-grey outline, so the outline is excluded by contact
-  const luma = (i) => data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
-  let darkest = 255;
-  for (let y = headTop; y < neck.y; y++) for (let x = wide.l; x <= wide.r; x++) if (data[(y * w + x) * 4 + 3] > 200) darkest = Math.min(darkest, luma((y * w + x) * 4));
-  const thrL = Math.min(135, darkest + 45);
-  const dark = new Uint8Array(w * h);
-  for (let y = headTop; y < neck.y; y++) {
-    for (let x = wide.l; x <= wide.r; x++) {
-      const i = (y * w + x) * 4;
-      if (data[i + 3] > 200 && luma(i) < thrL) dark[y * w + x] = 1;
+  const line = sampleLine(raw) ?? [122, 104, 104];
+  const { list } = faceInk(raw, line, { y0: headTop, y1: Math.round(headTop + figH * 0.62) });
+  const pair = findEyes(list, { cx, headW: wide.w, figH });
+  const eyes = pair ? [[pair.a.cx, pair.a.cy], [pair.b.cx, pair.b.cy]] : null;
+  const eyeKind = pair ? (pair.a.w / pair.a.h > 1.5 ? 'narrow' : 'disc') : null;
+  const faceY = eyes ? (eyes[0][1] + eyes[1][1]) / 2 : headTop + (neck.y - headTop) * 0.5;
+  let mouth = null;
+  if (eyes) {
+    const gap = eyes[1][0] - eyes[0][0];
+    const mid = (eyes[0][0] + eyes[1][0]) / 2;
+    const ink = inkMask(raw, line, { y0: bbox.top, y1: bbox.bottom });
+    const near = (v, want, tol) => Math.abs(v - want) <= want * tol;
+    // ends of the ink runs along a ray (the outer edge of an outline), the silhouette itself included
+    const walk = (x, y, dx, dy, max) => {
+      const ends = [];
+      let on = false;
+      for (let k = 0; k <= max; k++) {
+        const xx = Math.round(x + dx * k);
+        const yy = Math.round(y + dy * k);
+        const solid = xx >= 0 && yy >= 0 && xx < w && yy < raw.h && A(xx, yy);
+        const v = solid && ink[yy * w + xx] === 1;
+        if (on && !v) ends.push(k);
+        on = v;
+        if (!solid) break;
+      }
+      return ends;
+    };
+    const closest = (ends, want) => ends.filter((k) => near(k, want, 0.16)).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? null;
+    // (rows where a mane's own lines run into the head outline read too wide → the upper quartile, not the maximum)
+    const rows = [];
+    for (let y = Math.round(faceY - gap * 0.1); y <= faceY + gap * 0.5; y++) {
+      const l = closest(walk(mid, y, -1, 0, gap * 2.6), gap * FACE_RATIO.half);
+      const r = closest(walk(mid, y, 1, 0, gap * 2.6), gap * FACE_RATIO.half);
+      if (l && r) rows.push({ l, r, y });
     }
-  }
-  const { labels: dl, comps } = components(dark, w, h);
-  const touching = new Set();
-  for (let y = headTop; y < neck.y; y++) {
-    for (let x = wide.l; x <= wide.r; x++) {
-      const id = dl[y * w + x];
-      if (!id || touching.has(id)) continue;
-      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) {
-        const xx = x + dx;
-        const yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= w || yy >= h || data[(yy * w + xx) * 4 + 3] < 128) touching.add(id);
+    const half = rows.sort((p, q) => p.l + p.r - q.l - q.r)[Math.floor(rows.length * 0.75)] ?? null;
+    if (half) wide = { y: half.y, l: mid - half.l, r: mid + half.r - 1, w: half.l + half.r };
+    const up = closest(walk(Math.round(cx), Math.round(faceY), 0, -1, gap * 2), gap * FACE_RATIO.top);
+    if (up) headTop = Math.round(faceY - up + 1);
+    const chin = faceY + gap * FACE_RATIO.chin;
+    if (Math.abs(neck.y - chin) > gap * 0.16 && half) neck = { y: Math.round(chin), w: wide.w };
+    // the ω / beak: the biggest free drawing on the centre line under the eyes; the two halves meet near its bottom
+    const m = list
+      .filter((c) => Math.abs(c.cx - mid) < gap * 0.12 && c.cy > faceY + gap * 0.08 && c.cy < neck.y && c.w > gap * 0.2)
+      .sort((a, b) => b.area - a.area)[0];
+    mouth = [mid + (cx - mid) * 0.5, faceY + gap * FACE_RATIO.mouth];
+    if (m) {
+      const x0 = Math.round(m.cx);
+      let low = null;
+      for (let y = m.minY; y <= m.maxY; y++) if (ink[y * w + x0]) low = y;
+        else if (low != null && y - low > 2) break;
+      if (low != null) {
+        const y = low - gap * 0.023;
+        const off = (y - mouth[1]) / gap;
+        mouth = [m.cx, off > -0.12 && off < 0.05 ? y : mouth[1]]; // (an open mouth runs further down)
       }
     }
   }
-  const minEye = Math.max(6, wide.w * wide.w * 0.0004);
-  const blobs = comps
-    .filter((c) => !touching.has(c.id) && c.area >= minEye && c.maxY - c.minY < figH * 0.2)
-    .filter((c) => {
-      const bw = c.maxX - c.minX + 1;
-      const bh = c.maxY - c.minY + 1;
-      return c.area / (bw * bh) > 0.45 && bw / bh > 0.4 && bw / bh < 2.5;
-    })
-    .sort((a, b) => b.area - a.area);
-  const eL = blobs.find((c) => c.cx < cx);
-  const eR = blobs.find((c) => c.cx >= cx);
-  const eyes = eL && eR && Math.abs(eL.cy - eR.cy) < figH * 0.06 ? [[eL.cx, eL.cy], [eR.cx, eR.cy]] : null;
-  const faceY = eyes ? (eyes[0][1] + eyes[1][1]) / 2 : headTop + (neck.y - headTop) * 0.5;
-  // hands: arm tips (from the arms layer) else the outermost silhouette points between the chin and mid-body
+  // hands: the outermost point of the arms (a band under the chin: a mane or a scarf ends above it), moved to the middle
+  // of the paw (its round tip has a radius of ≈ 0.135 eye distances)
   let hl = hands?.handL ?? null;
   let hr = hands?.handR ?? null;
   if (!hl || !hr) {
-    let lo = { x: cx, y: neck.y };
-    let hi = { x: cx, y: neck.y };
-    for (let y = neck.y; y <= neck.y + (bbox.bottom - neck.y) * 0.5; y++) {
-      const s = span(y);
-      if (!s) continue;
-      if (s.l < lo.x) lo = { x: s.l, y };
-      if (s.r > hi.x) hi = { x: s.r, y };
-    }
-    hl ??= [lo.x + (cx - lo.x) * 0.12, lo.y];
-    hr ??= [hi.x - (hi.x - cx) * 0.12, hi.y];
+    const scan = (y0, y1) => {
+      let lo = { x: cx, y: neck.y };
+      let hi = { x: cx, y: neck.y };
+      for (let y = Math.round(y0); y <= y1; y++) {
+        const s = span(y);
+        if (!s) continue;
+        if (s.l < lo.x) lo = { x: s.l, y, y2: y };
+        else if (s.l === lo.x) lo.y2 = y;
+        if (s.r > hi.x) hi = { x: s.r, y, y2: y };
+        else if (s.r === hi.x) hi.y2 = y;
+      }
+      return { lo, hi };
+    };
+    const gap = eyes ? eyes[1][0] - eyes[0][0] : null;
+    let { lo, hi } = gap ? scan(neck.y + gap * 0.25, neck.y + gap * 0.62) : scan(neck.y, neck.y + (bbox.bottom - neck.y) * 0.5);
+    if (gap && (cx - lo.x) + (hi.x - cx) < wide.w * 0.8) ({ lo, hi } = scan(neck.y, neck.y + (bbox.bottom - neck.y) * 0.5));
+    const r = gap ? gap * 0.135 : (hi.x - lo.x) * 0.04;
+    hl ??= [lo.x + r, (lo.y + (lo.y2 ?? lo.y)) / 2];
+    hr ??= [hi.x - r, (hi.y + (hi.y2 ?? hi.y)) / 2];
   }
   const L = (v) => r1(v / res);
   const P = ([x, y]) => [L(x), L(y)];
-  void arms;
   return {
     head: [L(cx), L(headTop)],
     face: [L(cx), L(faceY)],
@@ -619,6 +791,9 @@ export function measureAnchors(raw, { res = CHARA_RES, arms = null, hands = null
     handR: P(hr),
     back: [L(cx), L((neck.y + bbox.bottom) / 2)],
     eyes: eyes ? eyes.map(P) : null,
+    ...(eyeKind ? { eyeKind } : {}),
+    ...(mouth ? { mouth: P(mouth) } : {}),
+    line: hex(line),
     headBox: { left: L(wide.l), right: L(wide.r + 1), top: L(headTop), bottom: L(neck.y), wideY: L(wide.y) },
     bbox: { x: L(bbox.left), y: L(bbox.top), w: L(bbox.width), h: L(bbox.height) },
   };

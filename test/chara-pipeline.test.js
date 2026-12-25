@@ -19,6 +19,7 @@ import {
   measureAnchors,
   normalizeProp,
   normalizeSheet,
+  ownFamily,
   placeOnCanvas,
   rawOf,
   shiftRaw,
@@ -27,8 +28,9 @@ import {
 import { MANIFEST_PATH, getItem, loadManifest, validateItem, validateManifest } from '../server/assets/manifest.js';
 import { charaItems, loadRequests, unmappedRequests, upsertCharaItems } from '../scripts/gen-chara-manifest.js';
 import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
+import { differentDrawing } from '../scripts/import-chara.js';
 import { setAssetIndex } from '../public/js/assets.js';
-import { charaSvg, rasterParts } from '../public/js/ui/chara.js';
+import { charaSvg, cropBox, rasterParts } from '../public/js/ui/chara.js';
 import { sheetDef, spriteDuration, spriteFrame } from '../public/js/ui/rig.js';
 import { mcOverlays, mcTalkMs, overlayStyle } from '../public/js/ui/mc.js';
 import { tempDir } from './helpers.js';
@@ -171,6 +173,63 @@ test('placement: one family transform (head-top → y 420, feet → y 1303, cent
   // crop: stored at its content with the logical rect
   const c = cropToContent(placed);
   assert.ok(c.raw.w < placed.w && c.rect[0] > 0 && c.rect[2] === c.raw.w);
+});
+
+/** A character with its own proportions: a huge flat head on a tiny body, optionally a mane / long ears / sleepy eyes. */
+const mochi = ({ mane = false, ears = false, sleepy = false } = {}) =>
+  svgPng(
+    300,
+    400,
+    `${mane ? `<circle cx="150" cy="190" r="118" fill="#f58a2c" ${LINE}/>` : ''}
+     ${ears ? `<ellipse cx="115" cy="70" rx="16" ry="62" fill="#fbf0c0" ${LINE}/><ellipse cx="185" cy="70" rx="16" ry="62" fill="#fbf0c0" ${LINE}/>` : ''}
+     <ellipse cx="150" cy="300" rx="50" ry="48" fill="#f4c860" ${LINE}/>
+     <ellipse cx="150" cy="190" rx="96" ry="76" fill="#f4c860" ${LINE}/>
+     <ellipse cx="85" cy="215" rx="18" ry="11" fill="#f7b0b0"/><ellipse cx="215" cy="215" rx="18" ry="11" fill="#f7b0b0"/>
+     ${[76, 84, 92, 206, 214, 222].map((x) => `<path d="M${x} 220 l4 -10" stroke="#7a6868" stroke-width="2.5"/>`).join('')}
+     ${sleepy ? '<path d="M108 192 q12 -6 24 0" fill="none" stroke="#7a6868" stroke-width="5"/><path d="M168 192 q12 -6 24 0" fill="none" stroke="#7a6868" stroke-width="5"/>' : '<circle cx="120" cy="190" r="9" fill="#2a2020"/><circle cx="180" cy="190" r="9" fill="#2a2020"/>'}
+     <path d="M142 212 q8 6 16 0" fill="none" stroke="#7a6868" stroke-width="3"/>`,
+  );
+
+test('own placement: a character with other proportions is scaled by its own head top and feet; long ears stay on the canvas', async () => {
+  const res = 0.5;
+  for (const opts of [{}, { ears: true }]) {
+    const k = keyBackdrop(await rawOf(await mochi(opts)));
+    const fam = ownFamily(k);
+    const placed = await placeOnCanvas(k, transformFor(fam, k.w, k.h, figureStats(k)), { res });
+    const st = figureStats(placed);
+    const an = measureAnchors(placed, { res });
+    assert.ok(Math.abs(st.feetY / res - CANVAS.feetY) <= 4, `feet ${st.feetY / res}`);
+    assert.ok(Math.abs(st.cx / res - CANVAS.cx) <= 4);
+    assert.ok(st.bbox.top > 0 && st.bbox.left > 0 && st.bbox.right < placed.w - 1, 'nothing cut off');
+    if (!opts.ears) assert.ok(Math.abs(an.head[1] - CANVAS.headTop) <= 6, `head ${an.head[1]}`);
+    else assert.ok(an.head[1] > an.bbox.y + 60, 'the head top is between the ears');
+  }
+});
+
+test('anchors: sleepy eyes are found (not the blush strokes), a mane does not push the chin down to the feet', async () => {
+  const res = 0.5;
+  const measure = async (o) => {
+    const k = keyBackdrop(await rawOf(await mochi(o)));
+    return measureAnchors(await placeOnCanvas(k, transformFor(ownFamily(k), k.w, k.h, figureStats(k)), { res }), { res });
+  };
+  const plain = await measure({});
+  assert.equal(plain.eyeKind, 'disc');
+  const sleepy = await measure({ sleepy: true });
+  assert.equal(sleepy.eyeKind, 'narrow');
+  assert.ok(Math.abs(sleepy.eyes[0][0] - plain.eyes[0][0]) < 12 && Math.abs(sleepy.eyes[0][1] - plain.eyes[0][1]) < 14, JSON.stringify(sleepy.eyes));
+  const mane = await measure({ mane: true });
+  const part = (a) => (a.neck[1] - a.face[1]) / (a.eyes[1][0] - a.eyes[0][0]);
+  assert.ok(mane.eyes && part(mane) < 1.6, `chin ${part(mane).toFixed(2)} eye distances under the eyes`);
+});
+
+test('crops: portraits grow upwards for tall ears instead of cutting them', () => {
+  const g = { rx: 340, H: 500, cy: 670, top: 420 };
+  const flat = cropBox('face', g, 'character', null, 400);
+  const tall = cropBox('face', g, 'character', null, 170);
+  assert.deepEqual(flat, cropBox('face', g, 'character', null));
+  assert.ok(tall.y <= 170 && tall.w === tall.h && tall.w <= flat.w * 1.2 + 0.01);
+  assert.ok(cropBox('fit', g, 'character', null, 100).y < 100 && cropBox('fit', g, 'character', null).y > 200);
+  assert.ok(Math.abs(tall.y + tall.h - (flat.y + flat.h)) < 0.01 && Math.abs(tall.x + tall.w / 2 - 512) < 0.01);
 });
 
 // ---------- arms / overlays ----------
@@ -371,6 +430,50 @@ test('import: characters (aliases, takes, placement, arms, overlay vs swap, shee
   } finally {
     await t.cleanup();
   }
+});
+
+test('import: a redrawn base retires the parts cut from the old drawing; the same drawing again keeps them', async () => {
+  const t = await tempDir();
+  try {
+    const ids = ['ch-chiikawa-base', 'ch-chiikawa-body', 'ch-chiikawa-arms', 'ch-chiikawa-eyes-closed'];
+    const src = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+    src.items = src.items.filter((i) => ids.includes(i.id)).map(({ accepted, ...i }) => ({ ...i, refs: i.refs.filter((r) => ids.includes(r)), status: 'todo' }));
+    const manifestPath = path.join(t.dir, 'manifest.json');
+    await writeFile(manifestPath, JSON.stringify(src));
+    const outputDir = path.join(t.dir, 'out');
+    const deliver = async (files) => {
+      const inbox = path.join(t.dir, 'inbox');
+      await mkdir(inbox, { recursive: true });
+      for (const [name, buf] of Object.entries(files)) await writeFile(path.join(inbox, name), buf);
+      const logs = [];
+      const run = await importAssets({ dir: inbox, manifestPath, outputDir, dataDir: path.join(t.dir, 'data'), log: (l) => logs.push(l), charaRes: 0.25 });
+      assert.equal(run.failed, 0, logs.join('\n'));
+      return { logs: logs.join('\n'), m: await loadManifest(manifestPath) };
+    };
+    const first = await deliver({ 'ch-chiikawa-base.png': await chibi(), 'ch-chiikawa-noarms.png': await chibi({ arms: false }), 'ch-chiikawa-eyes-closed.png': await chibi({ eyes: 'closed' }) });
+    for (const id of ids) assert.equal(getItem(first.m, id).status, 'accepted', id);
+    const again = await deliver({ 'ch-chiikawa-base.png': await chibi() });
+    for (const id of ids) assert.equal(getItem(again.m, id).status, 'accepted', id);
+    const eyes = path.join(outputDir, getItem(again.m, 'ch-chiikawa-eyes-closed').output);
+    assert.ok(await exists(eyes));
+    const redrawn = await deliver({ 'ch-chiikawa-base.png': await mochi() });
+    assert.equal(getItem(redrawn.m, 'ch-chiikawa-base').status, 'accepted');
+    for (const id of ids.slice(1)) {
+      assert.equal(getItem(redrawn.m, id).status, 'todo', id);
+      assert.equal(getItem(redrawn.m, id).accepted, undefined);
+    }
+    assert.equal(await exists(eyes), false, 'the old overlay is gone');
+    assert.match(redrawn.logs, /예전 조각은 뺐어요/);
+  } finally {
+    await t.cleanup();
+  }
+});
+
+test('differentDrawing: a re-export is the same drawing, other proportions are not', async () => {
+  const a = await rawOf(await chibi());
+  assert.equal(differentDrawing(a, a), false);
+  assert.equal(differentDrawing(a, shiftRaw(a, 60, 0)), true);
+  assert.equal(differentDrawing(a, { ...a, w: a.w + 1 }), true);
 });
 
 // ---------- renderer / MC plug-ins ----------

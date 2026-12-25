@@ -1,7 +1,8 @@
 // CH-2: import of hand-delivered Chiikawa art (used by scripts/import-assets.js for kinds chara / prop / mc).
 //
 // One importer per run (`createCharaImporter`) keeps the reference families, the placed bases and the manifest in sync:
-//   ch-/npc-/pet- base   keyed (sampled backdrop) → placed with the family transform (chiikawa's base defines it; every
+//   ch-/npc-/pet- base   ch-: keyed → placed by its OWN head top / feet (`ownFamily`); a new drawing resets the old parts.
+//                        npc-/pet-: placed with the family transform (chiikawa's base defines it; every
 //                        image drawn with it as reference keeps that scale; a per-image translation correction only when
 //                        its own feet / centre are off by > 2 % / 3 % of the height) → anchors measured → published
 //   body (= -noarms)     placed with its base's transform → arms = base − body (+ pivots, hand anchors on the base)
@@ -37,6 +38,7 @@ import {
   measureAnchors,
   normalizeProp,
   normalizeSheet,
+  ownFamily,
   placeOnCanvas,
   rawOf,
   rawToPng,
@@ -53,6 +55,24 @@ export const SHEET_TIMING = Object.freeze({
 });
 /** An expression edit that changed more than this outside the face box (pixels at the stored res, or share) is a swap. */
 export const SWAP_OUTSIDE = { px: 2500, share: 0.25 };
+
+/** Parts that are cut from / drawn over a base. */
+export const PARTS_OF_BASE = Object.freeze(['body', 'arms', 'eyes-closed', 'mouth-open', 'expr-joy', 'expr-cry', 'expr-shock', 'expr-angry', 'expr-love', 'expr-sweat', 'sheet-jump']);
+
+/** Two placed figures are different drawings when > `share` of their common area differs clearly (a re-export doesn't). */
+export function differentDrawing(a, b, share = 0.06) {
+  if (a.w !== b.w || a.h !== b.h) return true;
+  let area = 0;
+  let diff = 0;
+  for (let i = 0; i < a.data.length; i += 4) {
+    const oa = a.data[i + 3] > 128;
+    const ob = b.data[i + 3] > 128;
+    if (!oa && !ob) continue;
+    area++;
+    if (oa !== ob || Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 48) diff++;
+  }
+  return area === 0 || diff / area > share;
+}
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const pct = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
@@ -170,13 +190,16 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const isMaster = prefix === 'ch-chiikawa';
     if (part === 'base') {
       const master = getItem(m, 'ch-chiikawa-base');
+      // roster characters are drawn from their own reference picture → placed by their own drawing; friends / pets are
+      // drawn next to chiikawa's base and keep that scale
       let family;
-      if (isMaster) family = familyFrom(figureStats(keyed), keyed.w, keyed.h);
+      if (role.prefix.startsWith('ch-')) family = ownFamily(keyed);
       else if (master?.status === 'accepted' && master.meta?.placement) family = master.meta.placement;
       else {
-        family = familyFrom(figureStats(keyed), keyed.w, keyed.h);
+        family = ownFamily(keyed);
         warnings.push('치이카와 기본 그림(ch-chiikawa-base)이 아직 없어서 이 그림 자체 기준으로 배치했어요');
       }
+      if (!family) throw new Error('그림이 비어 있어요 (배경 제거 후 남은 게 없음)');
       const { placed, t } = await place(keyed, family);
       notes.push(placementNote(t));
       const anchors = measureAnchors(placed, { res });
@@ -190,18 +213,28 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
         placement: familyOfTransform(t, keyed.w, keyed.h),
         anchors: { head: anchors.head, face: anchors.face, neck: anchors.neck, handL: anchors.handL, handR: anchors.handR, back: anchors.back },
         eyes: anchors.eyes,
+        eyeKind: anchors.eyeKind,
+        mouth: anchors.mouth,
+        line: anchors.line,
         headBox: anchors.headBox,
         headWidth: r1(headWidth(placed) / res),
         bbox: anchors.bbox,
         source: [src.w, src.h],
       };
-      // arms delivered before? keep their measured hands
-      const arms = getItem(m, `${prefix}-arms`);
-      if (arms?.status === 'accepted' && arms.meta?.hands) Object.assign(meta.anchors, arms.meta.hands);
+      // parts cut from another drawing of this character would no longer fit: they go back to the wanted list
+      const parts = PARTS_OF_BASE.filter((p) => getItem(m, `${prefix}-${p}`)?.status === 'accepted' && !batch.has(`${prefix}-${p}`) && !(p === 'arms' && batch.has(`${prefix}-body`)));
+      const old = parts.length ? await publishedCanvas(getItem(m, id)) : null;
+      const redrawn = parts.length > 0 && (!old || differentDrawing(old, placed));
+      if (redrawn) {
+        for (const p of parts) await studio.resetItem(`${prefix}-${p}`);
+        warnings.push(`새로 그린 기본 그림이라 예전 조각은 뺐어요 — ${parts.join(', ')}을(를) 이 그림으로 다시 만들어 주세요`);
+      } else {
+        // arms delivered before? keep their measured hands
+        const arms = getItem(m, `${prefix}-arms`);
+        if (arms?.status === 'accepted' && arms.meta?.hands) Object.assign(meta.anchors, arms.meta.hands);
+      }
       await publish(id, crop.raw, meta, name);
       await cacheBase(prefix, placed);
-      const stale = ['body', 'arms', 'eyes-closed', 'mouth-open', 'expr-joy', 'expr-cry', 'expr-shock', 'sheet-jump'].filter((p) => getItem(m, `${prefix}-${p}`)?.status === 'accepted' && !batch.has(`${prefix}-${p}`) && !(p === 'arms' && batch.has(`${prefix}-body`)));
-      if (stale.length && getItem(m, id)?.status === 'accepted') warnings.push(`기본 그림이 바뀌었어요 — ${stale.join(', ')}도 이 그림으로 다시 만들어 가져오세요`);
       return { ok: true, output: item.output, width: crop.raw.w, height: crop.raw.h, transparent: transparentShare(placed), notes, warnings, derived, bytes: written - before };
     }
     // everything else hangs off the family's base

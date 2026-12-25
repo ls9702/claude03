@@ -523,6 +523,18 @@ export function createStudio({ dataDir, manifestPath = MANIFEST_PATH, outputDir 
     });
   }
 
+  /** Take an accepted picture back: the item is wanted again ('todo'), its published file is removed. */
+  async function resetItem(id) {
+    const { item } = await mustItem(id);
+    if (item.accepted?.file) await rm(outPath(item.accepted.file), { force: true });
+    return withManifest((mm) => {
+      const it = getItem(mm, id);
+      it.status = 'todo';
+      delete it.accepted;
+      return summarize(mm, it);
+    });
+  }
+
   async function deleteCandidates(id) {
     await mustItem(id);
     if (busy.has(id)) throw new StudioError('생성 중에는 후보를 지울 수 없습니다.', { status: 409, code: 'BUSY' });
@@ -621,6 +633,7 @@ export function createStudio({ dataDir, manifestPath = MANIFEST_PATH, outputDir 
     upload,
     publish,
     patchMeta,
+    resetItem,
     deleteCandidates,
     listCandidates,
     candidateFile,
