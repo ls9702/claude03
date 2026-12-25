@@ -115,7 +115,7 @@ export function charaItems({ roster = loadData('roster'), npcs = loadData('npcs'
         size: { w: 1024, h: 1024 },
         prompt: '',
         refs: [`mc-${dog}-neutral`],
-        output: `mc/${dog}/${part}.png`,
+        output: `mc/${dog}/${part}.webp`,
         postprocess: [],
         status: 'todo',
         meta: { mc: dog, part, base: `mc-${dog}-neutral` },

@@ -12973,7 +12973,7 @@
         "data/mc-refs/hoya-1.jpg",
         "data/mc-refs/hoya-2.jpg"
       ],
-      "output": "mc/hoya/neutral.png",
+      "output": "mc/hoya/neutral.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -12985,11 +12985,11 @@
         "expression": "neutral"
       },
       "accepted": {
-        "file": "mc/hoya/neutral.png",
+        "file": "mc/hoya/neutral.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:10.148Z",
-        "acceptedAt": "2026-12-25T03:22:10.148Z",
+        "generatedAt": "2026-12-25T04:00:09.178Z",
+        "acceptedAt": "2026-12-25T04:00:09.178Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13018,7 +13018,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/joy.png",
+      "output": "mc/hoya/joy.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13030,11 +13030,11 @@
         "expression": "joy"
       },
       "accepted": {
-        "file": "mc/hoya/joy.png",
+        "file": "mc/hoya/joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:14.988Z",
-        "acceptedAt": "2026-12-25T03:22:14.988Z",
+        "generatedAt": "2026-12-25T04:00:13.772Z",
+        "acceptedAt": "2026-12-25T04:00:13.772Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13063,7 +13063,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/surprise.png",
+      "output": "mc/hoya/surprise.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13075,11 +13075,11 @@
         "expression": "surprise"
       },
       "accepted": {
-        "file": "mc/hoya/surprise.png",
+        "file": "mc/hoya/surprise.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:16.186Z",
-        "acceptedAt": "2026-12-25T03:22:16.186Z",
+        "generatedAt": "2026-12-25T04:00:14.618Z",
+        "acceptedAt": "2026-12-25T04:00:14.618Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13108,7 +13108,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/sad.png",
+      "output": "mc/hoya/sad.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13120,11 +13120,11 @@
         "expression": "sad"
       },
       "accepted": {
-        "file": "mc/hoya/sad.png",
+        "file": "mc/hoya/sad.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:17.487Z",
-        "acceptedAt": "2026-12-25T03:22:17.487Z",
+        "generatedAt": "2026-12-25T04:00:15.428Z",
+        "acceptedAt": "2026-12-25T04:00:15.428Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13153,7 +13153,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/angry.png",
+      "output": "mc/hoya/angry.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13165,11 +13165,11 @@
         "expression": "angry"
       },
       "accepted": {
-        "file": "mc/hoya/angry.png",
+        "file": "mc/hoya/angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:18.603Z",
-        "acceptedAt": "2026-12-25T03:22:18.603Z",
+        "generatedAt": "2026-12-25T04:00:16.227Z",
+        "acceptedAt": "2026-12-25T04:00:16.227Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13198,7 +13198,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/proud.png",
+      "output": "mc/hoya/proud.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13210,11 +13210,11 @@
         "expression": "proud"
       },
       "accepted": {
-        "file": "mc/hoya/proud.png",
+        "file": "mc/hoya/proud.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:19.691Z",
-        "acceptedAt": "2026-12-25T03:22:19.691Z",
+        "generatedAt": "2026-12-25T04:00:17.043Z",
+        "acceptedAt": "2026-12-25T04:00:17.043Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13243,7 +13243,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/sleepy.png",
+      "output": "mc/hoya/sleepy.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13255,11 +13255,11 @@
         "expression": "sleepy"
       },
       "accepted": {
-        "file": "mc/hoya/sleepy.png",
+        "file": "mc/hoya/sleepy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:20.707Z",
-        "acceptedAt": "2026-12-25T03:22:20.707Z",
+        "generatedAt": "2026-12-25T04:00:17.835Z",
+        "acceptedAt": "2026-12-25T04:00:17.835Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13288,7 +13288,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/pose-wave.png",
+      "output": "mc/hoya/pose-wave.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13300,11 +13300,11 @@
         "pose": "wave"
       },
       "accepted": {
-        "file": "mc/hoya/pose-wave.png",
+        "file": "mc/hoya/pose-wave.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:23.084Z",
-        "acceptedAt": "2026-12-25T03:22:23.084Z",
+        "generatedAt": "2026-12-25T04:00:20.336Z",
+        "acceptedAt": "2026-12-25T04:00:20.336Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13333,7 +13333,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/pose-clap.png",
+      "output": "mc/hoya/pose-clap.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13345,11 +13345,11 @@
         "pose": "clap"
       },
       "accepted": {
-        "file": "mc/hoya/pose-clap.png",
+        "file": "mc/hoya/pose-clap.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:23.593Z",
-        "acceptedAt": "2026-12-25T03:22:23.593Z",
+        "generatedAt": "2026-12-25T04:00:20.620Z",
+        "acceptedAt": "2026-12-25T04:00:20.620Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13378,7 +13378,7 @@
       "localRefs": [
         "data/mc-refs/hoya-1.jpg"
       ],
-      "output": "mc/hoya/pose-mic.png",
+      "output": "mc/hoya/pose-mic.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13390,11 +13390,11 @@
         "pose": "mic"
       },
       "accepted": {
-        "file": "mc/hoya/pose-mic.png",
+        "file": "mc/hoya/pose-mic.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:24.069Z",
-        "acceptedAt": "2026-12-25T03:22:24.069Z",
+        "generatedAt": "2026-12-25T04:00:20.911Z",
+        "acceptedAt": "2026-12-25T04:00:20.911Z",
         "source": "import",
         "width": 1024,
         "height": 1024,
@@ -13423,7 +13423,7 @@
         "data/mc-refs/bomi-1.jpg",
         "data/mc-refs/bomi-2.jpg"
       ],
-      "output": "mc/bomi/neutral.png",
+      "output": "mc/bomi/neutral.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13435,14 +13435,15 @@
         "expression": "neutral"
       },
       "accepted": {
-        "file": "mc/bomi/neutral.png",
-        "model": "upload",
+        "file": "mc/bomi/neutral.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:44.467Z",
-        "acceptedAt": "2026-09-27T00:39:44.467Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:59:52.862Z",
+        "acceptedAt": "2026-12-25T03:59:52.862Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-base.png"
       }
     },
     {
@@ -13467,7 +13468,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/joy.png",
+      "output": "mc/bomi/joy.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13479,14 +13480,15 @@
         "expression": "joy"
       },
       "accepted": {
-        "file": "mc/bomi/joy.png",
-        "model": "upload",
+        "file": "mc/bomi/joy.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:44.193Z",
-        "acceptedAt": "2026-09-27T00:39:44.193Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:59:58.140Z",
+        "acceptedAt": "2026-12-25T03:59:58.140Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-faces.png (4번 칸)"
       }
     },
     {
@@ -13511,7 +13513,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/surprise.png",
+      "output": "mc/bomi/surprise.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13523,14 +13525,15 @@
         "expression": "surprise"
       },
       "accepted": {
-        "file": "mc/bomi/surprise.png",
-        "model": "upload",
+        "file": "mc/bomi/surprise.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:45.437Z",
-        "acceptedAt": "2026-09-27T00:39:45.437Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:59:59.123Z",
+        "acceptedAt": "2026-12-25T03:59:59.123Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-faces.png (5번 칸)"
       }
     },
     {
@@ -13555,7 +13558,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/sad.png",
+      "output": "mc/bomi/sad.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13567,14 +13570,15 @@
         "expression": "sad"
       },
       "accepted": {
-        "file": "mc/bomi/sad.png",
-        "model": "upload",
+        "file": "mc/bomi/sad.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:44.965Z",
-        "acceptedAt": "2026-09-27T00:39:44.965Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T04:00:00.079Z",
+        "acceptedAt": "2026-12-25T04:00:00.079Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-faces.png (6번 칸)"
       }
     },
     {
@@ -13599,7 +13603,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/angry.png",
+      "output": "mc/bomi/angry.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13611,14 +13615,15 @@
         "expression": "angry"
       },
       "accepted": {
-        "file": "mc/bomi/angry.png",
-        "model": "upload",
+        "file": "mc/bomi/angry.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:43.910Z",
-        "acceptedAt": "2026-09-27T00:39:43.910Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T04:00:00.978Z",
+        "acceptedAt": "2026-12-25T04:00:00.978Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-faces.png (7번 칸)"
       }
     },
     {
@@ -13643,7 +13648,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/proud.png",
+      "output": "mc/bomi/proud.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13655,14 +13660,15 @@
         "expression": "proud"
       },
       "accepted": {
-        "file": "mc/bomi/proud.png",
-        "model": "upload",
+        "file": "mc/bomi/proud.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:44.715Z",
-        "acceptedAt": "2026-09-27T00:39:44.715Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T04:00:01.881Z",
+        "acceptedAt": "2026-12-25T04:00:01.881Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-faces.png (8번 칸)"
       }
     },
     {
@@ -13687,7 +13693,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/sleepy.png",
+      "output": "mc/bomi/sleepy.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13699,14 +13705,15 @@
         "expression": "sleepy"
       },
       "accepted": {
-        "file": "mc/bomi/sleepy.png",
-        "model": "upload",
+        "file": "mc/bomi/sleepy.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:45.191Z",
-        "acceptedAt": "2026-09-27T00:39:45.191Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T04:00:02.806Z",
+        "acceptedAt": "2026-12-25T04:00:02.806Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-faces.png (9번 칸)"
       }
     },
     {
@@ -13731,7 +13738,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/pose-wave.png",
+      "output": "mc/bomi/pose-wave.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13743,14 +13750,15 @@
         "pose": "wave"
       },
       "accepted": {
-        "file": "mc/bomi/pose-wave.png",
-        "model": "upload",
+        "file": "mc/bomi/pose-wave.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:51:38.061Z",
-        "acceptedAt": "2026-09-27T00:51:38.061Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T04:00:05.937Z",
+        "acceptedAt": "2026-12-25T04:00:05.937Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-poses.png (1번 칸)"
       }
     },
     {
@@ -13775,7 +13783,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/pose-clap.png",
+      "output": "mc/bomi/pose-clap.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13787,14 +13795,15 @@
         "pose": "clap"
       },
       "accepted": {
-        "file": "mc/bomi/pose-clap.png",
-        "model": "upload",
+        "file": "mc/bomi/pose-clap.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:51:36.853Z",
-        "acceptedAt": "2026-09-27T00:51:36.853Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T04:00:06.233Z",
+        "acceptedAt": "2026-12-25T04:00:06.233Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-poses.png (2번 칸)"
       }
     },
     {
@@ -13819,7 +13828,7 @@
       "localRefs": [
         "data/mc-refs/bomi-1.jpg"
       ],
-      "output": "mc/bomi/pose-mic.png",
+      "output": "mc/bomi/pose-mic.webp",
       "postprocess": [
         "chromaKey",
         "resize:1024x1024"
@@ -13831,14 +13840,15 @@
         "pose": "mic"
       },
       "accepted": {
-        "file": "mc/bomi/pose-mic.png",
-        "model": "upload",
+        "file": "mc/bomi/pose-mic.webp",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:51:37.415Z",
-        "acceptedAt": "2026-09-27T00:51:37.415Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T04:00:06.548Z",
+        "acceptedAt": "2026-12-25T04:00:06.548Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-bomi-poses.png (3번 칸)"
       }
     },
     {
@@ -22395,7 +22405,7 @@
       "refs": [
         "mc-hoya-neutral"
       ],
-      "output": "mc/hoya/eyes-closed.png",
+      "output": "mc/hoya/eyes-closed.webp",
       "postprocess": [],
       "status": "accepted",
       "meta": {
@@ -22404,9 +22414,9 @@
         "base": "mc-hoya-neutral",
         "rect": [
           216,
-          335,
+          344,
           615,
-          173
+          164
         ],
         "size": [
           1024,
@@ -22414,14 +22424,14 @@
         ]
       },
       "accepted": {
-        "file": "mc/hoya/eyes-closed.png",
+        "file": "mc/hoya/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:13.823Z",
-        "acceptedAt": "2026-12-25T03:22:13.823Z",
+        "generatedAt": "2026-12-25T04:00:12.817Z",
+        "acceptedAt": "2026-12-25T04:00:12.817Z",
         "source": "import",
         "width": 615,
-        "height": 173,
+        "height": 164,
         "from": "mc-hoya-faces.png (2번 칸)"
       }
     },
@@ -22438,7 +22448,7 @@
       "refs": [
         "mc-hoya-neutral"
       ],
-      "output": "mc/hoya/mouth-open.png",
+      "output": "mc/hoya/mouth-open.webp",
       "postprocess": [],
       "status": "accepted",
       "meta": {
@@ -22457,11 +22467,11 @@
         ]
       },
       "accepted": {
-        "file": "mc/hoya/mouth-open.png",
+        "file": "mc/hoya/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T03:22:13.951Z",
-        "acceptedAt": "2026-12-25T03:22:13.951Z",
+        "generatedAt": "2026-12-25T04:00:12.942Z",
+        "acceptedAt": "2026-12-25T04:00:12.942Z",
         "source": "import",
         "width": 147,
         "height": 145,
@@ -22481,13 +22491,34 @@
       "refs": [
         "mc-bomi-neutral"
       ],
-      "output": "mc/bomi/eyes-closed.png",
+      "output": "mc/bomi/eyes-closed.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "mc": "bomi",
         "part": "eyes-closed",
-        "base": "mc-bomi-neutral"
+        "base": "mc-bomi-neutral",
+        "rect": [
+          309,
+          289,
+          403,
+          406
+        ],
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "accepted": {
+        "file": "mc/bomi/eyes-closed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:59:57.046Z",
+        "acceptedAt": "2026-12-25T03:59:57.046Z",
+        "source": "import",
+        "width": 403,
+        "height": 406,
+        "from": "mc-bomi-faces.png (2번 칸)"
       }
     },
     {
@@ -22503,13 +22534,34 @@
       "refs": [
         "mc-bomi-neutral"
       ],
-      "output": "mc/bomi/mouth-open.png",
+      "output": "mc/bomi/mouth-open.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "mc": "bomi",
         "part": "mouth-open",
-        "base": "mc-bomi-neutral"
+        "base": "mc-bomi-neutral",
+        "rect": [
+          431,
+          424,
+          162,
+          158
+        ],
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "accepted": {
+        "file": "mc/bomi/mouth-open.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:59:57.191Z",
+        "acceptedAt": "2026-12-25T03:59:57.191Z",
+        "source": "import",
+        "width": 162,
+        "height": 158,
+        "from": "mc-bomi-faces.png (3번 칸)"
       }
     },
     {

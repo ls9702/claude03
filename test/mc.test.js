@@ -443,7 +443,7 @@ test('studio: localRefs are read from DATA_DIR/mc-refs at generation time (conta
   // published index never mentions the photos
   await studio.accept('mc-hoya-neutral', 1);
   const idx = await studio.publicIndex();
-  assert.ok(idx.assets['mc-hoya-neutral'].url.startsWith('/assets/generated/mc/hoya/neutral.png'));
+  assert.ok(idx.assets['mc-hoya-neutral'].url.startsWith('/assets/generated/mc/hoya/neutral.webp'));
   assert.doesNotMatch(JSON.stringify(idx), /mc-refs|hoya-1\.jpg/);
 
   // and the HTTP server never serves DATA_DIR (photos stay private)

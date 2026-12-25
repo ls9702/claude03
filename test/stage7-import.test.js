@@ -66,7 +66,7 @@ test('import: card / bg / mc files are processed, accepted, written and removed 
     const cr = await raw(await readFile(path.join(s.outputDir, 'cards/study.png')));
     assert.deepEqual([cr.w, cr.h], [256, 256]);
     // mc: keyed, square
-    const mc = await sharp(path.join(s.outputDir, 'mc/hoya/neutral.png')).metadata();
+    const mc = await sharp(path.join(s.outputDir, 'mc/hoya/neutral.webp')).metadata();
     assert.deepEqual([mc.width, mc.height], [1024, 1024]);
   } finally {
     await s.cleanup();
@@ -122,6 +122,33 @@ function linedScene(w, h) {
   const lines = [0.78, 0.8, 0.86, 0.9].map((f, i) => `<path d="M0 ${h * (f - 0.25)} Q ${w * 0.6} ${h * (f - 0.1)} ${w} ${h * f}" stroke="${i % 2 ? '#2a2440' : '#7d7fd0'}" stroke-width="${i % 2 ? 2 : 9}" fill="none"/>`);
   return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb8ff"/><stop offset="1" stop-color="#f6e7e0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>${lines.join('')}</svg>`)).png().toBuffer();
 }
+
+test('watermark: on a large picture the mark keeps its size; it is removed from the drawing it lies on', async () => {
+  const [w, h] = [1300, 1300];
+  const clean = await linedScene(w, h);
+  // the newer, slightly stronger mark: 48 px wide, 120.5 px from both edges whatever the size of the picture
+  const t = await loadWatermarkTemplate();
+  const box = [w - 160, h - 160, 80, 80];
+  const alpha = watermarkAlpha(t, { s: 1, cx: w - 120.5, cy: h - 120.5 }, ...box);
+  const { data, info } = await sharp(clean).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const marked = Buffer.from(data);
+  for (let p = 0; p < alpha.length; p++) {
+    const a = alpha[p] * 1.27;
+    const i = ((box[1] + Math.floor(p / 80)) * w + box[0] + (p % 80)) * info.channels;
+    for (let c = 0; c < 3; c++) marked[i + c] = Math.round(data[i + c] * (1 - a) + 255 * a);
+  }
+  const raw3 = { raw: { width: w, height: h, channels: info.channels } };
+  const r = await removeWatermarkDetailed(await sharp(marked, raw3).png().toBuffer());
+  assert.ok(r.found && Math.abs(r.found.s - 1) < 0.01 && Math.abs(r.found.cx - (w - 120.5)) < 1, JSON.stringify(r.found));
+  const out = await sharp(r.buffer).removeAlpha().raw().toBuffer();
+  let left = 0;
+  for (let p = 0; p < alpha.length; p++) {
+    const i = ((box[1] + Math.floor(p / 80)) * w + box[0] + (p % 80)) * info.channels;
+    if (Math.abs(out[i + 1] - data[i + 1]) > 24) left++;
+  }
+  assert.ok(left < alpha.length * 0.02, `${left} pixels still differ`);
+  assert.equal((await removeWatermarkDetailed(clean)).found, null, 'a clean picture is left alone');
+});
 
 test('watermark: a synthetic Gemini sparkle is found near the predicted spot and un-blended; clean images are untouched', async () => {
   for (const [w, h, dx, dy] of [[640, 360, 0, 0], [512, 512, 2, -1]]) {

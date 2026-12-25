@@ -69,6 +69,7 @@ import {
   transformFor,
   transparentShare,
 } from '../server/assets/charaPipeline.js';
+import { removeWatermarkDetailed } from '../server/assets/watermark.js';
 
 /** Frame order / timing of sprite sheets per action (the 2×2 jump: crouch, take-off, apex, take-off again, landing). */
 export const SHEET_TIMING = Object.freeze({
@@ -143,9 +144,10 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
 
   const manifest = () => loadManifest(manifestPath);
 
-  async function readSource(file) {
-    const buf = await readFile(file);
-    return rawOf(await sharp(buf).rotate().png().toBuffer());
+  async function readSource(file, { mark = false } = {}) {
+    const png = await sharp(await readFile(file)).rotate().png().toBuffer();
+    // the ✦ of the Gemini app may lie on a drawing of a sheet (on the plain backdrop the keying removes it anyway)
+    return rawOf(mark ? (await removeWatermarkDetailed(png)).buffer : png);
   }
 
   async function publish(id, raw, meta, from) {
@@ -370,7 +372,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
 
   /** Key a delivered sheet and cut it into its cells. */
   async function readSheet(file, grid, maxSide, notes, warnings) {
-    const src = await limitSide(await readSource(file), maxSide);
+    const src = await limitSide(await readSource(file, { mark: true }), maxSide);
     const keyed = keyBackdrop(src);
     notes.push(`원본 ${src.w}×${src.h} · 배경 rgb(${keyed.bg.r},${keyed.bg.g},${keyed.bg.b})`);
     const sheet = sliceGrid(keyed, grid);
@@ -492,15 +494,13 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const u = (px) => Math.max(1, Math.round(px * mcRes));
     const put = async (id, raw, meta, from) => {
       if (!getItem(m, id)) throw new Error(`${id}: 매니페스트에 없는 그림이에요`);
-      // flat colours: a palette keeps a 1024² picture at ≈ 100 KB
-      const png = await sharp(await rawToPng(raw)).png({ palette: true, quality: 95, effort: 8, dither: 0 }).toBuffer();
-      const out = await studio.publish(id, png, { ...(meta ? { meta } : {}), from });
+      const out = await studio.publish(id, await rawToPng(raw), { ...(meta ? { meta } : {}), from });
       written += out.bytes ?? 0;
     };
     const place = async (raw, k, st, cx) => cleanRim(blit(await resizeRaw(raw, Math.round(raw.w * k), Math.round(raw.h * k)), W, W, Math.round(cx - st.cx * k), Math.round(feet - st.feetY * k)));
     const done = (output) => ({ ok: true, output, width: W, height: W, notes, warnings, derived, bytes: written - before });
     if (kind === 'base') {
-      const src = await readSource(file);
+      const src = await readSource(file, { mark: true });
       const keyed = keyBackdrop(src);
       const st = figureStats(mainShape(keyed));
       const k = tall / st.height;
@@ -555,7 +555,10 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
       }
       if (cell === 'eyes-closed' || cell === 'mouth-open') {
         // a blink may only touch the eyes, talking only the mouth: the rest of the redrawn face stays out
-        const keep = cell === 'mouth-open' ? (c) => overlaps(c, mouthBox) : (c, labels) => !overlaps(c, mouthBox) && darkShare(at0, labels, c) > 0.4;
+        // (specks where the sheet only redrew a line are far smaller than an eye)
+        const inMouth = (c) => (c.minX + c.maxX) / 2 > mouthBox.minX && (c.minX + c.maxX) / 2 < mouthBox.maxX && (c.minY + c.maxY) / 2 > mouthBox.minY;
+        const min = biggestPart(o.overlay).area / 20;
+        const keep = cell === 'mouth-open' ? (c) => overlaps(c, mouthBox) : (c, labels) => !inMouth(c) && c.area > min && darkShare(at0, labels, c) > 0.4;
         const crop = cropToContent(keepParts(o.overlay, keep));
         if (!crop.rect) {
           warnings.push(`${i + 1}번 칸(${label})에서 바뀐 곳을 못 찾았어요 — 건너뜀`);

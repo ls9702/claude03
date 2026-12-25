@@ -19,6 +19,8 @@ import sharp from 'sharp';
 export const WATERMARK_TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'watermark-alpha.png');
 /** Placement at 1024×1024: distance from the right / bottom edge to the sparkle centre; template centre. */
 export const WATERMARK_RULE = Object.freeze({ ref: 1024, margin: 120.5, center: 31.5, radius: 36 });
+/** Large pictures (since 2026-12): the mark keeps its size and its distance from the corner whatever the picture's size. */
+export const WATERMARK_RULE_FIXED = Object.freeze({ ...WATERMARK_RULE, scale: 1 });
 
 let template = null;
 
@@ -35,7 +37,7 @@ export async function loadWatermarkTemplate(file = WATERMARK_TEMPLATE) {
 
 /** Predicted scale and centre of the sparkle in a w×h image. */
 export function predictWatermark(w, h, rule = WATERMARK_RULE) {
-  const s = Math.sqrt(w * h) / rule.ref;
+  const s = rule.scale ?? Math.sqrt(w * h) / rule.ref;
   return { s, cx: w - rule.margin * s, cy: h - rule.margin * s };
 }
 
@@ -194,7 +196,17 @@ export async function removeWatermarkDetailed(buffer, opts = {}) {
   const t = await loadWatermarkTemplate(opts.template);
   const { data, info } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h, channels: ch } = info;
-  const found = findWatermark(data, w, h, ch, t, opts);
+  let found = findWatermark(data, w, h, ch, t, opts);
+  let strength = 1;
+  if (!opts.rule && Math.sqrt(w * h) > WATERMARK_RULE.ref * 1.2) {
+    // whichever placement fits better (line art under the wrong one can look like a weak match)
+    const fit = (f) => (f ? f.gain + f.minQuadrant : 0);
+    const fixed = findWatermark(data, w, h, ch, t, { ...opts, rule: WATERMARK_RULE_FIXED });
+    if (fit(fixed) > fit(found)) {
+      found = fixed;
+      strength = Math.min(1.5, Math.max(1, fixed.gain)); // this mark is a little more opaque than the measured one
+    }
+  }
   if (!found) return { buffer: await sharp(buffer).png().toBuffer(), found: null };
   const { x: bx, y: by, w: bw, h: bh } = found.box;
   const alpha = watermarkAlpha(t, found, bx, by, bw, bh);
@@ -202,7 +214,7 @@ export async function removeWatermarkDetailed(buffer, opts = {}) {
   const hard = [];
   for (let y = 0; y < bh; y++) {
     for (let x = 0; x < bw; x++) {
-      const a = alpha[y * bw + x];
+      const a = alpha[y * bw + x] * strength;
       if (!(a > 0.002)) continue;
       const i = ((by + y) * w + bx + x) * ch;
       if (a >= 0.9) {
