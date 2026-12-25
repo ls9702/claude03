@@ -1360,6 +1360,27 @@ function anchorSet(a) {
   return keys.every((k) => pt(a[k], null)) ? Object.fromEntries(keys.map((k) => [k, pt(a[k], null)])) : null;
 }
 
+/** An asset entry with its canvas geometry (rect, anchors, eyes, boxes, pivots, head offsets) scaled about the feet centre. */
+export function zoomedInfo(info, z = 1) {
+  const m = info?.meta;
+  if (!m || z === 1) return info;
+  const X = (x) => CX + (x - CX) * z;
+  const Y = (y) => F + (y - F) * z;
+  const P2 = (p) => (Array.isArray(p) ? [X(p[0]), Y(p[1])] : p);
+  const map = (o) => (isObj(o) ? Object.fromEntries(Object.entries(o).map(([k, p]) => [k, P2(p)])) : o);
+  const out = { ...m };
+  const r = Array.isArray(m.rect) ? m.rect : [0, 0, 1024, 1536];
+  out.rect = [X(r[0]), Y(r[1]), r[2] * z, r[3] * z];
+  if (m.anchors) out.anchors = map(m.anchors);
+  if (m.pivots) out.pivots = map(m.pivots);
+  if (m.hands) out.hands = map(m.hands);
+  if (Array.isArray(m.eyes)) out.eyes = m.eyes.map(P2);
+  if (isObj(m.headBox)) out.headBox = { ...m.headBox, left: X(m.headBox.left), right: X(m.headBox.right), top: Y(m.headBox.top), bottom: Y(m.headBox.bottom) };
+  if (isObj(m.bbox)) out.bbox = { x: X(m.bbox.x), y: Y(m.bbox.y), w: m.bbox.w * z, h: m.bbox.h * z };
+  if (Array.isArray(m.heads)) out.heads = m.heads.map((o) => (Array.isArray(o) ? o.map((v) => v * z) : o));
+  return { ...info, meta: out };
+}
+
 /**
  * Accepted raster parts of a look: {base, body, arms, eyesClosed, mouthOpen, expr: {e: info}, sheets: {action: sheet},
  * anchors, eyes, headBox, bbox} | null. CH-2 art carries its measured geometry on the base (meta.anchors / eyes / headBox
@@ -1373,15 +1394,17 @@ export function rasterParts(look, meta = null) {
     const a = assetInfo(`${prefix}-${part}`) ?? (alt !== prefix ? assetInfo(`${alt}-${part}`) : null);
     return a?.url ? a : null;
   };
-  const parts = Object.fromEntries(RASTER_PARTS.map((p) => [p, get(p)]));
+  // `zoom` of the base: every part of this character is drawn larger about the feet centre
+  const z = Number(get('base')?.meta?.zoom) || 1;
+  const parts = Object.fromEntries(RASTER_PARTS.map((p) => [p, zoomedInfo(get(p), z)]));
   const expr = {};
   for (const e of EXPR_RASTER) {
-    const a = get(`expr-${e}`);
+    const a = zoomedInfo(get(`expr-${e}`), z);
     if (a) expr[e] = a;
   }
   const sheets = {};
   for (const action of Object.keys(ACTIONS)) {
-    const s = sheetDef(get(`sheet-${action}`));
+    const s = sheetDef(zoomedInfo(get(`sheet-${action}`), z));
     if (s) sheets[action] = s;
   }
   if (!parts.base && !parts.body && !Object.keys(sheets).length) return null;
@@ -1922,13 +1945,19 @@ async function svgImage(svg) {
   }
 }
 
+/** FULL_VIEW, wider on both sides when the drawing (a big tail) sticks out of it. */
+export function photoView(bbox) {
+  const over = bbox ? Math.max(0, FULL_VIEW.x - bbox.x + 12, bbox.x + bbox.w - (FULL_VIEW.x + FULL_VIEW.w) + 12) : 0;
+  return { ...FULL_VIEW, x: FULL_VIEW.x - over, w: FULL_VIEW.w + over * 2 };
+}
+
 /**
  * Raster art composed on a canvas (the FULL_VIEW box, like the SVG path): props behind (SVG layer), body + face overlay
  * + arms rotated by the pose's key pose (or the base / an expression swap), raster props, props in front (SVG layer).
  * Same-origin images + vector-only SVG layers → the group photo canvas stays exportable.
  */
 async function composeRaster(look, r, { expression, pose, height, title }) {
-  const vb = FULL_VIEW;
+  const vb = photoView(r.bbox);
   const H = Math.max(64, Math.round(height));
   const W = Math.round((H * vb.w) / vb.h);
   const canvas = document.createElement('canvas');
@@ -1952,7 +1981,7 @@ async function composeRaster(look, r, { expression, pose, height, title }) {
       if (im) ctx.drawImage(im, p.x, p.y, p.w, p.h);
     }
   };
-  const layer = async (only) => svgImage(charaSvg(look, { size: H, crop: 'full', expression, pose, title, shadow: false, only }));
+  const layer = async (only) => svgImage(charaSvg(look, { size: H, crop: vb, expression, pose, title, shadow: false, only }));
   const armed = !!(r.body && r.arms && !swap);
   const [backL, frontL, handL] = await Promise.all([layer('back'), layer('front'), armed && look?.props?.hand ? layer('hand') : null]);
   const k = H / vb.h;

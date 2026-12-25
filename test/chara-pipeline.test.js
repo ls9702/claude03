@@ -9,6 +9,7 @@ import sharp from 'sharp';
 import { aliasCandidates, canonicalId, idRole, importRank, parseDeliveredName, pickTakes } from '../server/assets/charaIds.js';
 import {
   CANVAS,
+  cleanRim,
   cropToContent,
   extractArms,
   extractOverlay,
@@ -30,7 +31,7 @@ import { charaItems, loadRequests, unmappedRequests, upsertCharaItems } from '..
 import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
 import { differentDrawing } from '../scripts/import-chara.js';
 import { setAssetIndex } from '../public/js/assets.js';
-import { charaSvg, cropBox, rasterParts } from '../public/js/ui/chara.js';
+import { FULL_VIEW, charaSvg, cropBox, photoView, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
 import { sheetDef, spriteDuration, spriteFrame } from '../public/js/ui/rig.js';
 import { mcOverlays, mcTalkMs, overlayStyle } from '../public/js/ui/mc.js';
 import { tempDir } from './helpers.js';
@@ -176,12 +177,14 @@ test('placement: one family transform (head-top → y 420, feet → y 1303, cent
 });
 
 /** A character with its own proportions: a huge flat head on a tiny body, optionally a mane / long ears / sleepy eyes. */
-const mochi = ({ mane = false, ears = false, sleepy = false } = {}) =>
+const mochi = ({ mane = false, ears = false, closeEars = false, tail = false, sleepy = false } = {}) =>
   svgPng(
     300,
     400,
     `${mane ? `<circle cx="150" cy="190" r="118" fill="#f58a2c" ${LINE}/>` : ''}
      ${ears ? `<ellipse cx="115" cy="70" rx="16" ry="62" fill="#fbf0c0" ${LINE}/><ellipse cx="185" cy="70" rx="16" ry="62" fill="#fbf0c0" ${LINE}/>` : ''}
+     ${closeEars ? `<ellipse cx="130" cy="75" rx="17" ry="62" fill="#fbf0c0" ${LINE}/><ellipse cx="170" cy="75" rx="17" ry="62" fill="#fbf0c0" ${LINE}/>` : ''}
+     ${tail ? `<ellipse cx="222" cy="318" rx="36" ry="24" fill="#6f98b0" ${LINE}/>` : ''}
      <ellipse cx="150" cy="300" rx="50" ry="48" fill="#f4c860" ${LINE}/>
      <ellipse cx="150" cy="190" rx="96" ry="76" fill="#f4c860" ${LINE}/>
      <ellipse cx="85" cy="215" rx="18" ry="11" fill="#f7b0b0"/><ellipse cx="215" cy="215" rx="18" ry="11" fill="#f7b0b0"/>
@@ -204,6 +207,19 @@ test('own placement: a character with other proportions is scaled by its own hea
     if (!opts.ears) assert.ok(Math.abs(an.head[1] - CANVAS.headTop) <= 6, `head ${an.head[1]}`);
     else assert.ok(an.head[1] > an.bbox.y + 60, 'the head top is between the ears');
   }
+  // two long ears standing close together: the head top is still the short gap between them, not an ear
+  const near = ownFamily(keyBackdrop(await rawOf(await mochi({ closeEars: true }))));
+  const plain = ownFamily(keyBackdrop(await rawOf(await mochi())));
+  assert.ok(near.unit > plain.unit * 0.9, `${near.unit} vs ${plain.unit}`);
+  // a tail near the ground doesn't move the figure: the face stays on the centre line, edits of it aren't "corrected"
+  const k = keyBackdrop(await rawOf(await mochi({ tail: true })));
+  const fam = ownFamily(k);
+  assert.ok(Math.abs(fam.cx - plain.cx) < 0.006, `centre ${fam.cx}`);
+  const t = transformFor(fam, k.w, k.h, figureStats(k));
+  assert.equal(t.corrected.x, false);
+  assert.ok(Math.abs(t.ax - (k.w / 2 + fam.cx * k.h)) < 0.01);
+  const an = measureAnchors(await placeOnCanvas(k, t, { res }), { res });
+  assert.ok(an.eyes && Math.abs((an.eyes[0][0] + an.eyes[1][0]) / 2 - CANVAS.cx) < 6, JSON.stringify(an.eyes));
 });
 
 test('anchors: sleepy eyes are found (not the blush strokes), a mane does not push the chin down to the feet', async () => {
@@ -220,6 +236,45 @@ test('anchors: sleepy eyes are found (not the blush strokes), a mane does not pu
   const mane = await measure({ mane: true });
   const part = (a) => (a.neck[1] - a.face[1]) / (a.eyes[1][0] - a.eyes[0][0]);
   assert.ok(mane.eyes && part(mane) < 1.6, `chin ${part(mane).toFixed(2)} eye distances under the eyes`);
+});
+
+test('a big tail: stored inside the canvas, drawn larger again (zoom); both paws sit on the arms, not on the tail', async () => {
+  const res = 0.5;
+  const big = await svgPng(
+    400,
+    400,
+    `<ellipse cx="300" cy="230" rx="78" ry="110" fill="#aee0f7"/>
+     <ellipse cx="82" cy="292" rx="12" ry="30" fill="#fff" ${LINE}/><ellipse cx="218" cy="292" rx="12" ry="30" fill="#fff" ${LINE}/>
+     <path d="M96 262 L204 262 L200 352 L100 352 Z" fill="#fff" ${LINE}/>
+     <ellipse cx="150" cy="190" rx="96" ry="76" fill="#fff" ${LINE}/>
+     <circle cx="120" cy="190" r="10" fill="#2a2020"/><circle cx="180" cy="190" r="10" fill="#2a2020"/>`,
+  );
+  const k = keyBackdrop(await rawOf(big));
+  const fam = ownFamily(k);
+  assert.ok(fam.zoom > 1.05 && fam.zoom <= 1.2, `zoom ${fam.zoom}`);
+  const placed = await placeOnCanvas(k, transformFor(fam, k.w, k.h, figureStats(k)), { res });
+  const st = figureStats(placed);
+  assert.ok(st.bbox.left > 0 && st.bbox.right < placed.w - 1, 'the tail is not cut off');
+  const an = measureAnchors(placed, { res });
+  assert.ok(Math.abs(an.handL[0] + an.handR[0] - 2 * an.head[0]) < 12, 'mirrored paws');
+  assert.ok(an.handR[0] < an.headBox.right, `paw ${an.handR[0]}, head ends at ${an.headBox.right}`);
+  // the soft edge of the tail (no outline) loses its magenta cast, its shape stays
+  const clean = cleanRim(placed);
+  const cast = (r) => {
+    let n = 0;
+    for (let i = 0; i < r.data.length; i += 4) if (r.data[i + 3] > 60 && Math.min(r.data[i], r.data[i + 2]) - r.data[i + 1] > 14) n++;
+    return n;
+  };
+  assert.ok(cast(placed) > 0 && cast(clean) === 0, `${cast(placed)} → ${cast(clean)}`);
+  for (let i = 3; i < clean.data.length; i += 4) if (clean.data[i] !== placed.data[i]) assert.fail('alpha changed');
+  // renderer: everything scales about the feet
+  const info = { url: '/t.webp', meta: { rect: [412, 803, 300, 500], anchors: { head: [512, 803] }, eyes: [[462, 903], [562, 903]], bbox: { x: 412, y: 803, w: 300, h: 500 }, headBox: { left: 412, right: 612, top: 803, bottom: 1003 }, heads: [[0, 10]] } };
+  const z = zoomedInfo(info, 1.2).meta;
+  assert.deepEqual([z.rect, z.anchors.head, z.eyes[0], z.heads[0]].map((v) => v.map(Math.round)), [[392, 703, 360, 600], [512, 703], [452, 823], [0, 12]]);
+  assert.equal(zoomedInfo(info, 1), info);
+  assert.deepEqual(photoView(info.meta.bbox), { ...FULL_VIEW });
+  const wide = photoView({ x: 112, y: 400, w: 995, h: 900 });
+  assert.ok(wide.x + wide.w > 1107 && Math.abs(wide.x + wide.w / 2 - 512) < 0.01);
 });
 
 test('crops: portraits grow upwards for tall ears instead of cutting them', () => {

@@ -2078,7 +2078,8 @@ synthetic MC overlays; screenshots `ch2-*.png`, animated `ch2-cutin-anim.webp`).
 - **Redrawn characters (2026-12, user decision: pictures are drawn by Gemini / GPT from the user's own reference pictures, never
   by us — no hand-drawn SVG / 3D characters, scenes or objects)**: request = `docs/asset-requests/characters-redo.md|.json` (step 1 =
   8 bases, step 2 = edits of the approved ones). `ch-*-base` files are placed by their OWN drawing (`ownFamily`: head top between the
-  ears → y 420, feet → y 1303, smaller only when ears / tail would leave the canvas); npc / pet bases keep chiikawa's family
+  ears → y 420, feet → y 1303, face middle = halfway between the eyes → x 512, smaller only when ears / tail would leave the full
+  view); npc / pet bases keep chiikawa's family
   scale. A base that is a different drawing than the published one (`differentDrawing`, > 6 % of the area) resets the parts cut from
   the old one (`PARTS_OF_BASE` → `studio.resetItem`: status todo, file removed), the same drawing keeps them. `measureAnchors`:
   sleepy eyes count and blush hatches don't (`eyeKind` narrow | disc), a mane isn't the head (face size from the eye distance,

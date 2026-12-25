@@ -12,6 +12,7 @@
 //   extractArms(base, body)             base − noarms diff → both arms in one layer + pivots (shoulder joints) + hand tips
 //   extractOverlay(edit, base, {box})   edit − base diff inside a box (registered ±4 px, opened, dilated, holes filled):
 //                                       the edit's own pixels, so they cover the old eyes / mouth; + changed-pixel stats
+//   cleanRim(raw)                      magenta cast on edges without an outline → the colour further inside
 //   ownFamily(raw)                     placement of a character by its OWN drawing (head top between the ears → y 420, feet → y 1303)
 //   measureAnchors(raw)                 head top / eye line / mouth / chin / hands / back → prop anchors in logical
 //                                       coordinates (the head inside a mane, sleepy eyes instead of the blush hatches)
@@ -134,17 +135,21 @@ export function figureStats(raw, thr = 128) {
   const bbox = alphaBBox(data, w, h, thr);
   if (!bbox) return null;
   const band = Math.max(3, Math.round(bbox.height * 0.1));
-  let minX = w;
-  let maxX = -1;
+  // middle of the feet: the median of the row middles (a tail that hangs into the band touches only a few rows)
+  const mids = [];
   for (let y = bbox.bottom - band; y <= bbox.bottom; y++) {
+    let minX = w;
+    let maxX = -1;
     for (let x = bbox.left; x <= bbox.right; x++) {
       if (data[(y * w + x) * 4 + 3] > thr) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
       }
     }
+    if (maxX >= 0) mids.push((minX + maxX + 1) / 2);
   }
-  return { bbox, top: bbox.top, feetY: bbox.bottom + 1, cx: (minX + maxX + 1) / 2, height: bbox.height, width: bbox.width };
+  mids.sort((p, q) => p - q);
+  return { bbox, top: bbox.top, feetY: bbox.bottom + 1, cx: mids[mids.length >> 1], height: bbox.height, width: bbox.width };
 }
 
 /**
@@ -155,6 +160,11 @@ export function familyFrom(stats, w, h, canvas = CANVAS) {
   return { unit: r4(((canvas.feetY - canvas.headTop) * h) / stats.height), cx: r4((stats.cx - w / 2) / h), feet: r4(stats.feetY / h) };
 }
 
+/** Highest y a figure may reach: the renderer's full-figure view (chara.js FULL_VIEW) starts at y 150. */
+const VIEW_TOP = 164;
+const MAX_ZOOM = 1.2;
+/** Which of the band's column tops is the head top: a low one — the gap between two long ears can be narrower than the band. */
+const HEAD_TOP_Q = 0.85;
 /** First opaque row of a figure on its centre line (a band around the feet centre) = the head top between the ears. */
 export function headTopRow(raw, stats = figureStats(raw)) {
   if (!stats) return null;
@@ -171,7 +181,7 @@ export function headTopRow(raw, stats = figureStats(raw)) {
     }
   }
   tops.sort((a, b) => a - b);
-  return tops.length ? tops[tops.length >> 1] : bbox.top;
+  return tops.length ? tops[Math.floor((tops.length - 1) * HEAD_TOP_Q)] : bbox.top;
 }
 
 /**
@@ -179,14 +189,64 @@ export function headTopRow(raw, stats = figureStats(raw)) {
  * head top between the ears → CANVAS.headTop, feet → CANVAS.feetY, feet centre → CANVAS.cx; smaller only when long ears or
  * a big tail would leave the canvas. Same shape as `familyFrom`.
  */
-export function ownFamily(raw, canvas = CANVAS, { margin = 16 } = {}) {
+export function ownFamily(raw, canvas = CANVAS, { margin = 16, top: highest = VIEW_TOP } = {}) {
   const st = figureStats(raw);
   if (!st) return null;
-  const top = headTopRow(raw, st);
+  const cx = midline(raw, st);
+  const top = headTopRow(raw, { ...st, cx });
   let k = (canvas.feetY - canvas.headTop) / Math.max(1, st.feetY - top);
-  k = Math.min(k, (canvas.feetY - margin) / Math.max(1, st.feetY - st.bbox.top));
-  k = Math.min(k, (canvas.w / 2 - margin) / Math.max(1, st.cx - st.bbox.left, st.bbox.right - st.cx));
-  return { unit: r4(k * raw.h), cx: r4((st.cx - raw.w / 2) / raw.h), feet: r4(st.feetY / raw.h) };
+  k = Math.min(k, (canvas.feetY - highest) / Math.max(1, st.feetY - st.bbox.top));
+  // a big tail: stored small enough for the canvas, drawn larger again by the renderer (`zoom`) so that the body matches the
+  // others — the tail may stick out by ≈ 100 units
+  const want = k;
+  k = Math.min(k, (canvas.w / 2 - margin) / Math.max(1, cx - st.bbox.left, st.bbox.right - cx));
+  const zoom = Math.round(Math.min(MAX_ZOOM, want / k) * 100) / 100;
+  return { unit: r4(k * raw.h), cx: r4((cx - raw.w / 2) / raw.h), feet: r4(st.feetY / raw.h), fx: r4((st.cx - raw.w / 2) / raw.h), ...(zoom > 1.01 ? { zoom } : {}) };
+}
+
+/**
+ * Clean the rim of a keyed figure (on a copy): edge pixels that still carry a magenta cast (anti-aliasing against the backdrop,
+ * visible on parts without an outline) take the colour of the nearest solid pixel further inside. Alpha stays.
+ */
+export function cleanRim(raw, { depth = 4, cast = 6 } = {}) {
+  const { w, h } = raw;
+  const n = w * h;
+  const data = Buffer.from(raw.data);
+  let deep = new Uint8Array(n);
+  for (let p = 0; p < n; p++) deep[p] = data[p * 4 + 3] >= 250 ? 1 : 0;
+  deep = morph(deep, w, h, depth, false);
+  const magenta = (d, i) => Math.min(d[i], d[i + 2]) - d[i + 1];
+  const R = depth * 2 + 1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (deep[p] || raw.data[p * 4 + 3] === 0) continue;
+      let best = -1;
+      let bd = Infinity;
+      for (let dy = -R; dy <= R; dy++) {
+        for (let dx = -R; dx <= R; dx++) {
+          const d = dx * dx + dy * dy;
+          if (d >= bd || x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h || !deep[p + dy * w + dx]) continue;
+          bd = d;
+          best = p + dy * w + dx;
+        }
+      }
+      if (best < 0 || magenta(raw.data, p * 4) <= Math.max(0, magenta(raw.data, best * 4)) + cast) continue;
+      for (let c = 0; c < 3; c++) data[p * 4 + c] = raw.data[best * 4 + c];
+    }
+  }
+  return { data, w, h };
+}
+
+/** Middle of the face = halfway between the eyes (a big tail or a turned foot moves the feet centre); else the feet centre. */
+export function midline(raw, stats = figureStats(raw)) {
+  if (!stats) return null;
+  const { bbox, cx } = stats;
+  const line = sampleLine(raw);
+  if (!line) return cx;
+  const { list } = faceInk(raw, line, { y0: bbox.top, y1: Math.round(bbox.top + bbox.height * 0.75) });
+  const pair = findEyes(list, { cx: null, headW: bbox.width, figH: bbox.height });
+  return pair ? (pair.a.cx + pair.b.cx) / 2 : cx;
 }
 
 /**
@@ -201,10 +261,11 @@ export function transformFor(family, w, h, stats = null, { tolX = 0.03, tolY = 0
   const dev = { x: 0, y: 0 };
   const corrected = { x: false, y: false };
   if (stats) {
-    dev.x = r4((stats.cx - ax) / h);
+    const fx = w / 2 + (family.fx ?? family.cx) * h; // where this family's feet stand (a face can sit beside them)
+    dev.x = r4((stats.cx - fx) / h);
     dev.y = r4((stats.feetY - ay) / h);
     if (Math.abs(dev.x) > tolX) {
-      ax = stats.cx;
+      ax += stats.cx - fx;
       corrected.x = true;
     }
     if (Math.abs(dev.y) > tolY) {
@@ -626,12 +687,12 @@ export function faceInk(raw, line, { y0, y1 }) {
 function findEyes(list, { cx, headW, figH }) {
   let best = null;
   for (const a of list) {
-    if (a.cx >= cx || a.w / a.h < 0.75) continue;
+    if ((cx != null && a.cx >= cx) || a.w / a.h < 0.75) continue;
     for (const b of list) {
-      if (b.cx <= cx || b.w / b.h < 0.75) continue;
+      if (b === a || b.cx <= (cx ?? a.cx) || b.w / b.h < 0.75) continue;
       const ratio = Math.min(a.area, b.area) / Math.max(a.area, b.area);
       const gap = b.cx - a.cx;
-      if (ratio < 0.6 || Math.abs(a.cy - b.cy) > figH * 0.03 || Math.abs((a.cx + b.cx) / 2 - cx) > headW * 0.06) continue;
+      if (ratio < 0.6 || Math.abs(a.cy - b.cy) > figH * 0.03 || (cx != null && Math.abs((a.cx + b.cx) / 2 - cx) > headW * 0.06)) continue;
       if (gap < headW * 0.12 || gap > headW * 0.62) continue;
       const score = (a.area + b.area) * Math.min(a.solid, b.solid);
       if (!best || score > best.score) best = { score, a, b };
@@ -655,20 +716,9 @@ export function measureAnchors(raw, { res = CHARA_RES, hands = null } = {}) {
   const st = figureStats(raw);
   if (!st) return null;
   const { bbox } = st;
-  const cx = st.cx;
+  const cx = midline(raw, st);
   // head top on the centre column band
-  const band = Math.max(2, Math.round(bbox.width * 0.04));
-  const tops = [];
-  for (let x = Math.round(cx - band); x <= Math.round(cx + band); x++) {
-    for (let y = bbox.top; y <= bbox.bottom; y++) {
-      if (A(x, y)) {
-        tops.push(y);
-        break;
-      }
-    }
-  }
-  tops.sort((a, b) => a - b);
-  let headTop = tops.length ? tops[tops.length >> 1] : bbox.top;
+  let headTop = headTopRow(raw, { ...st, cx });
   // width profile (silhouette span) per row
   const span = (y) => {
     let l = -1;
@@ -756,8 +806,8 @@ export function measureAnchors(raw, { res = CHARA_RES, hands = null } = {}) {
       }
     }
   }
-  // hands: the outermost point of the arms (a band under the chin: a mane or a scarf ends above it), moved to the middle
-  // of the paw (its round tip has a radius of ≈ 0.135 eye distances)
+  // hands: the outermost point of the arms (a band under the chin: a mane or a scarf ends above it), then down to the paw —
+  // arms that hang along the body have their paw at the bottom, stretched ones near the outermost point itself
   let hl = hands?.handL ?? null;
   let hr = hands?.handR ?? null;
   if (!hl || !hr) {
@@ -775,11 +825,33 @@ export function measureAnchors(raw, { res = CHARA_RES, hands = null } = {}) {
       return { lo, hi };
     };
     const gap = eyes ? eyes[1][0] - eyes[0][0] : null;
-    let { lo, hi } = gap ? scan(neck.y + gap * 0.25, neck.y + gap * 0.62) : scan(neck.y, neck.y + (bbox.bottom - neck.y) * 0.5);
-    if (gap && (cx - lo.x) + (hi.x - cx) < wide.w * 0.8) ({ lo, hi } = scan(neck.y, neck.y + (bbox.bottom - neck.y) * 0.5));
-    const r = gap ? gap * 0.135 : (hi.x - lo.x) * 0.04;
-    hl ??= [lo.x + r, (lo.y + (lo.y2 ?? lo.y)) / 2];
-    hr ??= [hi.x - r, (hi.y + (hi.y2 ?? hi.y)) / 2];
+    let { lo, hi } = gap ? scan(neck.y + gap * 0.1, neck.y + Math.max(gap * 0.62, (bbox.bottom - neck.y) * 0.4)) : scan(neck.y + (bbox.bottom - neck.y) * 0.08, neck.y + (bbox.bottom - neck.y) * 0.5);
+    // a big tail beside the body reaches further out than the arm in front of it → the paw mirrors the other one
+    const dl = cx - lo.x;
+    const dr = hi.x - cx;
+    const mirror = dr > dl * 1.25 ? 'R' : dl > dr * 1.25 ? 'L' : null;
+    const unit = gap ?? (hi.x - lo.x) * 0.3;
+    const r = unit * 0.135;
+    const paw = (from, dir) => {
+      const row = Math.round((from.y + (from.y2 ?? from.y)) / 2);
+      let low = null;
+      for (let dx = 0; dx <= unit * 0.22; dx++) {
+        const x = from.x + dir * dx;
+        if (!A(x, row)) continue;
+        let y = row;
+        while (y < bbox.bottom && A(x, y + 1)) y++;
+        if (y - row > unit * 0.5 || (low && y - low.y > unit * 0.2)) break; // into the body
+        if (!low || y > low.y) low = { x, y, x2: x };
+        else if (y === low.y) low.x2 = x;
+      }
+      if (!low) return [from.x + dir * r, row];
+      const inner = Math.max(r, Math.abs((low.x + low.x2) / 2 - from.x));
+      return [from.x + dir * inner, Math.max(row, low.y - r)];
+    };
+    const pl = mirror === 'L' ? null : paw(lo, 1);
+    const pr = mirror === 'R' ? null : paw(hi, -1);
+    hl ??= pl ?? [2 * cx - pr[0], pr[1]];
+    hr ??= pr ?? [2 * cx - pl[0], pl[1]];
   }
   const L = (v) => r1(v / res);
   const P = ([x, y]) => [L(x), L(y)];

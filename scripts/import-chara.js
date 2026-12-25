@@ -26,6 +26,7 @@ import {
   SHEET_RES,
   blit,
   boxAt,
+  cleanRim,
   cropToContent,
   extractArms,
   extractOverlay,
@@ -148,7 +149,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const st = figureStats(keyed);
     if (!st) throw new Error('그림이 비어 있어요 (배경 제거 후 남은 게 없음)');
     const t = transformFor(family, keyed.w, keyed.h, st);
-    const placed = await placeOnCanvas(keyed, t, { res });
+    const placed = cleanRim(await placeOnCanvas(keyed, t, { res }));
     return { placed, t, st };
   }
 
@@ -210,7 +211,8 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
       const meta = {
         res,
         rect: rectToLogical(crop.rect, res),
-        placement: familyOfTransform(t, keyed.w, keyed.h),
+        zoom: family.zoom ?? 1, // drawn × zoom about the feet (a big tail made the stored figure small)
+        placement: { ...familyOfTransform(t, keyed.w, keyed.h), ...(family.fx != null ? { fx: family.fx } : {}) },
         anchors: { head: anchors.head, face: anchors.face, neck: anchors.neck, handL: anchors.handL, handR: anchors.handR, back: anchors.back },
         eyes: anchors.eyes,
         eyeKind: anchors.eyeKind,
