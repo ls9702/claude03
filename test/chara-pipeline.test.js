@@ -3,6 +3,7 @@
 // props, MC overlays) and the renderer / MC plug-ins. Tiny synthetic images only (temp dirs; nothing large in test/).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -29,7 +30,8 @@ import {
 import { MANIFEST_PATH, getItem, loadManifest, validateItem, validateManifest } from '../server/assets/manifest.js';
 import { charaItems, loadRequests, unmappedRequests, upsertCharaItems } from '../scripts/gen-chara-manifest.js';
 import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
-import { differentDrawing } from '../scripts/import-chara.js';
+import { createCharaImporter, differentDrawing } from '../scripts/import-chara.js';
+import { createStudio } from '../server/assets/studio.js';
 import { setAssetIndex } from '../public/js/assets.js';
 import { FULL_VIEW, charaSvg, cropBox, photoView, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
 import { sheetDef, spriteDuration, spriteFrame } from '../public/js/ui/rig.js';
@@ -521,6 +523,38 @@ test('import: a redrawn base retires the parts cut from the old drawing; the sam
     assert.match(redrawn.logs, /예전 조각은 뺐어요/);
   } finally {
     await t.cleanup();
+  }
+});
+
+test('overrides: hand-written positions apply to exactly the drawing they were made for', async () => {
+  const t = await tempDir();
+  try {
+    const src = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+    src.items = src.items.filter((i) => i.id === 'ch-chiikawa-base').map(({ accepted, ...i }) => ({ ...i, refs: [], status: 'todo' }));
+    const manifestPath = path.join(t.dir, 'manifest.json');
+    await writeFile(manifestPath, JSON.stringify(src));
+    const png = await chibi();
+    const other = await chibi({ s: 0.9 });
+    const key = createHash('sha256').update(png).digest('hex').slice(0, 16);
+    const studio = createStudio({ dataDir: path.join(t.dir, 'data'), manifestPath, outputDir: path.join(t.dir, 'out'), client: {} });
+    const imp = createCharaImporter({ studio, manifestPath, outputDir: path.join(t.dir, 'out'), dataDir: path.join(t.dir, 'data'), log: () => {}, res: 0.25, overrides: { [key]: { set: { handR: [700, 1000] } } } });
+    const hand = async (buf) => {
+      const file = path.join(t.dir, 'x.png');
+      await writeFile(file, buf);
+      await imp.importOne('ch-chiikawa-base', file, 'x.png');
+      return getItem(await loadManifest(manifestPath), 'ch-chiikawa-base').meta.anchors.handR;
+    };
+    assert.deepEqual(await hand(png), [700, 1000]);
+    assert.notDeepEqual(await hand(other), [700, 1000]);
+  } finally {
+    await t.cleanup();
+  }
+  // the shipped file: comments + hash keys with known fields
+  const shipped = JSON.parse(await readFile(new URL('../server/assets/chara-overrides.json', import.meta.url), 'utf8'));
+  for (const [k, v] of Object.entries(shipped)) {
+    if (k.startsWith('_')) continue;
+    assert.match(k, /^[0-9a-f]{16}$/);
+    for (const f of Object.keys(v.set)) assert.ok(['head', 'face', 'neck', 'handL', 'handR', 'back', 'eyes', 'mouth', 'headBox'].includes(f), f);
   }
 });
 

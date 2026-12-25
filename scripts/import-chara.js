@@ -15,7 +15,9 @@
 // Every image is stored cropped to its content with `meta.rect` = where it sits on the 1024×1536 logical canvas.
 // The placed full-resolution bases are cached losslessly in DATA_DIR/chara-src/ (edits delivered later diff against them;
 // without the cache the published WebP is used).
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import sharp from 'sharp';
 import { getItem, loadManifest } from '../server/assets/manifest.js';
@@ -57,6 +59,9 @@ export const SHEET_TIMING = Object.freeze({
 /** An expression edit that changed more than this outside the face box (pixels at the stored res, or share) is a swap. */
 export const SWAP_OUTSIDE = { px: 2500, share: 0.25 };
 
+/** Hand-written corrections of measured values for single drawings (server/assets/chara-overrides.json), keyed by the source file's hash. */
+const OVERRIDES = JSON.parse(readFileSync(new URL('../server/assets/chara-overrides.json', import.meta.url), 'utf8'));
+
 /** Parts that are cut from / drawn over a base. */
 export const PARTS_OF_BASE = Object.freeze(['body', 'arms', 'eyes-closed', 'mouth-open', 'expr-joy', 'expr-cry', 'expr-shock', 'expr-angry', 'expr-love', 'expr-sweat', 'sheet-jump']);
 
@@ -82,7 +87,7 @@ const kb = (n) => `${Math.round(n / 1024)} KB`;
 /**
  * @param {{studio, manifestPath, outputDir, dataDir, log?, res?}} ctx
  */
-export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, log = console.log, res = CHARA_RES }) {
+export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, log = console.log, res = CHARA_RES, overrides = OVERRIDES }) {
   const cacheDir = path.join(dataDir, 'chara-src');
   const placedMem = new Map(); // prefix → placed base raw (full canvas at res)
   let written = 0;
@@ -204,6 +209,11 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
       const { placed, t } = await place(keyed, family);
       notes.push(placementNote(t));
       const anchors = measureAnchors(placed, { res });
+      const fix = overrides[createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16)];
+      if (fix?.set) {
+        Object.assign(anchors, fix.set);
+        notes.push(`직접 적은 위치 사용: ${Object.keys(fix.set).join(', ')}`);
+      }
       if (!anchors.eyes) warnings.push('눈을 찾지 못했어요 — 얼굴 소품(안경) 위치는 추정값');
       const crop = cropToContent(placed);
       const mainH = isMaster ? anchors.bbox.h : master?.meta?.bbox?.h ?? null;

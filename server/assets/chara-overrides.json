@@ -1,0 +1,55 @@
+{
+  "_comment": "Corrections of measured values (keys of measureAnchors: head face neck handL handR back eyes mouth headBox) for single drawings, keyed by the first 16 hex digits of the source file's sha256 (a new drawing never inherits them). Canvas units of the STORED figure (1024x1536, before zoom). Written by hand after a look at the marks.",
+  "e5abe0bbcb365932": {
+    "note": "ch-kurimanju-base 2026-12-25: the right paw touches the body outline",
+    "set": {
+      "handR": [
+        785,
+        1073
+      ]
+    }
+  },
+  "ed071f68e7aa4255": {
+    "note": "ch-rakko-base 2026-12-25: the cape reaches further out than the arms",
+    "set": {
+      "handL": [
+        211,
+        1051
+      ],
+      "handR": [
+        820,
+        1051
+      ]
+    }
+  },
+  "67ac33ef3511cc29": {
+    "note": "ch-shisa-base 2026-12-25: the brows touch the eyes (measured as one shape), the mane hides the head's sides",
+    "set": {
+      "face": [
+        512.3,
+        741
+      ],
+      "eyes": [
+        [
+          390.7,
+          741
+        ],
+        [
+          637.3,
+          741
+        ]
+      ],
+      "mouth": [
+        515,
+        822
+      ],
+      "headBox": {
+        "left": 112,
+        "right": 911,
+        "top": 420,
+        "bottom": 974.7,
+        "wideY": 770
+      }
+    }
+  }
+}
