@@ -144,7 +144,7 @@ export function passTileSpec(tx, c, tile = null, { exact = false, first = false 
   return {
     forCharacterIds: [c.id],
     title: exact ? '🎪 찬스 광장 · 딱 멈춤!' : '🎪 찬스 광장',
-    text: exact && buff ? `${josa(c.name, '이/가')} 찬스 광장에 딱 멈췄다! 무엇을 골라도 ${buff.icon} 「${buff.name}」 버프까지 받아요` : `${josa(c.name, '이/가')} 찬스 광장에 들어섰다! 무엇을 할까?`,
+    text: exact && buff ? `${josa(c.name, '이/가')} 찬스 광장에 딱 멈췄다! 무엇을 골라도 ${buff.icon} 「${buff.name}」까지 받아요` : `${josa(c.name, '이/가')} 찬스 광장에 들어섰다! 무엇을 할까?`,
     options,
     defaultOptionId: 'pass',
     context: { tileId: tile?.id ?? null, offers, candidate: cand ?? null, buff, exact, first },
