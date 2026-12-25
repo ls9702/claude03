@@ -2,12 +2,12 @@
   "about": "Board tile symbols and houses in the roster line style; cells in reading order.",
   "items": [
     {
-      "id": "tiles-1",
-      "label": "말판 칸 그림",
-      "aspect": "16:9",
+      "id": "board-1",
+      "label": "말판 칸 그림 전부 (25개)",
+      "aspect": "1:1",
       "grid": [
-        4,
-        2
+        5,
+        5
       ],
       "refs": [
         "ch-chiikawa-base"
@@ -20,53 +20,57 @@
         "star-3",
         "thrill",
         "unlucky",
-        "unlucky-2"
+        "salary",
+        "stop",
+        "pass",
+        "job",
+        "card",
+        "shop",
+        "house",
+        "treasure",
+        "hometown",
+        "temple",
+        "jeju",
+        "reversal",
+        "island",
+        "contest",
+        "auction",
+        "hunt",
+        "weed",
+        "habit"
       ],
-      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.\nCreate ONE image with eight separate little symbol characters in four columns and two rows: eight equal cells, one drawing in the middle of each cell, with clear empty space around it.\nStyle: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details.\nThey are shown very small on a game board: each one must be readable at the size of a stamp. All have about the same height (75 % of the cell). The faces are as simple as the face of the attached character.\nFrom left to right, top to bottom:\n1. one plump white heart with a pink outline tint inside the dark line, a small happy face\n2. a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a very happy laughing face and two tiny hearts in the same pink floating beside it\n3. one plump pale-yellow star with rounded points and a calm little smile\n4. one plump golden-yellow star winking with a big smile, and one tiny orange star beside it\n5. one big shining golden star cheering with closed happy eyes and an open mouth, and three small yellow and orange stars around it\n6. one round light-blue water drop, pointed at the top, with a nervous face: wide worried eyes, a wobbly mouth, one small sweat drop\n7. one grumpy little storm cloud in light grey-violet with two tiny horns, a cross face, and one zigzag yellow lightning bolt below it\n8. one round white cartoon ghost with two tiny purple horns, a mischievous grin and dizzy spiral eyes, not scary\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between separate parts. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 16:9, highest resolution available."
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.\nCreate ONE image with twenty-five separate little symbols for the tiles of a board game, in five columns and five rows: twenty-five equal cells, one drawing in the middle of each cell, with clear empty space around it.\nStyle: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details.\nThey are shown very small: each one must be readable at the size of a stamp, so big, bold and simple. All have about the same size (75 % of the cell). Faces, where asked for, are as simple as the face of the attached character.\nFrom left to right, top to bottom:\n1. one plump white heart with a soft pink edge and a small happy face\n2. a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a laughing face and two tiny hearts beside it\n3. one plump pale-yellow star with rounded points and a calm little smile\n4. one plump golden-yellow star, winking, with one tiny orange star beside it\n5. one big golden star cheering with closed happy eyes and an open mouth, three small stars around it\n6. one light-blue water drop, pointed at the top, with a nervous face: wide worried eyes and a wobbly mouth\n7. one grumpy little grey-violet storm cloud with two tiny horns and one zigzag yellow lightning bolt below it\n8. one fat yellow pay envelope with green banknotes sticking out, a happy face\n9. one wooden signpost with three arrow boards pointing left, up and right, in pink, blue and yellow\n10. one small round circus tent with red and white stripes and a yellow flag\n11. one brown work bag with a happy face, a hammer and a pencil sticking out\n12. two playing cards side by side, one blue and one red, each with a white star\n13. one orange shopping bag with two handles and a happy face\n14. one little house with a red roof, a yellow door and a happy face\n15. one open wooden treasure chest full of gold coins and one blue gem\n16. one small straw-roofed country house with a persimmon tree beside it\n17. one small three-storey stone pagoda with a little bronze bell\n18. one round smiling Jeju stone grandfather statue with a tangerine\n19. one slot machine showing three red cherries, with a yellow handle\n20. one tiny round island with a palm tree and a rainbow roulette wheel standing on it\n21. one golden trophy cup with two handles and a happy face\n22. one wooden auction hammer on its round block\n23. one two-pronged blue sasumata fork crossed with a small round wooden shield\n24. one tuft of green weeds with a happy face, its roots just pulled out of a bit of brown earth\n25. one red school backpack with a happy face and a notebook\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between separate parts. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 1:1, highest resolution available."
     },
     {
-      "id": "houses-1",
-      "label": "치이카와 모드의 집 6채",
-      "aspect": "4:3",
+      "id": "board-2",
+      "label": "집 12채와 토벌 몬스터 4마리",
+      "aspect": "1:1",
       "grid": [
-        3,
-        2
+        4,
+        4
       ],
-      "world": "chiikawa",
       "refs": [
         "ch-chiikawa-base"
       ],
       "cells": [
-        "oneroom",
-        "villa",
-        "apartment",
-        "hanok",
-        "penthouse",
-        "jeju_villa"
+        "chiikawa:oneroom",
+        "chiikawa:villa",
+        "chiikawa:apartment",
+        "chiikawa:hanok",
+        "chiikawa:penthouse",
+        "chiikawa:jeju_villa",
+        "real:oneroom",
+        "real:villa",
+        "real:apartment",
+        "real:hanok",
+        "real:penthouse",
+        "real:jeju_villa",
+        "monster:small_chimera",
+        "monster:chimera",
+        "monster:big_chimera",
+        "monster:dekatsuyo"
       ],
-      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.\nCreate ONE image with six separate little houses in three columns and two rows: six equal cells, one drawing in the middle of each cell, with clear empty space around it.\nStyle: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details.\nEach house is complete, seen from the front and very slightly from above, standing alone without ground, garden or scenery except what is described. All have about the same height (80 % of the cell). The houses have no faces.\nFrom left to right, top to bottom:\n1. a tiny cosy cave home in a round grey rock: a small wooden round door, one little lit window, some moss and a flower on top\n2. a small log cabin with a green moss roof, a little chimney with one puff of smoke, and a tiny bush beside the door\n3. a friendly three-storey wooden dormitory with many small round windows, a shared balcony with laundry on a line, and a big front door\n4. a round white cottage whose roof is one big red mushroom cap with white dots, a round window and a small wooden door\n5. a tall elegant white mansion on a little hill with a round glass star observatory dome on top, a small telescope, blue roof parts and golden window light\n6. a beach hut on short wooden stilts over a bit of sand, a straw roof, a hammock, one palm tree and a shell beside the steps\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between separate parts. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 4:3, highest resolution available."
-    },
-    {
-      "id": "houses-2",
-      "label": "현실 모드의 집 6채",
-      "aspect": "4:3",
-      "grid": [
-        3,
-        2
-      ],
-      "world": "real",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "cells": [
-        "oneroom",
-        "villa",
-        "apartment",
-        "hanok",
-        "penthouse",
-        "jeju_villa"
-      ],
-      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.\nCreate ONE image with six separate little houses in three columns and two rows: six equal cells, one drawing in the middle of each cell, with clear empty space around it.\nStyle: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details.\nEach house is complete, seen from the front and very slightly from above, standing alone without ground, garden or scenery except what is described. All have about the same height (80 % of the cell). The houses have no faces.\nFrom left to right, top to bottom:\n1. a small narrow Korean studio-flat building with three floors, beige bricks, one small balcony with a clothes rack\n2. a low Korean \"villa\" apartment house with four floors, red bricks, small balconies, a rooftop water tank in green\n3. two tall modern Korean apartment towers side by side, white with a light-blue stripe, many small windows, a few green trees at the bottom\n4. a traditional Korean hanok house with a curved dark-grey tiled roof, wooden pillars, paper doors and a stone step with a pair of shoes\n5. the top two floors of a luxury tower with big glass windows, a roof garden with a small pool and a parasol, golden details\n6. a white Jeju holiday house with a round dark volcanic-stone wall, a tangerine tree with orange fruits and a small stone grandfather statue\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between separate parts. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 4:3, highest resolution available."
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.\nCreate ONE image with sixteen separate little pictures: twelve houses and four monsters, in four columns and four rows: sixteen equal cells, one drawing in the middle of each cell, with clear empty space around it.\nStyle: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details.\nEach house is complete, seen from the front and very slightly from above, standing alone without ground or scenery except what is described; houses have no faces. The monsters stand complete, looking to the left. All have about the same size (80 % of the cell).\nFrom left to right, top to bottom:\n1. a tiny cosy cave home in a round grey rock: a small round wooden door, one little lit window, a flower on top\n2. a small log cabin with a green moss roof and a little chimney\n3. a friendly three-storey wooden dormitory with many small round windows and a big front door\n4. a round white cottage whose roof is one big red mushroom cap with white dots\n5. an elegant white mansion with a round glass star observatory dome on top and blue roof parts\n6. a beach hut on short wooden stilts with a straw roof and one palm tree\n7. a small narrow three-storey studio-flat building, beige bricks, one small balcony with a clothes rack\n8. a low four-storey apartment house of red bricks with small balconies and a green water tank on the roof\n9. two tall modern white apartment towers side by side with a light-blue stripe and many small windows\n10. a traditional Korean hanok house: curved dark-grey tiled roof, wooden pillars, paper doors\n11. the top floors of a luxury glass tower with a roof garden, a small pool and a parasol\n12. a white holiday house with a low black stone wall and a tangerine tree\n13. a tiny round lavender caterpillar monster with two little horns and one tooth, more silly than scary\n14. a round purple monster with small horns, bat ears and a big toothy grin, silly\n15. a big orange dinosaur-like monster with a striped belly and a long tail, grumpy but cute\n16. a huge dark-indigo monster with three eyes, a crown of horns and crossed arms, a proud boss, still cute\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between separate parts. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 1:1, highest resolution available."
     }
   ]
 }

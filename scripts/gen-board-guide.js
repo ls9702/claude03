@@ -1,78 +1,86 @@
 // Request file for the symbols of the board tiles and the houses in the line style of the roster characters (Gemini / ChatGPT, made
-// by the user): docs/asset-requests/board-redo.md + .json. Several objects per picture; the importer cuts `tiles-1.png`,
-// `houses-1.png` (치이카와 world) and `houses-2.png` (real world) in the order of BOARD_SHEETS. Usage: node scripts/gen-board-guide.js [--out dir]
+// by the user): docs/asset-requests/board-redo.md + .json. As many drawings per picture as possible (user: 「최대한 한두 장 안에」); the
+// importer cuts `board-1.png` / `board-2.png` in the order of BOARD_SHEETS. Usage: node scripts/gen-board-guide.js [--out dir]
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BOARD_SHEETS = [
   {
-    name: 'tiles-1',
-    group: 'tile',
-    title: '말판 칸 그림',
-    grid: [4, 2],
-    aspect: '16:9',
-    intro: '원작처럼 말판 대부분을 이 그림들로 채워요. 칸 색은 게임이 칠하니까 그림만 있으면 돼요.',
+    name: 'board-1',
+    title: '말판 칸 그림 전부 (25개)',
+    grid: [5, 5],
+    aspect: '1:1',
+    what: 'little symbols for the tiles of a board game',
+    rule: 'They are shown very small: each one must be readable at the size of a stamp, so big, bold and simple. All have about the same size (75 % of the cell). Faces, where asked for, are as simple as the face of the attached character.',
+    // id = tile picture (`tile-<id>`)
     cells: [
-      { id: 'heart', label: '하트', look: 'one plump white heart with a pink outline tint inside the dark line, a small happy face' },
-      { id: 'big-heart', label: '왕하트', look: 'a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a very happy laughing face and two tiny hearts in the same pink floating beside it' },
+      { id: 'heart', label: '하트', look: 'one plump white heart with a soft pink edge and a small happy face' },
+      { id: 'big-heart', label: '왕하트', look: 'a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a laughing face and two tiny hearts beside it' },
       { id: 'star-1', label: '별 (노랑 칸)', look: 'one plump pale-yellow star with rounded points and a calm little smile' },
-      { id: 'star-2', label: '큰 별 (주황 칸)', look: 'one plump golden-yellow star winking with a big smile, and one tiny orange star beside it' },
-      { id: 'star-3', label: '왕별 (빨강 칸)', look: 'one big shining golden star cheering with closed happy eyes and an open mouth, and three small yellow and orange stars around it' },
-      { id: 'thrill', label: '아슬아슬', look: 'one round light-blue water drop, pointed at the top, with a nervous face: wide worried eyes, a wobbly mouth, one small sweat drop' },
-      { id: 'unlucky', label: '운없음', look: 'one grumpy little storm cloud in light grey-violet with two tiny horns, a cross face, and one zigzag yellow lightning bolt below it' },
-      { id: 'unlucky-2', label: '운없음 (다른 안)', look: 'one round white cartoon ghost with two tiny purple horns, a mischievous grin and dizzy spiral eyes, not scary' },
+      { id: 'star-2', label: '큰 별 (주황 칸)', look: 'one plump golden-yellow star, winking, with one tiny orange star beside it' },
+      { id: 'star-3', label: '왕별 (빨강 칸)', look: 'one big golden star cheering with closed happy eyes and an open mouth, three small stars around it' },
+      { id: 'thrill', label: '아슬아슬', look: 'one light-blue water drop, pointed at the top, with a nervous face: wide worried eyes and a wobbly mouth' },
+      { id: 'unlucky', label: '운없음', look: 'one grumpy little grey-violet storm cloud with two tiny horns and one zigzag yellow lightning bolt below it' },
+      { id: 'salary', label: '월급날', look: 'one fat yellow pay envelope with green banknotes sticking out, a happy face' },
+      { id: 'stop', label: '갈림길', look: 'one wooden signpost with three arrow boards pointing left, up and right, in pink, blue and yellow' },
+      { id: 'pass', label: '찬스 광장', look: 'one small round circus tent with red and white stripes and a yellow flag' },
+      { id: 'job', label: '직업', look: 'one brown work bag with a happy face, a hammer and a pencil sticking out' },
+      { id: 'card', label: '카드', look: 'two playing cards side by side, one blue and one red, each with a white star' },
+      { id: 'shop', label: '상점', look: 'one orange shopping bag with two handles and a happy face' },
+      { id: 'house', label: '집', look: 'one little house with a red roof, a yellow door and a happy face' },
+      { id: 'treasure', label: '보물', look: 'one open wooden treasure chest full of gold coins and one blue gem' },
+      { id: 'hometown', label: '고향', look: 'one small straw-roofed country house with a persimmon tree beside it' },
+      { id: 'temple', label: '산사', look: 'one small three-storey stone pagoda with a little bronze bell' },
+      { id: 'jeju', label: '제주', look: 'one round smiling Jeju stone grandfather statue with a tangerine' },
+      { id: 'reversal', label: '인생역전', look: 'one slot machine showing three red cherries, with a yellow handle' },
+      { id: 'island', label: '한방역전섬', look: 'one tiny round island with a palm tree and a rainbow roulette wheel standing on it' },
+      { id: 'contest', label: '노년 대회', look: 'one golden trophy cup with two handles and a happy face' },
+      { id: 'auction', label: '경매', look: 'one wooden auction hammer on its round block' },
+      { id: 'hunt', label: '토벌', look: 'one two-pronged blue sasumata fork crossed with a small round wooden shield' },
+      { id: 'weed', label: '풀뽑기', look: 'one tuft of green weeds with a happy face, its roots just pulled out of a bit of brown earth' },
+      { id: 'habit', label: '습관', look: 'one red school backpack with a happy face and a notebook' },
     ],
   },
   {
-    name: 'houses-1',
-    group: 'house',
-    world: 'chiikawa',
-    title: '치이카와 모드의 집 6채',
-    grid: [3, 2],
-    aspect: '4:3',
-    intro: '집 이름은 이렇게 바뀔 예정이에요. 집 사기 화면, 내 집 마련 컷인, 결과 화면에 나와요.',
+    name: 'board-2',
+    title: '집 12채와 토벌 몬스터 4마리',
+    grid: [4, 4],
+    aspect: '1:1',
+    what: 'little pictures: twelve houses and four monsters',
+    rule: 'Each house is complete, seen from the front and very slightly from above, standing alone without ground or scenery except what is described; houses have no faces. The monsters stand complete, looking to the left. All have about the same size (80 % of the cell).',
+    // id = `<world>:<house id>` or `monster:<monster id>` (hunts.json)
     cells: [
-      { id: 'oneroom', label: '동굴 방', look: 'a tiny cosy cave home in a round grey rock: a small wooden round door, one little lit window, some moss and a flower on top' },
-      { id: 'villa', label: '숲속 오두막', look: 'a small log cabin with a green moss roof, a little chimney with one puff of smoke, and a tiny bush beside the door' },
-      { id: 'apartment', label: '모두의 기숙사', look: 'a friendly three-storey wooden dormitory with many small round windows, a shared balcony with laundry on a line, and a big front door' },
-      { id: 'hanok', label: '버섯 지붕 집', look: 'a round white cottage whose roof is one big red mushroom cap with white dots, a round window and a small wooden door' },
-      { id: 'penthouse', label: '별 전망 저택', look: 'a tall elegant white mansion on a little hill with a round glass star observatory dome on top, a small telescope, blue roof parts and golden window light' },
-      { id: 'jeju_villa', label: '바닷가 오두막', look: 'a beach hut on short wooden stilts over a bit of sand, a straw roof, a hammock, one palm tree and a shell beside the steps' },
-    ],
-  },
-  {
-    name: 'houses-2',
-    group: 'house',
-    world: 'real',
-    title: '현실 모드의 집 6채',
-    grid: [3, 2],
-    aspect: '4:3',
-    intro: '',
-    cells: [
-      { id: 'oneroom', label: '원룸', look: 'a small narrow Korean studio-flat building with three floors, beige bricks, one small balcony with a clothes rack' },
-      { id: 'villa', label: '빌라', look: 'a low Korean "villa" apartment house with four floors, red bricks, small balconies, a rooftop water tank in green' },
-      { id: 'apartment', label: '아파트', look: 'two tall modern Korean apartment towers side by side, white with a light-blue stripe, many small windows, a few green trees at the bottom' },
-      { id: 'hanok', label: '한옥', look: 'a traditional Korean hanok house with a curved dark-grey tiled roof, wooden pillars, paper doors and a stone step with a pair of shoes' },
-      { id: 'penthouse', label: '펜트하우스', look: 'the top two floors of a luxury tower with big glass windows, a roof garden with a small pool and a parasol, golden details' },
-      { id: 'jeju_villa', label: '제주 별장', look: 'a white Jeju holiday house with a round dark volcanic-stone wall, a tangerine tree with orange fruits and a small stone grandfather statue' },
+      { id: 'chiikawa:oneroom', label: '동굴 방', look: 'a tiny cosy cave home in a round grey rock: a small round wooden door, one little lit window, a flower on top' },
+      { id: 'chiikawa:villa', label: '숲속 오두막', look: 'a small log cabin with a green moss roof and a little chimney' },
+      { id: 'chiikawa:apartment', label: '모두의 기숙사', look: 'a friendly three-storey wooden dormitory with many small round windows and a big front door' },
+      { id: 'chiikawa:hanok', label: '버섯 지붕 집', look: 'a round white cottage whose roof is one big red mushroom cap with white dots' },
+      { id: 'chiikawa:penthouse', label: '별 전망 저택', look: 'an elegant white mansion with a round glass star observatory dome on top and blue roof parts' },
+      { id: 'chiikawa:jeju_villa', label: '바닷가 오두막', look: 'a beach hut on short wooden stilts with a straw roof and one palm tree' },
+      { id: 'real:oneroom', label: '원룸', look: 'a small narrow three-storey studio-flat building, beige bricks, one small balcony with a clothes rack' },
+      { id: 'real:villa', label: '빌라', look: 'a low four-storey apartment house of red bricks with small balconies and a green water tank on the roof' },
+      { id: 'real:apartment', label: '아파트', look: 'two tall modern white apartment towers side by side with a light-blue stripe and many small windows' },
+      { id: 'real:hanok', label: '한옥', look: 'a traditional Korean hanok house: curved dark-grey tiled roof, wooden pillars, paper doors' },
+      { id: 'real:penthouse', label: '펜트하우스', look: 'the top floors of a luxury glass tower with a roof garden, a small pool and a parasol' },
+      { id: 'real:jeju_villa', label: '제주 별장', look: 'a white holiday house with a low black stone wall and a tangerine tree' },
+      { id: 'monster:small_chimera', label: '꼬마 키메라', look: 'a tiny round lavender caterpillar monster with two little horns and one tooth, more silly than scary' },
+      { id: 'monster:chimera', label: '키메라', look: 'a round purple monster with small horns, bat ears and a big toothy grin, silly' },
+      { id: 'monster:big_chimera', label: '커다란 키메라', look: 'a big orange dinosaur-like monster with a striped belly and a long tail, grumpy but cute' },
+      { id: 'monster:dekatsuyo', label: '데카츠요', look: 'a huge dark-indigo monster with three eyes, a crown of horns and crossed arms, a proud boss, still cute' },
     ],
   },
 ];
 
-const NUM = { 2: 'two', 3: 'three', 4: 'four', 6: 'six', 8: 'eight' };
+const NUM = { 4: 'four', 5: 'five', 16: 'sixteen', 25: 'twenty-five' };
 
 export function boardPrompt(s) {
   const n = s.cells.length;
   const [cols, rows] = s.grid;
-  const what = s.group === 'tile' ? 'little symbol characters' : 'little houses';
   return [
     'The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.',
-    `Create ONE image with ${NUM[n]} separate ${what} in ${NUM[cols]} columns and ${NUM[rows]} rows: ${NUM[n]} equal cells, one drawing in the middle of each cell, with clear empty space around it.`,
+    `Create ONE image with ${NUM[n]} separate ${s.what}, in ${NUM[cols]} columns and ${NUM[rows]} rows: ${NUM[n]} equal cells, one drawing in the middle of each cell, with clear empty space around it.`,
     'Style: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details.',
-    s.group === 'tile'
-      ? 'They are shown very small on a game board: each one must be readable at the size of a stamp. All have about the same height (75 % of the cell). The faces are as simple as the face of the attached character.'
-      : 'Each house is complete, seen from the front and very slightly from above, standing alone without ground, garden or scenery except what is described. All have about the same height (80 % of the cell). The houses have no faces.',
+    s.rule,
     'From left to right, top to bottom:',
     ...s.cells.map((c, i) => `${i + 1}. ${c.look}`),
     `Background: one flat solid pure magenta (#FF00FF) everywhere, also between separate parts. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format ${s.aspect}, highest resolution available.`,
@@ -86,9 +94,9 @@ export function buildMarkdown() {
     for (let i = 0; i < s.cells.length; i += cols) rows.push(`| ${s.cells.slice(i, i + cols).map((c, j) => `${i + j + 1}. ${c.label}`).join(' | ')} |`);
     return [`|${'   |'.repeat(cols)}`, `|${'---|'.repeat(cols)}`, ...rows].join('\n');
   };
-  return `# 말판 칸과 집 그리기 — Gemini / ChatGPT용
+  return `# 말판 칸 · 집 · 몬스터 — 그림 2장으로 끝내기 (Gemini / ChatGPT용)
 
-원작처럼 바꿀 말판 칸 그림 1장과, 두 모드의 집 그림 2장이에요. 모두 **${BOARD_SHEETS.length}장**이고 한 장에 여러 개씩 들어 있어요. 자르고 크기를 맞추는 일은 게임 쪽 도구가 해요.
+말판의 칸 그림 전부와 두 모드의 집, 토벌 몬스터까지 ${BOARD_SHEETS.reduce((n, s) => n + s.cells.length, 0)}개를 **${BOARD_SHEETS.length}장**에 담았어요. 자르고 크기를 맞추는 일은 게임 쪽 도구가 해요.
 
 ## 하는 방법
 
@@ -100,6 +108,7 @@ export function buildMarkdown() {
 ## 받은 그림에서 볼 것
 
 - 개수와 **순서**가 표와 같은지, 서로 붙지 않았는지
+- 한두 개만 이상하면 그냥 보내 주세요. 잘 나온 것부터 넣고, 이상한 것만 따로 부탁드릴게요
 - 배경이 한 가지 자홍색이고 칸 선·글자·바닥 그림자가 없는지
 
 이상하면 이 문장을 이어서 보내 보세요:
@@ -108,8 +117,8 @@ export function buildMarkdown() {
 Same drawings in the same order, but simpler and bolder: one bold even dark outline exactly like the attached picture, flat colours without shading, clear gaps, plain #FF00FF background, no floor, no lines and no text.
 \`\`\`
 
-${BOARD_SHEETS.map((s, i) => `## ${i + 1}번 — ${s.title} · \`${s.name}.png\` (가로 ${s.aspect})
-${s.intro ? `\n${s.intro}\n` : ''}
+${BOARD_SHEETS.map((s, i) => `## ${i + 1}번 — ${s.title} · \`${s.name}.png\` (정사각형 ${s.aspect})
+
 ${table(s)}
 
 \`\`\`text
@@ -120,7 +129,7 @@ ${boardPrompt(s)}
 
 export const buildJson = () => ({
   about: 'Board tile symbols and houses in the roster line style; cells in reading order.',
-  items: BOARD_SHEETS.map((s) => ({ id: s.name, label: s.title, aspect: s.aspect, grid: s.grid, ...(s.world ? { world: s.world } : {}), refs: ['ch-chiikawa-base'], cells: s.cells.map((c) => c.id), prompt: boardPrompt(s) })),
+  items: BOARD_SHEETS.map((s) => ({ id: s.name, label: s.title, aspect: s.aspect, grid: s.grid, refs: ['ch-chiikawa-base'], cells: s.cells.map((c) => c.id), prompt: boardPrompt(s) })),
 });
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

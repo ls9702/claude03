@@ -57,10 +57,13 @@ test('friends guide: every friend and pet species is asked for exactly once; tra
 
 test('board guide: the tile symbols and every house of both worlds; tracked files match', async () => {
   const { houses } = JSON.parse(await readFile(new URL('../server/data/houses.json', import.meta.url), 'utf8'));
-  for (const world of ['chiikawa', 'real']) {
-    const s = BOARD_SHEETS.find((x) => x.group === 'house' && x.world === world);
-    assert.deepEqual(s.cells.map((c) => c.id).sort(), houses.map((h) => h.id).sort(), world);
-  }
+  const { monsters } = JSON.parse(await readFile(new URL('../server/data/hunts.json', import.meta.url), 'utf8'));
+  assert.equal(BOARD_SHEETS.length, 2, 'as few pictures as possible');
+  const asked = BOARD_SHEETS.flatMap((s) => s.cells.map((c) => c.id));
+  assert.equal(new Set(asked).size, asked.length);
+  for (const id of ['heart', 'big-heart', 'star-1', 'star-2', 'star-3', 'thrill', 'unlucky', 'salary', 'stop', 'pass']) assert.ok(asked.includes(id), id);
+  const want = [...houses.flatMap((h) => [`chiikawa:${h.id}`, `real:${h.id}`]), ...monsters.map((m) => `monster:${m.id}`)];
+  assert.deepEqual(asked.filter((id) => id.includes(':')).sort(), want.sort());
   for (const s of BOARD_SHEETS) {
     assert.equal(s.cells.length, s.grid[0] * s.grid[1]);
     assert.match(boardPrompt(s), new RegExp(`^${s.cells.length}\\. \\S`, 'm'));
