@@ -15,7 +15,7 @@ export const BOARD_SHEETS = [
     intro: '원작처럼 말판 대부분을 이 그림들로 채워요. 칸 색은 게임이 칠하니까 그림만 있으면 돼요.',
     cells: [
       { id: 'heart', label: '하트', look: 'one plump white heart with a pink outline tint inside the dark line, a small happy face' },
-      { id: 'big-heart', label: '왕하트', look: 'a big hot-pink heart with a very happy laughing face and two tiny pink hearts floating beside it' },
+      { id: 'big-heart', label: '왕하트', look: 'a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a very happy laughing face and two tiny hearts in the same pink floating beside it' },
       { id: 'star-1', label: '별 (노랑 칸)', look: 'one plump pale-yellow star with rounded points and a calm little smile' },
       { id: 'star-2', label: '큰 별 (주황 칸)', look: 'one plump golden-yellow star winking with a big smile, and one tiny orange star beside it' },
       { id: 'star-3', label: '왕별 (빨강 칸)', look: 'one big shining golden star cheering with closed happy eyes and an open mouth, and three small yellow and orange stars around it' },

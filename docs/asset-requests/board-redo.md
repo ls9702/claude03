@@ -36,7 +36,7 @@ Style: exactly like the attached picture. One bold, even, very dark outline with
 They are shown very small on a game board: each one must be readable at the size of a stamp. All have about the same height (75 % of the cell). The faces are as simple as the face of the attached character.
 From left to right, top to bottom:
 1. one plump white heart with a pink outline tint inside the dark line, a small happy face
-2. a big hot-pink heart with a very happy laughing face and two tiny pink hearts floating beside it
+2. a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a very happy laughing face and two tiny hearts in the same pink floating beside it
 3. one plump pale-yellow star with rounded points and a calm little smile
 4. one plump golden-yellow star winking with a big smile, and one tiny orange star beside it
 5. one big shining golden star cheering with closed happy eyes and an open mouth, and three small yellow and orange stars around it
