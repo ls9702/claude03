@@ -1,0 +1,116 @@
+{
+  "batch": "mc-redo",
+  "note": "The two MC dogs in the line style of the roster characters. base = one figure, faces = 3×3 sheet, poses = 3×1 sheet; cells in reading order.",
+  "cells": {
+    "faces": [
+      {
+        "id": "neutral",
+        "label": "기본"
+      },
+      {
+        "id": "eyes-closed",
+        "label": "눈 감음"
+      },
+      {
+        "id": "mouth-open",
+        "label": "말하기"
+      },
+      {
+        "id": "joy",
+        "label": "기쁨"
+      },
+      {
+        "id": "surprise",
+        "label": "놀람"
+      },
+      {
+        "id": "sad",
+        "label": "슬픔"
+      },
+      {
+        "id": "angry",
+        "label": "화남"
+      },
+      {
+        "id": "proud",
+        "label": "자신만만"
+      },
+      {
+        "id": "sleepy",
+        "label": "졸림"
+      }
+    ],
+    "poses": [
+      {
+        "id": "wave",
+        "label": "손 흔들기"
+      },
+      {
+        "id": "clap",
+        "label": "박수"
+      },
+      {
+        "id": "mic",
+        "label": "마이크 들기"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "mc-hoya-base",
+      "label": "호야 기본",
+      "aspect": "3:4",
+      "refs": [
+        "(photo of the dog)",
+        "ch-chiikawa-base"
+      ],
+      "prompt": "Picture 1 is a photo of my dog 호야 (a boy Shih Tzu, the goofy, cheerful older brother). Picture 2 shows a cartoon character: use it ONLY as the reference for the drawing style, do not draw that character.\nDraw my dog as a mascot character in exactly the style of picture 2: the same thick, even, dark outline, flat colours without gradients and without drawn fur texture, the same soft round mochi shapes, simple shining eyes, pink blush with a few short lines on the cheeks, tiny arms and legs, the same proportions (the head is a little wider than the body, about half of the height).\nThe dog stands upright on two short legs like the character in picture 2, front view, arms hanging relaxed at the sides, looking at the viewer. Fluffiness is shown only by a few soft bumps in the outline (top of the head, cheeks, ears, tail).\nIt must be recognisable as this dog. Coat: white and fluffy with a light cream tint on top of the head; floppy ears that are dark brown with a caramel patch where they join the head; a soft caramel patch around each eye; small black nose; white muzzle. The mouth is a little open and one tiny lower tooth and the tip of the tongue peek out, which gives a lovable silly look. Wears a small orange bandana around the neck. White fluffy tail.\nComplete figure from the top of the head to the feet, centred, with free space on all sides. Background: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no text, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "mc-hoya-faces",
+      "label": "호야 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "mc-hoya-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, copied exactly from the attached picture: same head shape and proportions, same markings, same line colour and line thickness, same flat colours, same accessory. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body, ears and tail do not move at all.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is CLOSED into a small \"ω\" shape\n4. very happy: eyes closed into two upward arcs, a big open laughing mouth\n5. surprised: eyes wide open with tiny pupils, mouth in a small open \"o\", a few short surprise lines right above the head\n6. sad: wet shining eyes looking down, brows raised in the middle, a small wobbly mouth, one tear\n7. annoyed: brows pulled down towards the middle, cheeks puffed, mouth pressed into a small wavy line\n8. proud: chin slightly up, eyes closed into confident arcs, a satisfied little smile, one small sparkle beside the head\n9. sleepy: half closed drowsy eyes, a small open mouth, one little sleep bubble at the nose\nLeave a wide empty gap between the characters. Tears, sparkles and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no text, no other objects. No grid lines, no numbers. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "mc-hoya-poses",
+      "label": "호야 동작 3개",
+      "aspect": "16:9",
+      "refs": [
+        "mc-hoya-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: exactly this same character three times side by side in one row, three equal cells.\nIn every cell draw the complete character from head to feet, copied exactly from the attached picture: same head shape and proportions, same markings, same line colour and line thickness, same flat colours, same accessory. Same size in every cell, same place in every cell (centred, feet at the same height). The face is friendly and the mouth is open as if talking to an audience; only the arms change.\nThe three cells, from left to right:\n1. waving: the arm on the right side of the picture is raised high and waves, the other arm hangs down\n2. clapping: both paws together in front of the chest, two short motion lines beside them\n3. host of a TV show: the arm on the right side of the picture holds a simple dark grey microphone in front of the mouth without covering the eyes, the other arm is stretched out to the side to present something\nLeave a wide empty gap between the characters.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no text, no other objects. No grid lines, no numbers. Landscape format 16:9, highest resolution available."
+    },
+    {
+      "id": "mc-bomi-base",
+      "label": "봄이 기본",
+      "aspect": "3:4",
+      "refs": [
+        "(photo of the dog)",
+        "ch-chiikawa-base"
+      ],
+      "prompt": "Picture 1 is a photo of my dog 봄이 (a girl Shih Tzu, the calm, chic younger sister who is never impressed). Picture 2 shows a cartoon character: use it ONLY as the reference for the drawing style, do not draw that character.\nDraw my dog as a mascot character in exactly the style of picture 2: the same thick, even, dark outline, flat colours without gradients and without drawn fur texture, the same soft round mochi shapes, simple shining eyes, pink blush with a few short lines on the cheeks, tiny arms and legs, the same proportions (the head is a little wider than the body, about half of the height).\nThe dog stands upright on two short legs like the character in picture 2, front view, arms hanging relaxed at the sides, looking at the viewer. Fluffiness is shown only by a few soft bumps in the outline (top of the head, cheeks, ears, tail).\nIt must be recognisable as this dog. Coat: black and white. Both floppy ears, the sides of the head and a mask around both eyes are black (drawn as a very dark grey, so that the dark outline and the eyes stay visible); a clean white stripe runs from between the eyes up over the forehead; white muzzle, white chest, white front legs; dark back; black nose. Because the mask is dark, the eyes have a thin white rim and a clear white highlight. Straight, slightly bored mouth, eyelids a little lowered. Wears a small violet bow tie (#7a4fc4, clearly different from the background). Fluffy tail.\nComplete figure from the top of the head to the feet, centred, with free space on all sides. Background: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no text, no other objects. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "mc-bomi-faces",
+      "label": "봄이 표정 9개",
+      "aspect": "3:4",
+      "refs": [
+        "mc-bomi-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: a sheet of exactly this same character in 3 columns and 3 rows, nine equal cells.\nIn every cell draw the complete character from head to feet, copied exactly from the attached picture: same head shape and proportions, same markings, same line colour and line thickness, same flat colours, same accessory. Same size in every cell, same place in every cell (centred, feet at the same height). ONLY THE FACE changes from cell to cell; arms, body, ears and tail do not move at all.\nThe nine cells, from left to right, top to bottom:\n1. exactly the same face as in the attached picture\n2. the same face, only the eyes are gently closed (two short, softly curved lines)\n3. the same face, only the mouth is open a little, as if talking\n4. happy in spite of herself: eyes closed into two upward arcs, an open smiling mouth\n5. surprised: eyes wide open with tiny pupils, mouth in a small open \"o\", a few short surprise lines right above the head\n6. sad: wet shining eyes looking down, brows raised in the middle, a small wobbly mouth, one tear\n7. annoyed: brows pulled down towards the middle, cheeks puffed, mouth pressed into a small wavy line\n8. proud: chin slightly up, eyes closed into confident arcs, a satisfied little smile, one small sparkle beside the head\n9. sleepy: half closed drowsy eyes, a small open mouth, one little sleep bubble at the nose\nLeave a wide empty gap between the characters. Tears, sparkles and lines stay close to their own character and never reach another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no text, no other objects. No grid lines, no numbers. Portrait format 3:4, highest resolution available."
+    },
+    {
+      "id": "mc-bomi-poses",
+      "label": "봄이 동작 3개",
+      "aspect": "16:9",
+      "refs": [
+        "mc-bomi-base"
+      ],
+      "prompt": "Use the attached picture as the only reference for the character. Create ONE image: exactly this same character three times side by side in one row, three equal cells.\nIn every cell draw the complete character from head to feet, copied exactly from the attached picture: same head shape and proportions, same markings, same line colour and line thickness, same flat colours, same accessory. Same size in every cell, same place in every cell (centred, feet at the same height). The face is friendly and the mouth is open as if talking to an audience; only the arms change.\nThe three cells, from left to right:\n1. waving: the arm on the right side of the picture is raised high and waves, the other arm hangs down\n2. clapping: both paws together in front of the chest, two short motion lines beside them\n3. host of a TV show: the arm on the right side of the picture holds a simple dark grey microphone in front of the mouth without covering the eyes, the other arm is stretched out to the side to present something\nLeave a wide empty gap between the characters.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no text, no other objects. No grid lines, no numbers. Landscape format 16:9, highest resolution available."
+    }
+  ]
+}
