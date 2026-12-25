@@ -14,6 +14,7 @@
 //                        the base, every other cell is diffed against cell 1 → eyes-closed / mouth-open / expr-* overlays
 //   prop-<id>            white → alpha, trimmed, meta.anchor (attach point) + meta.scale
 //   props-<n>            sheet of 8 / 9 props on magenta (gen-props-guide.js SHEETS) → one prop-<id> per cell
+//   friends-<n> / pets-<n>   several friends (단짝 후보) or pets in one picture (gen-friends-guide.js) → npc-* / pet-*-base
 //   mc-<dog>-base        one dog in the roster's style: placed by its figure (MC_FIGURE) → mc-<dog>-neutral
 //   mc-<dog>-faces       3×3 sheet → eyes-closed / mouth-open overlays, the other faces as whole pictures at the neutral picture's
 //                        size and place; mc-<dog>-poses = 3×1 sheet → whole pictures, too
@@ -30,6 +31,7 @@ import { getItem, loadManifest } from '../server/assets/manifest.js';
 import { PART_LABELS, idRole, propAssetId, sheetRole } from '../server/assets/charaIds.js';
 import { limitSide, mainShape, sliceGrid } from '../server/assets/sheetSlice.js';
 import { CELLS as FACE_CELLS } from './gen-faces-guide.js';
+import { FRIEND_SHEETS } from './gen-friends-guide.js';
 import { MC_FACE_CELLS, MC_POSE_CELLS } from './gen-mc-guide.js';
 import { SHEETS as PROP_SHEETS } from './gen-props-guide.js';
 import {
@@ -86,6 +88,16 @@ const OVERRIDES = JSON.parse(readFileSync(new URL('../server/assets/chara-overri
 
 /** Where an MC figure stands in its 1024² picture (head top … feet; free room above for surprise lines). */
 export const MC_FIGURE = Object.freeze({ size: 1024, top: 132, feet: 1000 });
+
+/** Pets have no common body: the whole drawing fits this box (canvas units), standing on the feet line, centred. */
+const PET_BOX = { w: 800, h: 720 };
+function petFamily(raw) {
+  const st = figureStats(raw);
+  if (!st) return null;
+  const k = Math.min(PET_BOX.w / st.width, PET_BOX.h / st.height);
+  const mid = (st.bbox.left + st.bbox.right + 1) / 2;
+  return { unit: r4(k * raw.h), cx: r4((mid - raw.w / 2) / raw.h), feet: r4(st.feetY / raw.h), fx: r4((st.cx - raw.w / 2) / raw.h) };
+}
 
 /** Parts that are cut from / drawn over a base. */
 export const PARTS_OF_BASE = Object.freeze(['body', 'arms', 'eyes-closed', 'mouth-open', 'expr-joy', 'expr-cry', 'expr-shock', 'expr-angry', 'expr-love', 'expr-sweat', 'sheet-jump']);
@@ -216,6 +228,70 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     return parts.length ? `⚠️ ${parts.join(' · ')} (이 그림만 이동)` : `배치 그대로 (발 ${pct(t.dev.y)} · 가운데 ${pct(t.dev.x)})`;
   };
 
+  /** The figure itself (`ch-` / `npc-` / `pet-` … `-base`): placed on the canvas, measured, published. `keyed` = the cut-out drawing. */
+  async function importBase(id, keyed, file, name, { src, notes, warnings, derived, before, batch, family: given = null, fix: givenFix = null }) {
+    const m = await manifest();
+    const item = getItem(m, id);
+    const { prefix } = idRole(id);
+    const isMaster = prefix === 'ch-chiikawa';
+    const master = getItem(m, 'ch-chiikawa-base');
+    // roster characters are drawn from their own reference picture → placed by their own drawing; friends / pets are
+    // drawn next to chiikawa's base and keep that scale
+    const fix = givenFix ?? overrides[createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16)];
+    let family = given;
+    if (family) family = { ...family };
+    else if (fix?.placement) family = { ...fix.placement, fx: r4((figureStats(keyed).cx - keyed.w / 2) / keyed.h) };
+    else if (prefix.startsWith('ch-')) family = ownFamily(keyed);
+    else if (master?.status === 'accepted' && master.meta?.placement) family = master.meta.placement;
+    else {
+      family = ownFamily(keyed);
+      warnings.push('치이카와 기본 그림(ch-chiikawa-base)이 아직 없어서 이 그림 자체 기준으로 배치했어요');
+    }
+    if (!family) throw new Error('그림이 비어 있어요 (배경 제거 후 남은 게 없음)');
+    const { placed, t } = await place(keyed, family);
+    notes.push(placementNote(t));
+    const anchors = measureAnchors(placed, { res });
+    if (fix?.set) {
+      Object.assign(anchors, fix.set);
+      notes.push(`직접 적은 위치 사용: ${Object.keys(fix.set).join(', ')}`);
+    }
+    if (!anchors.eyes) warnings.push('눈을 찾지 못했어요 — 얼굴 소품(안경) 위치는 추정값');
+    const crop = cropToContent(placed);
+    const mainH = isMaster ? anchors.bbox.h : master?.meta?.bbox?.h ?? null;
+    if (mainH) notes.push(`키 = 치이카와 대비 ×${(anchors.bbox.h / mainH).toFixed(2)}`);
+    const meta = {
+      res,
+      rect: rectToLogical(crop.rect, res),
+      zoom: family.zoom ?? 1, // drawn × zoom about the feet (a big tail made the stored figure small)
+      placement: { ...familyOfTransform(t, keyed.w, keyed.h), ...(family.fx != null ? { fx: family.fx } : {}) },
+      anchors: { head: anchors.head, face: anchors.face, neck: anchors.neck, handL: anchors.handL, handR: anchors.handR, back: anchors.back },
+      eyes: anchors.eyes,
+      eyeKind: fix?.set?.eyes ? 'disc' : anchors.eyeKind,
+      mouth: anchors.mouth,
+      line: anchors.line,
+      lineWidth: r1((outlineWidth(placed, anchors.line) ?? 9) / res),
+      headBox: anchors.headBox,
+      headWidth: r1(headWidth(placed) / res),
+      bbox: anchors.bbox,
+      source: [src.w, src.h],
+    };
+    // parts cut from another drawing of this character would no longer fit: they go back to the wanted list
+    const parts = PARTS_OF_BASE.filter((p) => getItem(m, `${prefix}-${p}`)?.status === 'accepted' && !batch.has(`${prefix}-${p}`) && !(p === 'arms' && batch.has(`${prefix}-body`)));
+    const old = parts.length ? await publishedCanvas(getItem(m, id)) : null;
+    const redrawn = parts.length > 0 && (!old || differentDrawing(old, placed));
+    if (redrawn) {
+      for (const p of parts) await studio.resetItem(`${prefix}-${p}`);
+      warnings.push(`새로 그린 기본 그림이라 예전 조각은 뺐어요 — ${parts.join(', ')}을(를) 이 그림으로 다시 만들어 주세요`);
+    } else {
+      // arms delivered before? keep their measured hands
+      const arms = getItem(m, `${prefix}-arms`);
+      if (arms?.status === 'accepted' && arms.meta?.hands) Object.assign(meta.anchors, arms.meta.hands);
+    }
+    await publish(id, crop.raw, meta, name);
+    await cacheBase(prefix, placed);
+    return { ok: true, output: item.output, width: crop.raw.w, height: crop.raw.h, transparent: transparentShare(placed), notes, warnings, derived, bytes: written - before };
+  }
+
   /**
    * Import one delivered file for a chara / prop / mc item.
    * @returns {Promise<{ok: true, output, width, height, transparent?, notes: string[], warnings: string[], derived: object[]}>}
@@ -244,64 +320,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     notes.push(`원본 ${src.w}×${src.h} · 배경 rgb(${keyed.bg.r},${keyed.bg.g},${keyed.bg.b})`);
     const prefix = role.prefix;
     const part = role.part;
-    const isMaster = prefix === 'ch-chiikawa';
-    if (part === 'base') {
-      const master = getItem(m, 'ch-chiikawa-base');
-      // roster characters are drawn from their own reference picture → placed by their own drawing; friends / pets are
-      // drawn next to chiikawa's base and keep that scale
-      const fix = overrides[createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16)];
-      let family;
-      if (fix?.placement) family = { ...fix.placement, fx: r4((figureStats(keyed).cx - keyed.w / 2) / keyed.h) };
-      else if (role.prefix.startsWith('ch-')) family = ownFamily(keyed);
-      else if (master?.status === 'accepted' && master.meta?.placement) family = master.meta.placement;
-      else {
-        family = ownFamily(keyed);
-        warnings.push('치이카와 기본 그림(ch-chiikawa-base)이 아직 없어서 이 그림 자체 기준으로 배치했어요');
-      }
-      if (!family) throw new Error('그림이 비어 있어요 (배경 제거 후 남은 게 없음)');
-      const { placed, t } = await place(keyed, family);
-      notes.push(placementNote(t));
-      const anchors = measureAnchors(placed, { res });
-      if (fix?.set) {
-        Object.assign(anchors, fix.set);
-        notes.push(`직접 적은 위치 사용: ${Object.keys(fix.set).join(', ')}`);
-      }
-      if (!anchors.eyes) warnings.push('눈을 찾지 못했어요 — 얼굴 소품(안경) 위치는 추정값');
-      const crop = cropToContent(placed);
-      const mainH = isMaster ? anchors.bbox.h : master?.meta?.bbox?.h ?? null;
-      if (mainH) notes.push(`키 = 치이카와 대비 ×${(anchors.bbox.h / mainH).toFixed(2)}`);
-      const meta = {
-        res,
-        rect: rectToLogical(crop.rect, res),
-        zoom: family.zoom ?? 1, // drawn × zoom about the feet (a big tail made the stored figure small)
-        placement: { ...familyOfTransform(t, keyed.w, keyed.h), ...(family.fx != null ? { fx: family.fx } : {}) },
-        anchors: { head: anchors.head, face: anchors.face, neck: anchors.neck, handL: anchors.handL, handR: anchors.handR, back: anchors.back },
-        eyes: anchors.eyes,
-        eyeKind: fix?.set?.eyes ? 'disc' : anchors.eyeKind,
-        mouth: anchors.mouth,
-        line: anchors.line,
-        lineWidth: r1((outlineWidth(placed, anchors.line) ?? 9) / res),
-        headBox: anchors.headBox,
-        headWidth: r1(headWidth(placed) / res),
-        bbox: anchors.bbox,
-        source: [src.w, src.h],
-      };
-      // parts cut from another drawing of this character would no longer fit: they go back to the wanted list
-      const parts = PARTS_OF_BASE.filter((p) => getItem(m, `${prefix}-${p}`)?.status === 'accepted' && !batch.has(`${prefix}-${p}`) && !(p === 'arms' && batch.has(`${prefix}-body`)));
-      const old = parts.length ? await publishedCanvas(getItem(m, id)) : null;
-      const redrawn = parts.length > 0 && (!old || differentDrawing(old, placed));
-      if (redrawn) {
-        for (const p of parts) await studio.resetItem(`${prefix}-${p}`);
-        warnings.push(`새로 그린 기본 그림이라 예전 조각은 뺐어요 — ${parts.join(', ')}을(를) 이 그림으로 다시 만들어 주세요`);
-      } else {
-        // arms delivered before? keep their measured hands
-        const arms = getItem(m, `${prefix}-arms`);
-        if (arms?.status === 'accepted' && arms.meta?.hands) Object.assign(meta.anchors, arms.meta.hands);
-      }
-      await publish(id, crop.raw, meta, name);
-      await cacheBase(prefix, placed);
-      return { ok: true, output: item.output, width: crop.raw.w, height: crop.raw.h, transparent: transparentShare(placed), notes, warnings, derived, bytes: written - before };
-    }
+    if (part === 'base') return importBase(id, keyed, file, name, { src, notes, warnings, derived, before, batch });
     // everything else hangs off the family's base
     const baseItem = getItem(m, `${prefix}-base`);
     const base = await placedBase(prefix, m);
@@ -456,6 +475,31 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     return { ok: true, output: `${prefix} 표정 ${derived.length}개`, width: sheet.cells.length, height: 1, notes, warnings, derived, bytes: written - before };
   }
 
+  /** `friends-<n>` / `pets-<n>`: several figures → one `npc-` / `pet-` … `-base` per cell, each placed by its own drawing. */
+  async function importFriends(sheetName, file, name, batch) {
+    const def = FRIEND_SHEETS.find((s) => s.name === sheetName);
+    if (!def) throw new Error(`${sheetName}: 요청서에 없는 장이에요 (docs/asset-requests/friends-redo.md)`);
+    const m = await manifest();
+    const notes = [];
+    const warnings = [];
+    const derived = [];
+    const before = written;
+    const sheet = await readSheet(file, def.grid, 4096, notes, warnings);
+    const fixes = overrides[createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16)]?.cells ?? {};
+    for (const [i, c] of def.cells.entries()) {
+      const id = `${def.owner}-${c.id.replace(/_/g, '-')}-base`;
+      if (!getItem(m, id)) throw new Error(`${id}: 매니페스트에 없는 그림이에요`);
+      const raw = sheet.cells[i].raw;
+      const own = { notes: [], warnings: [], derived: [] };
+      const fix = fixes[id] ?? {};
+      const family = fix.placement ?? (def.owner === 'pet' ? petFamily(raw) : ownFamily(raw));
+      const r = await importBase(id, raw, file, `${name} (${i + 1}번 칸)`, { src: raw, ...own, before: written, batch, family, fix });
+      derived.push({ id, note: `${r.width}×${r.height} · ${own.notes.filter((n) => /키 =|직접/.test(n)).join(' · ')}` });
+      warnings.push(...own.warnings.map((w) => `${i + 1}번 칸(${c.id}): ${w}`));
+    }
+    return { ok: true, output: `${def.title} ${derived.length}마리`, width: sheet.cells[0].raw.w, height: sheet.cells[0].raw.h, notes, warnings, derived, bytes: written - before };
+  }
+
   /** `props-<n>`: 8 or 9 props → one prop item per cell. */
   async function importProps(n, file, name) {
     const def = PROP_SHEETS.find((s) => s.n === n);
@@ -575,8 +619,9 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
   }
 
   /** Import one delivered sheet (`sheetRole`). */
-  async function importSheet(id, file, name) {
+  async function importSheet(id, file, name, batch = new Set()) {
     const role = sheetRole(id);
+    if (role.group === 'friends') return importFriends(role.name, file, name, batch);
     if (role.group === 'mc') return importMcSheet(role, file, name);
     return role.group === 'faces' ? importFaces(role.prefix, file, name) : importProps(role.n, file, name);
   }

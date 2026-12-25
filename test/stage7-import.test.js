@@ -148,6 +148,20 @@ test('watermark: on a large picture the mark keeps its size; it is removed from 
   }
   assert.ok(left < alpha.length * 0.02, `${left} pixels still differ`);
   assert.equal((await removeWatermarkDetailed(clean)).found, null, 'a clean picture is left alone');
+  // the big mark (96 px, alpha ≈ 0.5) of other pictures
+  const big = await loadWatermarkTemplate(new URL('../server/assets/watermark-alpha-2x.png', import.meta.url));
+  const twice = Buffer.from(data);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    const a = big.a[y * 128 + x];
+    const i = ((h - 176 + y) * w + w - 176 + x) * info.channels;
+    for (let c = 0; c < 3; c++) twice[i + c] = Math.round(data[i + c] * (1 - a) + 255 * a);
+  }
+  const b = await removeWatermarkDetailed(await sharp(twice, raw3).png().toBuffer());
+  assert.ok(b.found && Math.abs(b.found.cx - (w - 112.5)) < 1 && Math.abs(b.found.cy - (h - 112.5)) < 1, JSON.stringify(b.found));
+  const o2 = await sharp(b.buffer).removeAlpha().raw().toBuffer();
+  let off = 0;
+  for (let i = 0; i < o2.length; i++) if (Math.abs(o2[i] - data[i]) > 24) off++;
+  assert.ok(off < 128 * 128 * 0.03, `${off}`);
 });
 
 test('watermark: a synthetic Gemini sparkle is found near the predicted spot and un-blended; clean images are untouched', async () => {

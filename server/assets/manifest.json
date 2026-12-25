@@ -19594,87 +19594,90 @@
         "part": "base",
         "res": 0.75,
         "rect": [
-          140,
-          440,
-          745.3,
-          857.3
+          150.7,
+          414.7,
+          725.3,
+          893.3
         ],
         "placement": {
-          "unit": 1625.1534,
-          "cx": 0.0008,
-          "feet": 0.7858
+          "unit": 891.1759,
+          "cx": -0.0004,
+          "feet": 0.9954,
+          "fx": -0.0008
         },
         "anchors": {
           "head": [
-            513.3,
-            444
+            513,
+            420
           ],
           "face": [
-            513.3,
-            703.7
+            513,
+            734.7
           ],
           "neck": [
-            513.3,
-            930.7
+            513,
+            988
           ],
           "handL": [
-            173.1,
-            995.3
+            194.5,
+            1072
           ],
           "handR": [
-            852.3,
-            994.7
+            830.9,
+            1072
           ],
           "back": [
-            513.3,
-            1111.3
+            513,
+            1144.7
           ]
         },
         "eyes": [
           [
-            402.7,
-            704
+            385.3,
+            734.7
           ],
           [
-            618,
-            703.3
+            640.7,
+            734.7
           ]
         ],
         "headBox": {
-          "left": 169,
-          "right": 854.3,
-          "top": 444,
-          "bottom": 930.7,
-          "wideY": 760
+          "left": 154.3,
+          "right": 869,
+          "top": 420,
+          "bottom": 988,
+          "wideY": 764
         },
-        "headWidth": 688,
+        "headWidth": 717.3,
         "bbox": {
-          "x": 144,
-          "y": 444,
-          "w": 738.7,
-          "h": 849.3
+          "x": 154.7,
+          "y": 420,
+          "w": 717.3,
+          "h": 882.7
         },
         "source": [
-          896,
-          1200
+          531,
+          654
         ],
         "eyeKind": "disc",
         "mouth": [
-          511.8,
-          784.6
+          512.7,
+          830.7
         ],
-        "line": "#806a6f"
+        "line": "#000000",
+        "zoom": 1,
+        "lineWidth": 20
       },
       "accepted": {
         "file": "chara/npc/penguin/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-10-16T05:54:34.252Z",
-        "acceptedAt": "2026-10-16T05:54:34.252Z",
+        "generatedAt": "2026-12-25T04:04:46.733Z",
+        "acceptedAt": "2026-12-25T04:04:46.733Z",
         "source": "import",
-        "width": 559,
-        "height": 643,
-        "from": "npc-friend-penguin-2.png"
+        "width": 544,
+        "height": 670,
+        "from": "friends-1.png (1번 칸)"
       }
     },
     {
@@ -19692,10 +19695,96 @@
       ],
       "output": "chara/npc/hamster/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "hamster",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          116,
+          380,
+          794.7,
+          928
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 925.7703,
+          "cx": 0,
+          "feet": 0.997,
+          "fx": 0
+        },
+        "anchors": {
+          "head": [
+            514,
+            421.3
+          ],
+          "face": [
+            514,
+            722.7
+          ],
+          "neck": [
+            514,
+            956
+          ],
+          "handL": [
+            213.3,
+            1041.5
+          ],
+          "handR": [
+            813.3,
+            1041.5
+          ],
+          "back": [
+            514,
+            1128.7
+          ]
+        },
+        "eyes": [
+          [
+            396,
+            722.7
+          ],
+          [
+            632,
+            722.7
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          514,
+          806.6
+        ],
+        "line": "#000000",
+        "lineWidth": 20,
+        "headBox": {
+          "left": 120.7,
+          "right": 903.3,
+          "top": 421.3,
+          "bottom": 956,
+          "wideY": 793.3
+        },
+        "headWidth": 784,
+        "bbox": {
+          "x": 121.3,
+          "y": 385.3,
+          "w": 784,
+          "h": 917.3
+        },
+        "source": [
+          575,
+          671
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/hamster/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:47.112Z",
+        "acceptedAt": "2026-12-25T04:04:47.112Z",
+        "source": "import",
+        "width": 596,
+        "height": 696,
+        "from": "friends-1.png (2번 칸)"
       }
     },
     {
@@ -19713,10 +19802,96 @@
       ],
       "output": "chara/npc/duckling/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "duckling",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          157.3,
+          400,
+          710.7,
+          906.7
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 904.5986,
+          "cx": 0,
+          "feet": 0.9972,
+          "fx": 0
+        },
+        "anchors": {
+          "head": [
+            512.7,
+            420
+          ],
+          "face": [
+            512.7,
+            765.3
+          ],
+          "neck": [
+            512.7,
+            954.7
+          ],
+          "handL": [
+            202,
+            1070.8
+          ],
+          "handR": [
+            822.7,
+            1070.8
+          ],
+          "back": [
+            512.7,
+            1128
+          ]
+        },
+        "eyes": [
+          [
+            404.7,
+            765.3
+          ],
+          [
+            620.7,
+            765.3
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512.7,
+          846.5
+        ],
+        "line": "#000000",
+        "lineWidth": 18.7,
+        "headBox": {
+          "left": 178,
+          "right": 844.7,
+          "top": 420,
+          "bottom": 954.7,
+          "wideY": 772
+        },
+        "headWidth": 668,
+        "bbox": {
+          "x": 162.7,
+          "y": 404,
+          "w": 701.3,
+          "h": 898.7
+        },
+        "source": [
+          557,
+          712
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/duckling/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:47.498Z",
+        "acceptedAt": "2026-12-25T04:04:47.498Z",
+        "source": "import",
+        "width": 533,
+        "height": 680,
+        "from": "friends-1.png (3번 칸)"
       }
     },
     {
@@ -19734,10 +19909,96 @@
       ],
       "output": "chara/npc/panda/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "panda",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          145.3,
+          370.7,
+          734.7,
+          938.7
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 935.3463,
+          "cx": -0.0007,
+          "feet": 0.9971,
+          "fx": -0.0007
+        },
+        "anchors": {
+          "head": [
+            513,
+            421.3
+          ],
+          "face": [
+            513,
+            695.3
+          ],
+          "neck": [
+            513,
+            930.7
+          ],
+          "handL": [
+            217.3,
+            1040.2
+          ],
+          "handR": [
+            806.7,
+            1040.2
+          ],
+          "back": [
+            513,
+            1116.7
+          ]
+        },
+        "eyes": [
+          [
+            400,
+            695.3
+          ],
+          [
+            626,
+            695.3
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          513.3,
+          780.3
+        ],
+        "line": "#000000",
+        "lineWidth": 21.3,
+        "headBox": {
+          "left": 150.3,
+          "right": 873,
+          "top": 421.3,
+          "bottom": 930.7,
+          "wideY": 758.7
+        },
+        "headWidth": 724,
+        "bbox": {
+          "x": 150.7,
+          "y": 376,
+          "w": 724,
+          "h": 928
+        },
+        "source": [
+          531,
+          679
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/panda/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:47.881Z",
+        "acceptedAt": "2026-12-25T04:04:47.881Z",
+        "source": "import",
+        "width": 551,
+        "height": 704,
+        "from": "friends-1.png (4번 칸)"
       }
     },
     {
@@ -19755,10 +20016,96 @@
       ],
       "output": "chara/npc/squirrel/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "squirrel",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          184,
+          444,
+          830.7,
+          865.3
+        ],
+        "zoom": 1.13,
+        "placement": {
+          "unit": 859.8964,
+          "cx": -0.1024,
+          "feet": 0.9957,
+          "fx": -0.1017
+        },
+        "anchors": {
+          "head": [
+            512,
+            524
+          ],
+          "face": [
+            512,
+            792.7
+          ],
+          "neck": [
+            512,
+            997.3
+          ],
+          "handL": [
+            248,
+            1065.4
+          ],
+          "handR": [
+            776,
+            1065.4
+          ],
+          "back": [
+            512,
+            1149.3
+          ]
+        },
+        "eyes": [
+          [
+            408.7,
+            792.7
+          ],
+          [
+            615.3,
+            792.7
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512,
+          869.9
+        ],
+        "line": "#000000",
+        "lineWidth": 18.7,
+        "headBox": {
+          "left": 190.7,
+          "right": 832,
+          "top": 524,
+          "bottom": 997.3,
+          "wideY": 836
+        },
+        "headWidth": 816,
+        "bbox": {
+          "x": 190.7,
+          "y": 449.3,
+          "w": 817.3,
+          "h": 853.3
+        },
+        "source": [
+          675,
+          703
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/squirrel/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:48.253Z",
+        "acceptedAt": "2026-12-25T04:04:48.253Z",
+        "source": "import",
+        "width": 623,
+        "height": 649,
+        "from": "friends-1.png (5번 칸)"
       }
     },
     {
@@ -19776,10 +20123,96 @@
       ],
       "output": "chara/npc/lamb/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "lamb",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          97.3,
+          410.7,
+          828,
+          898.7
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 893.0914,
+          "cx": 0,
+          "feet": 0.9958,
+          "fx": -0.0007
+        },
+        "anchors": {
+          "head": [
+            512,
+            420
+          ],
+          "face": [
+            512,
+            774.7
+          ],
+          "neck": [
+            512,
+            968
+          ],
+          "handL": [
+            236,
+            1057.3
+          ],
+          "handR": [
+            785.3,
+            1057.3
+          ],
+          "back": [
+            512,
+            1134.7
+          ]
+        },
+        "eyes": [
+          [
+            403.3,
+            774.7
+          ],
+          [
+            620.7,
+            774.7
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512,
+          857.7
+        ],
+        "line": "#000000",
+        "lineWidth": 18.7,
+        "headBox": {
+          "left": 162.7,
+          "right": 860,
+          "top": 420,
+          "bottom": 968,
+          "wideY": 837.3
+        },
+        "headWidth": 818.7,
+        "bbox": {
+          "x": 102.7,
+          "y": 417.3,
+          "w": 818.7,
+          "h": 885.3
+        },
+        "source": [
+          655,
+          708
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/lamb/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:48.548Z",
+        "acceptedAt": "2026-12-25T04:04:48.548Z",
+        "source": "import",
+        "width": 621,
+        "height": 674,
+        "from": "friends-1.png (6번 칸)"
       }
     },
     {
@@ -19797,10 +20230,96 @@
       ],
       "output": "chara/npc/frog/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "frog",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          116,
+          360,
+          790.7,
+          949.3
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 944.0953,
+          "cx": 0.0003,
+          "feet": 0.9963,
+          "fx": 0.0006
+        },
+        "anchors": {
+          "head": [
+            511.7,
+            421.3
+          ],
+          "face": [
+            511.7,
+            474
+          ],
+          "neck": [
+            511.7,
+            942.7
+          ],
+          "handL": [
+            254.7,
+            1036.6
+          ],
+          "handR": [
+            766.7,
+            1042
+          ],
+          "back": [
+            511.7,
+            1122.7
+          ]
+        },
+        "eyes": [
+          [
+            306.7,
+            474
+          ],
+          [
+            716.7,
+            474
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          511.3,
+          628.2
+        ],
+        "line": "#341916",
+        "lineWidth": 18.7,
+        "headBox": {
+          "left": 122.7,
+          "right": 901.3,
+          "top": 421.3,
+          "bottom": 942.7,
+          "wideY": 730.7
+        },
+        "headWidth": 778.7,
+        "bbox": {
+          "x": 122.7,
+          "y": 366.7,
+          "w": 778.7,
+          "h": 937.3
+        },
+        "source": [
+          681,
+          819
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/frog/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:51.670Z",
+        "acceptedAt": "2026-12-25T04:04:51.670Z",
+        "source": "import",
+        "width": 593,
+        "height": 712,
+        "from": "friends-2.png (1번 칸)"
       }
     },
     {
@@ -19818,10 +20337,96 @@
       ],
       "output": "chara/npc/bear-cub/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "bear_cub",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          126.7,
+          365.3,
+          770.7,
+          944
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 938.1875,
+          "cx": 0,
+          "feet": 0.9964,
+          "fx": 0
+        },
+        "anchors": {
+          "head": [
+            512.3,
+            420
+          ],
+          "face": [
+            512.3,
+            724.7
+          ],
+          "neck": [
+            512.3,
+            952
+          ],
+          "handL": [
+            212,
+            1042.4
+          ],
+          "handR": [
+            810,
+            1042.4
+          ],
+          "back": [
+            512.3,
+            1127.3
+          ]
+        },
+        "eyes": [
+          [
+            388,
+            724.7
+          ],
+          [
+            636.7,
+            724.7
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512,
+          822.3
+        ],
+        "line": "#351916",
+        "lineWidth": 18.7,
+        "headBox": {
+          "left": 132.3,
+          "right": 891,
+          "top": 420,
+          "bottom": 952,
+          "wideY": 776
+        },
+        "headWidth": 760,
+        "bbox": {
+          "x": 132,
+          "y": 370.7,
+          "w": 760,
+          "h": 933.3
+        },
+        "source": [
+          679,
+          833
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/bear-cub/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:51.964Z",
+        "acceptedAt": "2026-12-25T04:04:51.964Z",
+        "source": "import",
+        "width": 578,
+        "height": 708,
+        "from": "friends-2.png (2번 칸)"
       }
     },
     {
@@ -19839,10 +20444,96 @@
       ],
       "output": "chara/npc/fox/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "fox",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          93.3,
+          294.7,
+          838.7,
+          1013.3
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 1008.3363,
+          "cx": -0.0006,
+          "feet": 0.9978,
+          "fx": 0.0711
+        },
+        "anchors": {
+          "head": [
+            512.7,
+            420
+          ],
+          "face": [
+            512.7,
+            722
+          ],
+          "neck": [
+            512.7,
+            946.7
+          ],
+          "handL": [
+            212,
+            1041.2
+          ],
+          "handR": [
+            886.5,
+            1170.5
+          ],
+          "back": [
+            512.7,
+            1124
+          ]
+        },
+        "eyes": [
+          [
+            388.7,
+            722
+          ],
+          [
+            636.7,
+            722
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512,
+          819.6
+        ],
+        "line": "#341713",
+        "lineWidth": 17.3,
+        "headBox": {
+          "left": 106,
+          "right": 916.7,
+          "top": 420,
+          "bottom": 946.7,
+          "wideY": 825.3
+        },
+        "headWidth": 828,
+        "bbox": {
+          "x": 98.7,
+          "y": 300,
+          "w": 828,
+          "h": 1002.7
+        },
+        "source": [
+          738,
+          893
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/fox/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:52.244Z",
+        "acceptedAt": "2026-12-25T04:04:52.244Z",
+        "source": "import",
+        "width": 629,
+        "height": 760,
+        "from": "friends-2.png (3번 칸)"
       }
     },
     {
@@ -19860,10 +20551,96 @@
       ],
       "output": "chara/npc/owl/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "npc": "owl",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          126.7,
+          388,
+          770.7,
+          921.3
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 915.4962,
+          "cx": 0,
+          "feet": 0.9963,
+          "fx": 0
+        },
+        "anchors": {
+          "head": [
+            512,
+            420
+          ],
+          "face": [
+            512,
+            726
+          ],
+          "neck": [
+            512,
+            941.3
+          ],
+          "handL": [
+            165.1,
+            1093.5
+          ],
+          "handR": [
+            857.5,
+            1093.5
+          ],
+          "back": [
+            512,
+            1121.3
+          ]
+        },
+        "eyes": [
+          [
+            389.3,
+            726
+          ],
+          [
+            634.7,
+            726
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512,
+          818.2
+        ],
+        "line": "#341715",
+        "lineWidth": 17.3,
+        "headBox": {
+          "left": 133.3,
+          "right": 889.3,
+          "top": 420,
+          "bottom": 941.3,
+          "wideY": 740
+        },
+        "headWidth": 757.3,
+        "bbox": {
+          "x": 132,
+          "y": 394.7,
+          "w": 760,
+          "h": 908
+        },
+        "source": [
+          683,
+          817
+        ]
+      },
+      "accepted": {
+        "file": "chara/npc/owl/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:52.747Z",
+        "acceptedAt": "2026-12-25T04:04:52.747Z",
+        "source": "import",
+        "width": 578,
+        "height": 691,
+        "from": "friends-2.png (4번 칸)"
       }
     },
     {
@@ -19881,10 +20658,82 @@
       ],
       "output": "chara/pet/goldfish/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "goldfish",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          108,
+          636,
+          809.3,
+          672
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 669.4737,
+          "cx": 0,
+          "feet": 0.9937,
+          "fx": -0.0545
+        },
+        "anchors": {
+          "head": [
+            475.3,
+            650.7
+          ],
+          "face": [
+            475.3,
+            930.7
+          ],
+          "neck": [
+            475.3,
+            1210.7
+          ],
+          "handL": [
+            394.8,
+            1233.2
+          ],
+          "handR": [
+            555.9,
+            1233.2
+          ],
+          "back": [
+            475.3,
+            1256
+          ]
+        },
+        "eyes": null,
+        "line": "#53251a",
+        "lineWidth": 13.3,
+        "headBox": {
+          "left": 148,
+          "right": 869.3,
+          "top": 650.7,
+          "bottom": 1210.7,
+          "wideY": 926.7
+        },
+        "headWidth": 721.3,
+        "bbox": {
+          "x": 112,
+          "y": 641.3,
+          "w": 801.3,
+          "h": 661.3
+        },
+        "source": [
+          576,
+          477
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/goldfish/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:55.497Z",
+        "acceptedAt": "2026-12-25T04:04:55.497Z",
+        "source": "import",
+        "width": 607,
+        "height": 504,
+        "from": "pets-1.png (1번 칸)"
       }
     },
     {
@@ -19902,10 +20751,96 @@
       ],
       "output": "chara/pet/chick/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "chick",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          250.7,
+          576,
+          524,
+          732
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 727.513,
+          "cx": -0.0009,
+          "feet": 0.9948,
+          "fx": 0
+        },
+        "anchors": {
+          "head": [
+            512.3,
+            585.3
+          ],
+          "face": [
+            512.3,
+            837.3
+          ],
+          "neck": [
+            512.3,
+            966.7
+          ],
+          "handL": [
+            286.7,
+            1081.3
+          ],
+          "handR": [
+            737.3,
+            1081.3
+          ],
+          "back": [
+            512.3,
+            1134.7
+          ]
+        },
+        "eyes": [
+          [
+            411.3,
+            837.3
+          ],
+          [
+            613.3,
+            837.3
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512.7,
+          913.3
+        ],
+        "line": "#4a2210",
+        "lineWidth": 12,
+        "headBox": {
+          "left": 282.7,
+          "right": 742.7,
+          "top": 585.3,
+          "bottom": 966.7,
+          "wideY": 870.7
+        },
+        "headWidth": 460,
+        "bbox": {
+          "x": 256,
+          "y": 582.7,
+          "w": 513.3,
+          "h": 721.3
+        },
+        "source": [
+          416,
+          581
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/chick/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:55.704Z",
+        "acceptedAt": "2026-12-25T04:04:55.704Z",
+        "source": "import",
+        "width": 393,
+        "height": 549,
+        "from": "pets-1.png (2번 칸)"
       }
     },
     {
@@ -19923,10 +20858,96 @@
       ],
       "output": "chara/pet/turtle/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "turtle",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          108,
+          658.7,
+          809.3,
+          650.7
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 648.0836,
+          "cx": 0,
+          "feet": 0.9935,
+          "fx": 0.043
+        },
+        "anchors": {
+          "head": [
+            293,
+            669.3
+          ],
+          "face": [
+            293,
+            855.7
+          ],
+          "neck": [
+            293,
+            1145.3
+          ],
+          "handL": [
+            271.3,
+            1237.3
+          ],
+          "handR": [
+            314.7,
+            1237.3
+          ],
+          "back": [
+            293,
+            1224
+          ]
+        },
+        "eyes": [
+          [
+            194,
+            853.3
+          ],
+          [
+            392,
+            858
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          282,
+          938.1
+        ],
+        "line": "#4b281d",
+        "lineWidth": 13.3,
+        "headBox": {
+          "left": 120,
+          "right": 814.7,
+          "top": 669.3,
+          "bottom": 1145.3,
+          "wideY": 936
+        },
+        "headWidth": 694.7,
+        "bbox": {
+          "x": 113.3,
+          "y": 664,
+          "w": 798.7,
+          "h": 640
+        },
+        "source": [
+          580,
+          465
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/turtle/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:55.978Z",
+        "acceptedAt": "2026-12-25T04:04:55.978Z",
+        "source": "import",
+        "width": 607,
+        "height": 488,
+        "from": "pets-1.png (3번 칸)"
       }
     },
     {
@@ -19944,10 +20965,96 @@
       ],
       "output": "chara/pet/hedgehog/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "hedgehog",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          180,
+          576,
+          665.3,
+          733.3
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 727.4355,
+          "cx": 0,
+          "feet": 0.9949,
+          "fx": 0
+        },
+        "anchors": {
+          "head": [
+            512,
+            602.7
+          ],
+          "face": [
+            512,
+            888
+          ],
+          "neck": [
+            512,
+            1085.3
+          ],
+          "handL": [
+            247.3,
+            1189.2
+          ],
+          "handR": [
+            774.7,
+            1189.2
+          ],
+          "back": [
+            512,
+            1193.3
+          ]
+        },
+        "eyes": [
+          [
+            412.7,
+            888
+          ],
+          [
+            611.3,
+            888
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512,
+          962.7
+        ],
+        "line": "#50271b",
+        "lineWidth": 12,
+        "headBox": {
+          "left": 192,
+          "right": 830.7,
+          "top": 602.7,
+          "bottom": 1085.3,
+          "wideY": 917.3
+        },
+        "headWidth": 645.3,
+        "bbox": {
+          "x": 185.3,
+          "y": 581.3,
+          "w": 653.3,
+          "h": 721.3
+        },
+        "source": [
+          534,
+          587
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/hedgehog/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:56.225Z",
+        "acceptedAt": "2026-12-25T04:04:56.225Z",
+        "source": "import",
+        "width": 499,
+        "height": 550,
+        "from": "pets-1.png (4번 칸)"
       }
     },
     {
@@ -19965,10 +21072,96 @@
       ],
       "output": "chara/pet/parrot/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "parrot",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          245.3,
+          577.3,
+          533.3,
+          732
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 726.7185,
+          "cx": 0,
+          "feet": 0.9954,
+          "fx": -0.0763
+        },
+        "anchors": {
+          "head": [
+            431.7,
+            678.7
+          ],
+          "face": [
+            431.7,
+            846
+          ],
+          "neck": [
+            431.7,
+            1226.7
+          ],
+          "handL": [
+            360,
+            1265.3
+          ],
+          "handR": [
+            503.3,
+            1265.3
+          ],
+          "back": [
+            431.7,
+            1264.7
+          ]
+        },
+        "eyes": [
+          [
+            337.3,
+            844
+          ],
+          [
+            526,
+            848
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          418,
+          916.9
+        ],
+        "line": "#452213",
+        "lineWidth": 10.7,
+        "headBox": {
+          "left": 257.3,
+          "right": 678.7,
+          "top": 678.7,
+          "bottom": 1226.7,
+          "wideY": 1020
+        },
+        "headWidth": 406.7,
+        "bbox": {
+          "x": 252,
+          "y": 582.7,
+          "w": 521.3,
+          "h": 721.3
+        },
+        "source": [
+          472,
+          649
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/parrot/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:56.433Z",
+        "acceptedAt": "2026-12-25T04:04:56.433Z",
+        "source": "import",
+        "width": 400,
+        "height": 549,
+        "from": "pets-1.png (5번 칸)"
       }
     },
     {
@@ -19986,10 +21179,96 @@
       ],
       "output": "chara/pet/guinea-pig/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "guinea_pig",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          226.7,
+          577.3,
+          572,
+          730.7
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 727.5524,
+          "cx": -0.0009,
+          "feet": 0.9948,
+          "fx": -0.0009
+        },
+        "anchors": {
+          "head": [
+            512,
+            596
+          ],
+          "face": [
+            512,
+            788.7
+          ],
+          "neck": [
+            512,
+            761.3
+          ],
+          "handL": [
+            271.3,
+            939.6
+          ],
+          "handR": [
+            752,
+            939.6
+          ],
+          "back": [
+            512,
+            1031.3
+          ]
+        },
+        "eyes": [
+          [
+            402,
+            788.7
+          ],
+          [
+            622,
+            788.7
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          512,
+          871.4
+        ],
+        "line": "#472012",
+        "lineWidth": 12,
+        "headBox": {
+          "left": 230.7,
+          "right": 793.3,
+          "top": 596,
+          "bottom": 761.3,
+          "wideY": 698.7
+        },
+        "headWidth": 562.7,
+        "bbox": {
+          "x": 230.7,
+          "y": 582.7,
+          "w": 562.7,
+          "h": 720
+        },
+        "source": [
+          452,
+          578
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/guinea-pig/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:56.647Z",
+        "acceptedAt": "2026-12-25T04:04:56.647Z",
+        "source": "import",
+        "width": 429,
+        "height": 548,
+        "from": "pets-1.png (6번 칸)"
       }
     },
     {
@@ -20007,10 +21286,96 @@
       ],
       "output": "chara/pet/puppy/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "puppy",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          169.3,
+          577.3,
+          685.3,
+          729.3
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 726.3269,
+          "cx": -0.0009,
+          "feet": 0.9965,
+          "fx": -0.0009
+        },
+        "anchors": {
+          "head": [
+            511.3,
+            584
+          ],
+          "face": [
+            511.3,
+            828.7
+          ],
+          "neck": [
+            511.3,
+            1042.7
+          ],
+          "handL": [
+            319.8,
+            1196.2
+          ],
+          "handR": [
+            702.8,
+            1196.2
+          ],
+          "back": [
+            511.3,
+            1172
+          ]
+        },
+        "eyes": [
+          [
+            403.3,
+            828.7
+          ],
+          [
+            619.3,
+            828.7
+          ]
+        ],
+        "eyeKind": "disc",
+        "mouth": [
+          511.3,
+          909.9
+        ],
+        "line": "#472114",
+        "lineWidth": 12,
+        "headBox": {
+          "left": 194,
+          "right": 826,
+          "top": 584,
+          "bottom": 1042.7,
+          "wideY": 818.7
+        },
+        "headWidth": 676,
+        "bbox": {
+          "x": 173.3,
+          "y": 582.7,
+          "w": 676,
+          "h": 720
+        },
+        "source": [
+          540,
+          574
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/puppy/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:56.890Z",
+        "acceptedAt": "2026-12-25T04:04:56.890Z",
+        "source": "import",
+        "width": 514,
+        "height": 547,
+        "from": "pets-1.png (7번 칸)"
       }
     },
     {
@@ -20028,10 +21393,96 @@
       ],
       "output": "chara/pet/snail/base.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "pet": "snail",
-        "part": "base"
+        "part": "base",
+        "res": 0.75,
+        "rect": [
+          120,
+          578.7,
+          784,
+          730.7
+        ],
+        "zoom": 1,
+        "placement": {
+          "unit": 729,
+          "cx": -0.001,
+          "feet": 0.9938,
+          "fx": 0.0576
+        },
+        "anchors": {
+          "head": [
+            292,
+            749.3
+          ],
+          "face": [
+            292,
+            876
+          ],
+          "neck": [
+            292,
+            1162.7
+          ],
+          "handL": [
+            233.3,
+            1220.2
+          ],
+          "handR": [
+            350.7,
+            1220.2
+          ],
+          "back": [
+            292,
+            1232.7
+          ]
+        },
+        "eyes": [
+          [
+            204,
+            873.3
+          ],
+          [
+            350.7,
+            878.7
+          ]
+        ],
+        "eyeKind": "narrow",
+        "mouth": [
+          273.3,
+          920.6
+        ],
+        "line": "#492418",
+        "lineWidth": 14.7,
+        "headBox": {
+          "left": 125.3,
+          "right": 885.3,
+          "top": 749.3,
+          "bottom": 1162.7,
+          "wideY": 926.7
+        },
+        "headWidth": 760,
+        "bbox": {
+          "x": 125.3,
+          "y": 584,
+          "w": 773.3,
+          "h": 720
+        },
+        "source": [
+          521,
+          486
+        ]
+      },
+      "accepted": {
+        "file": "chara/pet/snail/base.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:04:57.192Z",
+        "acceptedAt": "2026-12-25T04:04:57.192Z",
+        "source": "import",
+        "width": 588,
+        "height": 548,
+        "from": "pets-1.png (8번 칸)"
       }
     },
     {

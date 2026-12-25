@@ -36,6 +36,7 @@ import { SHEETS as PROP_SHEETS } from '../scripts/gen-props-guide.js';
 import { MANIFEST_PATH, getItem, loadManifest, validateItem, validateManifest } from '../server/assets/manifest.js';
 import { charaItems, loadRequests, unmappedRequests, upsertCharaItems } from '../scripts/gen-chara-manifest.js';
 import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
+import { FRIEND_SHEETS } from '../scripts/gen-friends-guide.js';
 import { createCharaImporter, differentDrawing, MC_FIGURE } from '../scripts/import-chara.js';
 import { createStudio } from '../server/assets/studio.js';
 import { setAssetIndex } from '../public/js/assets.js';
@@ -658,6 +659,8 @@ test('sheets: names, whole shapes per cell (over the cell border, soft edges), e
   assert.deepEqual(sheetRole('props-3'), { group: 'props', n: 3 });
   assert.deepEqual(sheetRole('mc-bomi-poses'), { group: 'mc', dog: 'bomi', sheet: 'poses' });
   assert.equal(sheetRole('mc-hoya-neutral'), null);
+  assert.deepEqual(sheetRole('pets-1'), { group: 'friends', name: 'pets-1' });
+  assert.ok(importRank('ch-usagi-base') < importRank('friends-1'));
   assert.ok(importRank('mc-hoya-base') < importRank('mc-hoya-faces'));
   assert.equal(sheetRole('ch-usagi-base'), null);
   assert.equal(sheetRole('prop-crown'), null);
@@ -735,6 +738,44 @@ test('import: a 3×3 face sheet becomes blink / talk / expression overlays; a bo
     const size = (i) => getItem(m, props[i]).accepted;
     assert.ok(size(7).width / size(7).height > (size(0).width / size(0).height) * 1.3, 'cells in reading order');
     assert.deepEqual((await readdir(inbox)).sort(), ['props-9.png']);
+  } finally {
+    await t.cleanup();
+  }
+});
+
+test('import: a sheet of friends / pets becomes one base picture per species, standing on the same line', async () => {
+  const t = await tempDir();
+  try {
+    const def = FRIEND_SHEETS.find((f) => f.name === 'friends-2');
+    const pets = FRIEND_SHEETS.find((f) => f.name === 'pets-1');
+    const idOf = (d) => (c) => `${d.owner}-${c.id.replace(/_/g, '-')}-base`;
+    const ids = [...def.cells.map(idOf(def)), ...pets.cells.map(idOf(pets))];
+    const src = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+    src.items = src.items.filter((i) => ids.includes(i.id)).map(({ accepted, ...i }) => ({ ...i, refs: [], status: 'todo' }));
+    assert.equal(src.items.length, ids.length);
+    const manifestPath = path.join(t.dir, 'manifest.json');
+    await writeFile(manifestPath, JSON.stringify(src));
+    const inbox = path.join(t.dir, 'inbox');
+    await mkdir(inbox);
+    const sheet = async (cells, cols) => sharp({ create: { width: cols * 224, height: (cells.length / cols) * 300, channels: 3, background: { r: 250, g: 62, b: 244 } } })
+      .composite((await Promise.all(cells.map((o) => chibi(o)))).map((input, i) => ({ input, left: (i % cols) * 224, top: Math.floor(i / cols) * 300 }))).png().toBuffer();
+    // drawn at different sizes: the head-to-feet height is made the same, a pet fits its own (smaller) box
+    await writeFile(path.join(inbox, 'friends-2.png'), await sheet([{}, { s: 0.8 }, { s: 1.1 }, { s: 0.9 }], 2));
+    await writeFile(path.join(inbox, 'pets-1.png'), await sheet(pets.cells.map((_, i) => ({ s: 0.7 + i * 0.04 })), 4));
+    await writeFile(path.join(inbox, 'pets-2.png'), await chibi());
+    const run = await importAssets({ dir: inbox, manifestPath, outputDir: path.join(t.dir, 'out'), dataDir: path.join(t.dir, 'data'), log: () => {}, charaRes: 0.25 });
+    assert.match(run.results.find((r) => !r.ok).error, /요청서에 없는 장/);
+    assert.equal(run.failed, 1);
+    const m = await loadManifest(manifestPath);
+    const metas = ids.map((id) => {
+      assert.equal(getItem(m, id).status, 'accepted', id);
+      return getItem(m, id).meta;
+    });
+    const feet = metas.map((x) => x.bbox.y + x.bbox.h);
+    assert.ok(Math.max(...feet) - Math.min(...feet) <= 12, `${feet}`);
+    const h = metas.map((x) => x.bbox.h);
+    assert.ok(Math.max(...h.slice(0, 4)) - Math.min(...h.slice(0, 4)) <= 24, `friends ${h.slice(0, 4)}`);
+    assert.ok(Math.max(...h.slice(4)) - Math.min(...h.slice(4)) <= 24 && h[4] < h[0] * 0.9, `pets ${h.slice(4)}`);
   } finally {
     await t.cleanup();
   }

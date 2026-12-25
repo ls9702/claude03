@@ -19,8 +19,13 @@ import sharp from 'sharp';
 export const WATERMARK_TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'watermark-alpha.png');
 /** Placement at 1024×1024: distance from the right / bottom edge to the sparkle centre; template centre. */
 export const WATERMARK_RULE = Object.freeze({ ref: 1024, margin: 120.5, center: 31.5, radius: 36 });
-/** Large pictures (since 2026-12): the mark keeps its size and its distance from the corner whatever the picture's size. */
+/**
+ * Large pictures (since 2026-12): the mark keeps its size and its distance from the corner whatever the picture's size — the
+ * known one (48 px) or a bigger, stronger one (96 px, alpha ≈ 0.5, its own template measured on three plain corners).
+ */
 export const WATERMARK_RULE_FIXED = Object.freeze({ ...WATERMARK_RULE, scale: 1 });
+export const WATERMARK_RULE_BIG = Object.freeze({ margin: 112.5, center: 63.5, radius: 52, scale: 1 });
+const TEMPLATE_BIG = path.join(path.dirname(fileURLToPath(import.meta.url)), 'watermark-alpha-2x.png');
 
 let template = null;
 
@@ -197,24 +202,25 @@ export async function removeWatermarkDetailed(buffer, opts = {}) {
   const { data, info } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h, channels: ch } = info;
   let found = findWatermark(data, w, h, ch, t, opts);
-  let strength = 1;
+  let use = { t, rule: opts.rule, strength: 1 };
   if (!opts.rule && Math.sqrt(w * h) > WATERMARK_RULE.ref * 1.2) {
-    // whichever placement fits better (line art under the wrong one can look like a weak match)
-    const fit = (f) => (f ? f.gain + f.minQuadrant : 0);
-    const fixed = findWatermark(data, w, h, ch, t, { ...opts, rule: WATERMARK_RULE_FIXED });
-    if (fit(fixed) > fit(found)) {
-      found = fixed;
-      strength = Math.min(1.5, Math.max(1, fixed.gain)); // this mark is a little more opaque than the measured one
+    // whichever placement fits best (line art under a wrong one can look like a weak match)
+    const fit = (f) => (f ? Math.min(1.3, f.gain) + Math.min(1.3, f.minQuadrant) : 0);
+    for (const c of [{ t, rule: WATERMARK_RULE_FIXED, stronger: true }, { t: await loadWatermarkTemplate(TEMPLATE_BIG), rule: WATERMARK_RULE_BIG }]) {
+      const f = findWatermark(data, w, h, ch, c.t, { ...opts, rule: c.rule });
+      if (fit(f) <= fit(found)) continue;
+      found = f;
+      use = { ...c, strength: c.stronger ? Math.min(1.5, Math.max(1, f.gain)) : 1 }; // the small mark is a little more opaque than the measured one
     }
   }
   if (!found) return { buffer: await sharp(buffer).png().toBuffer(), found: null };
   const { x: bx, y: by, w: bw, h: bh } = found.box;
-  const alpha = watermarkAlpha(t, found, bx, by, bw, bh);
+  const alpha = watermarkAlpha(use.t, found, bx, by, bw, bh, use.rule);
   const out = Buffer.from(data);
   const hard = [];
   for (let y = 0; y < bh; y++) {
     for (let x = 0; x < bw; x++) {
-      const a = alpha[y * bw + x] * strength;
+      const a = alpha[y * bw + x] * use.strength;
       if (!(a > 0.002)) continue;
       const i = ((by + y) * w + bx + x) * ch;
       if (a >= 0.9) {
