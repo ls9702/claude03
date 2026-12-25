@@ -33,7 +33,7 @@ sections) or those documents, the later one holds.
 - **Gemini API is OFF in this repo's tooling by the user's decision (billing).** Never set a key, never call the API or run
   `scripts/gen-assets.js` / `part-qa.js --fix`. Exception: the user's OWN local Gemini skill (on their PC) may generate images
   for an explicit request file in `docs/asset-requests/*.json` — it saves PNGs to `assets-inbox/` (test batches: `assets-inbox/test/`).
-  New art comes only from the user's images (open requests: `docs/asset-requests/last-pictures.md`, `yokai.md`) → `node scripts/import-assets.js`.
+  New art comes only from the user's images (open request: `docs/asset-requests/yokai.md`) → `node scripts/import-assets.js`.
 - **We never draw pictures ourselves** (user decision: 「그림은 니가 그리지 마」, let Gemini / GPT make them): no hand-drawn SVG / 3D characters, monsters,
   scenes or objects. A missing picture = a 3D emoji, a stand-in scene or a tone pattern. Third-party assets: CC0 / MIT / OFL only, listed in
   `public/assets/CREDITS.md`; nothing of the original game, no official Chiikawa art.
@@ -1664,8 +1664,8 @@ Tests: `test/chiikawa-server.test.js`. The event types / field names / line-tag 
 
 ## Chiikawa art pipeline (CH-2)
 Hand-delivered Chiikawa-style art (the user's local Gemini skill; the API stays OFF here) → `node scripts/import-assets.js
---dir <folder>` → placed / split / keyed parts in the manifest → the chara.js raster plug-in. **Open requests: `docs/asset-requests/last-pictures.md`
-(`scenes-1`, `scenes-2`, `icons-1`, `icons-2`) and `yokai.md` (`yokai-1`)**; everything else has been delivered (which file name goes where:
+--dir <folder>` → placed / split / keyed parts in the manifest → the chara.js raster plug-in. **Open request: `docs/asset-requests/yokai.md`
+(`yokai-<slug>.png`, one creature per picture, copied from a reference the user attaches)**; everything else has been delivered (which file name goes where:
 `docs/DESIGN.md` §9). The older request files stay for their prompts (gen-chara-manifest reads them). The delivered Kurimanju base has closed
 eyes, so it has no eyes-closed picture. Tests: `test/chara-pipeline.test.js`, `test/faces-guide.test.js`, `test/last-guide.test.js`.
 - Manifest (`node scripts/gen-chara-manifest.js [--dry-run]`, idempotent upsert; reads roster / npcs / pets / props.json and the

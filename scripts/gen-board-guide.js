@@ -80,14 +80,17 @@ export const YOKAI_SHEET = {
   title: '토벌 요괴 9마리',
   grid: [3, 3],
   aspect: '1:1',
+  what: 'creatures of the comic',
+  figures: true,
+  rule: 'One figure per cell, whole body.',
   cells: [
-    { id: 'monster:goblin', label: '꼬마 고블린', like: '초록 몸, 머리 위 뿔 하나, 방망이', look: 'light green, exactly the body of the first picture but without ears; ONE small pointed horn in the middle of the head; a small wooden club in one paw and a red mushroom with white dots under the other arm' },
+    { id: 'monster:goblin', label: '꼬마 고블린', like: '초록 몸, 머리 위 뿔 하나, 방망이', look: 'light green, a small round mochi body without ears; ONE small pointed horn in the middle of the head; a small wooden club in one paw and a red mushroom with white dots under the other arm' },
     { id: 'monster:tofu', label: '둔갑 두부', like: '두부 몸에 긴 팔다리', look: 'the body is a plain soft white block of tofu with rounded corners and a tiny blank face; four very long thin white arms that reach out to all sides and two long thin legs' },
     { id: 'monster:antlion', label: '모래 함정 요괴', like: '모래 구덩이 속, 뿔 달린 머리', look: 'a round brown head with two big curved horns like pincers, looking out of a small round funnel of sand; the rest of the body is hidden in the sand; staring round eyes' },
     { id: 'monster:big_bird', label: '심술 괴조', like: '오리와 솔개를 섞은 큰 새, 머리에 더듬이 둘', look: 'a big plump bird, half duck and half hawk, brown with a pale belly; a wide flat yellow beak; two thin feelers on top of the head; sleepy eyes that look in different directions; two simple wings and two duck feet' },
     { id: 'monster:witch', label: '심술 마녀', like: '초록 피부의 마법사 할머니', look: 'a small old woman with green skin; a dark pointed hat and a long dark robe; a big round nose, a wide thin mouth and half-closed eyes; holds a wooden stick' },
-    { id: 'monster:yamanba', label: '산할멈', like: '긴 흰머리, 흙빛 피부, 초록 옷', look: 'a large old woman with earth-brown skin; long loose white hair down to the waist; a plain dark-green robe with a belt; the same big round nose and wide thin mouth as number 5, a very friendly smile; holds a soup ladle' },
-    { id: 'monster:one_eye', label: '외눈박이 거인', like: '노란 큰 몸, 커다란 눈 하나, 두꺼운 입술 (오데)', look: 'a very large yellow body like the first picture but twice as wide; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy' },
+    { id: 'monster:yamanba', label: '산할멈', like: '긴 흰머리, 흙빛 피부, 초록 옷', look: 'a large old woman with earth-brown skin; long loose white hair down to the waist; a plain dark-green robe with a belt; a big round nose and a wide thin mouth with a very friendly smile; holds a soup ladle' },
+    { id: 'monster:one_eye', label: '외눈박이 거인', like: '노란 큰 몸, 커다란 눈 하나, 두꺼운 입술 (오데)', look: 'a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy' },
     { id: 'monster:siren', label: '세이렌', like: '강아지·고양이 같은 상반신, 물고기 꼬리', look: 'very large; the upper body is a soft white animal between a cat and a toy dog with short ears, worried eyebrows, big black eyes and a small cat mouth; the paws are fish fins; from the belly down it is a big fish tail with a few round scales' },
     { id: 'monster:dekatsuyo', label: '데카츠요', like: '노란 털 몸, 가는 검은 다리 여럿, 뿔 둘, 긴 혀', look: 'the biggest one, fills the cell: a round shaggy yellow body with a zigzag outline; several long thin black legs like a spider; a face like a lion-dog mask with round staring eyes and square teeth; two horns; a long red tongue that hangs out of the mouth' },
   ],
@@ -105,27 +108,20 @@ export function boardItemId(cell) {
 
 const NUM = { 3: 'three', 4: 'four', 5: 'five', 9: 'nine', 16: 'sixteen', 25: 'twenty-five' };
 
-/** What makes a drawing look like the roster (the part a model gets wrong when it only hears 「cute」). */
-const FAMILY = 'one soft round mochi body without a neck, the head wider than tall and more than half of the whole height; tiny stub arms without fingers; two tiny feet; two small round black eyes with a white spot, far apart and low on the face; a tiny mouth right between the eyes; three short slanted lines on a pink spot on each cheek; one bold, even, very dark outline; one flat pale colour';
-
-/** @param {boolean} [refs] the user also attaches pictures of the yokai as they want them */
-export function yokaiPrompt({ refs = false } = {}) {
-  const s = YOKAI_SHEET;
+/**
+ * One yokai per picture, copied from the reference the user attaches (the way the eight characters came out right; user: 「치이카와 그릴
+ * 때처럼 하나씩」). The same text for all nine: only the attached reference changes.
+ */
+export function yokaiPrompt() {
   return [
-    'The FIRST attached picture shows four characters of one cartoon family, drawn by the same hand.',
-    `This is what they share: ${FAMILY}.`,
-    ...(refs ? ['The OTHER attached pictures show the nine creatures as I want them. Keep their design: shape, colours, face, horns, hair, clothes. Where a picture differs from the row below, the picture wins. Clean the line so that it matches the first picture, show the whole body, and leave out background, text and other characters.'] : []),
-    'Create ONE image with the NINE STRANGE CREATURES of the same comic, as if the same hand had drawn them on the same day: three columns and three rows, nine equal cells, one creature in the middle of each cell, clear empty space around it. They look a little weird and funny, never bloody.',
-    'Their bodies may be different from the four characters, but the DRAWING is the same: the same bold even dark outline, the same flat pale colours, the same very few lines, big simple shapes, simple small faces. If a detail needs more than three strokes, leave it out. No realistic anatomy, no muscles, no fur or feather texture, no folds in the clothes, no shading, no gradients. Do not turn them into a western cartoon, a film monster or a typical fantasy game creature.',
-    'The whole creature is visible, seen from the front.',
-    'From left to right, top to bottom:',
-    ...s.cells.map((c, i) => `${i + 1}. ${c.look}`),
-    `Background: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format ${s.aspect}, highest resolution available (4K).`,
+    'Copy the creature from the attached reference picture(s) as faithfully as possible: the same body shape and proportions, the same number of arms and legs, the same head, eyes (shape, size, distance), mouth, teeth, horns, ears, hair, tail and clothes, the same line colour and line thickness, the same flat colours. The reference decides everything: do not redesign, beautify, simplify or modernise it, do not make it cuter or scarier, and do not add anything that the reference does not show.',
+    'Avoid these mistakes of the previous attempt: a different animal or monster that only fits the name; a western cartoon, fantasy-game or film-monster look; extra details, muscles, fur strokes, shading or gradients that the reference does not have; a changed face.',
+    'If the reference shows only a part of the body, complete the rest in the plainest way that fits. Leave out all other characters, speech bubbles, text and the background of the reference.',
+    'Output: ONE creature, the whole body, standing calmly and facing the viewer or turned slightly to the left, with some empty space on every side, centred. Square 1:1, highest resolution available. Flat solid pure magenta background (#FF00FF) everywhere, also between arms and legs; no floor, no shadow, no text, no watermark, no other objects.',
   ].join('\n');
 }
 
 export function boardPrompt(s) {
-  if (s === YOKAI_SHEET) return yokaiPrompt();
   const n = s.cells.length;
   const [cols, rows] = s.grid;
   return [
@@ -146,50 +142,36 @@ const table = (s) => {
   return [`|${'   |'.repeat(cols)}`, `|${'---|'.repeat(cols)}`, ...rows].join('\n');
 };
 
+/** File name of a yokai picture: `monster:big_bird` → `yokai-big-bird`. */
+export const yokaiFile = (cell) => `yokai-${String(cell.id).split(':')[1].replace(/_/g, '-')}`;
+
 export function buildYokaiMarkdown() {
   const s = YOKAI_SHEET;
-  return `# 토벌 요괴 9마리 — 그림 1장 (Gemini / ChatGPT용)
+  return `# 토벌 요괴 9마리 — 한 마리씩, 원작 그림을 보여 주고 뽑기 (Gemini / ChatGPT용)
 
-아홉 마리 모두 원작 만화에 나오는 요괴예요. 앞의 요청서는 생김새를 원작과 다르게 적어서 엉뚱하게 나왔어요. 이번에는 원작의 특징대로 고쳤어요.
+치이카와와 우사기를 그릴 때 잘 됐던 방법이에요. **원작 그림을 첨부하고, 아래 프롬프트 하나를 그대로 붙여 넣어요.** 프롬프트는 아홉 마리 모두 같아요. 첨부하는 그림만 바꾸면 돼요.
 
 ## 하는 방법
 
-1. \`yokai-style.png\` 를 **첫 번째로** 첨부해요. 주셨던 치이카와 · 우사기 · 하치와레 · 쿠리만쥬를 나란히 놓은 그림이고, 선과 색의 기준이에요.
-2. 알려 주신 **몬스터 문서**에서 아래 아홉 마리의 그림을 저장하거나 화면을 캡처해서 **함께** 첨부해요. 한 장에 여러 마리가 있어도 되고, 몇 마리가 빠져도 돼요. 캐릭터 때처럼 그림을 보여 주는 것이 말로 설명하는 것보다 훨씬 비슷하게 나와요.
-3. 프롬프트 **A**를 통째로 복사해 붙여 넣어요. 비율 **1:1**, 크기는 **가장 큰 것(4K)** 이에요. 그림을 구하기 어려우면 **B**를 써요.
-4. 채팅에 그림만 보내 주셔도 돼요. 파일로 보낼 때는 \`${s.name}.png\` 로 해 주세요.
+1. 그릴 요괴의 **원작 그림 1~3장**을 준비해요(나무위키 「몬스터(먼작귀)」 문서 등). 온몸이 보이는 그림이 가장 좋아요. 이 그림은 PC에만 두고 저장소에는 올리지 않아요.
+2. **새 채팅**을 열고 그 그림만 첨부해요. 앞에서 잘못 나온 그림이 같은 채팅에 있으면 그걸 따라가요.
+3. 아래 프롬프트를 붙여 넣어요.
+4. 다르게 나온 곳이 있으면 이어서 이렇게 보내요: \`Match the reference more closely: 다른 점\`
+5. 한 마리씩 채팅에 보내 주세요. 이름만 적어 주셔도 돼요. 받은 것부터 바로 넣을게요.
 
-| 순서 | 이름 | 문서에서 찾을 모습 |
-|---|---|---|
-${s.cells.map((c, i) => `| ${i + 1} | ${c.label} | ${c.like} |`).join('\n')}
-
-이 중에 다른 요괴로 바꾸고 싶은 것이 있으면 이름만 알려 주세요. 게임 속 이름과 이야기도 함께 바꿀게요.
-
-놓는 자리:
-
-${table(s)}
-
-## A. 문서의 그림을 함께 첨부할 때 (추천)
-
-\`\`\`text
-${yokaiPrompt({ refs: true })}
-\`\`\`
-
-## B. 말로만 부탁할 때
+## 프롬프트 (아홉 마리 공통)
 
 \`\`\`text
 ${yokaiPrompt()}
 \`\`\`
 
-## 그래도 다른 만화처럼 나오면
+## 그릴 요괴
 
-이 문장을 이어서 보내요:
+| | 이름 | 원작에서 찾을 모습 | 파일 이름 |
+|---|---|---|---|
+${s.cells.map((c, i) => `| ${i + 1} | ${c.label} | ${c.like} | \`${yokaiFile(c)}.png\` |`).join('\n')}
 
-\`\`\`text
-These look like a different cartoon. Compare them with the attached pictures and redraw all nine: the design of each creature exactly as in its picture, drawn with the bold even dark outline and the flat pale colours of the first picture, as few lines as possible, simple small faces. Remove every detail that the comic does not have.
-\`\`\`
-
-한꺼번에 아홉 마리가 어려우면 끝에 \`Draw only numbers 1 to 3 now, in one row.\` 처럼 붙여 세 마리씩 뽑아도 돼요. 잘 나온 것만 보내 주셔도 하나씩 넣을 수 있어요.
+다른 요괴로 바꾸고 싶으면 그 요괴 그림을 보내 주시면서 이름을 적어 주세요. 게임 속 이름과 이야기도 함께 바꿀게요. 다 뽑지 않아도 괜찮아요. 없는 요괴는 힘이 비슷한 전의 괴물 그림이 대신 나와요.
 `;
 }
 

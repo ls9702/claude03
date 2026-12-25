@@ -29463,7 +29463,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). light green, exactly the body of the first picture but without ears; ONE small pointed horn in the middle of the head; a small wooden club in one paw and a red mushroom with white dots under the other arm. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). light green, a small round mochi body without ears; ONE small pointed horn in the middle of the head; a small wooden club in one paw and a red mushroom with white dots under the other arm. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -29583,7 +29583,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a large old woman with earth-brown skin; long loose white hair down to the waist; a plain dark-green robe with a belt; the same big round nose and wide thin mouth as number 5, a very friendly smile; holds a soup ladle. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a large old woman with earth-brown skin; long loose white hair down to the waist; a plain dark-green robe with a belt; a big round nose and a wide thin mouth with a very friendly smile; holds a soup ladle. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -29607,7 +29607,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a very large yellow body like the first picture but twice as wide; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],

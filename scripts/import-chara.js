@@ -30,7 +30,7 @@ import sharp from 'sharp';
 import { getItem, loadManifest } from '../server/assets/manifest.js';
 import { PART_LABELS, idRole, propAssetId, sheetRole } from '../server/assets/charaIds.js';
 import { limitSide, mainShape, slicePanels, sliceGrid } from '../server/assets/sheetSlice.js';
-import { ALL_SHEETS as BOARD_SHEETS, boardItemId } from './gen-board-guide.js';
+import { ALL_SHEETS as BOARD_SHEETS, YOKAI_SHEET, boardItemId, yokaiFile } from './gen-board-guide.js';
 import { CELLS as FACE_CELLS } from './gen-faces-guide.js';
 import { FRIEND_SHEETS } from './gen-friends-guide.js';
 import { ICON_SHEETS, SCENE_SHEETS } from './gen-last-guide.js';
@@ -524,7 +524,8 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
   /** `board-<n>` / `yokai-<n>`: tile symbols, houses and 토벌 opponents → one square transparent picture per cell, centred. */
   async function importBoard(sheetName, file, name) {
     const icons = ICON_SHEETS.find((s) => s.name === sheetName); // its cells are manifest ids already
-    const def = icons ?? BOARD_SHEETS.find((s) => s.name === sheetName);
+    const one = YOKAI_SHEET.cells.find((c) => yokaiFile(c) === sheetName); // yokai-<slug>.png: a picture of its own
+    const def = icons ?? (one ? { title: one.label, grid: [1, 1], cells: [one] } : BOARD_SHEETS.find((s) => s.name === sheetName));
     if (!def) throw new Error(`${sheetName}: 요청서에 없는 장이에요 (docs/asset-requests/board-redo.md, last-pictures.md)`);
     const m = await manifest();
     const notes = [];

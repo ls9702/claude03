@@ -103,6 +103,8 @@ export function sheetRole(id) {
   if (m) return { group: 'friends', name: m[0] };
   m = /^(board|yokai|icons)-([1-9])$/.exec(String(id ?? ''));
   if (m) return { group: 'board', name: m[0] };
+  m = /^yokai-([a-z]+(?:-[a-z]+)*)$/.exec(String(id ?? '')); // one 토벌 opponent per picture
+  if (m) return { group: 'board', name: m[0] };
   m = /^scenes-([1-9])$/.exec(String(id ?? ''));
   if (m) return { group: 'scenes', name: m[0] };
   m = /^props-([1-9])$/.exec(String(id ?? ''));

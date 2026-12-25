@@ -9,6 +9,7 @@ import { slicePanels } from '../server/assets/sheetSlice.js';
 import { dataForWorld } from '../server/game/world.js';
 import { importAssets } from '../scripts/import-assets.js';
 import { ICON_SHEETS, LAST_SHEETS, SCENE_SHEETS, buildJson, buildMarkdown, lastPrompt } from '../scripts/gen-last-guide.js';
+import { YOKAI_SHEET, buildYokaiMarkdown, yokaiFile, yokaiPrompt } from '../scripts/gen-board-guide.js';
 import { tempManifest } from './assetFixtures.js';
 import { tempDir } from './helpers.js';
 
@@ -93,4 +94,23 @@ test('last pictures: an icon sheet fills all 42 items as WebP pictures', async (
   assert.ok(m.items.every((i) => i.status === 'accepted' && i.output.endsWith('.webp')));
   const mid = await sharp(path.join(outputDir, 'icons/jobs/weeder.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   assert.deepEqual([mid.info.width, mid.info.height, mid.data[3]], [256, 256, 0]); // centred in a clear square
+});
+
+test('yokai: one picture per creature (yokai-<slug>.png) fills its own item; the same prompt for all nine', async (t) => {
+  assert.doesNotMatch(yokaiPrompt(), /goblin|tofu|siren/i);
+  const files = YOKAI_SHEET.cells.map(yokaiFile);
+  assert.deepEqual(files.slice(0, 4), ['yokai-goblin', 'yokai-tofu', 'yokai-antlion', 'yokai-big-bird']);
+  for (const f of files) assert.ok(buildYokaiMarkdown().includes(`${f}.png`), f);
+  const { dir, cleanup } = await tempDir();
+  t.after(cleanup);
+  const inbox = path.join(dir, 'inbox');
+  const outputDir = path.join(dir, 'out');
+  await mkdir(inbox);
+  const art = { input: { create: { width: 300, height: 380, channels: 3, background: { r: 90, g: 190, b: 90 } } }, left: 150, top: 110 };
+  await sharp({ create: { width: 600, height: 600, channels: 4, background: MAGENTA } }).composite([art]).png().toFile(path.join(inbox, 'yokai-big-bird.png'));
+  const manifestPath = await tempManifest(path.join(dir, 'm'), ['monster-big-bird', 'monster-goblin']);
+  const res = await importAssets({ dir: inbox, manifestPath, outputDir, dataDir: path.join(dir, 'data'), log: () => {} });
+  assert.deepEqual(res.results.map((r) => [r.ok, r.error, r.derived?.map((d) => d.id)]), [[true, undefined, ['monster-big-bird']]]);
+  const m = await loadManifest(manifestPath);
+  assert.deepEqual(m.items.map((i) => [i.id, i.status]).sort(), [['monster-big-bird', 'accepted'], ['monster-goblin', 'todo']]);
 });
