@@ -18617,10 +18617,29 @@
       ],
       "output": "chara/ch/rakko/eyes-closed.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "eyes-closed"
+        "part": "eyes-closed",
+        "res": 0.75,
+        "rect": [
+          194.7,
+          605.3,
+          568,
+          568
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/eyes-closed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:03.382Z",
+        "acceptedAt": "2026-12-25T02:40:03.382Z",
+        "source": "import",
+        "width": 426,
+        "height": 426,
+        "from": "ch-rakko-faces.png (2번 칸)"
       }
     },
     {
@@ -18638,10 +18657,29 @@
       ],
       "output": "chara/ch/rakko/mouth-open.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "mouth-open"
+        "part": "mouth-open",
+        "res": 0.75,
+        "rect": [
+          154.7,
+          605.3,
+          525.3,
+          568
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/mouth-open.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:03.808Z",
+        "acceptedAt": "2026-12-25T02:40:03.808Z",
+        "source": "import",
+        "width": 394,
+        "height": 426,
+        "from": "ch-rakko-faces.png (3번 칸)"
       }
     },
     {
@@ -18659,10 +18697,29 @@
       ],
       "output": "chara/ch/rakko/expr-joy.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "expr-joy"
+        "part": "expr-joy",
+        "res": 0.75,
+        "rect": [
+          190.7,
+          404,
+          645.3,
+          748
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/expr-joy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:04.199Z",
+        "acceptedAt": "2026-12-25T02:40:04.199Z",
+        "source": "import",
+        "width": 484,
+        "height": 561,
+        "from": "ch-rakko-faces.png (4번 칸)"
       }
     },
     {
@@ -18680,10 +18737,29 @@
       ],
       "output": "chara/ch/rakko/expr-cry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "expr-cry"
+        "part": "expr-cry",
+        "res": 0.75,
+        "rect": [
+          164,
+          404,
+          672,
+          769.3
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/expr-cry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:04.560Z",
+        "acceptedAt": "2026-12-25T02:40:04.560Z",
+        "source": "import",
+        "width": 504,
+        "height": 577,
+        "from": "ch-rakko-faces.png (5번 칸)"
       }
     },
     {
@@ -18701,10 +18777,29 @@
       ],
       "output": "chara/ch/rakko/expr-shock.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "expr-shock"
+        "part": "expr-shock",
+        "res": 0.75,
+        "rect": [
+          166.7,
+          404,
+          669.3,
+          786.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/expr-shock.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:04.948Z",
+        "acceptedAt": "2026-12-25T02:40:04.948Z",
+        "source": "import",
+        "width": 502,
+        "height": 590,
+        "from": "ch-rakko-faces.png (6번 칸)"
       }
     },
     {
@@ -23528,10 +23623,29 @@
       ],
       "output": "chara/ch/rakko/expr-angry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "expr-angry"
+        "part": "expr-angry",
+        "res": 0.75,
+        "rect": [
+          190.7,
+          404,
+          645.3,
+          694.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/expr-angry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:05.364Z",
+        "acceptedAt": "2026-12-25T02:40:05.364Z",
+        "source": "import",
+        "width": 484,
+        "height": 521,
+        "from": "ch-rakko-faces.png (7번 칸)"
       }
     },
     {
@@ -23549,10 +23663,29 @@
       ],
       "output": "chara/ch/rakko/expr-love.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "expr-love"
+        "part": "expr-love",
+        "res": 0.75,
+        "rect": [
+          190.7,
+          404,
+          737.3,
+          769.3
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/expr-love.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:05.776Z",
+        "acceptedAt": "2026-12-25T02:40:05.776Z",
+        "source": "import",
+        "width": 553,
+        "height": 577,
+        "from": "ch-rakko-faces.png (8번 칸)"
       }
     },
     {
@@ -23570,10 +23703,29 @@
       ],
       "output": "chara/ch/rakko/expr-sweat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "rakko",
-        "part": "expr-sweat"
+        "part": "expr-sweat",
+        "res": 0.75,
+        "rect": [
+          190.7,
+          404,
+          645.3,
+          786.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/rakko/expr-sweat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:40:06.144Z",
+        "acceptedAt": "2026-12-25T02:40:06.144Z",
+        "source": "import",
+        "width": 484,
+        "height": 590,
+        "from": "ch-rakko-faces.png (9번 칸)"
       }
     },
     {
