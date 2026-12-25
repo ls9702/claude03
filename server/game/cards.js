@@ -56,6 +56,8 @@ const eraScale = (data, era) => data.cards?.eraScale?.[era] ?? 1;
 export const hasCard = (c, id) => !!c?.cards?.some((k) => k.id === id);
 export const cardCount = (c, id) => c?.cards?.filter((k) => k.id === id).length ?? 0;
 export const hasItem = (c, id) => !!c?.items?.includes(id);
+/** ' 카드' after a card's 「name」, or nothing when the name says it already (「공적 카드」). */
+export const cardWord = (def) => (/카드$/.test(def?.name ?? '') ? '' : ' 카드');
 /** Card colour (`color`, else by kind: held / merit / status → blue). */
 export const cardColor = (def) => def?.color ?? (['held', 'merit', 'status'].includes(def?.kind) ? 'blue' : 'red');
 export const isRequirementCard = (def) => !!def?.effect?.requirement;
@@ -124,7 +126,7 @@ function putInHand(tx, c, card) {
     if (i >= 0) {
       [discarded] = c.cards.splice(i, 1);
       const d = cardDef(tx.data, discarded.id);
-      addLog(tx, `🗑️ ${c.name}의 손패가 가득 차서 「${d?.icon ?? ''} ${d?.name ?? discarded.id}」 카드를 버렸다`, { charId: c.id });
+      addLog(tx, `🗑️ ${c.name}의 손패가 가득 차서 「${d?.icon ?? ''} ${d?.name ?? discarded.id}」${cardWord(d)}를 버렸다`, { charId: c.id });
       emitLost(tx, c, discarded, 'discarded');
     }
   }
@@ -145,7 +147,7 @@ export function gainCard(tx, c, cardId, source, { log = true } = {}) {
   const discarded = putInHand(tx, c, card);
   const bad = def.kind === 'status';
   emit(tx, 'cardGained', { charId: c.id, cardId: def.id, uid: card.uid, source, color: cardColor(def), ...(discarded ? { discarded: discarded.id } : {}), tone: bad ? 'bad' : 'good', emotion: bad ? 'cry' : 'joy' });
-  if (log) addLog(tx, `🃏 ${josa(c.name, '이/가')} 「${def.icon} ${def.name}」 카드를 얻었다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
+  if (log) addLog(tx, `🃏 ${josa(c.name, '이/가')} 「${def.icon} ${def.name}」${cardWord(def)}를 얻었다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
   return card;
 }
 
@@ -178,7 +180,7 @@ export function dropHeldCards(tx, c, until) {
   for (const id of ids) {
     const def = cardDef(tx.data, id);
     n += loseCard(tx, c, id, until, { all: true });
-    addLog(tx, `${def.icon} ${c.name}: 「${def.name}」 카드는 이제 할 일을 다 했다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
+    addLog(tx, `${def.icon} ${c.name}: 「${def.name}」${cardWord(def)}는 이제 할 일을 다 했다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
   }
   return n;
 }
@@ -205,7 +207,7 @@ export function clubCardRoll(tx, c, def, chance) {
   if (!(tx.rng.next() < chance)) return false;
   const card = cardDef(tx.data, id);
   gainCard(tx, c, id, 'club', { log: false });
-  addLog(tx, `${def.icon} ${c.name}: ${def.name} 활동에서 재능을 인정받아 「${card.icon} ${card.name}」 카드를 얻었다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
+  addLog(tx, `${def.icon} ${c.name}: ${def.name} 활동에서 재능을 인정받아 「${card.icon} ${card.name}」${cardWord(card)}를 얻었다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
   return true;
 }
 
@@ -482,7 +484,7 @@ export function useCard(tx, action, currentId) {
     emotion: def.kind === 'sabotage' ? 'angry' : 'joy',
   });
   const e = def.effect ?? {};
-  const head = `${def.icon} ${josa(c.name, '이/가')} 「${def.name}」 카드를 썼다!`;
+  const head = `${def.icon} ${josa(c.name, '이/가')} 「${def.name}」${cardWord(def)}를 썼다!`;
   switch (def.id) {
     case 'energy':
       c.spinMods.push({ kind: 'plus', value: e.steps ?? 2, card: def.id });
@@ -576,7 +578,7 @@ export function resolveCardTile(tx, c) {
   if (!id) return null;
   const def = cardDef(tx.data, id);
   gainCard(tx, c, id, 'tile', { log: false });
-  addLog(tx, `🃏 ${c.name}: 「${def.icon} ${def.name}」 카드를 주웠다! (${def.desc})`, { tone: 'good', charId: c.id, emotion: 'joy' });
+  addLog(tx, `🃏 ${c.name}: 「${def.icon} ${def.name}」${cardWord(def)}를 주웠다! (${def.desc})`, { tone: 'good', charId: c.id, emotion: 'joy' });
   return null;
 }
 

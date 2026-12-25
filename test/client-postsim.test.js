@@ -84,6 +84,8 @@ test('josa mirrors the server (A16: never 「뚱이이(가)」)', () => {
   assert.equal(josa('하늘', '으로/로'), '하늘로'); // ㄹ받침 → 로
   assert.equal(josa('학자금 대출', '으로/로'), '학자금 대출로');
   assert.equal(josa('기본 선택', '으로/로'), '기본 선택으로');
+  assert.equal(josa('단짝운◎', '을/를'), '단짝운◎을'); // a trailing symbol is not read aloud
+  assert.equal(josa('토끼🐰', '이/가'), '토끼🐰가');
   assert.equal(josa('3', '이/가'), '3이');
   assert.equal(josa('Tom', '이/가'), 'Tom이(가)');
   assert.equal(josa('⁨민수⁩', '은/는'), '⁨민수⁩는'); // isolates are ignored

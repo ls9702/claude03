@@ -32,24 +32,25 @@ export const nameHtml = (name) => `<bdi>${esc(stripBidi(name))}</bdi>`;
 /** Plain-text isolate (FSI … PDI) for textContent / toasts / canvas labels. */
 export const isoName = (name) => `\u2068${stripBidi(name)}\u2069`;
 
-// ---------- Korean particles (mirror of server/game/effects.js josa) ----------
-const ISOLATES = /[\u2066-\u2069]/g;
+// ---------- Korean particles (mirror of server/game/korean.js) ----------
+/** The last letter or digit of a word: symbols, emoji and isolates after it are not read aloud (「단짝운◎」 → 운); '' = none. */
+const lastLetter = (word) => String(word ?? '').replace(/[^\p{L}\p{N}]+$/u, '').slice(-1);
 function hasBatchim(word) {
-  const ch = String(word ?? '').replace(ISOLATES, '').trim().slice(-1);
+  const ch = lastLetter(word);
   const code = ch.charCodeAt(0);
   if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0;
   if (/[0-9]/.test(ch)) return '013678'.includes(ch);
   return null;
 }
 /**
- * josa('철수', '이/가') → '철수가', josa('뚱이', '이/가') → '뚱이가' (never 「뚱이이(가)」); unknown final (latin, emoji)
- * → '철수이(가)'. '으로/로' after ㄹ → '로'. Same rules as the server's `effects.josa`.
+ * josa('철수', '이/가') → '철수가', josa('뚱이', '이/가') → '뚱이가' (never 「뚱이이(가)」); unknown final (latin, only
+ * emoji) → 'Tom이(가)'. '으로/로' after ㄹ → '로'. Same rules as the server's `korean.josa`.
  */
 export function josa(word, pair) {
   const [a, b] = String(pair).split('/');
   const w = String(word ?? '');
   if (a === '으로') {
-    const code = w.replace(ISOLATES, '').trim().slice(-1).charCodeAt(0);
+    const code = lastLetter(w).charCodeAt(0);
     if (code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 === 8) return `${w}${b}`;
   }
   const f = hasBatchim(w);
@@ -223,7 +224,7 @@ export function cpuHandicapText(meta) {
   const pct = (x) => `${Math.round(Number(x) * 100)}%`;
   const parts = [];
   if (Number.isFinite(h.startMoneyMult) && h.startMoneyMult !== 1) parts.push(`시작 자금 ${pct(h.startMoneyMult)}`);
-  if (Number.isFinite(h.incomeMult) && h.incomeMult !== 1) parts.push(`월급·돈 칸 수입 ${pct(h.incomeMult)}`);
+  if (Number.isFinite(h.incomeMult) && h.incomeMult !== 1) parts.push(`월급·별 칸 수입 ${pct(h.incomeMult)}`);
   if (Number.isFinite(h.treasureMult) && h.treasureMult !== 1) parts.push(`보물 감정가 ${pct(h.treasureMult)}`);
   return parts.length ? `🤖 CPU 핸디캡(사람이 이기기 쉽게): ${parts.join(' · ')} — CPU끼리만 하는 방은 그대로` : '';
 }

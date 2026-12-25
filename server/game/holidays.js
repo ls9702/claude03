@@ -6,7 +6,7 @@
 // room.erasOpened [eraId] · room.eraQueue [eraId] · room.holidayCount · room.holidays {eraId: seol|chuseok}
 // room.lotto {draws: [{eraId, numbers, entries, at}]} (last balance.lotto.keepDraws)
 import { STAT_KEYS, addLog, addStat, addStats, changeMoney, charById, emit, round5, statName, statText, won } from './effects.js';
-import { cardDef, drawCardId, drawableCards, emitLost, ensureCards, gainCard } from './cards.js';
+import { cardDef, cardWord, drawCardId, drawableCards, emitLost, ensureCards, gainCard } from './cards.js';
 import { openPrompt, registerPrompts } from './prompts.js';
 import { effectsFor } from './news.js';
 import { giveTreasure, treasureDef } from './treasures.js';
@@ -204,7 +204,7 @@ export function kujiDraw(tx, eraId) {
     const changes = pz.stats ? addStats(tx, c, pz.stats, 'kuji') : [];
     if (pz.cardId) gainCard(tx, c, pz.cardId, 'kuji', { log: false });
     const card = pz.cardId ? cardDef(tx.data, pz.cardId) : null;
-    const extras = [pz.money ? `+${won(pz.money)}` : '', card ? `「${card.icon} ${card.name}」 카드` : '', changes.length ? statText(tx.data, changes) : ''].filter(Boolean);
+    const extras = [pz.money ? `+${won(pz.money)}` : '', card ? `「${card.icon} ${card.name}」${cardWord(card)}` : '', changes.length ? statText(tx.data, changes) : ''].filter(Boolean);
     const lucky = kujiWon(pz);
     addLog(tx, `${lucky ? '🎉' : '🧻'} ${c.name}: ${pz.name}${lucky ? '!' : '…'}${extras.length ? ` (${extras.join(', ')})` : ''}`, { tone: lucky ? 'good' : 'info', charId: c.id, emotion: lucky ? 'joy' : 'sweat' });
     if (pz.treasureId) giveTreasure(tx, c, treasureDef(tx.data, pz.treasureId), 'kuji');
