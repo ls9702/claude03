@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { aliasCandidates, canonicalId, idRole, importRank, parseDeliveredName, pickTakes } from '../server/assets/charaIds.js';
+import { aliasCandidates, canonicalId, idRole, importRank, parseDeliveredName, pickTakes, sheetRole } from '../server/assets/charaIds.js';
 import {
   CANVAS,
   cleanRim,
@@ -21,19 +21,23 @@ import {
   measureAnchors,
   normalizeProp,
   normalizeSheet,
+  outlineWidth,
   ownFamily,
   placeOnCanvas,
   rawOf,
   shiftRaw,
   transformFor,
 } from '../server/assets/charaPipeline.js';
+import { mainShape, sliceGrid } from '../server/assets/sheetSlice.js';
+import { SHEETS as PROP_SHEETS } from '../scripts/gen-props-guide.js';
 import { MANIFEST_PATH, getItem, loadManifest, validateItem, validateManifest } from '../server/assets/manifest.js';
 import { charaItems, loadRequests, unmappedRequests, upsertCharaItems } from '../scripts/gen-chara-manifest.js';
 import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
 import { createCharaImporter, differentDrawing } from '../scripts/import-chara.js';
 import { createStudio } from '../server/assets/studio.js';
 import { setAssetIndex } from '../public/js/assets.js';
-import { FULL_VIEW, charaSvg, cropBox, photoView, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
+import { DRAWN_PROPS, FULL_VIEW, charaSvg, cropBox, photoView, propBox, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
+import { svgBounds } from '../public/js/shared/svgBounds.js';
 import { sheetDef, spriteDuration, spriteFrame } from '../public/js/ui/rig.js';
 import { mcOverlays, mcTalkMs, overlayStyle } from '../public/js/ui/mc.js';
 import { tempDir } from './helpers.js';
@@ -591,12 +595,13 @@ test('renderer: art anchors + rects, `_` ids, hand item rides the right arm, exp
     assert.deepEqual(r.anchors.handR, [859, 996]);
     const svg = charaSvg({ character: 'chiikawa', props: { hand: 'balloon' } }, { crop: 'full' });
     assert.match(svg, /<image class="ch-r body" href="\/body.webp" x="160" y="420" width="700" height="883" preserveAspectRatio="none"\/>/);
-    // the balloon is inside the right arm's rig group, at the art's hand anchor (its meta.anchor on [859, 996])
+    // the balloon is inside the right arm's rig group, in the place of the drawn balloon at the art's hand anchor
     const armR = svg.slice(svg.indexOf('data-rig="armR"'));
     const m = /data-rig="propR" data-px="859" data-py="996"><image class="ch-prop-img" href="\/balloon.webp" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(armR.slice(0, armR.indexOf('</g></g>') + 8));
     assert.ok(m, armR.slice(0, 400));
     const [x, y, w, h] = m.slice(1).map(Number);
-    assert.ok(Math.abs(x + w * 0.5 - 859) < 0.2 && Math.abs(y + h * 0.9 - 996) < 0.2, 'meta.anchor sits on the hand anchor');
+    assert.ok(x < 859 && x + w > 859 && y < 900 && y + h > 960 && y + h < 1100, `held at the hand: ${[x, y, w, h]}`);
+    assert.ok(Math.abs(h / w - 2) < 0.02, 'keeps its proportions');
     assert.match(svg, /class="ch-ec" display="none"><image class="ch-r eyes"/);
     // with an expression overlay: the cry face, no blink / talk overlays on top of it
     const cry = charaSvg({ character: 'chiikawa' }, { expression: 'cry' });
@@ -635,4 +640,106 @@ test('MC overlays: lookup by meta.part, percent box + breathing origin, talk len
   assert.equal(overlayStyle(o.eyes), 'left:25%;top:50%;width:50%;height:12.5%;transform-origin:50% 400%');
   assert.equal(mcTalkMs(''), 700);
   assert.equal(mcTalkMs('가'.repeat(100)), 2600);
+});
+
+// ---------- pictures with several drawings ----------
+
+test('sheets: names, whole shapes per cell (over the cell border, soft edges), empty and joined cells, the main shape', async () => {
+  assert.deepEqual(sheetRole('ch-usagi-faces'), { group: 'faces', prefix: 'ch-usagi' });
+  assert.deepEqual(sheetRole('props-3'), { group: 'props', n: 3 });
+  assert.equal(sheetRole('ch-usagi-base'), null);
+  assert.equal(sheetRole('prop-crown'), null);
+  assert.ok(importRank('ch-usagi-base') < importRank('ch-usagi-faces') && importRank('ch-usagi-faces') <= importRank('npc-penguin-base') + 8);
+  const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#3a2020"/>`;
+  // 2×2 cells of 60: cell 1 = a block reaching over the border + a dot, cell 2 = a block, cell 3 empty, cell 4 = a very wide block
+  const raw = keyBackdrop(await rawOf(await svgPng(120, 120, box(10, 10, 54, 20) + box(12, 44, 6, 6) + box(80, 12, 20, 20) + box(32, 90, 85, 12))));
+  const s = sliceGrid(raw, [2, 2]);
+  assert.deepEqual(s.cells.map((c) => !!c), [true, true, false, true]);
+  assert.deepEqual(s.cells[0].box, { left: 8, top: 8, right: 65, bottom: 51 });
+  assert.equal(s.cells[0].shapes, 2);
+  assert.deepEqual(s.joined, [3]);
+  assert.equal(figureStats(mainShape(s.cells[0].raw)).height, 20, 'without the dot');
+});
+
+test('keying: a dark pen line keeps its soft edge without a magenta cast; its thickness is measured', async () => {
+  const src = await rawOf(await svgPng(120, 120, '<circle cx="60" cy="60" r="40" fill="#fff" stroke="#000" stroke-width="8"/>', 'rgb(255,0,255)'));
+  const k = keyBackdrop(src);
+  let soft = 0;
+  for (let p = 0; p < 120 * 120; p++) {
+    const [r, g, b, a] = k.data.subarray(p * 4, p * 4 + 4);
+    if (a > 30 && a < 225) {
+      soft++;
+      assert.ok(r - g < 40 && b - g < 40, `pink edge ${[r, g, b, a]}`);
+    }
+  }
+  assert.ok(soft > 60, `soft edge pixels ${soft}`);
+  const w = outlineWidth(k, '#000000');
+  assert.ok(w >= 7 && w <= 10, `${w}`);
+  assert.equal(outlineWidth({ data: Buffer.alloc(400), w: 10, h: 10 }, '#000000'), null);
+});
+
+test('import: a 3×3 face sheet becomes blink / talk / expression overlays; a body that moves is a full swap; a prop sheet fills its props', async () => {
+  const t = await tempDir();
+  try {
+    const parts = ['eyes-closed', 'mouth-open', 'expr-joy', 'expr-cry', 'expr-shock', 'expr-angry', 'expr-love', 'expr-sweat'];
+    const props = PROP_SHEETS[2].cells.map((c) => `prop-${c.id.replace(/_/g, '-')}`);
+    const ids = ['ch-chiikawa-base', ...parts.map((p) => `ch-chiikawa-${p}`), ...props];
+    const src = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+    src.items = src.items.filter((i) => ids.includes(i.id)).map(({ accepted, ...i }) => ({ ...i, refs: i.refs.filter((r) => ids.includes(r)), status: 'todo' }));
+    await mkdir(path.join(t.dir, 'm'), { recursive: true });
+    const manifestPath = path.join(t.dir, 'm', 'manifest.json');
+    await writeFile(manifestPath, JSON.stringify(src));
+    const inbox = path.join(t.dir, 'inbox');
+    await mkdir(inbox);
+    const grid = async (cells, cols, w, h) => sharp({ create: { width: cols * w, height: (cells.length / cols) * h, channels: 3, background: { r: 250, g: 62, b: 244 } } })
+      .composite(cells.map((input, i) => ({ input, left: (i % cols) * w, top: Math.floor(i / cols) * h }))).png().toBuffer();
+    const heart = '<path d="M170 90 l12 -12 l8 8 l-20 24 l-20 -24 l8 -8 Z" fill="#f55" stroke="#7a2020" stroke-width="3"/>';
+    const cells = [{}, { eyes: 'closed' }, { extra: '<ellipse cx="112" cy="152" rx="7" ry="9" fill="#a33"/>' }, { eyes: 'closed' }, { eyes: 'closed', tears: true }, { raised: true }, { eyes: 'closed' }, { eyes: 'closed', extra: heart }, {}];
+    await writeFile(path.join(inbox, 'ch-chiikawa-base.png'), await chibi());
+    await writeFile(path.join(inbox, 'ch-chiikawa-faces.png'), await grid(await Promise.all(cells.map((o) => chibi(o))), 3, 224, 300));
+    await writeFile(path.join(inbox, 'props-3.png'), await grid(await Promise.all(props.map((_, i) => svgPng(80, 120, `<rect x="${30 - i}" y="20" width="${20 + 2 * i}" height="80" fill="#fc6" stroke="#3a2020" stroke-width="5"/>`))), 4, 80, 120));
+    await writeFile(path.join(inbox, 'props-9.png'), await chibi());
+    const logs = [];
+    const run = await importAssets({ dir: inbox, manifestPath, outputDir: path.join(t.dir, 'out'), dataDir: path.join(t.dir, 'data'), log: (l) => logs.push(l), charaRes: 0.25 });
+    assert.equal(run.failed, 1, logs.join('\n')); // props-9 is not in the request
+    assert.match(run.results.find((r) => !r.ok).error, /9번 장은 요청서에 없어요/);
+    const m = await loadManifest(manifestPath);
+    const meta = (p) => getItem(m, `ch-chiikawa-${p}`).meta;
+    for (const p of parts.slice(0, 7)) assert.equal(getItem(m, `ch-chiikawa-${p}`).status, 'accepted', p);
+    assert.equal(getItem(m, 'ch-chiikawa-expr-sweat').status, 'todo', 'the same face again is not an expression');
+    assert.match(run.results.find((r) => r.id === 'ch-chiikawa-faces').warnings.join(), /9번 칸\(진땀\)이 기본 얼굴과 똑같아요/);
+    for (const p of ['eyes-closed', 'mouth-open', 'expr-joy', 'expr-cry', 'expr-love']) assert.equal(meta(p).overlay, true, p);
+    assert.equal(meta('expr-shock').overlay, false, 'raised arms → the whole figure');
+    const b = getItem(m, 'ch-chiikawa-base').meta;
+    const inHead = ([x, y, w, h]) => x >= b.headBox.left && x + w <= b.headBox.right && y >= b.headBox.top && y + h <= b.headBox.bottom + 20;
+    assert.ok(inHead(meta('eyes-closed').rect), `${meta('eyes-closed').rect}`);
+    assert.ok(meta('expr-love').rect[0] + meta('expr-love').rect[2] > b.headBox.right - 40, 'the heart beside the head is part of it');
+    assert.ok(b.lineWidth > 4 && b.lineWidth < 40);
+    for (const p of props) assert.equal(getItem(m, p).status, 'accepted', p);
+    const size = (i) => getItem(m, props[i]).accepted;
+    assert.ok(size(7).width / size(7).height > (size(0).width / size(0).height) * 1.3, 'cells in reading order');
+    assert.deepEqual((await readdir(inbox)).sort(), ['props-9.png']);
+  } finally {
+    await t.cleanup();
+  }
+});
+
+test('prop pictures take the place and size of the drawn prop', () => {
+  assert.deepEqual(svgBounds('<g transform="translate(10 0)"><rect x="0" y="0" width="10" height="4"/></g><circle cx="50" cy="0" r="5"/>'), { x: 10, y: -5, w: 45, h: 10 });
+  const arc = svgBounds('<path d="M0 0 h10 v10 q0 10 -10 10 Z" transform="rotate(90 0 0)"/>');
+  assert.ok(Math.abs(arc.x + 20) < 0.01 && Math.abs(arc.y) < 0.01 && Math.abs(arc.w - 20) < 0.01 && Math.abs(arc.h - 10) < 0.01);
+  assert.equal(svgBounds('<g></g>'), null);
+  const k = { head: [512, 420], face: [512, 700], neck: [512, 950], handL: [230, 1050], handR: [800, 1050], back: [512, 1100], rx: 390, H: 500, ex: 116, er: 30, bw: 200, mouthY: 800 };
+  for (const [slot, ids] of Object.entries(DRAWN_PROPS)) {
+    for (const id of ids) {
+      for (const [w, h] of [[300, 300], [380, 120], [100, 384]]) {
+        const b = propBox(slot, { width: w, height: h }, k, id);
+        assert.ok(Object.values(b).every(Number.isFinite) && b.w > 5 && b.h > 5, `${id}`);
+        assert.ok(Math.abs(b.w / b.h - w / h) < 0.01, `${id} keeps its proportions`);
+        assert.ok(b.x > -400 && b.x + b.w < 1500 && b.y > -500 && b.y + b.h < 1700, `${id} ${JSON.stringify(b)}`);
+      }
+    }
+  }
+  const hat = propBox('head', { width: 300, height: 200 }, k, 'beanie');
+  assert.ok(Math.abs(hat.x + hat.w / 2 - 512) < 25 && hat.w > 390 && hat.y + hat.h > 480, 'a hat sits on the head');
 });

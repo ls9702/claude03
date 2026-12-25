@@ -24,7 +24,7 @@ import { DATA_DIR } from '../server/config.js';
 import { MANIFEST_PATH, getItem, loadManifest } from '../server/assets/manifest.js';
 import { toRaw } from '../server/assets/postprocess.js';
 import { GENERATED_DIR, createStudio } from '../server/assets/studio.js';
-import { canonicalId, idRole, importRank, parseDeliveredName, pickTakes } from '../server/assets/charaIds.js';
+import { canonicalId, idRole, importRank, parseDeliveredName, pickTakes, sheetRole } from '../server/assets/charaIds.js';
 import { createCharaImporter } from './import-chara.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,7 +41,7 @@ const noApiClient = {
 
 const keyed = (item) => item.postprocess.includes('chromaKey') || item.postprocess.includes('whiteToAlpha');
 /** Kinds imported by scripts/import-chara.js (CH-2). */
-const CHARA_KINDS = new Set(['chara', 'prop', 'mc']);
+const CHARA_KINDS = new Set(['chara', 'prop', 'mc', 'sheet']);
 const PART_LABEL = { base: '기본', body: '몸', arms: '팔', 'eyes-closed': '눈 감음', 'mouth-open': '입 벌림' };
 
 /** Share of fully transparent pixels (0..1). */
@@ -80,7 +80,12 @@ export async function importAssets({
     return { results: [], failed: 0, bytes: 0 };
   }
   const manifest = await loadManifest(manifestPath);
-  const known = (id) => !!getItem(manifest, id);
+  // a sheet (nine expressions of a character, several props) has no item of its own: it fills the items of its cells
+  const isSheet = (id) => {
+    const r = sheetRole(id);
+    return !!r && (r.group === 'props' || !!getItem(manifest, `${r.prefix}-base`));
+  };
+  const known = (id) => isSheet(id) || !!getItem(manifest, id);
   // --only / --take may use delivered names (aliases)
   if (only?.length) only = only.map((o) => canonicalId(o, known) ?? o);
   takes = Object.fromEntries(Object.entries(takes ?? {}).map(([k, v]) => [canonicalId(k, known) ?? k, v]));
@@ -107,7 +112,7 @@ export async function importAssets({
     const file = path.join(dir, name);
     const res = { file: name, id, ok: false, warnings: [], take: entry.take, alternatives };
     results.push(res);
-    const item = getItem(await loadManifest(manifestPath), id);
+    const item = isSheet(id) ? { kind: 'sheet', output: '여러 칸', postprocess: [] } : getItem(await loadManifest(manifestPath), id);
     res.kind = item.kind;
     if (UNSUPPORTED[item.kind]) {
       res.skipped = true;
@@ -128,7 +133,7 @@ export async function importAssets({
           continue;
         }
         const replaced = item.status === 'accepted';
-        const r = await chara.importOne(id, file, name, { batch });
+        const r = item.kind === 'sheet' ? await chara.importSheet(id, file, name) : await chara.importOne(id, file, name, { batch });
         Object.assign(res, { ok: true, output: r.output, width: r.width, height: r.height, transparent: r.transparent, derived: r.derived, bytes: r.bytes });
         res.warnings.push(...r.warnings);
         bytes += r.bytes ?? 0;

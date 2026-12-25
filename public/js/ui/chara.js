@@ -15,6 +15,7 @@
 //   portraitHtml / renderPortrait / hydratePortraits                      → round portrait slots (drop-in API)
 //   renderCutinFigure(character, {pose, emotion, name, flip})              → cut-in figure (setState / playSprite / play)
 //   charaImage(look, {expression, pose, height})                            → Promise<{img, feet}> (group photo)
+import { svgBounds } from '../shared/svgBounds.js';
 import { assetInfo } from '../assets.js';
 import { CANVAS, PROP_SLOTS, lookKey, lookKind, normalizeLook, npcInfo, petInfo, propInfo, rosterInfo } from '../shared/roster.js';
 import { ACTIONS, BLINK, blinkDelay, createRig, createSpritePlayer, keyPose, partTransform, particlesSvg, prefersReducedMotion, sheetDef, spawnParticles } from './rig.js';
@@ -1145,10 +1146,36 @@ function rasterProp(id) {
   return a?.url ? a : null;
 }
 
-/** Where a raster prop sits on the canvas: its meta.anchor on the slot anchor, size = image × H/450 × meta.scale. */
-function propBox(slot, r, k) {
+/** The drawn version of a prop (its own painter), hand items a bit bigger than life; null = no painter. */
+function drawnProp(slot, id, C, k, col) {
+  const painter = PROP_PAINTERS[slot]?.[id];
+  if (!painter) return null;
+  if (slot !== 'hand') return painter(C, k, col);
+  const [hx, hy] = k.handR; // the stubby hands are small
+  return `<g class="ch-prop hand" transform="translate(${n1(hx)} ${n1(hy)}) scale(1.35) translate(${n1(-hx)} ${n1(-hy)})">${painter(C, k, col)}</g>`;
+}
+
+const FIT_COLORS = { body: '#ffffff', line: '#000000', blush: '#ffffff', accent: null, extra: null, eye: '#000000', lw: 10 };
+/** How a prop picture fills the place of its drawn version, per slot: matched width or area, and the edge that stays put. */
+const PROP_FIT = { head: { by: 'width', y: 1 }, face: { by: 'width', y: 0.5 }, neck: { by: 'width', y: 0 }, hand: { by: 'area', y: 1 }, back: { by: 'area', y: 0.5 } };
+
+/**
+ * Where a raster prop sits on the canvas: in the place of the drawn version of that prop (so every picture has the size and
+ * position the game already uses); an unknown prop falls back to its meta.anchor on the slot anchor × H/450 × meta.scale.
+ */
+export function propBox(slot, r, k, id = null) {
   const w = r.width || 256;
   const h = r.height || 256;
+  const drawn = id ? svgBounds(drawnProp(slot, id, FIT_COLORS, k, '#ffffff') ?? '') : null;
+  if (drawn && drawn.w > 0 && drawn.h > 0) {
+    const fit = PROP_FIT[slot];
+    const area = Math.sqrt((drawn.w * drawn.h) / (w * h));
+    // never much taller / wider than the drawn one, whatever the picture's proportions
+    const s = Math.min(fit.by === 'width' ? drawn.w / w : area, (drawn.h * 1.45) / h, (drawn.w * 1.45) / w);
+    // a long upright thing (balloon on its string, wand, pole) stands on the hand itself
+    const cx = slot === 'hand' && h > w * 1.5 ? k.handR[0] : drawn.x + drawn.w / 2;
+    return { x: cx - (w * s) / 2, y: drawn.y + (drawn.h - h * s) * fit.y, w: w * s, h: h * s };
+  }
   const [ax, ay] = Array.isArray(r.meta?.anchor) ? r.meta.anchor : [w / 2, h / 2];
   const at = slot === 'head' ? k.head : slot === 'face' ? k.face : slot === 'neck' ? k.neck : slot === 'hand' ? k.handR : k.back;
   const scale = (k.H / 450) * (Number(r.meta?.scale) || 1);
@@ -1160,20 +1187,16 @@ function propSvg(slot, id, C, k, meta, { front = false, noRaster = false } = {})
   const r = rasterProp(id);
   if (r && noRaster) return '';
   if (r && !front) {
-    const b = propBox(slot, r, k);
+    const b = propBox(slot, r, k, id);
     return `<image class="ch-prop-img" href="${esc(r.url)}" x="${n1(b.x)}" y="${n1(b.y)}" width="${n1(b.w)}" height="${n1(b.h)}"/>`;
   }
   const info = propInfo(id, meta);
   // props.json colour; `tintable` props wear the character's accent colour (the avatar has no colour field)
   const col = info?.tintable && C.accent && C.accent !== C.body ? C.accent : info?.color ?? DEFAULT_PROP_COLOR[slot];
   if (front) return BACK_FRONT[id]?.(C, k, col) ?? '';
-  const painter = PROP_PAINTERS[slot]?.[id];
-  if (painter && slot === 'hand') {
-    // hand items read better a bit bigger than life (the stubby hands are small)
-    const [hx, hy] = k.handR;
-    return `<g data-rig="propR" data-px="${n1(hx)}" data-py="${n1(hy)}"><g class="ch-prop hand" transform="translate(${n1(hx)} ${n1(hy)}) scale(1.35) translate(${n1(-hx)} ${n1(-hy)})">${painter(C, k, col)}</g></g>`;
-  }
-  if (painter) return painter(C, k, col);
+  const drawn = drawnProp(slot, id, C, k, col);
+  if (drawn && slot === 'hand') return `<g data-rig="propR" data-px="${n1(k.handR[0])}" data-py="${n1(k.handR[1])}">${drawn}</g>`;
+  if (drawn) return drawn;
   return genericProp(slot, C, k, info);
 }
 
@@ -1420,6 +1443,8 @@ export function rasterParts(look, meta = null) {
     sheets,
     anchors: anchorSet(art.anchors),
     eyes: Array.isArray(art.eyes) && art.eyes.length === 2 && art.eyes.every((e) => pt(e, null)) ? art.eyes : null,
+    line: /^#[0-9a-f]{6}$/i.test(art.line ?? '') ? art.line : null,
+    lineWidth: Number(art.lineWidth) > 0 ? Number(art.lineWidth) * z : null,
     headBox: isObj(art.headBox) && Number.isFinite(art.headBox.left) && art.headBox.right > art.headBox.left ? art.headBox : null,
     bbox,
   };
@@ -1501,7 +1526,7 @@ export function rasterPropBoxes(look, meta = currentMeta) {
   for (const slot of ['back', 'neck', 'face', 'head', 'hand']) {
     const id = r.look.props?.[slot];
     const rp = id ? rasterProp(id) : null;
-    if (rp) out.push({ slot, url: rp.url, ...propBox(slot, rp, k) });
+    if (rp) out.push({ slot, url: rp.url, ...propBox(slot, rp, k, id) });
   }
   return out;
 }
@@ -1600,6 +1625,11 @@ export function charaSvg(look, opts = {}) {
   const px = Math.max(8, Number(size) || 96);
   const lw = clamp((Math.max(vb.w, vb.h) / px) * 1.15, 8, 40);
   const C = colorsFor(r.info, lw);
+  if (artFig) {
+    // drawn props next to a picture use that picture's pen: its line colour and thickness (≥ ~0.7 px on small portraits)
+    if (raster.line) C.line = raster.line;
+    if (raster.lineWidth) C.lw = clamp(raster.lineWidth, Math.min(40, (Math.max(vb.w, vb.h) / px) * 0.7), 40);
+  }
   if (isPet) pet = petSvg(r.look.pet, C, r.ft, expression);
   const kp = pose ? keyPose(pose) : null;
   const tf = (part, pivot) => (kp ? partTransform(kp[part], pivot) : '');

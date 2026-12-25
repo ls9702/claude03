@@ -2089,6 +2089,16 @@ synthetic MC overlays; screenshots `ch2-*.png`, animated `ch2-cutin-anim.webp`).
   (`zoomedInfo`). `server/assets/chara-overrides.json` = hand-written measurements / placement for single drawings, keyed by the source
   file's sha256 (16 hex): covered hands (Rakko's cape), brows touching the eyes (Shisa), the armoured Pochette (a person: 갑옷씨 with
   the pink bear pochette — not the former lavender creature). `cleanRim` removes the magenta cast of edges without an outline.
+- **Pictures with several drawings** (`sheetRole`, `server/assets/sheetSlice.js` `sliceGrid` = whole connected shapes per cell):
+  `ch-<c>-faces.png` (3×3, order `CELLS` in `scripts/gen-faces-guide.js`) → `importFaces`: cell 1 is the base figure again (one scale
+  for the sheet, laid over the placed base), every other cell is diffed against cell 1 (`extractOverlay` `thr` 18 / `strong` 34 soft
+  glows, `rim` drops outline jitter, `strokes` takes a touched pen stroke whole) → eyes-closed / mouth-open / expr-* overlays; moved or
+  `erased` arms → full swap (`meta.overlay: false`; blink / talk skipped then). `props-<n>.png` (`SHEETS` in
+  `scripts/gen-props-guide.js`: 70 props in 8 pictures, player-chosen ones first; request `docs/asset-requests/props-redo.md|.json`) →
+  `importProps` → one `prop-<id>` per cell. `keyBackdrop` un-mixes the soft edge of dark lines (no saw-tooth, no magenta cast).
+- **Props next to drawn characters**: a delivered prop picture is put in the place of the drawn (SVG) version of that prop
+  (`chara.js` `propBox` + pure `shared/svgBounds.js`: width-matched head / face / neck, area-matched hand / back); until it exists
+  the SVG prop is drawn with the picture's own pen (base `meta.line` + `meta.lineWidth` = `outlineWidth`).
 - Derived parts: `-noarms` → `-body` (placed) + **`-arms`** = base − body (alpha / colour > 64, opened, the largest component per
   side, only pixels OUTSIDE the arm-less body — at rest the body outline shows as a thin crease, raised arms never drag a white
   junction patch over the outline) with `meta.pivots` (centre of each arm's contact with the body) and `meta.hands` (80 % to the

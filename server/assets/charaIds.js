@@ -88,6 +88,17 @@ export function aliasCandidates(stem) {
   return [...new Set(out)];
 }
 
+/**
+ * A delivered picture with several drawings in a grid (no manifest item of its own): `ch-<c>-faces` (3×3 expressions of one
+ * character, scripts/gen-faces-guide.js) or `props-<n>` (scripts/gen-props-guide.js), else null.
+ */
+export function sheetRole(id) {
+  let m = /^(ch-[a-z0-9-]+)-faces$/.exec(String(id ?? ''));
+  if (m) return { group: 'faces', prefix: m[1] };
+  m = /^props-([1-9])$/.exec(String(id ?? ''));
+  return m ? { group: 'props', n: Number(m[1]) } : null;
+}
+
 /** Canonical manifest id of a delivered stem, or null. */
 export function canonicalId(stem, known) {
   for (const c of aliasCandidates(stem)) if (known(c)) return c;
@@ -151,6 +162,8 @@ export function pickTakes(entries, { takes = {}, takeAll = null } = {}) {
 
 /** Order in which delivered chara / mc ids must be processed (bases before their edits, chiikawa first). */
 export function importRank(id) {
+  const sheet = sheetRole(id);
+  if (sheet) return sheet.group === 'faces' ? 8 : 30;
   const r = idRole(id);
   if (!r) return 50;
   if (r.group === 'ch' || r.group === 'npc' || r.group === 'pet') {

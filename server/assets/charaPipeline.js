@@ -113,8 +113,19 @@ export function keyBackdrop(src, { hard = 26, soft = 66, hueKill = 12, hueSoft =
     const i = p * 4;
     let a;
     const d = dist[p];
-    if (region[p]) a = Math.min(d <= hard ? 0 : d >= soft ? 1 : (d - hard) / (soft - hard), hueA[p]);
-    else a = d <= hard ? 0 : 1; // enclosed backdrop holes (between an arm and the body) vs. the character
+    if (region[p]) {
+      a = Math.min(d <= hard ? 0 : d >= soft ? 1 : (d - hard) / (soft - hard), hueA[p]);
+      if (useHue && hueA[p] < 1 && d > hard) {
+        // the soft edge of a dark pen line is dark backdrop colour: how dark it is tells how much line covers it
+        const ink = 1 - Math.min(1, Math.min(data[i] / Math.max(1, b.r), data[i + 2] / Math.max(1, b.b)));
+        if (ink > a && ink > 0.12) {
+          a = Math.min(ink, data[i + 3] / 255);
+          for (const [c, back] of [[0, b.r], [1, b.g], [2, b.b]]) data[i + c] = clamp(Math.round((data[i + c] - (1 - ink) * back) / ink), 0, 255);
+          data[i + 3] = Math.round(a * 255);
+          continue;
+        }
+      }
+    } else a = d <= hard ? 0 : 1; // enclosed backdrop holes (between an arm and the body) vs. the character
     a = Math.min(a, data[i + 3] / 255);
     if (a > 0 && a < 1) {
       const g = data[i + 1];
@@ -559,32 +570,55 @@ export function extractArms(base, body, { thr = 64, cx = base.w / 2 } = {}) {
 /**
  * Overlay of an edit over its base: changed pixels (alpha flip or colour distance > thr) after registration, opened by
  * `open`, specks < minArea dropped, limited to `box`, dilated by `grow`, holes filled → the edit's pixels on that mask.
- * `changed` counts changed pixels inside / outside the box (the importer turns a body-wide change into a full swap).
+ * `strong` (with a low `thr`, for soft glows): a changed area only counts when it holds a pixel that differs by more than this.
+ * `rim`: changes that stay within this many pixels of the base's silhouette edge are redrawing jitter of the outline → dropped.
+ * `strokes`: a pen stroke (dark shape of the edit or the base, at most this many pixels) that is touched is taken over whole.
+ * `changed` counts changed pixels inside / outside the box and `erased` ones (drawn in the base, empty in the edit: an overlay
+ * cannot take them away) (the importer turns a body-wide change into a full swap).
  * @param {{data, w, h}} edit
  * @param {{data, w, h}} base
  * @param {{box?: {left, top, right, bottom}, thr?, open?, grow?, minArea?, register?, maxShift?}} opts
  */
-export function extractOverlay(edit, base, { box = null, thr = 56, open = 1, grow = 4, minArea = 12, register = true, maxShift = 4 } = {}) {
+export function extractOverlay(edit, base, { box = null, thr = 56, strong = 0, open = 1, grow = 4, minArea = 12, register = true, maxShift = 4, strokes = 0, rim = 0 } = {}) {
   const { w, h } = base;
   const n = w * h;
   const shift = register ? registerEdit(edit, base, { maxShift }) : { dx: 0, dy: 0 };
   const e = shiftRaw(edit, shift.dx, shift.dy);
   let changed = new Uint8Array(n);
+  const sure = strong > thr ? new Uint8Array(n) : null;
   for (let p = 0; p < n; p++) {
     const i = p * 4;
     const ae = e.data[i + 3] > 128;
     const ab = base.data[i + 3] > 128;
-    if (ae !== ab || (ae && ab && colorDist(e.data, i, base.data, i) > thr)) changed[p] = 1;
+    const d = ae !== ab ? Infinity : ae ? colorDist(e.data, i, base.data, i) : 0;
+    if (d > thr) changed[p] = 1;
+    if (sure && d > strong) sure[p] = 1;
   }
   if (open) changed = morph(morph(changed, w, h, open, false), w, h, open, true);
   const { labels, comps } = components(changed, w, h);
   const small = new Set(comps.filter((c) => c.area < minArea).map((c) => c.id));
+  if (sure) {
+    const hits = new Uint32Array(comps.length + 1);
+    for (let p = 0; p < n; p++) if (sure[p]) hits[labels[p]]++;
+    for (const c of comps) if (hits[c.id] < minArea) small.add(c.id);
+  }
+  if (rim) {
+    const solid = new Uint8Array(n);
+    for (let p = 0; p < n; p++) solid[p] = base.data[p * 4 + 3] > 128 ? 1 : 0;
+    const inner = morph(solid, w, h, rim, false);
+    const outer = morph(solid, w, h, 3, true);
+    const onRim = new Uint32Array(comps.length + 1);
+    for (let p = 0; p < n; p++) if (changed[p] && outer[p] && !inner[p]) onRim[labels[p]]++;
+    for (const c of comps) if (onRim[c.id] > c.area * 0.6) small.add(c.id);
+  }
   const inBox = (x, y) => !box || (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
   let inside = 0;
   let outside = 0;
+  let erased = 0;
   let mask = new Uint8Array(n);
   for (let p = 0; p < n; p++) {
     if (!changed[p] || small.has(labels[p])) continue;
+    if (base.data[p * 4 + 3] > 128 && e.data[p * 4 + 3] <= 128) erased++;
     const x = p % w;
     const y = (p - x) / w;
     if (inBox(x, y)) {
@@ -592,9 +626,21 @@ export function extractOverlay(edit, base, { box = null, thr = 56, open = 1, gro
       mask[p] = 1;
     } else outside++;
   }
+  if (strokes) {
+    const near = morph(mask, w, h, 2, true);
+    for (const src of [e, base]) {
+      const dark = new Uint8Array(n);
+      for (let p = 0; p < n; p++) if (src.data[p * 4 + 3] > 128 && src.data[p * 4] + src.data[p * 4 + 1] + src.data[p * 4 + 2] < 420) dark[p] = 1;
+      const ink = components(dark, w, h);
+      const touched = new Uint8Array(ink.comps.length + 1);
+      for (let p = 0; p < n; p++) if (near[p] && ink.labels[p]) touched[ink.labels[p]] = 1;
+      for (const c of ink.comps) if (c.area > strokes) touched[c.id] = 0; // the outline of the head
+      for (let p = 0; p < n; p++) if (touched[ink.labels[p]]) mask[p] = 1;
+    }
+  }
   mask = fillHoles(morph(mask, w, h, grow, true), w, h);
   for (let p = 0; p < n; p++) if (mask[p] && e.data[p * 4 + 3] === 0 && base.data[p * 4 + 3] === 0) mask[p] = 0;
-  return { overlay: pick(e, mask), shift, changed: { inside, outside, total: inside + outside }, edited: e };
+  return { overlay: pick(e, mask), shift, changed: { inside, outside, total: inside + outside, erased }, edited: e };
 }
 
 // ---------- anchors ----------
@@ -629,6 +675,32 @@ export function sampleLine(raw) {
   }
   if (!cols.length) return null;
   return [0, 1, 2].map((k) => cols.map((c) => c[k]).sort((a, b) => a - b)[cols.length >> 1]);
+}
+
+/**
+ * Thickness of the drawn outline in the image's own pixels: median run of ink inwards from the left / right silhouette edge
+ * (rows without an outline there are skipped); null when there is none.
+ */
+export function outlineWidth(raw, line, { near = 70 } = {}) {
+  const { data, w, h } = raw;
+  const L = line.startsWith?.('#') ? [1, 3, 5].map((k) => parseInt(line.slice(k, k + 2), 16)) : line;
+  const runs = [];
+  for (let y = 0; y < h; y += 2) {
+    for (const dir of [1, -1]) {
+      let x = dir > 0 ? 0 : w - 1;
+      while (x >= 0 && x < w && data[(y * w + x) * 4 + 3] < 200) x += dir;
+      let n = 0;
+      for (; x >= 0 && x < w; x += dir, n++) {
+        const i = (y * w + x) * 4;
+        if (Math.hypot(data[i] - L[0], data[i + 1] - L[1], data[i + 2] - L[2]) > near) break;
+      }
+      if (n > 1 && n < Math.max(14, w * 0.05)) runs.push(n);
+    }
+  }
+  if (runs.length < 20) return null;
+  runs.sort((a, b) => a - b);
+  // slanted edges are cut longer than the pen: the lower quartile is the pen itself (+ the soft edge)
+  return runs[runs.length >> 2] + 1;
 }
 
 /** Mask of the ink pixels (outline, eyes, brows, mouth, hatches): close to the outline colour or darker than it. */
@@ -1000,9 +1072,13 @@ export const PROP_WIDTH_H = Object.freeze({ head: 0.78, face: 0.66, neck: 0.5, h
  * A prop on white: white → alpha (border flood fill, outlined white interiors stay), trimmed, ≤ maxSide px.
  * @returns {Promise<{buffer: Buffer (PNG), width, height, anchor: [x, y], scale}>}
  */
-export async function normalizeProp(buffer, { slot = 'head', maxSide = 384 } = {}) {
-  const keyed = await trim(await whiteToAlpha(await sharp(buffer).png().toBuffer()));
-  const png = await sharp(keyed).resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+export async function normalizeProp(buffer, opts = {}) {
+  return normalizePropRaw(await rawOf(await whiteToAlpha(await sharp(buffer).png().toBuffer())), opts);
+}
+
+/** The same for an already transparent drawing (a cell of a prop sheet). */
+export async function normalizePropRaw(raw, { slot = 'head', maxSide = 384 } = {}) {
+  const png = await sharp(await trim(await rawToPng(raw))).resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
   const meta = await sharp(png).metadata();
   const [fx, fy] = PROP_ANCHORS[slot] ?? PROP_ANCHORS.head;
   return {

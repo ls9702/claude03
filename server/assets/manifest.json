@@ -16373,7 +16373,7 @@
         "rect": [
           112,
           380,
-          805.3,
+          806.7,
           929.3
         ],
         "placement": {
@@ -16396,11 +16396,11 @@
             953.3
           ],
           "handL": [
-            221.3,
-            1055.3
+            220.7,
+            1056.6
           ],
           "handR": [
-            809.9,
+            809.3,
             1056.6
           ],
           "back": [
@@ -16423,7 +16423,7 @@
           "right": 912.3,
           "top": 420,
           "bottom": 953.3,
-          "wideY": 740
+          "wideY": 741.3
         },
         "headWidth": 793.3,
         "bbox": {
@@ -16442,16 +16442,17 @@
           813.3
         ],
         "line": "#401f1f",
-        "zoom": 1
+        "zoom": 1,
+        "lineWidth": 21.3
       },
       "accepted": {
         "file": "chara/ch/chiikawa/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:18:29.902Z",
-        "acceptedAt": "2026-12-25T02:18:29.902Z",
+        "generatedAt": "2026-12-25T02:33:29.062Z",
+        "acceptedAt": "2026-12-25T02:33:29.062Z",
         "source": "import",
-        "width": 604,
+        "width": 605,
         "height": 697,
         "from": "ch-chiikawa-base.png"
       }
@@ -16558,18 +16559,29 @@
       ],
       "output": "chara/ch/chiikawa/eyes-closed.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
         "part": "eyes-closed",
         "res": 0.75,
         "rect": [
-          342.7,
-          656,
-          338.7,
-          94.7
+          336,
+          588,
+          356,
+          286.7
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/eyes-closed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:35:59.927Z",
+        "acceptedAt": "2026-12-25T02:35:59.927Z",
+        "source": "import",
+        "width": 267,
+        "height": 215,
+        "from": "ch-chiikawa-faces.png (2번 칸)"
       }
     },
     {
@@ -16587,18 +16599,29 @@
       ],
       "output": "chara/ch/chiikawa/mouth-open.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
         "part": "mouth-open",
         "res": 0.75,
         "rect": [
-          472,
-          792,
-          80,
-          73.3
+          228,
+          586.7,
+          565.3,
+          468
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/mouth-open.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:00.506Z",
+        "acceptedAt": "2026-12-25T02:36:00.506Z",
+        "source": "import",
+        "width": 424,
+        "height": 351,
+        "from": "ch-chiikawa-faces.png (3번 칸)"
       }
     },
     {
@@ -16616,18 +16639,29 @@
       ],
       "output": "chara/ch/chiikawa/expr-joy.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
         "part": "expr-joy",
         "res": 0.75,
         "rect": [
-          345.3,
-          656,
-          333.3,
-          220
+          229.3,
+          585.3,
+          576,
+          344
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/expr-joy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:00.970Z",
+        "acceptedAt": "2026-12-25T02:36:00.970Z",
+        "source": "import",
+        "width": 432,
+        "height": 258,
+        "from": "ch-chiikawa-faces.png (4번 칸)"
       }
     },
     {
@@ -16645,18 +16679,29 @@
       ],
       "output": "chara/ch/chiikawa/expr-cry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
         "part": "expr-cry",
         "res": 0.75,
         "rect": [
-          262.7,
-          581.3,
-          492,
-          414.7
+          188,
+          588,
+          664,
+          417.3
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/expr-cry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:01.418Z",
+        "acceptedAt": "2026-12-25T02:36:01.418Z",
+        "source": "import",
+        "width": 498,
+        "height": 313,
+        "from": "ch-chiikawa-faces.png (5번 칸)"
       }
     },
     {
@@ -16674,18 +16719,29 @@
       ],
       "output": "chara/ch/chiikawa/expr-shock.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
         "part": "expr-shock",
         "res": 0.75,
         "rect": [
-          262.7,
-          257.3,
-          492,
-          620
+          216,
+          550.7,
+          596,
+          504
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/expr-shock.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:01.903Z",
+        "acceptedAt": "2026-12-25T02:36:01.903Z",
+        "source": "import",
+        "width": 447,
+        "height": 378,
+        "from": "ch-chiikawa-faces.png (6번 칸)"
       }
     },
     {
@@ -16773,64 +16829,64 @@
         "rect": [
           120,
           344,
-          786.7,
+          785.3,
           965.3
         ],
         "placement": {
-          "unit": 1502.5347,
+          "unit": 1495.9059,
           "cx": -0.001,
-          "feet": 0.8442,
+          "feet": 0.8455,
           "fx": 0.0009
         },
         "anchors": {
           "head": [
-            513,
-            418.7
+            511,
+            420
           ],
           "face": [
-            513,
-            720
+            511,
+            720.7
           ],
           "neck": [
-            513,
-            961.3
+            511,
+            960
           ],
           "handL": [
             237.3,
-            1044.5
+            1046
           ],
           "handR": [
-            790.7,
-            1043.1
+            789.3,
+            1043.3
           ],
           "back": [
-            513,
-            1131.3
+            511,
+            1130.7
           ]
         },
         "eyes": [
           [
-            391.3,
-            719.3
+            390,
+            720
           ],
           [
-            634.7,
-            720.7
+            632,
+            721.3
           ]
         ],
         "headBox": {
-          "left": 126.3,
-          "right": 898.3,
-          "top": 418.7,
-          "bottom": 961.3,
-          "wideY": 773.3
+          "left": 127,
+          "right": 897.7,
+          "top": 420,
+          "bottom": 960,
+          "wideY": 736
         },
         "headWidth": 773.3,
         "bbox": {
-          "x": 126.7,
-          "y": 349.3,
+          "x": 125.3,
+          "y": 350.7,
           "w": 773.3,
-          "h": 953.3
+          "h": 952
         },
         "source": [
           1728,
@@ -16838,20 +16894,21 @@
         ],
         "eyeKind": "disc",
         "mouth": [
-          512,
-          811.5
+          511.3,
+          811.7
         ],
         "line": "#000000",
-        "zoom": 1
+        "zoom": 1,
+        "lineWidth": 18.7
       },
       "accepted": {
         "file": "chara/ch/hachiware/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:18:31.616Z",
-        "acceptedAt": "2026-12-25T02:18:31.616Z",
+        "generatedAt": "2026-12-25T02:33:30.423Z",
+        "acceptedAt": "2026-12-25T02:33:30.423Z",
         "source": "import",
-        "width": 590,
+        "width": 589,
         "height": 724,
         "from": "ch-hachiware-base.png"
       }
@@ -16958,18 +17015,29 @@
       ],
       "output": "chara/ch/hachiware/eyes-closed.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
         "part": "eyes-closed",
         "res": 0.75,
         "rect": [
-          358.7,
-          656,
-          314.7,
-          94.7
+          220,
+          610.7,
+          580,
+          317.3
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/eyes-closed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:05.874Z",
+        "acceptedAt": "2026-12-25T02:36:05.874Z",
+        "source": "import",
+        "width": 435,
+        "height": 238,
+        "from": "ch-hachiware-faces.png (2번 칸)"
       }
     },
     {
@@ -16987,18 +17055,29 @@
       ],
       "output": "chara/ch/hachiware/mouth-open.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
         "part": "mouth-open",
         "res": 0.75,
         "rect": [
-          473.3,
-          784,
-          86.7,
-          109.3
+          242.7,
+          612,
+          464,
+          433.3
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/mouth-open.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:06.462Z",
+        "acceptedAt": "2026-12-25T02:36:06.462Z",
+        "source": "import",
+        "width": 348,
+        "height": 325,
+        "from": "ch-hachiware-faces.png (3번 칸)"
       }
     },
     {
@@ -17016,18 +17095,29 @@
       ],
       "output": "chara/ch/hachiware/expr-joy.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
         "part": "expr-joy",
         "res": 0.75,
         "rect": [
-          348,
-          612,
-          336,
-          282.7
+          221.3,
+          606.7,
+          578.7,
+          324
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/expr-joy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:07.037Z",
+        "acceptedAt": "2026-12-25T02:36:07.037Z",
+        "source": "import",
+        "width": 434,
+        "height": 243,
+        "from": "ch-hachiware-faces.png (4번 칸)"
       }
     },
     {
@@ -17045,18 +17135,29 @@
       ],
       "output": "chara/ch/hachiware/expr-cry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
         "part": "expr-cry",
         "res": 0.75,
         "rect": [
-          258.7,
-          609.3,
-          505.3,
-          368
+          216,
+          602.7,
+          588,
+          365.3
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/expr-cry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:07.574Z",
+        "acceptedAt": "2026-12-25T02:36:07.574Z",
+        "source": "import",
+        "width": 441,
+        "height": 274,
+        "from": "ch-hachiware-faces.png (5번 칸)"
       }
     },
     {
@@ -17074,18 +17175,29 @@
       ],
       "output": "chara/ch/hachiware/expr-shock.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
         "part": "expr-shock",
         "res": 0.75,
         "rect": [
-          266.7,
-          280,
-          490.7,
-          592
+          217.3,
+          288,
+          586.7,
+          768
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/expr-shock.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:08.198Z",
+        "acceptedAt": "2026-12-25T02:36:08.198Z",
+        "source": "import",
+        "width": 440,
+        "height": 576,
+        "from": "ch-hachiware-faces.png (6번 칸)"
       }
     },
     {
@@ -17172,62 +17284,62 @@
         "res": 0.75,
         "rect": [
           133.3,
-          158.7,
-          758.7,
-          1150.7
+          157.3,
+          761.3,
+          1152
         ],
         "placement": {
-          "unit": 1317.3976,
+          "unit": 1314.7575,
           "cx": -0.001,
-          "feet": 0.9336,
-          "fx": 0.0026
+          "feet": 0.9345,
+          "fx": 0.0024
         },
         "anchors": {
           "head": [
-            511.3,
-            477.3
+            512,
+            476
           ],
           "face": [
-            511.3,
-            758.3
+            512,
+            758
           ],
           "neck": [
-            511.3,
+            512,
             977.3
           ],
           "handL": [
-            258,
+            258.7,
             1074.1
           ],
           "handR": [
-            767.3,
+            768,
             1076.8
           ],
           "back": [
-            511.3,
+            512,
             1139.3
           ]
         },
         "eyes": [
           [
-            400.7,
+            401.3,
             757.3
           ],
           [
-            622,
-            759.3
+            622.7,
+            758.7
           ]
         ],
         "headBox": {
-          "left": 138,
-          "right": 883.3,
-          "top": 477.3,
+          "left": 138.7,
+          "right": 885.3,
+          "top": 476,
           "bottom": 977.3,
-          "wideY": 802.7
+          "wideY": 808
         },
-        "headWidth": 737.3,
+        "headWidth": 738.7,
         "bbox": {
-          "x": 138.7,
+          "x": 140,
           "y": 164,
           "w": 748,
           "h": 1138.7
@@ -17238,21 +17350,22 @@
         ],
         "eyeKind": "disc",
         "mouth": [
-          512,
+          512.7,
           842.9
         ],
         "line": "#000000",
-        "zoom": 1
+        "zoom": 1,
+        "lineWidth": 17.3
       },
       "accepted": {
         "file": "chara/ch/usagi/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:18:35.507Z",
-        "acceptedAt": "2026-12-25T02:18:35.507Z",
+        "generatedAt": "2026-12-25T02:33:39.240Z",
+        "acceptedAt": "2026-12-25T02:33:39.240Z",
         "source": "import",
-        "width": 569,
-        "height": 863,
+        "width": 571,
+        "height": 864,
         "from": "ch-usagi-base.png"
       }
     },
@@ -17358,18 +17471,29 @@
       ],
       "output": "chara/ch/usagi/eyes-closed.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
         "part": "eyes-closed",
         "res": 0.75,
         "rect": [
-          354.7,
-          656,
-          312,
-          94.7
+          236,
+          560,
+          550.7,
+          512
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/eyes-closed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:12.102Z",
+        "acceptedAt": "2026-12-25T02:36:12.102Z",
+        "source": "import",
+        "width": 413,
+        "height": 384,
+        "from": "ch-usagi-faces.png (2번 칸)"
       }
     },
     {
@@ -17387,18 +17511,29 @@
       ],
       "output": "chara/ch/usagi/mouth-open.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
         "part": "mouth-open",
         "res": 0.75,
         "rect": [
-          450.7,
-          748,
-          122.7,
-          158.7
+          265.3,
+          709.3,
+          406.7,
+          369.3
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/mouth-open.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:12.631Z",
+        "acceptedAt": "2026-12-25T02:36:12.631Z",
+        "source": "import",
+        "width": 305,
+        "height": 277,
+        "from": "ch-usagi-faces.png (3번 칸)"
       }
     },
     {
@@ -17416,18 +17551,29 @@
       ],
       "output": "chara/ch/usagi/expr-joy.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
         "part": "expr-joy",
         "res": 0.75,
         "rect": [
-          340,
-          656,
-          341.3,
-          236
+          240,
+          560,
+          542.7,
+          428
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/expr-joy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:13.170Z",
+        "acceptedAt": "2026-12-25T02:36:13.170Z",
+        "source": "import",
+        "width": 407,
+        "height": 321,
+        "from": "ch-usagi-faces.png (4번 칸)"
       }
     },
     {
@@ -17445,18 +17591,29 @@
       ],
       "output": "chara/ch/usagi/expr-cry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
         "part": "expr-cry",
         "res": 0.75,
         "rect": [
-          269.3,
-          540,
-          484,
-          416
+          225.3,
+          560,
+          572,
+          528
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/expr-cry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:13.772Z",
+        "acceptedAt": "2026-12-25T02:36:13.772Z",
+        "source": "import",
+        "width": 429,
+        "height": 396,
+        "from": "ch-usagi-faces.png (5번 칸)"
       }
     },
     {
@@ -17474,18 +17631,29 @@
       ],
       "output": "chara/ch/usagi/expr-shock.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
         "part": "expr-shock",
         "res": 0.75,
         "rect": [
-          262.7,
-          96,
-          492,
-          816
+          246.7,
+          560,
+          532,
+          530.7
         ],
         "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/expr-shock.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:14.261Z",
+        "acceptedAt": "2026-12-25T02:36:14.261Z",
+        "source": "import",
+        "width": 399,
+        "height": 398,
+        "from": "ch-usagi-faces.png (6번 칸)"
       }
     },
     {
@@ -17574,7 +17742,7 @@
           168,
           516,
           846.7,
-          793.3
+          794.7
         ],
         "zoom": 1.2,
         "placement": {
@@ -17586,7 +17754,7 @@
         "anchors": {
           "head": [
             512.3,
-            641.3
+            640
           ],
           "face": [
             512.3,
@@ -17598,11 +17766,11 @@
           ],
           "handL": [
             301.3,
-            1154.3
+            1155.6
           ],
           "handR": [
             723.3,
-            1154.3
+            1155.6
           ],
           "back": [
             512.3,
@@ -17627,32 +17795,33 @@
         "line": "#461919",
         "headBox": {
           "left": 181.7,
-          "right": 833.7,
-          "top": 641.3,
+          "right": 835,
+          "top": 640,
           "bottom": 1050.7,
-          "wideY": 944
+          "wideY": 945.3
         },
         "headWidth": 825.3,
         "bbox": {
           "x": 174.7,
           "y": 522.7,
-          "w": 833.3,
+          "w": 834.7,
           "h": 781.3
         },
         "source": [
           1728,
           2304
-        ]
+        ],
+        "lineWidth": 14.7
       },
       "accepted": {
         "file": "chara/ch/momonga/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:18:33.286Z",
-        "acceptedAt": "2026-12-25T02:18:33.286Z",
+        "generatedAt": "2026-12-25T02:33:33.229Z",
+        "acceptedAt": "2026-12-25T02:33:33.229Z",
         "source": "import",
         "width": 635,
-        "height": 595,
+        "height": 596,
         "from": "ch-momonga-base.png"
       }
     },
@@ -17842,66 +18011,66 @@
         "part": "base",
         "res": 0.75,
         "rect": [
-          134.7,
+          133.3,
           413.3,
-          756,
+          757.3,
           896
         ],
         "placement": {
-          "unit": 1430.6835,
+          "unit": 1429.6781,
           "cx": -0.0002,
           "feet": 0.8659,
           "fx": 0.0052
         },
         "anchors": {
           "head": [
-            512.7,
+            511.7,
             420
           ],
           "face": [
-            512.7,
-            759
+            511.7,
+            759.7
           ],
           "neck": [
-            512.7,
-            984
+            511.7,
+            985.3
           ],
           "handL": [
-            237.3,
-            1076.1
+            238,
+            1077.3
           ],
           "handR": [
             785,
             1073
           ],
           "back": [
-            512.7,
-            1142.7
+            511.7,
+            1143.3
           ]
         },
         "eyes": [
           [
-            399.3,
-            759.3
+            398,
+            760
           ],
           [
-            626,
-            758.7
+            625.3,
+            759.3
           ]
         ],
         "headBox": {
-          "left": 139.3,
-          "right": 883.3,
+          "left": 139.7,
+          "right": 882.3,
           "top": 420,
-          "bottom": 984,
-          "wideY": 761.3
+          "bottom": 985.3,
+          "wideY": 766.7
         },
-        "headWidth": 742.7,
+        "headWidth": 744,
         "bbox": {
-          "x": 141.3,
-          "y": 418.7,
-          "w": 742.7,
-          "h": 884
+          "x": 140,
+          "y": 420,
+          "w": 744,
+          "h": 882.7
         },
         "source": [
           1728,
@@ -17909,20 +18078,21 @@
         ],
         "eyeKind": "disc",
         "mouth": [
-          517.3,
-          836.1
+          516.7,
+          837.4
         ],
-        "line": "#3d201c",
-        "zoom": 1
+        "line": "#3e201c",
+        "zoom": 1,
+        "lineWidth": 14.7
       },
       "accepted": {
         "file": "chara/ch/kurimanju/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:21:05.817Z",
-        "acceptedAt": "2026-12-25T02:21:05.817Z",
+        "generatedAt": "2026-12-25T02:33:31.931Z",
+        "acceptedAt": "2026-12-25T02:33:31.931Z",
         "source": "import",
-        "width": 567,
+        "width": 568,
         "height": 672,
         "from": "ch-kurimanju-base.png"
       }
@@ -18113,10 +18283,10 @@
         "part": "base",
         "res": 0.75,
         "rect": [
-          65.3,
-          405.3,
-          846.7,
-          902.7
+          64,
+          404,
+          848,
+          905.3
         ],
         "placement": {
           "unit": 1309.1583,
@@ -18127,7 +18297,7 @@
         "anchors": {
           "head": [
             512.3,
-            420
+            418.7
           ],
           "face": [
             512.3,
@@ -18135,7 +18305,7 @@
           ],
           "neck": [
             512.3,
-            998.7
+            997.3
           ],
           "handL": [
             211,
@@ -18147,7 +18317,7 @@
           ],
           "back": [
             512.3,
-            1150
+            1149.3
           ]
         },
         "eyes": [
@@ -18163,15 +18333,15 @@
         "headBox": {
           "left": 151,
           "right": 848.3,
-          "top": 420,
-          "bottom": 998.7,
-          "wideY": 844
+          "top": 418.7,
+          "bottom": 997.3,
+          "wideY": 845.3
         },
         "headWidth": 786.7,
         "bbox": {
           "x": 70.7,
           "y": 410.7,
-          "w": 834.7,
+          "w": 836,
           "h": 892
         },
         "source": [
@@ -18183,18 +18353,19 @@
           512.7,
           845
         ],
-        "line": "#402120",
-        "zoom": 1
+        "line": "#3f2120",
+        "zoom": 1,
+        "lineWidth": 16
       },
       "accepted": {
         "file": "chara/ch/rakko/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:21:08.374Z",
-        "acceptedAt": "2026-12-25T02:21:08.374Z",
+        "generatedAt": "2026-12-25T02:33:36.201Z",
+        "acceptedAt": "2026-12-25T02:33:36.201Z",
         "source": "import",
-        "width": 635,
-        "height": 677,
+        "width": 636,
+        "height": 679,
         "from": "ch-rakko-base.png"
       }
     },
@@ -18385,40 +18556,40 @@
         "res": 0.75,
         "rect": [
           34.7,
-          368,
-          961.3,
-          941.3
+          370.7,
+          964,
+          938.7
         ],
         "placement": {
-          "unit": 1613.3481,
+          "unit": 1605.708,
           "cx": -0.003,
-          "feet": 0.826,
+          "feet": 0.8268,
           "fx": 0.0022
         },
         "anchors": {
           "head": [
-            512.3,
-            420
+            511.3,
+            421.3
           ],
           "face": [
             512.3,
             741
           ],
           "neck": [
-            512.3,
-            974.7
+            511.3,
+            976
           ],
           "handL": [
-            216.9,
-            1056.4
+            218.2,
+            1057.8
           ],
           "handR": [
-            800.4,
-            1059.1
+            800.5,
+            1059.2
           ],
           "back": [
-            512.3,
-            1138
+            511.3,
+            1139.3
           ]
         },
         "eyes": [
@@ -18438,12 +18609,12 @@
           "bottom": 974.7,
           "wideY": 770
         },
-        "headWidth": 948,
+        "headWidth": 946.7,
         "bbox": {
           "x": 41.3,
-          "y": 374.7,
-          "w": 949.3,
-          "h": 928
+          "y": 377.3,
+          "w": 950.7,
+          "h": 926.7
         },
         "source": [
           1728,
@@ -18455,17 +18626,18 @@
           822
         ],
         "line": "#000000",
-        "zoom": 1
+        "zoom": 1,
+        "lineWidth": 18.7
       },
       "accepted": {
         "file": "chara/ch/shisa/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:21:10.671Z",
-        "acceptedAt": "2026-12-25T02:21:10.671Z",
+        "generatedAt": "2026-12-25T02:33:37.656Z",
+        "acceptedAt": "2026-12-25T02:33:37.656Z",
         "source": "import",
-        "width": 721,
-        "height": 706,
+        "width": 723,
+        "height": 704,
         "from": "ch-shisa-base.png"
       }
     },
@@ -18655,10 +18827,10 @@
         "part": "base",
         "res": 0.75,
         "rect": [
-          310.7,
+          309.3,
           222.7,
-          418.7,
-          1089.3
+          421.3,
+          1090.7
         ],
         "zoom": 1,
         "placement": {
@@ -18726,17 +18898,18 @@
         "source": [
           1728,
           2304
-        ]
+        ],
+        "lineWidth": 6.7
       },
       "accepted": {
         "file": "chara/ch/pochette/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:23:38.838Z",
-        "acceptedAt": "2026-12-25T02:23:38.838Z",
+        "generatedAt": "2026-12-25T02:33:34.624Z",
+        "acceptedAt": "2026-12-25T02:33:34.624Z",
         "source": "import",
-        "width": 314,
-        "height": 817,
+        "width": 316,
+        "height": 818,
         "from": "ch-pochette-base.png"
       }
     },
@@ -20110,7 +20283,7 @@
       "refs": [],
       "output": "chara/props/chef-hat.webp",
       "postprocess": [],
-      "status": "accepted",
+      "status": "todo",
       "meta": {
         "prop": "chef_hat",
         "slot": "head",
@@ -20119,17 +20292,6 @@
           249.5
         ],
         "scale": 0.9141
-      },
-      "accepted": {
-        "file": "chara/props/chef-hat.webp",
-        "model": "import",
-        "promptUsed": null,
-        "generatedAt": "2026-10-16T05:26:51.539Z",
-        "acceptedAt": "2026-10-16T05:26:51.539Z",
-        "source": "import",
-        "width": 384,
-        "height": 297,
-        "from": "prop-hat-chef.png"
       }
     },
     {
@@ -22576,10 +22738,29 @@
       ],
       "output": "chara/ch/chiikawa/expr-angry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
-        "part": "expr-angry"
+        "part": "expr-angry",
+        "res": 0.75,
+        "rect": [
+          286.7,
+          588,
+          480,
+          288
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/expr-angry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:02.319Z",
+        "acceptedAt": "2026-12-25T02:36:02.319Z",
+        "source": "import",
+        "width": 360,
+        "height": 216,
+        "from": "ch-chiikawa-faces.png (7번 칸)"
       }
     },
     {
@@ -22597,10 +22778,29 @@
       ],
       "output": "chara/ch/chiikawa/expr-love.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
-        "part": "expr-love"
+        "part": "expr-love",
+        "res": 0.75,
+        "rect": [
+          198.7,
+          373.3,
+          742.7,
+          688
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/expr-love.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:02.815Z",
+        "acceptedAt": "2026-12-25T02:36:02.815Z",
+        "source": "import",
+        "width": 557,
+        "height": 516,
+        "from": "ch-chiikawa-faces.png (8번 칸)"
       }
     },
     {
@@ -22618,10 +22818,29 @@
       ],
       "output": "chara/ch/chiikawa/expr-sweat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "chiikawa",
-        "part": "expr-sweat"
+        "part": "expr-sweat",
+        "res": 0.75,
+        "rect": [
+          238.7,
+          434.7,
+          674.7,
+          620
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/chiikawa/expr-sweat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:03.281Z",
+        "acceptedAt": "2026-12-25T02:36:03.281Z",
+        "source": "import",
+        "width": 506,
+        "height": 465,
+        "from": "ch-chiikawa-faces.png (9번 칸)"
       }
     },
     {
@@ -22639,10 +22858,29 @@
       ],
       "output": "chara/ch/hachiware/expr-angry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
-        "part": "expr-angry"
+        "part": "expr-angry",
+        "res": 0.75,
+        "rect": [
+          220,
+          610.7,
+          577.3,
+          418.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/expr-angry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:08.729Z",
+        "acceptedAt": "2026-12-25T02:36:08.729Z",
+        "source": "import",
+        "width": 433,
+        "height": 314,
+        "from": "ch-hachiware-faces.png (7번 칸)"
       }
     },
     {
@@ -22660,10 +22898,29 @@
       ],
       "output": "chara/ch/hachiware/expr-love.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
-        "part": "expr-love"
+        "part": "expr-love",
+        "res": 0.75,
+        "rect": [
+          201.3,
+          418.7,
+          738.7,
+          637.3
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/expr-love.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:09.358Z",
+        "acceptedAt": "2026-12-25T02:36:09.358Z",
+        "source": "import",
+        "width": 554,
+        "height": 478,
+        "from": "ch-hachiware-faces.png (8번 칸)"
       }
     },
     {
@@ -22681,10 +22938,29 @@
       ],
       "output": "chara/ch/hachiware/expr-sweat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "hachiware",
-        "part": "expr-sweat"
+        "part": "expr-sweat",
+        "res": 0.75,
+        "rect": [
+          226.7,
+          610.7,
+          590.7,
+          445.3
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/hachiware/expr-sweat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:09.872Z",
+        "acceptedAt": "2026-12-25T02:36:09.872Z",
+        "source": "import",
+        "width": 443,
+        "height": 334,
+        "from": "ch-hachiware-faces.png (9번 칸)"
       }
     },
     {
@@ -22702,10 +22978,29 @@
       ],
       "output": "chara/ch/usagi/expr-angry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
-        "part": "expr-angry"
+        "part": "expr-angry",
+        "res": 0.75,
+        "rect": [
+          280,
+          560,
+          474.7,
+          410.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/expr-angry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:14.886Z",
+        "acceptedAt": "2026-12-25T02:36:14.886Z",
+        "source": "import",
+        "width": 356,
+        "height": 308,
+        "from": "ch-usagi-faces.png (7번 칸)"
       }
     },
     {
@@ -22723,10 +23018,29 @@
       ],
       "output": "chara/ch/usagi/expr-love.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
-        "part": "expr-love"
+        "part": "expr-love",
+        "res": 0.75,
+        "rect": [
+          224,
+          368,
+          654.7,
+          720
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/expr-love.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:15.511Z",
+        "acceptedAt": "2026-12-25T02:36:15.511Z",
+        "source": "import",
+        "width": 491,
+        "height": 540,
+        "from": "ch-usagi-faces.png (8번 칸)"
       }
     },
     {
@@ -22744,10 +23058,29 @@
       ],
       "output": "chara/ch/usagi/expr-sweat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "usagi",
-        "part": "expr-sweat"
+        "part": "expr-sweat",
+        "res": 0.75,
+        "rect": [
+          244,
+          414.7,
+          610.7,
+          676
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/usagi/expr-sweat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:36:16.102Z",
+        "acceptedAt": "2026-12-25T02:36:16.102Z",
+        "source": "import",
+        "width": 458,
+        "height": 507,
+        "from": "ch-usagi-faces.png (9번 칸)"
       }
     },
     {

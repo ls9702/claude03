@@ -1,7 +1,8 @@
-// The 3×3 expression-sheet requests (scripts/gen-faces-guide.js): one complete prompt per roster character, tracked files up to date.
+// The request files with several drawings per picture (expressions, props): complete prompts, tracked files up to date.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { SHEETS, buildJson as propsJson, buildMarkdown as propsMarkdown, propsPrompt } from '../scripts/gen-props-guide.js';
 import { CELLS, CHARACTERS, buildJson, buildMarkdown, facesPrompt } from '../scripts/gen-faces-guide.js';
 
 test('faces guide: every roster character has a nine-cell prompt; the tracked .md / .json match the generator', async () => {
@@ -18,4 +19,20 @@ test('faces guide: every roster character has a nine-cell prompt; the tracked .m
   const doc = (n) => readFile(new URL(`../docs/asset-requests/${n}`, import.meta.url), 'utf8');
   assert.equal(await doc('characters-faces.md'), buildMarkdown());
   assert.deepEqual(JSON.parse(await doc('characters-faces.json')), buildJson());
+});
+
+test('props guide: every prop is asked for exactly once, player-chosen ones in the first four pictures; tracked files match', async () => {
+  const { props } = JSON.parse(await readFile(new URL('../server/data/props.json', import.meta.url), 'utf8'));
+  const asked = SHEETS.flatMap((s) => s.cells.map((c) => c.id));
+  assert.deepEqual([...asked].sort(), props.map((p) => p.id).sort());
+  const first = new Set(SHEETS.slice(0, 4).flatMap((s) => s.cells.map((c) => c.id)));
+  assert.ok(props.filter((p) => p.choice).every((p) => first.has(p.id)));
+  for (const s of SHEETS) {
+    assert.equal(s.cells.length, s.grid[0] * s.grid[1]);
+    assert.match(propsPrompt(s), new RegExp(`^${s.cells.length}\\. \\S`, 'm'));
+    assert.match(propsPrompt(s), /#FF00FF/);
+  }
+  const doc = (n) => readFile(new URL(`../docs/asset-requests/${n}`, import.meta.url), 'utf8');
+  assert.equal(await doc('props-redo.md'), propsMarkdown(props));
+  assert.deepEqual(JSON.parse(await doc('props-redo.json')), propsJson());
 });

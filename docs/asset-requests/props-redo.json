@@ -1,0 +1,196 @@
+{
+  "batch": "props-redo",
+  "note": "Props in the line style of the redrawn characters, several per picture. File name props-<n>.png; cells in reading order.",
+  "items": [
+    {
+      "id": "props-1",
+      "label": "모자·머리 장식",
+      "aspect": "1:1",
+      "grid": [
+        3,
+        3
+      ],
+      "cells": [
+        "ribbon",
+        "flower_pin",
+        "beanie",
+        "straw_hat",
+        "crown",
+        "headband",
+        "beret",
+        "party_hat",
+        "flower_crown"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: nine separate objects in 3 columns and 3 rows, nine equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. a big soft hair bow, pink, two round loops and two short tails\n2. one simple pink flower hair pin with five round petals and a yellow centre\n3. a sky-blue knitted beanie with a folded white brim and a round white pompom, exactly as it looks from the front when worn, but without any head or body\n4. a round straw sun hat with a wide brim and a red ribbon band, exactly as it looks from the front when worn, but without any head or body\n5. a small golden crown with three points and three round red jewels, front view\n6. a thin pink headband arch with one red heart on top, exactly as it looks from the front when worn, but without any head or body\n7. a soft red artist beret, tilted a little, with a tiny stem on top, exactly as it looks from the front when worn, but without any head or body\n8. a cone party hat with sky-blue and white stripes and a yellow pompom on top, front view\n9. a flower crown: a gently curved arch of small pink, yellow and white flowers with a few green leaves, exactly as it looks from the front when worn, but without any head or body\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Square format 1:1, highest resolution available."
+    },
+    {
+      "id": "props-2",
+      "label": "투구·수건·안경·목 장식",
+      "aspect": "1:1",
+      "grid": [
+        3,
+        3
+      ],
+      "cells": [
+        "armor_helmet",
+        "head_towel",
+        "round_glasses",
+        "sunglasses",
+        "star_glasses",
+        "mask",
+        "heart_sticker",
+        "bow_tie",
+        "bell_collar"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: nine separate objects in 3 columns and 3 rows, nine equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. a small round grey iron helmet, open at the front, with a rim, a few rivets and a tiny red crest, exactly as it looks from the front when worn, but without any head or body\n2. a white towel with one blue stripe tied around the head like a ramen cook, knot on the right side, exactly as it looks from the front when worn, but without any head or body\n3. round glasses with a thin dark-brown frame, front view; the lenses are empty holes that show the plain magenta background\n4. small black sunglasses with one short white shine line on each lens, front view\n5. yellow star-shaped party glasses, front view; the middle of each star is an empty hole that shows the plain magenta background\n6. a white face mask with two soft folds and a thin ear loop on the left and on the right, front view\n7. two small separate pink hearts side by side, with a gap between them three times as wide as one heart\n8. a red bow tie, front view\n9. a red ribbon collar, a gently curved band with one round golden bell in the middle, front view\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Square format 1:1, highest resolution available."
+    },
+    {
+      "id": "props-3",
+      "label": "손에 드는 긴 물건",
+      "aspect": "4:3",
+      "grid": [
+        4,
+        2
+      ],
+      "cells": [
+        "balloon",
+        "flower",
+        "lollipop",
+        "wand",
+        "fishing_rod",
+        "umbrella",
+        "sasumata",
+        "cane"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: eight separate objects in 4 columns and 2 rows, eight equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. one round red balloon with a white shine spot and a thin wavy string hanging straight down\n2. one pink tulip with a green stem and two leaves, upright\n3. a big round pink and white swirl lollipop on a white stick, upright\n4. a toy magic wand, a white stick with a yellow star on top, upright\n5. a short bamboo fishing rod leaning to the right, with a thin line and a small red float\n6. an open sky-blue umbrella seen from the side, straight handle with a hook, upright\n7. a sasumata: a long straight wooden pole with a big U-shaped grey metal fork at the top, upright\n8. a plain wooden walking cane with a round hook handle, upright\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Landscape format 4:3, highest resolution available."
+    },
+    {
+      "id": "props-4",
+      "label": "목도리·등에 메는 것",
+      "aspect": "1:1",
+      "grid": [
+        3,
+        3
+      ],
+      "cells": [
+        "scarf",
+        "bandana",
+        "necklace",
+        "book",
+        "backpack",
+        "cape",
+        "wings",
+        "teddy_bag",
+        "guitar"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: nine separate objects in 3 columns and 3 rows, nine equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. a cosy red knitted scarf wrapped once, one short end with a fringe hanging down on the right, exactly as it looks from the front when worn, but without any head or body\n2. an orange triangle bandana with a few white dots, the point hanging down in front, exactly as it looks from the front when worn, but without any head or body\n3. a short pearl necklace, a gentle U-shaped curve of round white pearls, exactly as it looks from the front when worn, but without any head or body\n4. a small open blue book with white pages, seen from the front, slightly tilted\n5. a small round orange backpack with one front pocket, seen from behind, no straps visible\n6. a short red hero cape spread out behind an invisible person, seen from the front: narrow at the top, wide and softly waved at the bottom\n7. a pair of small white angel wings, the left wing and the right wing mirrored, with an empty gap between them\n8. a brown teddy-bear shaped backpack with round ears and a simple cute face, seen from behind the wearer, no straps visible\n9. a small orange-brown acoustic guitar, upright, the neck leaning a little to the right\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Square format 1:1, highest resolution available."
+    },
+    {
+      "id": "props-5",
+      "label": "성장·직업 모자",
+      "aspect": "1:1",
+      "grid": [
+        3,
+        3
+      ],
+      "cells": [
+        "bonnet",
+        "yellow_hat",
+        "school_cap",
+        "knit_cap",
+        "baseball_cap",
+        "chef_hat",
+        "police_cap",
+        "head_mirror",
+        "headset"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: nine separate objects in 3 columns and 3 rows, nine equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. a pale-pink frilly baby bonnet, a soft round arch with ruffles and a small bow, open in the middle where the face is, exactly as it looks from the front when worn, but without any head or body\n2. a yellow Japanese elementary-school hat, round with a short brim, exactly as it looks from the front when worn, but without any head or body\n3. a navy school uniform cap with a small gold badge and a black peak, exactly as it looks from the front when worn, but without any head or body\n4. a red knitted winter cap with ear flaps, two braided strings and a white pompom, exactly as it looks from the front when worn, but without any head or body\n5. a blue baseball cap with a white front panel and a blue peak, exactly as it looks from the front when worn, but without any head or body\n6. a tall puffy white chef hat, exactly as it looks from the front when worn, but without any head or body\n7. a navy police cap with a gold star badge and a black peak, exactly as it looks from the front when worn, but without any head or body\n8. a thin grey headband with one round silver doctor's mirror in the middle, exactly as it looks from the front when worn, but without any head or body\n9. a dark-grey gaming headset, an arch with one round ear cushion on each side and a small microphone on the left, exactly as it looks from the front when worn, but without any head or body\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Square format 1:1, highest resolution available."
+    },
+    {
+      "id": "props-6",
+      "label": "성장·직업 얼굴·목",
+      "aspect": "1:1",
+      "grid": [
+        3,
+        3
+      ],
+      "cells": [
+        "space_helmet",
+        "fighter_headband",
+        "pacifier",
+        "beard",
+        "necktie",
+        "id_card",
+        "sash",
+        "stethoscope",
+        "apron"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: nine separate objects in 3 columns and 3 rows, nine equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. a big round white astronaut helmet, a thick white ring with small grey details; the whole window in the middle is an empty hole that shows the plain magenta background, exactly as it looks from the front when worn, but without any head or body\n2. a white cloth headband with one red circle in the middle and two short ends fluttering on the right, exactly as it looks from the front when worn, but without any head or body\n3. a sky-blue baby pacifier with a yellow ring, front view\n4. a long fluffy white beard with a moustache, wavy and pointed at the bottom, front view\n5. a neat blue necktie with a knot, hanging straight down, front view\n6. a blue lanyard hanging in a V shape with a white ID card at the bottom; the card shows a tiny smiling face icon and two lines, no letters\n7. a white sash band running diagonally from the upper left to the lower right with a red rosette in the middle, no letters\n8. a grey stethoscope hanging around the neck in a U shape with a round silver chest piece, exactly as it looks from the front when worn, but without any head or body\n9. a small green work apron with a neck strap and one front pocket, exactly as it looks from the front when worn, but without any head or body\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Square format 1:1, highest resolution available."
+    },
+    {
+      "id": "props-7",
+      "label": "직업 도구 (작은 것)",
+      "aspect": "1:1",
+      "grid": [
+        3,
+        3
+      ],
+      "cells": [
+        "soccer_ball",
+        "script",
+        "mic",
+        "camera",
+        "flask",
+        "key_ring",
+        "sparkle_mic",
+        "golden_mic",
+        "pen"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: nine separate objects in 3 columns and 3 rows, nine equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. a white soccer ball with simple black patches\n2. a rolled-up cream paper script tied with a red ribbon, a few plain lines, no letters\n3. a pink handheld microphone with a grey round head, upright\n4. a small dark-grey photo camera with one big round lens, front view\n5. a glass lab flask half filled with green liquid and three bubbles; the glass is pale white\n6. a big golden ring with three different keys hanging from it\n7. a gold and pink stage microphone with two small yellow sparkles beside it, upright\n8. a shiny golden classic broadcast microphone on a short stand, front view\n9. a thick drawing pen with a dark body and a silver nib, leaning to the right\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Square format 1:1, highest resolution available."
+    },
+    {
+      "id": "props-8",
+      "label": "직업 도구 (큰 것)·등",
+      "aspect": "4:3",
+      "grid": [
+        4,
+        2
+      ],
+      "cells": [
+        "bat",
+        "ladle",
+        "hammer",
+        "turner",
+        "school_backpack",
+        "weed_basket",
+        "delivery_box",
+        "armor_plate"
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "prompt": "The attached picture shows a character. Use it ONLY as the reference for the drawing style. Do not draw the character itself, no person and no hands.\nCreate ONE image: eight separate objects in 4 columns and 2 rows, eight equal cells, one object in the middle of each cell.\nStyle: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.\nThe objects, from left to right, top to bottom:\n1. a wooden baseball bat, upright\n2. a big silver soup ladle, upright with the bowl at the top\n3. a small blacksmith's hammer with a wooden handle and a grey head, upright\n4. a flat metal pancake turner with three slots and a black handle, upright with the blade at the top\n5. a boxy red Japanese school backpack (randoseru), seen from behind, no straps visible\n6. a woven basket full of green pulled weeds with one small yellow flower\n7. a brown cardboard delivery box with a strip of tape, front view\n8. a simple grey iron breastplate with shoulder straps and four rivets, exactly as it looks from the front when worn, but without any head or body\nEvery object is complete, fills about 70 % of its cell and has a closed outline all around. Leave a wide empty gap between the objects; nothing touches or reaches another cell.\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also inside every hole and gap of an object. Never use magenta or purple in an object. No grid lines, no frames, no numbers, no words, no shadows. Landscape format 4:3, highest resolution available."
+    }
+  ]
+}

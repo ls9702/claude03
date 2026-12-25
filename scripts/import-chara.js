@@ -10,7 +10,10 @@
 //                        (meta.overlay true); an expression edit that changed a lot outside the face → full swap
 //   sheet-<action>       2×2 grid → frames uniformly scaled to the base, feet aligned, cells cropped (meta.rect, grid,
 //                        frames, seq, frameMs, loop)
+//   ch-<c>-faces         one 3×3 sheet of the same figure with nine expressions (gen-faces-guide.js CELLS) → cell 1 is laid over
+//                        the base, every other cell is diffed against cell 1 → eyes-closed / mouth-open / expr-* overlays
 //   prop-<id>            white → alpha, trimmed, meta.anchor (attach point) + meta.scale
+//   props-<n>            sheet of 8 / 9 props on magenta (gen-props-guide.js SHEETS) → one prop-<id> per cell
 //   mc-<dog>-*           keyed + fit into the item's size (PNG, old paths); eyes-closed / mouth-open → overlays of neutral
 // Every image is stored cropped to its content with `meta.rect` = where it sits on the 1024×1536 logical canvas.
 // The placed full-resolution bases are cached losslessly in DATA_DIR/chara-src/ (edits delivered later diff against them;
@@ -21,7 +24,10 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import sharp from 'sharp';
 import { getItem, loadManifest } from '../server/assets/manifest.js';
-import { PART_LABELS, idRole } from '../server/assets/charaIds.js';
+import { PART_LABELS, idRole, propAssetId, sheetRole } from '../server/assets/charaIds.js';
+import { limitSide, mainShape, sliceGrid } from '../server/assets/sheetSlice.js';
+import { CELLS as FACE_CELLS } from './gen-faces-guide.js';
+import { SHEETS as PROP_SHEETS } from './gen-props-guide.js';
 import {
   CANVAS,
   CHARA_RES,
@@ -40,13 +46,17 @@ import {
   keyBackdrop,
   measureAnchors,
   normalizeProp,
+  normalizePropRaw,
   normalizeSheet,
+  outlineWidth,
   ownFamily,
   placeOnCanvas,
   rawOf,
   rawToPng,
   rectToLogical,
+  registerEdit,
   resizeRaw,
+  shiftRaw,
   transformFor,
   transparentShare,
 } from '../server/assets/charaPipeline.js';
@@ -230,6 +240,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
         eyeKind: fix?.set?.eyes ? 'disc' : anchors.eyeKind,
         mouth: anchors.mouth,
         line: anchors.line,
+        lineWidth: r1((outlineWidth(placed, anchors.line) ?? 9) / res),
         headBox: anchors.headBox,
         headWidth: r1(headWidth(placed) / res),
         bbox: anchors.bbox,
@@ -319,6 +330,90 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     return { ok: true, output: item.output, width: crop.raw.w, height: crop.raw.h, notes, warnings, derived, bytes: written - before };
   }
 
+  /** Key a delivered sheet and cut it into its cells. */
+  async function readSheet(file, grid, maxSide, notes, warnings) {
+    const src = await limitSide(await readSource(file), maxSide);
+    const keyed = keyBackdrop(src);
+    notes.push(`원본 ${src.w}×${src.h} · 배경 rgb(${keyed.bg.r},${keyed.bg.g},${keyed.bg.b})`);
+    const sheet = sliceGrid(keyed, grid);
+    const empty = sheet.cells.flatMap((c, i) => (c ? [] : [i + 1]));
+    if (empty.length) throw new Error(`${grid[0]}×${grid[1]}칸 중 ${empty.join(', ')}번 칸이 비어 있어요`);
+    if (sheet.joined.length) warnings.push(`${sheet.joined.map((i) => i + 1).join(', ')}번 칸 그림이 옆 칸과 붙은 것 같아요 — 확인해 주세요`);
+    return sheet;
+  }
+
+  /** `ch-<c>-faces`: nine expressions of one figure → overlays of its base. */
+  async function importFaces(prefix, file, name) {
+    const m = await manifest();
+    const notes = [];
+    const warnings = [];
+    const derived = [];
+    const before = written;
+    const baseItem = getItem(m, `${prefix}-base`);
+    const base = await placedBase(prefix, m);
+    if (!base || !baseItem?.meta?.headBox) throw new Error(`기본 그림(${prefix}-base)을 먼저 가져와야 해요`);
+    const sheet = await readSheet(file, [3, 3], 4096, notes, warnings);
+    // one scale for the whole sheet: cell 1 is the base figure again
+    const ref = figureStats(mainShape(base));
+    const mains = sheet.cells.map((c) => figureStats(mainShape(c.raw)));
+    const k = ref.height / mains[0].height / res;
+    const put = async (i) => cleanRim(await placeOnCanvas(sheet.cells[i].raw, { k, ax: mains[i].cx - (ref.cx / res - CANVAS.cx) / k, ay: mains[i].feetY - (ref.feetY / res - CANVAS.feetY) / k }, { res }));
+    let first = await put(0);
+    const d0 = registerEdit(first, base, { maxShift: 6 });
+    first = shiftRaw(first, d0.dx, d0.dy);
+    if (differentDrawing(base, first, 0.09)) warnings.push('1번 칸의 몸이 기본 그림과 달라요 — 표정이 바뀔 때 어긋나 보일 수 있어요');
+    const { headBox: hb, bbox: bb } = baseItem.meta;
+    const box = boxAt({ left: hb.left - 110, right: hb.right + 110, top: bb.y - 240, bottom: hb.bottom + (CANVAS.feetY - hb.bottom) * 0.45 }, res, base.w, base.h);
+    for (let i = 1; i < FACE_CELLS.length; i++) {
+      const [cell, label] = FACE_CELLS[i];
+      const blink = cell === 'eyes-closed' || cell === 'mouth-open';
+      const id = `${prefix}-${blink ? cell : `expr-${cell}`}`;
+      const o = extractOverlay(await put(i), first, { box, thr: 18, strong: 34, rim: Math.round(((baseItem.meta.lineWidth ?? 16) + 8) * res), grow: 5, strokes: Math.round(9000 * (res / CHARA_RES) ** 2), minArea: 10, maxShift: 6 });
+      const { inside, outside, erased } = o.changed;
+      if (!inside) {
+        warnings.push(`${i + 1}번 칸(${label})이 기본 얼굴과 똑같아요 — 건너뜀`);
+        continue;
+      }
+      const moved = outside > Math.max(SWAP_OUTSIDE.px * (res / CHARA_RES) ** 2, inside * SWAP_OUTSIDE.share) || erased > 700 * (res / CHARA_RES) ** 2;
+      if (moved && blink) {
+        warnings.push(`${i + 1}번 칸(${label})은 몸도 움직여서 깜빡임·말하기에 쓸 수 없어요 — 건너뜀`);
+        continue;
+      }
+      const crop = cropToContent(moved ? o.edited : o.overlay);
+      await publish(id, crop.raw, { res, rect: rectToLogical(crop.rect, res), overlay: !moved }, `${name} (${i + 1}번 칸)`);
+      derived.push({ id, note: `${label} · ${moved ? '통째 교체' : '겹침 그림'} ${crop.raw.w}×${crop.raw.h} · 바뀐 픽셀 ${inside} / 밖 ${outside} / 사라짐 ${erased}` });
+    }
+    return { ok: true, output: `${prefix} 표정 ${derived.length}개`, width: sheet.cells.length, height: 1, notes, warnings, derived, bytes: written - before };
+  }
+
+  /** `props-<n>`: 8 or 9 props → one prop item per cell. */
+  async function importProps(n, file, name) {
+    const def = PROP_SHEETS.find((s) => s.n === n);
+    if (!def) throw new Error(`소품 ${n}번 장은 요청서에 없어요 (1~${PROP_SHEETS.length})`);
+    const m = await manifest();
+    const notes = [];
+    const warnings = [];
+    const derived = [];
+    const before = written;
+    const sheet = await readSheet(file, def.grid, 3072, notes, warnings);
+    for (const [i, cell] of def.cells.entries()) {
+      const id = propAssetId(cell.id);
+      const item = getItem(m, id);
+      if (!item) throw new Error(`${id}: 매니페스트에 없는 소품이에요`);
+      const p = await normalizePropRaw(cleanRim(sheet.cells[i].raw), { slot: item.meta.slot });
+      const out = await studio.publish(id, p.buffer, { meta: { anchor: p.anchor, scale: p.scale }, from: `${name} (${i + 1}번 칸)` });
+      written += out.bytes ?? 0;
+      derived.push({ id, note: `${item.label} ${p.width}×${p.height}` });
+    }
+    return { ok: true, output: `소품 ${derived.length}개`, width: def.grid[0], height: def.grid[1], notes, warnings, derived, bytes: written - before };
+  }
+
+  /** Import one delivered sheet (`sheetRole`). */
+  async function importSheet(id, file, name) {
+    const role = sheetRole(id);
+    return role.group === 'faces' ? importFaces(role.prefix, file, name) : importProps(role.n, file, name);
+  }
+
   /** MC art: keyed, fit into the item's size (old PNG paths); eyes-closed / mouth-open → overlays of mc-<dog>-neutral. */
   async function importMc(m, item, file, name, { notes, warnings, before, batch }) {
     const src = await readSource(file);
@@ -355,7 +450,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     return { ok: true, output: item.output, width: crop.raw.w, height: crop.raw.h, notes, warnings, derived: [], bytes: written - before };
   }
 
-  return { importOne, bytesWritten: () => written, label: (id) => PART_LABELS[idRole(id)?.part] ?? '' };
+  return { importOne, importSheet, bytesWritten: () => written, label: (id) => PART_LABELS[idRole(id)?.part] ?? '' };
 }
 
 /** Size of a file in bytes (0 when missing). */
