@@ -696,13 +696,17 @@ test('import: a 3×3 face sheet becomes blink / talk / expression overlays; a bo
     const heart = '<path d="M170 90 l12 -12 l8 8 l-20 24 l-20 -24 l8 -8 Z" fill="#f55" stroke="#7a2020" stroke-width="3"/>';
     const cells = [{}, { eyes: 'closed' }, { extra: '<ellipse cx="112" cy="152" rx="7" ry="9" fill="#a33"/>' }, { eyes: 'closed' }, { eyes: 'closed', tears: true }, { raised: true }, { eyes: 'closed' }, { eyes: 'closed', extra: heart }, {}];
     await writeFile(path.join(inbox, 'ch-chiikawa-base.png'), await chibi());
-    await writeFile(path.join(inbox, 'ch-chiikawa-faces.png'), await grid(await Promise.all(cells.map((o) => chibi(o))), 3, 224, 300));
+    // the sheet comes back squeezed by 3 % (as delivered sheets do at times)
+    const sheet = await grid(await Promise.all(cells.map((o) => chibi(o))), 3, 224, 300);
+    await writeFile(path.join(inbox, 'ch-chiikawa-faces.png'), await sharp(sheet).resize(652, 900, { fit: 'fill' }).png().toBuffer());
     await writeFile(path.join(inbox, 'props-3.png'), await grid(await Promise.all(props.map((_, i) => svgPng(80, 120, `<rect x="${30 - i}" y="20" width="${20 + 2 * i}" height="80" fill="#fc6" stroke="#3a2020" stroke-width="5"/>`))), 4, 80, 120));
     await writeFile(path.join(inbox, 'props-9.png'), await chibi());
     const logs = [];
     const run = await importAssets({ dir: inbox, manifestPath, outputDir: path.join(t.dir, 'out'), dataDir: path.join(t.dir, 'data'), log: (l) => logs.push(l), charaRes: 0.25 });
     assert.equal(run.failed, 1, logs.join('\n')); // props-9 is not in the request
     assert.match(run.results.find((r) => !r.ok).error, /9번 장은 요청서에 없어요/);
+    assert.ok(logs.some((l) => /가로 비율을 기본 그림에 맞춤/.test(l)), logs.join('\n'));
+    assert.ok(!logs.some((l) => /몸이 기본 그림과 달라요/.test(l)));
     const m = await loadManifest(manifestPath);
     const meta = (p) => getItem(m, `ch-chiikawa-${p}`).meta;
     for (const p of parts.slice(0, 7)) assert.equal(getItem(m, `ch-chiikawa-${p}`).status, 'accepted', p);

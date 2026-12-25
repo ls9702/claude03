@@ -353,11 +353,18 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const base = await placedBase(prefix, m);
     if (!base || !baseItem?.meta?.headBox) throw new Error(`기본 그림(${prefix}-base)을 먼저 가져와야 해요`);
     const sheet = await readSheet(file, [3, 3], 4096, notes, warnings);
-    // one scale for the whole sheet: cell 1 is the base figure again
+    // one scale for the whole sheet: cell 1 is the base figure again (sheets come back squeezed by a few percent at times)
     const ref = figureStats(mainShape(base));
-    const mains = sheet.cells.map((c) => figureStats(mainShape(c.raw)));
+    let cells = sheet.cells.map((c) => c.raw);
+    const c0 = figureStats(mainShape(cells[0]));
+    const squeeze = ref.width / ref.height / (c0.width / c0.height);
+    if (Math.abs(squeeze - 1) > 0.003 && Math.abs(squeeze - 1) < 0.06) {
+      cells = await Promise.all(cells.map((c) => resizeRaw(c, Math.round(c.w * squeeze), c.h)));
+      if (Math.abs(squeeze - 1) > 0.012) notes.push(`표정 장의 가로 비율을 기본 그림에 맞춤 (×${squeeze.toFixed(3)})`);
+    }
+    const mains = cells.map((c) => figureStats(mainShape(c)));
     const k = ref.height / mains[0].height / res;
-    const put = async (i) => cleanRim(await placeOnCanvas(sheet.cells[i].raw, { k, ax: mains[i].cx - (ref.cx / res - CANVAS.cx) / k, ay: mains[i].feetY - (ref.feetY / res - CANVAS.feetY) / k }, { res }));
+    const put = async (i) => cleanRim(await placeOnCanvas(cells[i], { k, ax: mains[i].cx - (ref.cx / res - CANVAS.cx) / k, ay: mains[i].feetY - (ref.feetY / res - CANVAS.feetY) / k }, { res }));
     let first = await put(0);
     const d0 = registerEdit(first, base, { maxShift: 6 });
     first = shiftRaw(first, d0.dx, d0.dy);
