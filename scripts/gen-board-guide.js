@@ -72,7 +72,7 @@ export const BOARD_SHEETS = [
 ];
 
 /**
- * 토벌 (치이카와 mode): the nine yokai, all of them known from the comic (user: 「요기 요괴들 있자나」, the wiki page of its monsters). The
+ * 토벌 (치이카와 mode): the nine yokai, all of them known from the comic (user: 「요기 요괴들 있자나」 + the contents list of the wiki page: these are its nine entries). The
  * looks are our own short descriptions; the user attaches the pictures they want next to them. `like` = what to look for on that page.
  */
 export const YOKAI_SHEET = {
@@ -84,15 +84,15 @@ export const YOKAI_SHEET = {
   figures: true,
   rule: 'One figure per cell, whole body.',
   cells: [
-    { id: 'monster:goblin', label: '꼬마 고블린', like: '초록 몸, 머리 위 뿔 하나, 방망이', look: 'light green, a small round mochi body without ears; ONE small pointed horn in the middle of the head; a small wooden club in one paw and a red mushroom with white dots under the other arm' },
-    { id: 'monster:tofu', label: '둔갑 두부', like: '두부 몸에 긴 팔다리', look: 'the body is a plain soft white block of tofu with rounded corners and a tiny blank face; four very long thin white arms that reach out to all sides and two long thin legs' },
-    { id: 'monster:antlion', label: '모래 함정 요괴', like: '모래 구덩이 속, 뿔 달린 머리', look: 'a round brown head with two big curved horns like pincers, looking out of a small round funnel of sand; the rest of the body is hidden in the sand; staring round eyes' },
-    { id: 'monster:big_bird', label: '심술 괴조', like: '오리와 솔개를 섞은 큰 새, 머리에 더듬이 둘', look: 'a big plump bird, half duck and half hawk, brown with a pale belly; a wide flat yellow beak; two thin feelers on top of the head; sleepy eyes that look in different directions; two simple wings and two duck feet' },
-    { id: 'monster:witch', label: '심술 마녀', like: '초록 피부의 마법사 할머니', look: 'a small old woman with green skin; a dark pointed hat and a long dark robe; a big round nose, a wide thin mouth and half-closed eyes; holds a wooden stick' },
-    { id: 'monster:yamanba', label: '산할멈', like: '긴 흰머리, 흙빛 피부, 초록 옷', look: 'a large old woman with earth-brown skin; long loose white hair down to the waist; a plain dark-green robe with a belt; a big round nose and a wide thin mouth with a very friendly smile; holds a soup ladle' },
-    { id: 'monster:one_eye', label: '외눈박이 거인', like: '노란 큰 몸, 커다란 눈 하나, 두꺼운 입술 (오데)', look: 'a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy' },
-    { id: 'monster:siren', label: '세이렌', like: '강아지·고양이 같은 상반신, 물고기 꼬리', look: 'very large; the upper body is a soft white animal between a cat and a toy dog with short ears, worried eyebrows, big black eyes and a small cat mouth; the paws are fish fins; from the belly down it is a big fish tail with a few round scales' },
-    { id: 'monster:dekatsuyo', label: '데카츠요', like: '노란 털 몸, 가는 검은 다리 여럿, 뿔 둘, 긴 혀', look: 'the biggest one, fills the cell: a round shaggy yellow body with a zigzag outline; several long thin black legs like a spider; a face like a lion-dog mask with round staring eyes and square teeth; two horns; a long red tongue that hangs out of the mouth' },
+    { id: 'monster:insect', label: '곤충 요괴', wiki: '3.3 곤충 몬스터', like: '머리에 더듬이, 두 발로 걸음. 마음에 드는 것 하나', look: 'a small insect creature standing on two legs; two feelers on top of the head; simple round body' },
+    { id: 'monster:beetle', label: '풍뎅이', wiki: '3.5 풍뎅이', like: '작은 몸, 머리에 뿔, 등에 날개', look: 'a very small round beetle creature standing on two legs; one beetle horn on the head and small wings on the back' },
+    { id: 'monster:bug', label: '꿈 벌레', wiki: '3.7 벌레', like: '꿈을 보여 주는 벌레', look: 'a small flying bug with a pointed mouth and simple wings' },
+    { id: 'monster:elephant', label: '꿈 코끼리', wiki: '3.6 코끼리', like: '두 발로 선 코끼리, 얼굴과 배만 흰색', look: 'an elephant creature standing on two legs; only the face and the belly are white; staring eyes' },
+    { id: 'monster:winged_chimera', label: '키메라', wiki: '3.1 키메라', like: '분홍 몸, 벌레 날개 네 장, 굵은 꼬리', look: 'a pink creature with four insect wings, a thick reptile tail and sharp claws' },
+    { id: 'monster:anoko', label: '아노코', wiki: '3.4 아노코', like: '소용돌이 눈, 하얀 털, 이마에 뿔', look: 'a big fluffy white creature with large swirl eyes, a tiny mouth, one small horn on the forehead, reptile hands and feet and a thick tail' },
+    { id: 'monster:ode', label: '오데', wiki: '3.9.1 오데', like: '노란 큰 몸, 커다란 눈 하나, 두꺼운 입술', look: 'a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy' },
+    { id: 'monster:siren', label: '세이렌', wiki: '3.9.2 세이렌', like: '강아지·고양이 같은 상반신, 물고기 꼬리', look: 'very large; the upper body is a soft white animal between a cat and a toy dog with short ears, worried eyebrows, big black eyes and a small cat mouth; the paws are fish fins; from the belly down it is a big fish tail with a few round scales' },
+    { id: 'monster:dekatsuyo', label: '데카츠요', wiki: '3.2 데카츠요', like: '노란 털 몸, 가는 검은 다리 여럿, 뿔 둘, 긴 혀', look: 'the biggest one, fills the cell: a round shaggy yellow body with a zigzag outline; several long thin black legs like a spider; a face like a lion-dog mask with round staring eyes and square teeth; two horns; a long red tongue that hangs out of the mouth' },
   ],
 };
 /** Every sheet the importer can cut. */
@@ -117,7 +117,7 @@ export function yokaiPrompt() {
     'Copy the creature from the attached reference picture(s) as faithfully as possible: the same body shape and proportions, the same number of arms and legs, the same head, eyes (shape, size, distance), mouth, teeth, horns, ears, hair, tail and clothes, the same line colour and line thickness, the same flat colours. The reference decides everything: do not redesign, beautify, simplify or modernise it, do not make it cuter or scarier, and do not add anything that the reference does not show.',
     'Avoid these mistakes of the previous attempt: a different animal or monster that only fits the name; a western cartoon, fantasy-game or film-monster look; extra details, muscles, fur strokes, shading or gradients that the reference does not have; a changed face.',
     'If the reference shows only a part of the body, complete the rest in the plainest way that fits. Leave out all other characters, speech bubbles, text and the background of the reference.',
-    'Output: ONE creature, the whole body, standing calmly and facing the viewer or turned slightly to the left, with some empty space on every side, centred. Square 1:1, highest resolution available. Flat solid pure magenta background (#FF00FF) everywhere, also between arms and legs; no floor, no shadow, no text, no watermark, no other objects.',
+    'Output: ONE creature, the whole body, in a calm pose, facing the viewer or turned slightly to the left, with some empty space on every side, centred. Square 1:1, highest resolution available. Flat solid pure magenta background (#FF00FF) everywhere, also between arms and legs; no floor, no shadow, no text, no watermark, no other objects.',
   ].join('\n');
 }
 
@@ -153,7 +153,7 @@ export function buildYokaiMarkdown() {
 
 ## 하는 방법
 
-1. 그릴 요괴의 **원작 그림 1~3장**을 준비해요(나무위키 「몬스터(먼작귀)」 문서 등). 온몸이 보이는 그림이 가장 좋아요. 이 그림은 PC에만 두고 저장소에는 올리지 않아요.
+1. 나무위키 「몬스터(먼작귀)」 문서에서 아래 표의 **항목**을 열고, 그 요괴의 그림을 1~3장 저장해요. 온몸이 보이는 그림이 가장 좋아요. 이 그림은 첨부할 때만 쓰고 저장소에는 올리지 않아요.
 2. **새 채팅**을 열고 그 그림만 첨부해요. 앞에서 잘못 나온 그림이 같은 채팅에 있으면 그걸 따라가요.
 3. 아래 프롬프트를 붙여 넣어요.
 4. 다르게 나온 곳이 있으면 이어서 이렇게 보내요: \`Match the reference more closely: 다른 점\`
@@ -167,9 +167,11 @@ ${yokaiPrompt()}
 
 ## 그릴 요괴
 
-| | 이름 | 원작에서 찾을 모습 | 파일 이름 |
+| 문서의 항목 | 게임 속 이름 | 이런 모습이에요 (검색으로 확인) | 파일 이름 |
 |---|---|---|---|
-${s.cells.map((c, i) => `| ${i + 1} | ${c.label} | ${c.like} | \`${yokaiFile(c)}.png\` |`).join('\n')}
+${[...s.cells].sort((x, y) => x.wiki.localeCompare(y.wiki, 'ko', { numeric: true })).map((c) => `| ${c.wiki} | ${c.label} | ${c.like} | \`${yokaiFile(c)}.png\` |`).join('\n')}
+
+모습이 문서의 그림과 다르게 적혀 있으면 **그림이 맞아요**.
 
 다른 요괴로 바꾸고 싶으면 그 요괴 그림을 보내 주시면서 이름을 적어 주세요. 게임 속 이름과 이야기도 함께 바꿀게요. 다 뽑지 않아도 괜찮아요. 없는 요괴는 힘이 비슷한 전의 괴물 그림이 대신 나와요.
 `;

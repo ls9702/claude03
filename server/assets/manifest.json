@@ -29455,174 +29455,6 @@
       }
     },
     {
-      "id": "monster-goblin",
-      "kind": "item",
-      "label": "토벌 상대 · 꼬마 고블린",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). light green, a small round mochi body without ears; ONE small pointed horn in the middle of the head; a small wooden club in one paw and a red mushroom with white dots under the other arm. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/goblin.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "goblin"
-      }
-    },
-    {
-      "id": "monster-tofu",
-      "kind": "item",
-      "label": "토벌 상대 · 둔갑 두부",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). the body is a plain soft white block of tofu with rounded corners and a tiny blank face; four very long thin white arms that reach out to all sides and two long thin legs. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/tofu.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "tofu"
-      }
-    },
-    {
-      "id": "monster-antlion",
-      "kind": "item",
-      "label": "토벌 상대 · 모래 함정 요괴",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a round brown head with two big curved horns like pincers, looking out of a small round funnel of sand; the rest of the body is hidden in the sand; staring round eyes. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/antlion.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "antlion"
-      }
-    },
-    {
-      "id": "monster-big-bird",
-      "kind": "item",
-      "label": "토벌 상대 · 심술 괴조",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a big plump bird, half duck and half hawk, brown with a pale belly; a wide flat yellow beak; two thin feelers on top of the head; sleepy eyes that look in different directions; two simple wings and two duck feet. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/big-bird.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "big_bird"
-      }
-    },
-    {
-      "id": "monster-witch",
-      "kind": "item",
-      "label": "토벌 상대 · 심술 마녀",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small old woman with green skin; a dark pointed hat and a long dark robe; a big round nose, a wide thin mouth and half-closed eyes; holds a wooden stick. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/witch.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "witch"
-      }
-    },
-    {
-      "id": "monster-yamanba",
-      "kind": "item",
-      "label": "토벌 상대 · 산할멈",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a large old woman with earth-brown skin; long loose white hair down to the waist; a plain dark-green robe with a belt; a big round nose and a wide thin mouth with a very friendly smile; holds a soup ladle. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/yamanba.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "yamanba"
-      }
-    },
-    {
-      "id": "monster-one-eye",
-      "kind": "item",
-      "label": "토벌 상대 · 외눈박이 거인",
-      "aspect": "1:1",
-      "size": {
-        "w": 512,
-        "h": 512
-      },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy. {{magentaBg}} No text.",
-      "refs": [
-        "ch-chiikawa-base"
-      ],
-      "output": "monsters/one-eye.webp",
-      "postprocess": [
-        "chromaKey",
-        "trim",
-        "resize:512x512"
-      ],
-      "status": "todo",
-      "meta": {
-        "monster": "one_eye"
-      }
-    },
-    {
       "id": "monster-siren",
       "kind": "item",
       "label": "토벌 상대 · 세이렌",
@@ -29679,6 +29511,174 @@
         "width": 256,
         "height": 256,
         "from": "icons-1.png (31번 칸)"
+      }
+    },
+    {
+      "id": "monster-insect",
+      "kind": "item",
+      "label": "토벌 상대 · 곤충 요괴",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small insect creature standing on two legs; two feelers on top of the head; simple round body. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/insect.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "insect"
+      }
+    },
+    {
+      "id": "monster-beetle",
+      "kind": "item",
+      "label": "토벌 상대 · 풍뎅이",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a very small round beetle creature standing on two legs; one beetle horn on the head and small wings on the back. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/beetle.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "beetle"
+      }
+    },
+    {
+      "id": "monster-bug",
+      "kind": "item",
+      "label": "토벌 상대 · 꿈 벌레",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small flying bug with a pointed mouth and simple wings. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/bug.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "bug"
+      }
+    },
+    {
+      "id": "monster-elephant",
+      "kind": "item",
+      "label": "토벌 상대 · 꿈 코끼리",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). an elephant creature standing on two legs; only the face and the belly are white; staring eyes. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/elephant.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "elephant"
+      }
+    },
+    {
+      "id": "monster-winged-chimera",
+      "kind": "item",
+      "label": "토벌 상대 · 키메라",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a pink creature with four insect wings, a thick reptile tail and sharp claws. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/winged-chimera.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "winged_chimera"
+      }
+    },
+    {
+      "id": "monster-anoko",
+      "kind": "item",
+      "label": "토벌 상대 · 아노코",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a big fluffy white creature with large swirl eyes, a tiny mouth, one small horn on the forehead, reptile hands and feet and a thick tail. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/anoko.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "anoko"
+      }
+    },
+    {
+      "id": "monster-ode",
+      "kind": "item",
+      "label": "토벌 상대 · 오데",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a very large, very wide round yellow body; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/ode.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "ode"
       }
     }
   ]

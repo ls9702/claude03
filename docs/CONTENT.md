@@ -184,8 +184,9 @@
 
 ## 11. 토벌의 요괴 (🐹)
 
-괴물 대신 요괴가 나옵니다(사용자 결정). `hunts.json`: 강도 1 꼬마 고블린 `goblin` · 둔갑 두부 `tofu` / 2 모래 함정 요괴 `antlion` · 심술 괴조
-`big_bird` / 3 심술 마녀 `witch` · 산할멈 `yamanba` · 외눈박이 거인 `one_eye` / 4(중년만) 세이렌 `siren` · 데카츠요 `dekatsuyo`. 승률은 강도가
+괴물 대신 원작의 요괴가 나옵니다(사용자 결정). 나무위키 「몬스터(먼작귀)」 목차의 아홉 항목과 같습니다. `hunts.json`: 강도 1 곤충 요괴 `insect` ·
+풍뎅이 `beetle` / 2 꿈 벌레 `bug` · 꿈 코끼리 `elephant` / 3 키메라 `winged_chimera` · 아노코 `anoko` · 오데 `ode` / 4(중년만) 세이렌 `siren` · 데카츠요
+`dekatsuyo`. 승률은 강도가
 정하고(85 / 65 / 45 / 28 %), 요괴마다 등장·싸움·승리·패배·도망 문구가 있습니다. 옛 id `small_chimera chimera big_chimera`는 옛 저장을 위해 가중치
 0으로 남아 있습니다. 토벌·풀뽑기의 나머지 규칙은 `CLAUDE.md` 「World setting — server」.
 
