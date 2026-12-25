@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SHEETS, buildJson as propsJson, buildMarkdown as propsMarkdown, propsPrompt } from '../scripts/gen-props-guide.js';
 import { FRIEND_SHEETS, buildJson as friendsJson, buildMarkdown as friendsMarkdown, friendsPrompt } from '../scripts/gen-friends-guide.js';
+import { BOARD_SHEETS, boardPrompt, buildJson as boardJson, buildMarkdown as boardMarkdown } from '../scripts/gen-board-guide.js';
 import { CELLS, CHARACTERS, buildJson, buildMarkdown, facesPrompt } from '../scripts/gen-faces-guide.js';
 
 test('faces guide: every roster character has a nine-cell prompt; the tracked .md / .json match the generator', async () => {
@@ -52,4 +53,20 @@ test('friends guide: every friend and pet species is asked for exactly once; tra
   const doc = (n) => readFile(new URL(`../docs/asset-requests/${n}`, import.meta.url), 'utf8');
   assert.equal(await doc('friends-redo.md'), friendsMarkdown({ npcs, pets }));
   assert.deepEqual(JSON.parse(await doc('friends-redo.json')), friendsJson());
+});
+
+test('board guide: the tile symbols and every house of both worlds; tracked files match', async () => {
+  const { houses } = JSON.parse(await readFile(new URL('../server/data/houses.json', import.meta.url), 'utf8'));
+  for (const world of ['chiikawa', 'real']) {
+    const s = BOARD_SHEETS.find((x) => x.group === 'house' && x.world === world);
+    assert.deepEqual(s.cells.map((c) => c.id).sort(), houses.map((h) => h.id).sort(), world);
+  }
+  for (const s of BOARD_SHEETS) {
+    assert.equal(s.cells.length, s.grid[0] * s.grid[1]);
+    assert.match(boardPrompt(s), new RegExp(`^${s.cells.length}\\. \\S`, 'm'));
+    assert.match(boardPrompt(s), /#FF00FF/);
+  }
+  const doc = (n) => readFile(new URL(`../docs/asset-requests/${n}`, import.meta.url), 'utf8');
+  assert.equal(await doc('board-redo.md'), boardMarkdown());
+  assert.deepEqual(JSON.parse(await doc('board-redo.json')), boardJson());
 });
