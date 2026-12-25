@@ -1516,6 +1516,9 @@ function withEars({ x, y, w, h }, top) {
   return { x: x - (side - w) / 2, y: y + h - side, w: side, h: side };
 }
 
+/** Hats that stand far above the head (the `fit` crop makes room for them). */
+const TALL_HATS = new Set(['chef_hat', 'party_hat']);
+
 /** viewBox of a crop for a figure geometry (`artTop` = top of a drawn figure incl. its ears). */
 export function cropBox(crop, g, kind, petBox, artTop = NaN) {
   if (typeof crop === 'object' && crop && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(crop[k]))) return crop;
@@ -1567,7 +1570,9 @@ export function charaSvg(look, opts = {}) {
   let pet = null;
   const C0 = colorsFor(r.info, 10);
   if (isPet) pet = petSvg(r.look.pet, C0, r.ft, expression);
-  const vb = cropBox(crop, g, r.kind, isPet && artFig && raster.bbox ? raster.bbox : pet?.box, artFig ? raster.bbox?.y : NaN);
+  const artTop = artFig ? raster.bbox?.y : NaN;
+  const hatTop = TALL_HATS.has(r.look.props?.head) ? g.top - g.H * 0.62 : NaN;
+  const vb = cropBox(crop, g, r.kind, isPet && artFig && raster.bbox ? raster.bbox : pet?.box, crop === 'fit' && Number.isFinite(hatTop) ? Math.min(hatTop, artTop || hatTop) : artTop);
   const px = Math.max(8, Number(size) || 96);
   const lw = clamp((Math.max(vb.w, vb.h) / px) * 1.15, 8, 40);
   const C = colorsFor(r.info, lw);
@@ -1589,14 +1594,15 @@ export function charaSvg(look, opts = {}) {
     // the hand item rides in the right arm's rig group (held while waving), counter-rotated like the SVG rig's
     let hand = propSvg('hand', props.hand, C, k, meta, o);
     if (hand && !hand.startsWith('<g data-rig="propR"')) hand = `<g data-rig="propR" data-px="${n1(k.handR[0])}" data-py="${n1(k.handR[1])}">${hand}</g>`;
-    if (kp && hand) {
+    // art without separate arms (only a base so far): the item stays in the paw, there is no arm to swing
+    const armed = !!(raster.body && raster.arms && !(EXPR_RASTER.includes(expression) && raster.expr[expression]?.meta?.overlay === false));
+    if (kp && hand && armed) {
       const t = partTransform({ r: -(kp.armR?.r ?? 0) * 0.85 }, k.handR);
       if (t) hand = hand.replace('<g data-rig="propR"', `<g transform="${t}" data-rig="propR"`);
     }
     const front = (h) => `<g class="ch-props">${propSvg('back', props.back, C, k, meta, { front: true })}${propSvg('neck', props.neck, C, k, meta, o)}${propSvg('face', props.face, C, k, meta, o)}${propSvg('head', props.head, C, k, meta, o)}${h}</g>`;
     // `only` = one layer of a raster figure for canvas compositing (group photo): its props behind / in front / the
     // hand item alone (composeRaster rotates it with the arm; no root transform in that layer)
-    const armed = !!(raster.body && raster.arms && !(EXPR_RASTER.includes(expression) && raster.expr[expression]?.meta?.overlay === false));
     figure = only === 'back' ? back : only === 'front' ? front(armed ? '' : hand) : only === 'hand' ? (armed ? hand : '') : back + rasterFigure(raster, g, expression, tf, hand) + front('');
   } else {
     const ft = r.ft;

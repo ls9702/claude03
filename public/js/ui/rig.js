@@ -445,8 +445,8 @@ export function createRig(svg, { reduced = prefersReducedMotion(), onFace = null
   let attached = false;
 
   function apply(pose, opts = null) {
-    // a held item stays (almost) upright while its arm swings
-    pose.propR = { r: -(pose.armR?.r ?? 0) * 0.85 };
+    // a held item stays (almost) upright while its arm swings (art without separate arms: it just stays in the paw)
+    pose.propR = { r: parts.armR ? -(pose.armR?.r ?? 0) * 0.85 : 0 };
     // `squash` (0..1) scales the root's squash & stretch (a sprite sheet draws its own squash; the hop stays)
     if (opts?.squash != null && pose.root) {
       const k = Math.max(0, Math.min(1, opts.squash));

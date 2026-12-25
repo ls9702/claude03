@@ -508,6 +508,12 @@ test('renderer: art anchors + rects, `_` ids, hand item rides the right arm, exp
     const face = charaSvg({ character: 'chiikawa' }, { crop: 'face' });
     const [, vy, , vh] = /viewBox="([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+)"/.exec(face).slice(1).map(Number);
     assert.ok(Math.abs(vy + vh / 2 - (444 + 917) / 2) < 60, `face crop centre ${vy + vh / 2}`);
+    // art that is only a base so far (no separate arms): the held item doesn't swing with an arm that isn't there
+    const base = { url: '/b.webp', kind: 'chara', meta: { character: 'chiikawa', part: 'base', rect: [140, 420, 740, 883], anchors: r.anchors, eyes: r.eyes, headBox: r.headBox, bbox: r.bbox } };
+    const waving = () => charaSvg({ character: 'chiikawa', props: { hand: 'umbrella' } }, { pose: 'cheer' });
+    assert.match(waving(), /<g transform="[^"]+" data-rig="propR"/);
+    setAssetIndex({ 'ch-chiikawa-base': base, 'npc-bear-cub-base': { url: '/bear.webp', kind: 'chara', meta: { npc: 'bear_cub', part: 'base' } } });
+    assert.match(waving(), /<g data-rig="propR"/);
     // npc ids with `_` are found by their manifest spelling (npc-bear-cub-base)
     assert.match(charaSvg({ npc: 'bear_cub', props: {} }), /href="\/bear.webp"/);
   } finally {
