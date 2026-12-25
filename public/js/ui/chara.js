@@ -1160,12 +1160,30 @@ const FIT_COLORS = { body: '#ffffff', line: '#000000', blush: '#ffffff', accent:
 const PROP_FIT = { head: { by: 'width', y: 1 }, face: { by: 'width', y: 0.5 }, neck: { by: 'width', y: 0 }, hand: { by: 'area', y: 1 }, back: { by: 'area', y: 0.5 } };
 
 /**
- * Where a raster prop sits on the canvas: in the place of the drawn version of that prop (so every picture has the size and
+ * Where a raster prop sits on the canvas: `meta.wear` {w (head widths) | eyes [x, x] (the picture's lens centres land on the eyes),
+ * at [x, y] (point of the picture), to 'head' (crown) | 'eyes' | 'neck' | 'hand' | 'back', dx, dy (head widths), rot (degrees
+ * about that point), ground (down to the floor; 'stretch' keeps the width), above (never below the floor), front (before the body)} when that picture was fitted by hand, else in the place of the drawn version of that prop (so every picture has the size and
  * position the game already uses); an unknown prop falls back to its meta.anchor on the slot anchor × H/450 × meta.scale.
  */
 export function propBox(slot, r, k, id = null) {
   const w = r.width || 256;
   const h = r.height || 256;
+  const wear = r.meta?.wear;
+  if (wear) {
+    const to = wear.to ?? slot;
+    const at = { head: k.head, eyes: k.face, neck: k.neck, hand: k.handR, back: k.back }[to] ?? k.head;
+    const [ax, ay] = wear.at ?? [0.5, 0.5];
+    // held and carried things follow the body too: a tall figure with a small head doesn't hold a doll's umbrella
+    const unit = slot === 'hand' || slot === 'back' ? Math.max(2 * k.rx, (F - k.head[1]) * 0.42) : 2 * k.rx;
+    const x = at[0] + (wear.dx ?? 0) * unit;
+    const y = at[1] + (wear.dy ?? 0) * unit;
+    let W = wear.eyes ? (2 * k.ex) / Math.abs(wear.eyes[1] - wear.eyes[0]) : unit * wear.w;
+    let H = (W * h) / w;
+    if (wear.ground) H = (F + 14 - y) / (1 - ay);
+    if (wear.ground === true) W = (H * w) / h; // a cane reaches the floor ('stretch' = a cape keeps its width and hangs down to it)
+    const top = wear.above ? Math.min(y - ay * H, F + 8 - H) : y - ay * H;
+    return { x: x - ax * W, y: top, w: W, h: H, ...(wear.rot ? { rot: wear.rot, px: x, py: y } : null), ...(wear.front ? { front: true } : null) };
+  }
   const drawn = id ? svgBounds(drawnProp(slot, id, FIT_COLORS, k, '#ffffff') ?? '') : null;
   if (drawn && drawn.w > 0 && drawn.h > 0) {
     const fit = PROP_FIT[slot];
@@ -1182,18 +1200,22 @@ export function propBox(slot, r, k, id = null) {
   return { x: at[0] - ax * scale, y: at[1] - ay * scale, w: w * scale, h: h * scale };
 }
 
+const propImg = (r, b) => `<image class="ch-prop-img" href="${esc(r.url)}" x="${n1(b.x)}" y="${n1(b.y)}" width="${n1(b.w)}" height="${n1(b.h)}"${b.h / b.w !== r.height / r.width ? ' preserveAspectRatio="none"' : ''}${b.rot ? ` transform="rotate(${n1(b.rot)} ${n1(b.px)} ${n1(b.py)})"` : ''}/>`;
+
 function propSvg(slot, id, C, k, meta, { front = false, noRaster = false } = {}) {
   if (!id) return '';
   const r = rasterProp(id);
-  if (r && noRaster) return '';
+  if (r && noRaster && !front) return '';
+  const box = r ? propBox(slot, r, k, id) : null;
   if (r && !front) {
-    const b = propBox(slot, r, k, id);
-    return `<image class="ch-prop-img" href="${esc(r.url)}" x="${n1(b.x)}" y="${n1(b.y)}" width="${n1(b.w)}" height="${n1(b.h)}"/>`;
+    if (box.front) return ''; // drawn with the front layer
+    return propImg(r, box);
   }
   const info = propInfo(id, meta);
   // props.json colour; `tintable` props wear the character's accent colour (the avatar has no colour field)
   const col = info?.tintable && C.accent && C.accent !== C.body ? C.accent : info?.color ?? DEFAULT_PROP_COLOR[slot];
-  if (front) return BACK_FRONT[id]?.(C, k, col) ?? '';
+  // a picture comes as it is: nothing of ours (straps, clasps) is drawn on top of it
+  if (front) return r ? (box.front && !noRaster ? propImg(r, box) : '') : BACK_FRONT[id]?.(C, k, col) ?? '';
   const drawn = drawnProp(slot, id, C, k, col);
   if (drawn && slot === 'hand') return `<g data-rig="propR" data-px="${n1(k.handR[0])}" data-py="${n1(k.handR[1])}">${drawn}</g>`;
   if (drawn) return drawn;
@@ -1514,6 +1536,16 @@ function figureGeom(r, raster) {
   return raster && (raster.base || raster.body) && raster.anchors ? rasterGeom(raster) : chibiGeom(r.anchors);
 }
 
+/** The upright box around a (turned) prop box. */
+export function propSpan(b) {
+  if (!b.rot) return { x: b.x, y: b.y, w: b.w, h: b.h };
+  const t = (b.rot * Math.PI) / 180;
+  const pts = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => [b.px + (x - b.px) * Math.cos(t) - (y - b.py) * Math.sin(t), b.py + (x - b.px) * Math.sin(t) + (y - b.py) * Math.cos(t)]);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+
 /** Raster props of a raster-art look with their canvas boxes, in drawing order (back first): [{slot, url, x, y, w, h}]. */
 export function rasterPropBoxes(look, meta = currentMeta) {
   const r = resolveLook(look, meta);
@@ -1566,6 +1598,19 @@ function withEars({ x, y, w, h }, top) {
 
 /** Hats that stand far above the head (the `fit` crop makes room for them). */
 const TALL_HATS = new Set(['chef_hat', 'party_hat']);
+
+/** Widen a view (both sides alike) and raise its top until the prop pictures fit. */
+function roomFor(vb, spans, { top = true, pad = 14 } = {}) {
+  const half = Math.max(vb.w / 2, ...spans.map((b) => Math.max(b.x + b.w - CX, CX - b.x) + pad));
+  if (top) {
+    const y = Math.min(vb.y, ...spans.map((b) => b.y - pad));
+    vb.h += vb.y - y;
+    vb.y = y;
+  }
+  vb.x = CX - half;
+  vb.w = half * 2;
+  return vb;
+}
 
 /** viewBox of a crop for a figure geometry (`artTop` = top of a drawn figure incl. its ears). */
 export function cropBox(crop, g, kind, petBox, artTop = NaN) {
@@ -1622,6 +1667,7 @@ export function charaSvg(look, opts = {}) {
   const artTop = artFig ? raster.bbox?.y : NaN;
   const hatTop = TALL_HATS.has(r.look.props?.head) ? g.top - g.H * 0.62 : NaN;
   const vb = cropBox(crop, g, r.kind, isPet && artFig && raster.bbox ? raster.bbox : pet?.box, crop === 'fit' && Number.isFinite(hatTop) ? Math.min(hatTop, artTop || hatTop) : artTop);
+  if (crop === 'fit' && artFig && !isPet) roomFor(vb, rasterPropBoxes(look, meta).map(propSpan));
   const px = Math.max(8, Number(size) || 96);
   const lw = clamp((Math.max(vb.w, vb.h) / px) * 1.15, 8, 40);
   const C = colorsFor(r.info, lw);
@@ -1654,7 +1700,7 @@ export function charaSvg(look, opts = {}) {
       const t = partTransform({ r: -(kp.armR?.r ?? 0) * 0.85 }, k.handR);
       if (t) hand = hand.replace('<g data-rig="propR"', `<g transform="${t}" data-rig="propR"`);
     }
-    const front = (h) => `<g class="ch-props">${propSvg('back', props.back, C, k, meta, { front: true })}${propSvg('neck', props.neck, C, k, meta, o)}${propSvg('face', props.face, C, k, meta, o)}${propSvg('head', props.head, C, k, meta, o)}${h}</g>`;
+    const front = (h) => `<g class="ch-props">${propSvg('back', props.back, C, k, meta, { ...o, front: true })}${propSvg('neck', props.neck, C, k, meta, o)}${propSvg('face', props.face, C, k, meta, o)}${propSvg('head', props.head, C, k, meta, o)}${h}</g>`;
     // `only` = one layer of a raster figure for canvas compositing (group photo): its props behind / in front / the
     // hand item alone (composeRaster rotates it with the arm; no root transform in that layer)
     figure = only === 'back' ? back : only === 'front' ? front(armed ? '' : hand) : only === 'hand' ? (armed ? hand : '') : back + rasterFigure(raster, g, expression, tf, hand) + front('');
@@ -1988,7 +2034,8 @@ export function photoView(bbox) {
  * Same-origin images + vector-only SVG layers → the group photo canvas stays exportable.
  */
 async function composeRaster(look, r, { expression, pose, height, title }) {
-  const vb = photoView(r.bbox);
+  const props = rasterPropBoxes(look);
+  const vb = roomFor(photoView(r.bbox), props.map(propSpan), { top: false });
   const H = Math.max(64, Math.round(height));
   const W = Math.round((H * vb.w) / vb.h);
   const canvas = document.createElement('canvas');
@@ -2002,14 +2049,21 @@ async function composeRaster(look, r, { expression, pose, height, title }) {
   const over = ex && ex.meta?.overlay !== false ? ex : null;
   const kp = pose ? keyPose(pose) : null;
   const rectOf = (info) => (Array.isArray(info?.meta?.rect) && info.meta.rect.length === 4 ? info.meta.rect : [0, 0, 1024, 1536]);
-  const props = rasterPropBoxes(look);
   const urls = [...[swap ?? null, r.body, r.arms, r.base, over].filter(Boolean).map((a) => a.url), ...props.map((p) => p.url)];
   const imgs = new Map(await Promise.all(urls.map(async (u) => [u, await loadImage(u)])));
   const drawProps = (front) => {
     for (const p of props) {
-      if ((p.slot === 'back') === front) continue;
+      if ((p.slot === 'back' && !p.front) === front) continue;
       const im = imgs.get(p.url);
-      if (im) ctx.drawImage(im, p.x, p.y, p.w, p.h);
+      if (!im) continue;
+      ctx.save();
+      if (p.rot) {
+        ctx.translate(p.px, p.py);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.translate(-p.px, -p.py);
+      }
+      ctx.drawImage(im, p.x, p.y, p.w, p.h);
+      ctx.restore();
     }
   };
   const layer = async (only) => svgImage(charaSvg(look, { size: H, crop: vb, expression, pose, title, shadow: false, only }));
@@ -2081,7 +2135,7 @@ async function composeRaster(look, r, { expression, pose, height, title }) {
   }
   drawProps(true);
   ctx.restore();
-  return canvas;
+  return { canvas, view: vb };
 }
 
 /**
@@ -2096,9 +2150,9 @@ export async function charaImage(subject, { expression = 'joy', pose = null, hei
   const r = rasterParts(look, currentMeta);
   if (r && (r.base || r.body)) {
     const c = await composeRaster(look, r, { expression, pose, height, title: name }).catch(() => null);
-    if (c) return { img: c, feet, kind: 'raster' };
+    if (c) return { img: c.canvas, feet, kind: 'raster', view: c.view };
   }
   const svg = charaSvg(look, { size: height, crop: 'full', expression, pose, title: name, shadow: false });
   const im = await svgImage(svg);
-  return im ? { img: im, feet, kind: 'svg' } : null;
+  return im ? { img: im, feet, kind: 'svg', view: vb } : null;
 }

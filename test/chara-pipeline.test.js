@@ -9,6 +9,9 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { aliasCandidates, canonicalId, idRole, importRank, parseDeliveredName, pickTakes, sheetRole } from '../server/assets/charaIds.js';
 import {
+  alignHead,
+  cutProp,
+  headInside,
   CANVAS,
   cleanRim,
   cropToContent,
@@ -36,7 +39,7 @@ import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
 import { createCharaImporter, differentDrawing } from '../scripts/import-chara.js';
 import { createStudio } from '../server/assets/studio.js';
 import { setAssetIndex } from '../public/js/assets.js';
-import { DRAWN_PROPS, FULL_VIEW, charaSvg, cropBox, photoView, propBox, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
+import { DRAWN_PROPS, FULL_VIEW, charaSvg, cropBox, photoView, propBox, propSpan, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
 import { svgBounds } from '../public/js/shared/svgBounds.js';
 import { sheetDef, spriteDuration, spriteFrame } from '../public/js/ui/rig.js';
 import { mcOverlays, mcTalkMs, overlayStyle } from '../public/js/ui/mc.js';
@@ -567,7 +570,13 @@ test('overrides: hand-written positions apply to exactly the drawing they were m
     if (k.startsWith('_')) continue;
     assert.match(k, /^[0-9a-f]{16}$/);
     if (v.placement) assert.ok(['unit', 'cx', 'feet'].every((f) => Number.isFinite(v.placement[f])));
-    for (const f of Object.keys(v.set)) assert.ok(['head', 'face', 'neck', 'handL', 'handR', 'back', 'eyes', 'mouth', 'headBox'].includes(f), f);
+    for (const f of Object.keys(v.set ?? {})) assert.ok(['head', 'face', 'neck', 'handL', 'handR', 'back', 'eyes', 'mouth', 'headBox'].includes(f), f);
+    for (const [id, p] of Object.entries(v.props ?? {})) {
+      assert.ok(PROP_SHEETS.some((sheet) => sheet.cells.some((c) => c.id === id)), id);
+      for (const c of p.cuts ?? []) assert.ok(c.poly.length >= 3 && c.poly.every((q) => q.length === 2 && q.every(Number.isFinite)), id);
+      const w = p.wear;
+      assert.ok(w && (w.w > 0.1 && w.w < 1.6 || w.eyes?.length === 2) && w.at.length === 2 && ['head', 'eyes', 'neck', 'hand', 'back'].includes(w.to), id);
+    }
   }
 });
 
@@ -746,4 +755,57 @@ test('prop pictures take the place and size of the drawn prop', () => {
   }
   const hat = propBox('head', { width: 300, height: 200 }, k, 'beanie');
   assert.ok(Math.abs(hat.x + hat.w / 2 - 512) < 25 && hat.w > 390 && hat.y + hat.h > 480, 'a hat sits on the head');
+});
+
+test('prop pictures fitted by hand: eyes, grip, floor, tilt, before the body', () => {
+  const k = { head: [512, 420], face: [512, 720], neck: [512, 950], handL: [230, 1050], handR: [800, 1050], back: [512, 1120], rx: 400, H: 640, ex: 116, er: 30, bw: 200, mouthY: 800 };
+  const at = (slot, wear, w = 200, h = 100, ctx = k) => propBox(slot, { width: w, height: h, meta: { wear } }, ctx, 'beanie');
+  const g = at('face', { eyes: [0.25, 0.75], at: [0.5, 0.4], to: 'eyes' });
+  assert.ok(Math.abs(g.x + g.w * 0.25 - (512 - 116)) < 0.01 && Math.abs(g.x + g.w * 0.75 - (512 + 116)) < 0.01, 'the lenses sit on the eyes');
+  assert.ok(Math.abs(g.y + g.h * 0.4 - 720) < 0.01);
+  const b = at('hand', { w: 0.4, at: [0.5, 0.9], to: 'hand', rot: 12 }, 100, 200);
+  assert.deepEqual([b.x + b.w / 2, b.y + b.h * 0.9, b.w, b.rot, b.px, b.py], [800, 1050, 320, 12, 800, 1050]);
+  const span = propSpan(b);
+  assert.ok(span.w > b.w && span.x + span.w > b.x + b.w, 'a tilted thing leans outwards');
+  assert.deepEqual(propSpan({ x: 1, y: 2, w: 3, h: 4 }), { x: 1, y: 2, w: 3, h: 4 });
+  const cane = at('hand', { w: 0.2, at: [0.4, 0], to: 'hand', ground: true }, 100, 300);
+  assert.ok(Math.abs(cane.y + cane.h - 1317) < 1 && Math.abs(cane.w / cane.h - 1 / 3) < 0.001, 'a cane reaches the floor');
+  const cape = at('back', { w: 1.1, at: [0.5, 0.1], to: 'neck', ground: 'stretch' });
+  assert.ok(Math.abs(cape.w - 880) < 0.01 && Math.abs(cape.y + cape.h - 1317) < 1, 'a cape keeps its width and hangs to the floor');
+  const pack = at('back', { w: 0.8, at: [0.5, 0.5], to: 'back', above: true }, 100, 120);
+  assert.ok(pack.y + pack.h <= 1311.01);
+  assert.equal(at('back', { w: 0.3, at: [0.5, 0.1], to: 'back', front: true }).front, true);
+  // a tall figure with a small head: held things follow the body, worn things the head
+  const tall = { ...k, head: [512, 230], rx: 105 };
+  assert.ok(at('hand', { w: 0.4, at: [0.5, 0.9], to: 'hand' }, 100, 200, tall).w > 170);
+  assert.equal(at('head', { w: 1, at: [0.5, 1], to: 'head' }, 100, 100, tall).w, 210);
+});
+
+test('cutProp removes the hidden inside and closes the new edge with the line of the picture', async () => {
+  const src = await rawOf(await svgPng(200, 200, '<rect x="20" y="20" width="160" height="160" fill="#e05050" stroke="#301818" stroke-width="10"/><rect x="60" y="60" width="80" height="60" fill="#808488" stroke="#301818" stroke-width="10"/>', null));
+  const alpha = (r, x, y) => r.data[(y * r.w + x) * 4 + 3];
+  const dark = (r, x, y) => r.data[(y * r.w + x) * 4] < 90;
+  const inner = cutProp(src, [{ poly: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.7], [0.2, 0.7]], luma: [110, 160] }]);
+  assert.ok(alpha(inner, 100, 90) === 0 && alpha(inner, 60, 90) === 255 && dark(inner, 60, 90), 'only the grey inside goes, its line stays');
+  assert.equal(alpha(inner, 100, 150), 255);
+  const half = cutProp(src, [{ poly: [[-0.1, -0.1], [1.1, -0.1], [1.1, 0.75], [-0.1, 0.75]], close: true }]);
+  assert.equal(alpha(half, 100, 140), 0);
+  assert.ok(alpha(half, 100, 154) === 255 && dark(half, 100, 154), 'the cut edge has an outline');
+  assert.ok(!dark(half, 100, 166), 'and the colour below it');
+});
+
+test('a sheet with the same head on another body: the heads are laid over each other', async () => {
+  const head = '<circle cx="0" cy="0" r="50" fill="#c0c4c8" stroke="#301818" stroke-width="6"/><path d="M-34 -4 H34 L20 14 Q0 4 -20 14Z" fill="#301818"/>';
+  const figure = (hs, hx, hy, body) => svgPng(300, 400, `${body}<g transform="translate(${hx} ${hy}) scale(${hs})">${head}</g>`, null);
+  const base = await rawOf(await figure(0.8, 150, 60, '<rect x="100" y="90" width="100" height="290" fill="#c0c4c8" stroke="#301818" stroke-width="6"/>'));
+  const cell = await rawOf(await figure(1.2, 140, 80, '<rect x="80" y="130" width="120" height="200" fill="#c0c4c8" stroke="#301818" stroke-width="6"/>'));
+  const box = { left: 108, right: 192, top: 18, bottom: 100 };
+  const a = alignHead(cell, base, box);
+  assert.ok(Math.abs(a.sx - 0.8 / 1.2) < 0.02 && Math.abs(a.sy - 0.8 / 1.2) < 0.02, JSON.stringify(a));
+  assert.ok(Math.abs(a.tx + 140 * a.sx - 150) < 1.5 && Math.abs(a.ty + 80 * a.sy - 60) < 1.5, JSON.stringify(a));
+  assert.ok(a.error < 14);
+  const again = alignHead(cell, base, box, { from: { ...a, tx: a.tx + 3 } });
+  assert.ok(Math.abs(again.tx - a.tx) < 0.8, 'settles from a nearby answer');
+  const inside = headInside(base, box, 5);
+  assert.ok(inside[60 * 300 + 150] && !inside[60 * 300 + 109] && !inside[200 * 300 + 150], 'the face only: not the outline, not the body');
 });

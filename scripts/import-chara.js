@@ -29,6 +29,7 @@ import { limitSide, mainShape, sliceGrid } from '../server/assets/sheetSlice.js'
 import { CELLS as FACE_CELLS } from './gen-faces-guide.js';
 import { SHEETS as PROP_SHEETS } from './gen-props-guide.js';
 import {
+  alignHead,
   CANVAS,
   CHARA_RES,
   SHEET_RES,
@@ -41,8 +42,11 @@ import {
   familyFrom,
   familyOfTransform,
   figureStats,
+  headInside,
+  headOverlay,
   headSpan,
   headWidth,
+  headZone,
   keyBackdrop,
   measureAnchors,
   normalizeProp,
@@ -68,6 +72,8 @@ export const SHEET_TIMING = Object.freeze({
 });
 /** An expression edit that changed more than this outside the face box (pixels at the stored res, or share) is a swap. */
 export const SWAP_OUTSIDE = { px: 2500, share: 0.25 };
+/** Mean difference (0..255) up to which a sheet's head counts as the base's head (`alignHead`; the delivered armour: 10.6). */
+const HEAD_MATCH = 24;
 
 /** Hand-written corrections of measured values for single drawings (server/assets/chara-overrides.json), keyed by the source file's hash. */
 const OVERRIDES = JSON.parse(readFileSync(new URL('../server/assets/chara-overrides.json', import.meta.url), 'utf8'));
@@ -364,24 +370,47 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     }
     const mains = cells.map((c) => figureStats(mainShape(c)));
     const k = ref.height / mains[0].height / res;
-    const put = async (i) => cleanRim(await placeOnCanvas(cells[i], { k, ax: mains[i].cx - (ref.cx / res - CANVAS.cx) / k, ay: mains[i].feetY - (ref.feetY / res - CANVAS.feetY) / k }, { res }));
+    let put = async (i) => cleanRim(await placeOnCanvas(cells[i], { k, ax: mains[i].cx - (ref.cx / res - CANVAS.cx) / k, ay: mains[i].feetY - (ref.feetY / res - CANVAS.feetY) / k }, { res }));
     let first = await put(0);
     const d0 = registerEdit(first, base, { maxShift: 6 });
     first = shiftRaw(first, d0.dx, d0.dy);
-    if (differentDrawing(base, first, 0.09)) warnings.push('1번 칸의 몸이 기본 그림과 달라요 — 표정이 바뀔 때 어긋나 보일 수 있어요');
     const { headBox: hb, bbox: bb } = baseItem.meta;
-    const box = boxAt({ left: hb.left - 110, right: hb.right + 110, top: bb.y - 240, bottom: hb.bottom + (CANVAS.feetY - hb.bottom) * 0.45 }, res, base.w, base.h);
+    let headOnly = null;
+    if (differentDrawing(base, first, 0.09)) {
+      // the same head on a differently built body (Pochette's armour): lay the heads over each other and take only the face
+      const head = alignHead(cells[0], base, boxAt(hb, res, base.w, base.h));
+      if (head.error < HEAD_MATCH) {
+        headOnly = headInside(base, boxAt(hb, res, base.w, base.h), (baseItem.meta.lineWidth ?? 16) * res);
+        // every cell on its own: a redrawn head is a little bigger or smaller from cell to cell
+        const zone = headZone(base, boxAt(hb, res, base.w, base.h));
+        const headAt = async (i) => {
+          const t = i ? alignHead(cells[i], base, boxAt(hb, res, base.w, base.h), { from: { ...head, tx: head.tx + (mains[0].cx - mains[i].cx) * head.sx, ty: head.ty + (mains[0].feetY - mains[i].feetY) * head.sy } }) : head;
+          const w = Math.round(cells[i].w * t.sx);
+          const h = Math.round(cells[i].h * t.sy);
+          return cleanRim(blit(await resizeRaw(cells[i], w, h), base.w, base.h, Math.round(t.tx), Math.round(t.ty)));
+        };
+        first = await headAt(0);
+        put = async (i) => {
+          const raw = await headAt(i);
+          for (let p = 0; p < zone.length; p++) if (!zone[p]) first.data.copy(raw.data, p * 4, p * 4, p * 4 + 4); // the other body stays out
+          return raw;
+        };
+        notes.push(`몸 비율이 기본 그림과 달라서 머리를 맞춰 겹침 (머리 ×${head.sx.toFixed(2)}, 차이 ${head.error.toFixed(1)})`);
+      } else warnings.push('1번 칸의 몸이 기본 그림과 달라요 — 표정이 바뀔 때 어긋나 보일 수 있어요');
+    }
+    const box = boxAt({ left: hb.left - 110, right: hb.right + 110, top: bb.y - 240, bottom: headOnly ? hb.bottom : hb.bottom + (CANVAS.feetY - hb.bottom) * 0.45 }, res, base.w, base.h);
     for (let i = 1; i < FACE_CELLS.length; i++) {
       const [cell, label] = FACE_CELLS[i];
       const blink = cell === 'eyes-closed' || cell === 'mouth-open';
       const id = `${prefix}-${blink ? cell : `expr-${cell}`}`;
-      const o = extractOverlay(await put(i), first, { box, thr: 18, strong: 34, rim: Math.round(((baseItem.meta.lineWidth ?? 16) + 8) * res), grow: 5, strokes: Math.round(9000 * (res / CHARA_RES) ** 2), minArea: 10, maxShift: 6 });
+      const opts = { box, thr: 18, strong: 34, rim: Math.round(((baseItem.meta.lineWidth ?? 16) + 8) * res), grow: 5, strokes: Math.round((headOnly ? 1500 : 9000) * (res / CHARA_RES) ** 2), minArea: 10, maxShift: 6 };
+      const o = headOnly && !blink ? headOverlay(await put(i), first, headOnly, opts) : extractOverlay(await put(i), first, opts);
       const { inside, outside, erased } = o.changed;
       if (!inside) {
         warnings.push(`${i + 1}번 칸(${label})이 기본 얼굴과 똑같아요 — 건너뜀`);
         continue;
       }
-      const moved = outside > Math.max(SWAP_OUTSIDE.px * (res / CHARA_RES) ** 2, inside * SWAP_OUTSIDE.share) || erased > 700 * (res / CHARA_RES) ** 2;
+      const moved = !headOnly && (outside > Math.max(SWAP_OUTSIDE.px * (res / CHARA_RES) ** 2, inside * SWAP_OUTSIDE.share) || erased > 700 * (res / CHARA_RES) ** 2);
       if (moved && blink) {
         warnings.push(`${i + 1}번 칸(${label})은 몸도 움직여서 깜빡임·말하기에 쓸 수 없어요 — 건너뜀`);
         continue;
@@ -403,12 +432,14 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const derived = [];
     const before = written;
     const sheet = await readSheet(file, def.grid, 3072, notes, warnings);
+    const fix = overrides[createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 16)];
     for (const [i, cell] of def.cells.entries()) {
       const id = propAssetId(cell.id);
       const item = getItem(m, id);
       if (!item) throw new Error(`${id}: 매니페스트에 없는 소품이에요`);
-      const p = await normalizePropRaw(cleanRim(sheet.cells[i].raw), { slot: item.meta.slot });
-      const out = await studio.publish(id, p.buffer, { meta: { anchor: p.anchor, scale: p.scale }, from: `${name} (${i + 1}번 칸)` });
+      const own = fix?.props?.[cell.id] ?? {};
+      const p = await normalizePropRaw(cleanRim(sheet.cells[i].raw), { slot: item.meta.slot, cuts: own.cuts });
+      const out = await studio.publish(id, p.buffer, { meta: { anchor: p.anchor, scale: p.scale, wear: own.wear ?? null }, from: `${name} (${i + 1}번 칸)` });
       written += out.bytes ?? 0;
       derived.push({ id, note: `${item.label} ${p.width}×${p.height}` });
     }

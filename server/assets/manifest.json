@@ -16449,8 +16449,8 @@
         "file": "chara/ch/chiikawa/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:33:29.062Z",
-        "acceptedAt": "2026-12-25T02:33:29.062Z",
+        "generatedAt": "2026-12-25T02:46:17.609Z",
+        "acceptedAt": "2026-12-25T02:46:17.609Z",
         "source": "import",
         "width": 605,
         "height": 697,
@@ -16576,8 +16576,8 @@
         "file": "chara/ch/chiikawa/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:48.325Z",
-        "acceptedAt": "2026-12-25T02:38:48.325Z",
+        "generatedAt": "2026-12-25T02:46:27.953Z",
+        "acceptedAt": "2026-12-25T02:46:27.953Z",
         "source": "import",
         "width": 267,
         "height": 215,
@@ -16616,8 +16616,8 @@
         "file": "chara/ch/chiikawa/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:48.841Z",
-        "acceptedAt": "2026-12-25T02:38:48.841Z",
+        "generatedAt": "2026-12-25T02:46:28.297Z",
+        "acceptedAt": "2026-12-25T02:46:28.297Z",
         "source": "import",
         "width": 407,
         "height": 346,
@@ -16656,8 +16656,8 @@
         "file": "chara/ch/chiikawa/expr-joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:49.322Z",
-        "acceptedAt": "2026-12-25T02:38:49.322Z",
+        "generatedAt": "2026-12-25T02:46:28.635Z",
+        "acceptedAt": "2026-12-25T02:46:28.635Z",
         "source": "import",
         "width": 414,
         "height": 259,
@@ -16696,8 +16696,8 @@
         "file": "chara/ch/chiikawa/expr-cry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:49.759Z",
-        "acceptedAt": "2026-12-25T02:38:49.759Z",
+        "generatedAt": "2026-12-25T02:46:28.940Z",
+        "acceptedAt": "2026-12-25T02:46:28.940Z",
         "source": "import",
         "width": 498,
         "height": 313,
@@ -16736,8 +16736,8 @@
         "file": "chara/ch/chiikawa/expr-shock.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:50.194Z",
-        "acceptedAt": "2026-12-25T02:38:50.194Z",
+        "generatedAt": "2026-12-25T02:46:29.243Z",
+        "acceptedAt": "2026-12-25T02:46:29.243Z",
         "source": "import",
         "width": 447,
         "height": 275,
@@ -16905,8 +16905,8 @@
         "file": "chara/ch/hachiware/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:33:30.423Z",
-        "acceptedAt": "2026-12-25T02:33:30.423Z",
+        "generatedAt": "2026-12-25T02:46:18.982Z",
+        "acceptedAt": "2026-12-25T02:46:18.982Z",
         "source": "import",
         "width": 589,
         "height": 724,
@@ -17032,8 +17032,8 @@
         "file": "chara/ch/hachiware/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:53.588Z",
-        "acceptedAt": "2026-12-25T02:38:53.588Z",
+        "generatedAt": "2026-12-25T02:46:32.076Z",
+        "acceptedAt": "2026-12-25T02:46:32.076Z",
         "source": "import",
         "width": 435,
         "height": 238,
@@ -17072,8 +17072,8 @@
         "file": "chara/ch/hachiware/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:54.077Z",
-        "acceptedAt": "2026-12-25T02:38:54.077Z",
+        "generatedAt": "2026-12-25T02:46:32.529Z",
+        "acceptedAt": "2026-12-25T02:46:32.529Z",
         "source": "import",
         "width": 348,
         "height": 325,
@@ -17112,8 +17112,8 @@
         "file": "chara/ch/hachiware/expr-joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:54.555Z",
-        "acceptedAt": "2026-12-25T02:38:54.555Z",
+        "generatedAt": "2026-12-25T02:46:32.921Z",
+        "acceptedAt": "2026-12-25T02:46:32.921Z",
         "source": "import",
         "width": 434,
         "height": 243,
@@ -17152,8 +17152,8 @@
         "file": "chara/ch/hachiware/expr-cry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:54.963Z",
-        "acceptedAt": "2026-12-25T02:38:54.963Z",
+        "generatedAt": "2026-12-25T02:46:33.326Z",
+        "acceptedAt": "2026-12-25T02:46:33.326Z",
         "source": "import",
         "width": 441,
         "height": 274,
@@ -17192,8 +17192,8 @@
         "file": "chara/ch/hachiware/expr-shock.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:55.439Z",
-        "acceptedAt": "2026-12-25T02:38:55.439Z",
+        "generatedAt": "2026-12-25T02:46:33.739Z",
+        "acceptedAt": "2026-12-25T02:46:33.739Z",
         "source": "import",
         "width": 440,
         "height": 576,
@@ -17361,8 +17361,8 @@
         "file": "chara/ch/usagi/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:33:39.240Z",
-        "acceptedAt": "2026-12-25T02:33:39.240Z",
+        "generatedAt": "2026-12-25T02:46:26.203Z",
+        "acceptedAt": "2026-12-25T02:46:26.203Z",
         "source": "import",
         "width": 571,
         "height": 864,
@@ -17488,8 +17488,8 @@
         "file": "chara/ch/usagi/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:10.511Z",
-        "acceptedAt": "2026-12-25T02:39:10.511Z",
+        "generatedAt": "2026-12-25T02:47:01.260Z",
+        "acceptedAt": "2026-12-25T02:47:01.260Z",
         "source": "import",
         "width": 413,
         "height": 390,
@@ -17528,8 +17528,8 @@
         "file": "chara/ch/usagi/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:11.002Z",
-        "acceptedAt": "2026-12-25T02:39:11.002Z",
+        "generatedAt": "2026-12-25T02:47:01.690Z",
+        "acceptedAt": "2026-12-25T02:47:01.690Z",
         "source": "import",
         "width": 380,
         "height": 279,
@@ -17568,8 +17568,8 @@
         "file": "chara/ch/usagi/expr-joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:11.514Z",
-        "acceptedAt": "2026-12-25T02:39:11.514Z",
+        "generatedAt": "2026-12-25T02:47:02.103Z",
+        "acceptedAt": "2026-12-25T02:47:02.103Z",
         "source": "import",
         "width": 409,
         "height": 363,
@@ -17608,8 +17608,8 @@
         "file": "chara/ch/usagi/expr-cry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:12.030Z",
-        "acceptedAt": "2026-12-25T02:39:12.030Z",
+        "generatedAt": "2026-12-25T02:47:02.550Z",
+        "acceptedAt": "2026-12-25T02:47:02.550Z",
         "source": "import",
         "width": 432,
         "height": 396,
@@ -17648,8 +17648,8 @@
         "file": "chara/ch/usagi/expr-shock.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:12.535Z",
-        "acceptedAt": "2026-12-25T02:39:12.535Z",
+        "generatedAt": "2026-12-25T02:47:02.982Z",
+        "acceptedAt": "2026-12-25T02:47:02.982Z",
         "source": "import",
         "width": 402,
         "height": 463,
@@ -17817,8 +17817,8 @@
         "file": "chara/ch/momonga/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:37:51.051Z",
-        "acceptedAt": "2026-12-25T02:37:51.051Z",
+        "generatedAt": "2026-12-25T02:46:21.513Z",
+        "acceptedAt": "2026-12-25T02:46:21.513Z",
         "source": "import",
         "width": 635,
         "height": 596,
@@ -17900,8 +17900,8 @@
         "file": "chara/ch/momonga/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:04.365Z",
-        "acceptedAt": "2026-12-25T02:39:04.365Z",
+        "generatedAt": "2026-12-25T02:46:41.208Z",
+        "acceptedAt": "2026-12-25T02:46:41.208Z",
         "source": "import",
         "width": 367,
         "height": 320,
@@ -17940,8 +17940,8 @@
         "file": "chara/ch/momonga/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:04.780Z",
-        "acceptedAt": "2026-12-25T02:39:04.780Z",
+        "generatedAt": "2026-12-25T02:46:41.593Z",
+        "acceptedAt": "2026-12-25T02:46:41.593Z",
         "source": "import",
         "width": 391,
         "height": 484,
@@ -17980,8 +17980,8 @@
         "file": "chara/ch/momonga/expr-joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:05.384Z",
-        "acceptedAt": "2026-12-25T02:39:05.384Z",
+        "generatedAt": "2026-12-25T02:46:42.027Z",
+        "acceptedAt": "2026-12-25T02:46:42.027Z",
         "source": "import",
         "width": 553,
         "height": 508,
@@ -18020,8 +18020,8 @@
         "file": "chara/ch/momonga/expr-cry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:05.952Z",
-        "acceptedAt": "2026-12-25T02:39:05.952Z",
+        "generatedAt": "2026-12-25T02:46:42.469Z",
+        "acceptedAt": "2026-12-25T02:46:42.469Z",
         "source": "import",
         "width": 559,
         "height": 526,
@@ -18060,8 +18060,8 @@
         "file": "chara/ch/momonga/expr-shock.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:06.518Z",
-        "acceptedAt": "2026-12-25T02:39:06.518Z",
+        "generatedAt": "2026-12-25T02:46:42.894Z",
+        "acceptedAt": "2026-12-25T02:46:42.894Z",
         "source": "import",
         "width": 559,
         "height": 527,
@@ -18184,8 +18184,8 @@
         "file": "chara/ch/kurimanju/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:33:31.931Z",
-        "acceptedAt": "2026-12-25T02:33:31.931Z",
+        "generatedAt": "2026-12-25T02:46:20.337Z",
+        "acceptedAt": "2026-12-25T02:46:20.337Z",
         "source": "import",
         "width": 568,
         "height": 672,
@@ -18267,8 +18267,8 @@
         "file": "chara/ch/kurimanju/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:58.925Z",
-        "acceptedAt": "2026-12-25T02:38:58.925Z",
+        "generatedAt": "2026-12-25T02:46:36.796Z",
+        "acceptedAt": "2026-12-25T02:46:36.796Z",
         "source": "import",
         "width": 425,
         "height": 148,
@@ -18307,8 +18307,8 @@
         "file": "chara/ch/kurimanju/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:59.364Z",
-        "acceptedAt": "2026-12-25T02:38:59.364Z",
+        "generatedAt": "2026-12-25T02:46:37.171Z",
+        "acceptedAt": "2026-12-25T02:46:37.171Z",
         "source": "import",
         "width": 405,
         "height": 374,
@@ -18347,8 +18347,8 @@
         "file": "chara/ch/kurimanju/expr-joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:59.722Z",
-        "acceptedAt": "2026-12-25T02:38:59.722Z",
+        "generatedAt": "2026-12-25T02:46:37.574Z",
+        "acceptedAt": "2026-12-25T02:46:37.574Z",
         "source": "import",
         "width": 428,
         "height": 217,
@@ -18387,8 +18387,8 @@
         "file": "chara/ch/kurimanju/expr-cry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:00.145Z",
-        "acceptedAt": "2026-12-25T02:39:00.145Z",
+        "generatedAt": "2026-12-25T02:46:37.944Z",
+        "acceptedAt": "2026-12-25T02:46:37.944Z",
         "source": "import",
         "width": 419,
         "height": 230,
@@ -18427,8 +18427,8 @@
         "file": "chara/ch/kurimanju/expr-shock.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:00.694Z",
-        "acceptedAt": "2026-12-25T02:39:00.694Z",
+        "generatedAt": "2026-12-25T02:46:38.305Z",
+        "acceptedAt": "2026-12-25T02:46:38.305Z",
         "source": "import",
         "width": 427,
         "height": 287,
@@ -18551,8 +18551,8 @@
         "file": "chara/ch/rakko/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:37:52.783Z",
-        "acceptedAt": "2026-12-25T02:37:52.783Z",
+        "generatedAt": "2026-12-25T02:46:23.743Z",
+        "acceptedAt": "2026-12-25T02:46:23.743Z",
         "source": "import",
         "width": 636,
         "height": 679,
@@ -18634,8 +18634,8 @@
         "file": "chara/ch/rakko/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:03.382Z",
-        "acceptedAt": "2026-12-25T02:40:03.382Z",
+        "generatedAt": "2026-12-25T02:46:51.045Z",
+        "acceptedAt": "2026-12-25T02:46:51.045Z",
         "source": "import",
         "width": 426,
         "height": 426,
@@ -18674,8 +18674,8 @@
         "file": "chara/ch/rakko/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:03.808Z",
-        "acceptedAt": "2026-12-25T02:40:03.808Z",
+        "generatedAt": "2026-12-25T02:46:51.457Z",
+        "acceptedAt": "2026-12-25T02:46:51.457Z",
         "source": "import",
         "width": 394,
         "height": 426,
@@ -18714,8 +18714,8 @@
         "file": "chara/ch/rakko/expr-joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:04.199Z",
-        "acceptedAt": "2026-12-25T02:40:04.199Z",
+        "generatedAt": "2026-12-25T02:46:51.924Z",
+        "acceptedAt": "2026-12-25T02:46:51.924Z",
         "source": "import",
         "width": 484,
         "height": 561,
@@ -18754,8 +18754,8 @@
         "file": "chara/ch/rakko/expr-cry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:04.560Z",
-        "acceptedAt": "2026-12-25T02:40:04.560Z",
+        "generatedAt": "2026-12-25T02:46:52.384Z",
+        "acceptedAt": "2026-12-25T02:46:52.384Z",
         "source": "import",
         "width": 504,
         "height": 577,
@@ -18794,8 +18794,8 @@
         "file": "chara/ch/rakko/expr-shock.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:04.948Z",
-        "acceptedAt": "2026-12-25T02:40:04.948Z",
+        "generatedAt": "2026-12-25T02:46:52.814Z",
+        "acceptedAt": "2026-12-25T02:46:52.814Z",
         "source": "import",
         "width": 502,
         "height": 590,
@@ -18918,8 +18918,8 @@
         "file": "chara/ch/shisa/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:33:37.656Z",
-        "acceptedAt": "2026-12-25T02:33:37.656Z",
+        "generatedAt": "2026-12-25T02:46:24.986Z",
+        "acceptedAt": "2026-12-25T02:46:24.986Z",
         "source": "import",
         "width": 723,
         "height": 704,
@@ -19001,8 +19001,8 @@
         "file": "chara/ch/shisa/eyes-closed.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:01.553Z",
-        "acceptedAt": "2026-12-25T02:41:01.553Z",
+        "generatedAt": "2026-12-25T02:46:56.063Z",
+        "acceptedAt": "2026-12-25T02:46:56.063Z",
         "source": "import",
         "width": 638,
         "height": 464,
@@ -19041,8 +19041,8 @@
         "file": "chara/ch/shisa/mouth-open.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:01.945Z",
-        "acceptedAt": "2026-12-25T02:41:01.945Z",
+        "generatedAt": "2026-12-25T02:46:56.532Z",
+        "acceptedAt": "2026-12-25T02:46:56.532Z",
         "source": "import",
         "width": 618,
         "height": 390,
@@ -19081,8 +19081,8 @@
         "file": "chara/ch/shisa/expr-joy.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:02.406Z",
-        "acceptedAt": "2026-12-25T02:41:02.406Z",
+        "generatedAt": "2026-12-25T02:46:56.991Z",
+        "acceptedAt": "2026-12-25T02:46:56.991Z",
         "source": "import",
         "width": 655,
         "height": 466,
@@ -19121,8 +19121,8 @@
         "file": "chara/ch/shisa/expr-cry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:02.842Z",
-        "acceptedAt": "2026-12-25T02:41:02.842Z",
+        "generatedAt": "2026-12-25T02:46:57.442Z",
+        "acceptedAt": "2026-12-25T02:46:57.442Z",
         "source": "import",
         "width": 655,
         "height": 479,
@@ -19161,8 +19161,8 @@
         "file": "chara/ch/shisa/expr-shock.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:03.245Z",
-        "acceptedAt": "2026-12-25T02:41:03.245Z",
+        "generatedAt": "2026-12-25T02:46:57.906Z",
+        "acceptedAt": "2026-12-25T02:46:57.906Z",
         "source": "import",
         "width": 639,
         "height": 531,
@@ -19260,7 +19260,7 @@
           513.3,
           417.3
         ],
-        "line": "#381b20",
+        "line": "#36191e",
         "headBox": {
           "left": 405.9,
           "right": 617.4,
@@ -19285,8 +19285,8 @@
         "file": "chara/ch/pochette/base.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:33:34.624Z",
-        "acceptedAt": "2026-12-25T02:33:34.624Z",
+        "generatedAt": "2026-12-25T02:46:22.573Z",
+        "acceptedAt": "2026-12-25T02:46:22.573Z",
         "source": "import",
         "width": 316,
         "height": 818,
@@ -19351,10 +19351,29 @@
       ],
       "output": "chara/ch/pochette/eyes-closed.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "eyes-closed"
+        "part": "eyes-closed",
+        "res": 0.75,
+        "rect": [
+          404,
+          261.3,
+          213.3,
+          160
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/eyes-closed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:45.760Z",
+        "acceptedAt": "2026-12-25T02:46:45.760Z",
+        "source": "import",
+        "width": 160,
+        "height": 120,
+        "from": "ch-pochette-faces.png (2번 칸)"
       }
     },
     {
@@ -19372,10 +19391,29 @@
       ],
       "output": "chara/ch/pochette/mouth-open.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "mouth-open"
+        "part": "mouth-open",
+        "res": 0.75,
+        "rect": [
+          412,
+          238.7,
+          194.7,
+          249.3
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/mouth-open.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:46.138Z",
+        "acceptedAt": "2026-12-25T02:46:46.138Z",
+        "source": "import",
+        "width": 146,
+        "height": 187,
+        "from": "ch-pochette-faces.png (3번 칸)"
       }
     },
     {
@@ -19393,10 +19431,29 @@
       ],
       "output": "chara/ch/pochette/expr-joy.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "expr-joy"
+        "part": "expr-joy",
+        "res": 0.75,
+        "rect": [
+          408,
+          232,
+          206.7,
+          248
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/expr-joy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:46.598Z",
+        "acceptedAt": "2026-12-25T02:46:46.598Z",
+        "source": "import",
+        "width": 155,
+        "height": 186,
+        "from": "ch-pochette-faces.png (4번 칸)"
       }
     },
     {
@@ -19414,10 +19471,29 @@
       ],
       "output": "chara/ch/pochette/expr-cry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "expr-cry"
+        "part": "expr-cry",
+        "res": 0.75,
+        "rect": [
+          408,
+          232,
+          206.7,
+          248
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/expr-cry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:47.133Z",
+        "acceptedAt": "2026-12-25T02:46:47.133Z",
+        "source": "import",
+        "width": 155,
+        "height": 186,
+        "from": "ch-pochette-faces.png (5번 칸)"
       }
     },
     {
@@ -19435,10 +19511,29 @@
       ],
       "output": "chara/ch/pochette/expr-shock.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "expr-shock"
+        "part": "expr-shock",
+        "res": 0.75,
+        "rect": [
+          361.3,
+          204,
+          253.3,
+          276
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/expr-shock.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:47.595Z",
+        "acceptedAt": "2026-12-25T02:46:47.595Z",
+        "source": "import",
+        "width": 190,
+        "height": 207,
+        "from": "ch-pochette-faces.png (6번 칸)"
       }
     },
     {
@@ -19928,10 +20023,27 @@
       "refs": [],
       "output": "chara/props/ribbon.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "ribbon",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          280.6
+        ],
+        "scale": 0.9141,
+        "wear": null
+      },
+      "accepted": {
+        "file": "chara/props/ribbon.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:01.381Z",
+        "acceptedAt": "2026-12-25T02:51:01.381Z",
+        "source": "import",
+        "width": 384,
+        "height": 334,
+        "from": "props-1.png (1번 칸)"
       }
     },
     {
@@ -19943,10 +20055,36 @@
       "refs": [],
       "output": "chara/props/flower-pin.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "flower_pin",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          231.8
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.27,
+          "at": [
+            0.38,
+            0.5
+          ],
+          "to": "head",
+          "dx": 0.23,
+          "dy": 0.1
+        }
+      },
+      "accepted": {
+        "file": "chara/props/flower-pin.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:01.530Z",
+        "acceptedAt": "2026-12-25T02:51:01.530Z",
+        "source": "import",
+        "width": 384,
+        "height": 276,
+        "from": "props-1.png (2번 칸)"
       }
     },
     {
@@ -19958,10 +20096,27 @@
       "refs": [],
       "output": "chara/props/beanie.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "beanie",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          186.5,
+          322.6
+        ],
+        "scale": 0.941,
+        "wear": null
+      },
+      "accepted": {
+        "file": "chara/props/beanie.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:01.700Z",
+        "acceptedAt": "2026-12-25T02:51:01.700Z",
+        "source": "import",
+        "width": 373,
+        "height": 384,
+        "from": "props-1.png (3번 칸)"
       }
     },
     {
@@ -19973,10 +20128,27 @@
       "refs": [],
       "output": "chara/props/straw-hat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "straw_hat",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          190.7
+        ],
+        "scale": 0.9141,
+        "wear": null
+      },
+      "accepted": {
+        "file": "chara/props/straw-hat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:01.848Z",
+        "acceptedAt": "2026-12-25T02:51:01.848Z",
+        "source": "import",
+        "width": 384,
+        "height": 227,
+        "from": "props-1.png (4번 칸)"
       }
     },
     {
@@ -19988,10 +20160,27 @@
       "refs": [],
       "output": "chara/props/crown.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "crown",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          260.4
+        ],
+        "scale": 0.9141,
+        "wear": null
+      },
+      "accepted": {
+        "file": "chara/props/crown.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:01.977Z",
+        "acceptedAt": "2026-12-25T02:51:01.977Z",
+        "source": "import",
+        "width": 384,
+        "height": 310,
+        "from": "props-1.png (5번 칸)"
       }
     },
     {
@@ -20003,10 +20192,35 @@
       "refs": [],
       "output": "chara/props/headband.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "headband",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          218.4
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.76,
+          "at": [
+            0.5,
+            0.62
+          ],
+          "to": "head",
+          "dy": 0.035
+        }
+      },
+      "accepted": {
+        "file": "chara/props/headband.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:02.173Z",
+        "acceptedAt": "2026-12-25T02:51:02.173Z",
+        "source": "import",
+        "width": 384,
+        "height": 260,
+        "from": "props-1.png (6번 칸)"
       }
     },
     {
@@ -20018,10 +20232,27 @@
       "refs": [],
       "output": "chara/props/beret.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "beret",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          239.4
+        ],
+        "scale": 0.9141,
+        "wear": null
+      },
+      "accepted": {
+        "file": "chara/props/beret.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:02.309Z",
+        "acceptedAt": "2026-12-25T02:51:02.309Z",
+        "source": "import",
+        "width": 384,
+        "height": 285,
+        "from": "props-1.png (7번 칸)"
       }
     },
     {
@@ -20033,10 +20264,27 @@
       "refs": [],
       "output": "chara/props/party-hat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "party_hat",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          132,
+          322.6
+        ],
+        "scale": 1.3295,
+        "wear": null
+      },
+      "accepted": {
+        "file": "chara/props/party-hat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:02.438Z",
+        "acceptedAt": "2026-12-25T02:51:02.438Z",
+        "source": "import",
+        "width": 264,
+        "height": 384,
+        "from": "props-1.png (8번 칸)"
       }
     },
     {
@@ -20048,10 +20296,27 @@
       "refs": [],
       "output": "chara/props/flower-crown.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "flower_crown",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          171.4
+        ],
+        "scale": 0.9141,
+        "wear": null
+      },
+      "accepted": {
+        "file": "chara/props/flower-crown.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:02.558Z",
+        "acceptedAt": "2026-12-25T02:51:02.558Z",
+        "source": "import",
+        "width": 384,
+        "height": 204,
+        "from": "props-1.png (9번 칸)"
       }
     },
     {
@@ -20063,10 +20328,37 @@
       "refs": [],
       "output": "chara/props/round-glasses.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "round_glasses",
-        "slot": "face"
+        "slot": "face",
+        "anchor": [
+          192,
+          80
+        ],
+        "scale": 0.7734,
+        "wear": {
+          "eyes": [
+            0.246,
+            0.754
+          ],
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "eyes"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/round-glasses.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:04.332Z",
+        "acceptedAt": "2026-12-25T02:51:04.332Z",
+        "source": "import",
+        "width": 384,
+        "height": 160,
+        "from": "props-2.png (3번 칸)"
       }
     },
     {
@@ -20078,10 +20370,37 @@
       "refs": [],
       "output": "chara/props/sunglasses.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "sunglasses",
-        "slot": "face"
+        "slot": "face",
+        "anchor": [
+          192,
+          67.5
+        ],
+        "scale": 0.7734,
+        "wear": {
+          "eyes": [
+            0.245,
+            0.755
+          ],
+          "at": [
+            0.5,
+            0.46
+          ],
+          "to": "eyes"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/sunglasses.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:04.503Z",
+        "acceptedAt": "2026-12-25T02:51:04.503Z",
+        "source": "import",
+        "width": 384,
+        "height": 135,
+        "from": "props-2.png (4번 칸)"
       }
     },
     {
@@ -20093,10 +20412,37 @@
       "refs": [],
       "output": "chara/props/star-glasses.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "star_glasses",
-        "slot": "face"
+        "slot": "face",
+        "anchor": [
+          192,
+          90
+        ],
+        "scale": 0.7734,
+        "wear": {
+          "eyes": [
+            0.237,
+            0.763
+          ],
+          "at": [
+            0.5,
+            0.52
+          ],
+          "to": "eyes"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/star-glasses.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:04.657Z",
+        "acceptedAt": "2026-12-25T02:51:04.657Z",
+        "source": "import",
+        "width": 384,
+        "height": 180,
+        "from": "props-2.png (5번 칸)"
       }
     },
     {
@@ -20108,10 +20454,35 @@
       "refs": [],
       "output": "chara/props/mask.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "mask",
-        "slot": "face"
+        "slot": "face",
+        "anchor": [
+          192,
+          90
+        ],
+        "scale": 0.7734,
+        "wear": {
+          "w": 0.74,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "eyes",
+          "dy": 0.17
+        }
+      },
+      "accepted": {
+        "file": "chara/props/mask.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:04.789Z",
+        "acceptedAt": "2026-12-25T02:51:04.789Z",
+        "source": "import",
+        "width": 384,
+        "height": 180,
+        "from": "props-2.png (6번 칸)"
       }
     },
     {
@@ -20123,10 +20494,35 @@
       "refs": [],
       "output": "chara/props/heart-sticker.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "heart_sticker",
-        "slot": "face"
+        "slot": "face",
+        "anchor": [
+          192,
+          59
+        ],
+        "scale": 0.7734,
+        "wear": {
+          "w": 0.8,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "eyes",
+          "dy": 0.095
+        }
+      },
+      "accepted": {
+        "file": "chara/props/heart-sticker.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:04.881Z",
+        "acceptedAt": "2026-12-25T02:51:04.881Z",
+        "source": "import",
+        "width": 384,
+        "height": 118,
+        "from": "props-2.png (7번 칸)"
       }
     },
     {
@@ -20138,10 +20534,35 @@
       "refs": [],
       "output": "chara/props/bow-tie.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "bow_tie",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          192,
+          49.8
+        ],
+        "scale": 0.5859,
+        "wear": {
+          "w": 0.34,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "neck",
+          "dy": 0
+        }
+      },
+      "accepted": {
+        "file": "chara/props/bow-tie.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:05.028Z",
+        "acceptedAt": "2026-12-25T02:51:05.028Z",
+        "source": "import",
+        "width": 384,
+        "height": 199,
+        "from": "props-2.png (8번 칸)"
       }
     },
     {
@@ -20153,10 +20574,35 @@
       "refs": [],
       "output": "chara/props/scarf.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "scarf",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          192,
+          85.5
+        ],
+        "scale": 0.5859,
+        "wear": {
+          "w": 0.76,
+          "at": [
+            0.5,
+            0.3
+          ],
+          "to": "neck",
+          "dy": 0.02
+        }
+      },
+      "accepted": {
+        "file": "chara/props/scarf.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:32.128Z",
+        "acceptedAt": "2026-12-25T02:54:32.128Z",
+        "source": "import",
+        "width": 384,
+        "height": 342,
+        "from": "props-4.png (1번 칸)"
       }
     },
     {
@@ -20168,10 +20614,35 @@
       "refs": [],
       "output": "chara/props/bell-collar.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "bell_collar",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          192,
+          46.8
+        ],
+        "scale": 0.5859,
+        "wear": {
+          "w": 0.66,
+          "at": [
+            0.5,
+            0.3
+          ],
+          "to": "neck",
+          "dy": 0
+        }
+      },
+      "accepted": {
+        "file": "chara/props/bell-collar.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:05.179Z",
+        "acceptedAt": "2026-12-25T02:51:05.179Z",
+        "source": "import",
+        "width": 384,
+        "height": 187,
+        "from": "props-2.png (9번 칸)"
       }
     },
     {
@@ -20183,10 +20654,35 @@
       "refs": [],
       "output": "chara/props/bandana.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "bandana",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          192,
+          63
+        ],
+        "scale": 0.5859,
+        "wear": {
+          "w": 0.8,
+          "at": [
+            0.5,
+            0.32
+          ],
+          "to": "neck",
+          "dy": 0.015
+        }
+      },
+      "accepted": {
+        "file": "chara/props/bandana.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:32.393Z",
+        "acceptedAt": "2026-12-25T02:54:32.393Z",
+        "source": "import",
+        "width": 384,
+        "height": 252,
+        "from": "props-4.png (2번 칸)"
       }
     },
     {
@@ -20198,10 +20694,35 @@
       "refs": [],
       "output": "chara/props/necklace.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "necklace",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          192,
+          60.3
+        ],
+        "scale": 0.5859,
+        "wear": {
+          "w": 0.52,
+          "at": [
+            0.5,
+            0.35
+          ],
+          "to": "neck",
+          "dy": 0
+        }
+      },
+      "accepted": {
+        "file": "chara/props/necklace.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:32.540Z",
+        "acceptedAt": "2026-12-25T02:54:32.540Z",
+        "source": "import",
+        "width": 384,
+        "height": 241,
+        "from": "props-4.png (3번 칸)"
       }
     },
     {
@@ -20213,10 +20734,35 @@
       "refs": [],
       "output": "chara/props/balloon.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "balloon",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          97,
+          238.1
+        ],
+        "scale": 0.8351,
+        "wear": {
+          "w": 0.4,
+          "at": [
+            0.52,
+            0.97
+          ],
+          "to": "hand",
+          "rot": 12
+        }
+      },
+      "accepted": {
+        "file": "chara/props/balloon.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:06.627Z",
+        "acceptedAt": "2026-12-25T02:51:06.627Z",
+        "source": "import",
+        "width": 194,
+        "height": 384,
+        "from": "props-3.png (1번 칸)"
       }
     },
     {
@@ -20228,10 +20774,35 @@
       "refs": [],
       "output": "chara/props/flower.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "flower",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          109,
+          238.1
+        ],
+        "scale": 0.7431,
+        "wear": {
+          "w": 0.29,
+          "at": [
+            0.52,
+            0.9
+          ],
+          "to": "hand",
+          "rot": 20
+        }
+      },
+      "accepted": {
+        "file": "chara/props/flower.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:06.813Z",
+        "acceptedAt": "2026-12-25T02:51:06.813Z",
+        "source": "import",
+        "width": 218,
+        "height": 384,
+        "from": "props-3.png (2번 칸)"
       }
     },
     {
@@ -20243,10 +20814,35 @@
       "refs": [],
       "output": "chara/props/lollipop.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "lollipop",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          113.5,
+          238.1
+        ],
+        "scale": 0.7137,
+        "wear": {
+          "w": 0.3,
+          "at": [
+            0.5,
+            0.86
+          ],
+          "to": "hand",
+          "rot": 18
+        }
+      },
+      "accepted": {
+        "file": "chara/props/lollipop.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:06.979Z",
+        "acceptedAt": "2026-12-25T02:51:06.979Z",
+        "source": "import",
+        "width": 227,
+        "height": 384,
+        "from": "props-3.png (3번 칸)"
       }
     },
     {
@@ -20258,10 +20854,35 @@
       "refs": [],
       "output": "chara/props/wand.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "wand",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          99,
+          238.1
+        ],
+        "scale": 0.8182,
+        "wear": {
+          "w": 0.27,
+          "at": [
+            0.5,
+            0.86
+          ],
+          "to": "hand",
+          "rot": 20
+        }
+      },
+      "accepted": {
+        "file": "chara/props/wand.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:07.120Z",
+        "acceptedAt": "2026-12-25T02:51:07.120Z",
+        "source": "import",
+        "width": 198,
+        "height": 384,
+        "from": "props-3.png (4번 칸)"
       }
     },
     {
@@ -20273,10 +20894,34 @@
       "refs": [],
       "output": "chara/props/fishing-rod.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "fishing_rod",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          106.5,
+          238.1
+        ],
+        "scale": 0.7606,
+        "wear": {
+          "w": 0.46,
+          "at": [
+            0.12,
+            0.9
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/fishing-rod.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:07.248Z",
+        "acceptedAt": "2026-12-25T02:51:07.248Z",
+        "source": "import",
+        "width": 213,
+        "height": 384,
+        "from": "props-3.png (5번 칸)"
       }
     },
     {
@@ -20288,10 +20933,34 @@
       "refs": [],
       "output": "chara/props/book.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "book",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          192,
+          182.9
+        ],
+        "scale": 0.4219,
+        "wear": {
+          "w": 0.36,
+          "at": [
+            0.22,
+            0.6
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/book.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:32.758Z",
+        "acceptedAt": "2026-12-25T02:54:32.758Z",
+        "source": "import",
+        "width": 384,
+        "height": 295,
+        "from": "props-4.png (4번 칸)"
       }
     },
     {
@@ -20303,10 +20972,35 @@
       "refs": [],
       "output": "chara/props/umbrella.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "umbrella",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          169.5,
+          238.1
+        ],
+        "scale": 0.4779,
+        "wear": {
+          "w": 0.6,
+          "at": [
+            0.47,
+            0.86
+          ],
+          "to": "hand",
+          "rot": 14
+        }
+      },
+      "accepted": {
+        "file": "chara/props/umbrella.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:07.393Z",
+        "acceptedAt": "2026-12-25T02:51:07.393Z",
+        "source": "import",
+        "width": 339,
+        "height": 384,
+        "from": "props-3.png (6번 칸)"
       }
     },
     {
@@ -20318,10 +21012,37 @@
       "refs": [],
       "output": "chara/props/backpack.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "backpack",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          157.5,
+          172.8
+        ],
+        "scale": 1.0286,
+        "wear": {
+          "w": 0.56,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "back",
+          "dx": 0.3,
+          "dy": -0.2,
+          "rot": 10
+        }
+      },
+      "accepted": {
+        "file": "chara/props/backpack.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:32.933Z",
+        "acceptedAt": "2026-12-25T02:54:32.933Z",
+        "source": "import",
+        "width": 315,
+        "height": 384,
+        "from": "props-4.png (5번 칸)"
       }
     },
     {
@@ -20333,10 +21054,36 @@
       "refs": [],
       "output": "chara/props/cape.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "cape",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          192,
+          139.1
+        ],
+        "scale": 0.8438,
+        "wear": {
+          "w": 1.12,
+          "at": [
+            0.5,
+            0.14
+          ],
+          "to": "neck",
+          "dy": -0.03,
+          "ground": "stretch"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/cape.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:33.107Z",
+        "acceptedAt": "2026-12-25T02:54:33.107Z",
+        "source": "import",
+        "width": 384,
+        "height": 309,
+        "from": "props-4.png (6번 칸)"
       }
     },
     {
@@ -20348,10 +21095,35 @@
       "refs": [],
       "output": "chara/props/wings.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "wings",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          192,
+          82.8
+        ],
+        "scale": 0.8438,
+        "wear": {
+          "w": 1.36,
+          "at": [
+            0.5,
+            0.62
+          ],
+          "to": "neck",
+          "dy": 0.1
+        }
+      },
+      "accepted": {
+        "file": "chara/props/wings.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:33.250Z",
+        "acceptedAt": "2026-12-25T02:54:33.250Z",
+        "source": "import",
+        "width": 384,
+        "height": 184,
+        "from": "props-4.png (7번 칸)"
       }
     },
     {
@@ -20363,10 +21135,36 @@
       "refs": [],
       "output": "chara/props/teddy-bag.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "teddy_bag",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          192,
+          162.9
+        ],
+        "scale": 0.8438,
+        "wear": {
+          "w": 0.3,
+          "at": [
+            0.5,
+            0.06
+          ],
+          "to": "hand",
+          "front": true,
+          "dy": -0.01
+        }
+      },
+      "accepted": {
+        "file": "chara/props/teddy-bag.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:33.439Z",
+        "acceptedAt": "2026-12-25T02:54:33.439Z",
+        "source": "import",
+        "width": 384,
+        "height": 362,
+        "from": "props-4.png (8번 칸)"
       }
     },
     {
@@ -20378,10 +21176,35 @@
       "refs": [],
       "output": "chara/props/bonnet.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "bonnet",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          176,
+          322.6
+        ],
+        "scale": 0.9972,
+        "wear": {
+          "w": 1.3,
+          "at": [
+            0.5,
+            0.47
+          ],
+          "to": "eyes",
+          "dy": -0.04
+        }
+      },
+      "accepted": {
+        "file": "chara/props/bonnet.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:15.355Z",
+        "acceptedAt": "2026-12-25T02:54:15.355Z",
+        "source": "import",
+        "width": 352,
+        "height": 384,
+        "from": "props-5.png (1번 칸)"
       }
     },
     {
@@ -20408,10 +21231,35 @@
       "refs": [],
       "output": "chara/props/yellow-hat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "yellow_hat",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          207.5
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.86,
+          "at": [
+            0.5,
+            0.9
+          ],
+          "to": "head",
+          "dy": 0.13
+        }
+      },
+      "accepted": {
+        "file": "chara/props/yellow-hat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:15.652Z",
+        "acceptedAt": "2026-12-25T02:54:15.652Z",
+        "source": "import",
+        "width": 384,
+        "height": 247,
+        "from": "props-5.png (2번 칸)"
       }
     },
     {
@@ -20438,10 +21286,35 @@
       "refs": [],
       "output": "chara/props/school-cap.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "school_cap",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          212.5
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.74,
+          "at": [
+            0.5,
+            0.9
+          ],
+          "to": "head",
+          "dy": 0.13
+        }
+      },
+      "accepted": {
+        "file": "chara/props/school-cap.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:15.814Z",
+        "acceptedAt": "2026-12-25T02:54:15.814Z",
+        "source": "import",
+        "width": 384,
+        "height": 253,
+        "from": "props-5.png (3번 칸)"
       }
     },
     {
@@ -20453,10 +21326,35 @@
       "refs": [],
       "output": "chara/props/knit-cap.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "knit_cap",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          135.5,
+          322.6
+        ],
+        "scale": 1.2952,
+        "wear": {
+          "w": 0.98,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "eyes",
+          "dy": -0.16
+        }
+      },
+      "accepted": {
+        "file": "chara/props/knit-cap.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:15.976Z",
+        "acceptedAt": "2026-12-25T02:54:15.976Z",
+        "source": "import",
+        "width": 271,
+        "height": 384,
+        "from": "props-5.png (4번 칸)"
       }
     },
     {
@@ -20468,10 +21366,36 @@
       "refs": [],
       "output": "chara/props/cane.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "cane",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          67.5,
+          238.1
+        ],
+        "scale": 1.2,
+        "wear": {
+          "w": 0.15,
+          "at": [
+            0.42,
+            0.06
+          ],
+          "to": "hand",
+          "dy": -0.04,
+          "ground": true
+        }
+      },
+      "accepted": {
+        "file": "chara/props/cane.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:07.616Z",
+        "acceptedAt": "2026-12-25T02:51:07.616Z",
+        "source": "import",
+        "width": 135,
+        "height": 384,
+        "from": "props-3.png (8번 칸)"
       }
     },
     {
@@ -20543,10 +21467,35 @@
       "refs": [],
       "output": "chara/props/baseball-cap.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "baseball_cap",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          281.4
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.74,
+          "at": [
+            0.5,
+            0.9
+          ],
+          "to": "head",
+          "dy": 0.13
+        }
+      },
+      "accepted": {
+        "file": "chara/props/baseball-cap.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:16.147Z",
+        "acceptedAt": "2026-12-25T02:54:16.147Z",
+        "source": "import",
+        "width": 384,
+        "height": 335,
+        "from": "props-5.png (5번 칸)"
       }
     },
     {
@@ -20588,10 +21537,35 @@
       "refs": [],
       "output": "chara/props/headset.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "headset",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          296.5
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 1.16,
+          "at": [
+            0.5,
+            0.62
+          ],
+          "to": "eyes",
+          "dy": 0.02
+        }
+      },
+      "accepted": {
+        "file": "chara/props/headset.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:16.917Z",
+        "acceptedAt": "2026-12-25T02:54:16.917Z",
+        "source": "import",
+        "width": 384,
+        "height": 353,
+        "from": "props-5.png (9번 칸)"
       }
     },
     {
@@ -20663,15 +21637,35 @@
       "refs": [],
       "output": "chara/props/chef-hat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "chef_hat",
         "slot": "head",
         "anchor": [
           192,
-          249.5
+          314.2
         ],
-        "scale": 0.9141
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.62,
+          "at": [
+            0.5,
+            0.93
+          ],
+          "to": "head",
+          "dy": 0.08
+        }
+      },
+      "accepted": {
+        "file": "chara/props/chef-hat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:16.341Z",
+        "acceptedAt": "2026-12-25T02:54:16.341Z",
+        "source": "import",
+        "width": 384,
+        "height": 374,
+        "from": "props-5.png (6번 칸)"
       }
     },
     {
@@ -20683,10 +21677,35 @@
       "refs": [],
       "output": "chara/props/head-mirror.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "head_mirror",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          137.8
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.84,
+          "at": [
+            0.5,
+            0.7
+          ],
+          "to": "eyes",
+          "dy": -0.22
+        }
+      },
+      "accepted": {
+        "file": "chara/props/head-mirror.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:16.737Z",
+        "acceptedAt": "2026-12-25T02:54:16.737Z",
+        "source": "import",
+        "width": 384,
+        "height": 164,
+        "from": "props-5.png (8번 칸)"
       }
     },
     {
@@ -20728,10 +21747,35 @@
       "refs": [],
       "output": "chara/props/police-cap.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "police_cap",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          219.2
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 0.74,
+          "at": [
+            0.5,
+            0.9
+          ],
+          "to": "head",
+          "dy": 0.13
+        }
+      },
+      "accepted": {
+        "file": "chara/props/police-cap.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:16.523Z",
+        "acceptedAt": "2026-12-25T02:54:16.523Z",
+        "source": "import",
+        "width": 384,
+        "height": 261,
+        "from": "props-5.png (7번 칸)"
       }
     },
     {
@@ -21342,10 +22386,35 @@
       "refs": [],
       "output": "chara/props/sasumata.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "sasumata",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          80,
+          238.1
+        ],
+        "scale": 1.0125,
+        "wear": {
+          "w": 0.36,
+          "at": [
+            0.5,
+            0.7
+          ],
+          "to": "hand",
+          "rot": 9
+        }
+      },
+      "accepted": {
+        "file": "chara/props/sasumata.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:07.507Z",
+        "acceptedAt": "2026-12-25T02:51:07.507Z",
+        "source": "import",
+        "width": 160,
+        "height": 384,
+        "from": "props-3.png (7번 칸)"
       }
     },
     {
@@ -21357,10 +22426,35 @@
       "refs": [],
       "output": "chara/props/armor-helmet.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "armor_helmet",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          174,
+          322.6
+        ],
+        "scale": 1.0086,
+        "wear": {
+          "w": 0.88,
+          "at": [
+            0.5,
+            0.62
+          ],
+          "to": "eyes",
+          "dy": -0.135
+        }
+      },
+      "accepted": {
+        "file": "chara/props/armor-helmet.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:04.003Z",
+        "acceptedAt": "2026-12-25T02:51:04.003Z",
+        "source": "import",
+        "width": 348,
+        "height": 384,
+        "from": "props-2.png (1번 칸)"
       }
     },
     {
@@ -21372,10 +22466,36 @@
       "refs": [],
       "output": "chara/props/guitar.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "guitar",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          110,
+          172.8
+        ],
+        "scale": 1.4727,
+        "wear": {
+          "w": 0.37,
+          "at": [
+            0.5,
+            0.62
+          ],
+          "to": "neck",
+          "dx": 0.41,
+          "dy": 0.15
+        }
+      },
+      "accepted": {
+        "file": "chara/props/guitar.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:54:33.591Z",
+        "acceptedAt": "2026-12-25T02:54:33.591Z",
+        "source": "import",
+        "width": 220,
+        "height": 384,
+        "from": "props-4.png (9번 칸)"
       }
     },
     {
@@ -21387,10 +22507,35 @@
       "refs": [],
       "output": "chara/props/head-towel.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "head_towel",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          129.4
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 1.05,
+          "at": [
+            0.41,
+            0.5
+          ],
+          "to": "eyes",
+          "dy": -0.225
+        }
+      },
+      "accepted": {
+        "file": "chara/props/head-towel.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:51:04.197Z",
+        "acceptedAt": "2026-12-25T02:51:04.197Z",
+        "source": "import",
+        "width": 384,
+        "height": 154,
+        "from": "props-2.png (2번 칸)"
       }
     },
     {
@@ -23135,8 +24280,8 @@
         "file": "chara/ch/chiikawa/expr-angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:50.575Z",
-        "acceptedAt": "2026-12-25T02:38:50.575Z",
+        "generatedAt": "2026-12-25T02:46:29.554Z",
+        "acceptedAt": "2026-12-25T02:46:29.554Z",
         "source": "import",
         "width": 420,
         "height": 343,
@@ -23175,8 +24320,8 @@
         "file": "chara/ch/chiikawa/expr-love.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:50.992Z",
-        "acceptedAt": "2026-12-25T02:38:50.992Z",
+        "generatedAt": "2026-12-25T02:46:29.877Z",
+        "acceptedAt": "2026-12-25T02:46:29.877Z",
         "source": "import",
         "width": 557,
         "height": 394,
@@ -23215,8 +24360,8 @@
         "file": "chara/ch/chiikawa/expr-sweat.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:51.419Z",
-        "acceptedAt": "2026-12-25T02:38:51.419Z",
+        "generatedAt": "2026-12-25T02:46:30.224Z",
+        "acceptedAt": "2026-12-25T02:46:30.224Z",
         "source": "import",
         "width": 515,
         "height": 458,
@@ -23255,8 +24400,8 @@
         "file": "chara/ch/hachiware/expr-angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:55.992Z",
-        "acceptedAt": "2026-12-25T02:38:55.992Z",
+        "generatedAt": "2026-12-25T02:46:34.135Z",
+        "acceptedAt": "2026-12-25T02:46:34.135Z",
         "source": "import",
         "width": 433,
         "height": 314,
@@ -23295,8 +24440,8 @@
         "file": "chara/ch/hachiware/expr-love.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:56.523Z",
-        "acceptedAt": "2026-12-25T02:38:56.523Z",
+        "generatedAt": "2026-12-25T02:46:34.536Z",
+        "acceptedAt": "2026-12-25T02:46:34.536Z",
         "source": "import",
         "width": 554,
         "height": 478,
@@ -23335,8 +24480,8 @@
         "file": "chara/ch/hachiware/expr-sweat.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:38:56.918Z",
-        "acceptedAt": "2026-12-25T02:38:56.918Z",
+        "generatedAt": "2026-12-25T02:46:34.922Z",
+        "acceptedAt": "2026-12-25T02:46:34.922Z",
         "source": "import",
         "width": 443,
         "height": 334,
@@ -23375,8 +24520,8 @@
         "file": "chara/ch/usagi/expr-angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:13.049Z",
-        "acceptedAt": "2026-12-25T02:39:13.049Z",
+        "generatedAt": "2026-12-25T02:47:03.395Z",
+        "acceptedAt": "2026-12-25T02:47:03.395Z",
         "source": "import",
         "width": 359,
         "height": 309,
@@ -23415,8 +24560,8 @@
         "file": "chara/ch/usagi/expr-love.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:13.655Z",
-        "acceptedAt": "2026-12-25T02:39:13.655Z",
+        "generatedAt": "2026-12-25T02:47:03.847Z",
+        "acceptedAt": "2026-12-25T02:47:03.847Z",
         "source": "import",
         "width": 496,
         "height": 547,
@@ -23455,8 +24600,8 @@
         "file": "chara/ch/usagi/expr-sweat.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:14.282Z",
-        "acceptedAt": "2026-12-25T02:39:14.282Z",
+        "generatedAt": "2026-12-25T02:47:04.301Z",
+        "acceptedAt": "2026-12-25T02:47:04.301Z",
         "source": "import",
         "width": 461,
         "height": 516,
@@ -23495,8 +24640,8 @@
         "file": "chara/ch/momonga/expr-angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:07.047Z",
-        "acceptedAt": "2026-12-25T02:39:07.047Z",
+        "generatedAt": "2026-12-25T02:46:43.278Z",
+        "acceptedAt": "2026-12-25T02:46:43.278Z",
         "source": "import",
         "width": 444,
         "height": 373,
@@ -23535,8 +24680,8 @@
         "file": "chara/ch/momonga/expr-love.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:07.480Z",
-        "acceptedAt": "2026-12-25T02:39:07.480Z",
+        "generatedAt": "2026-12-25T02:46:43.684Z",
+        "acceptedAt": "2026-12-25T02:46:43.684Z",
         "source": "import",
         "width": 487,
         "height": 445,
@@ -23575,8 +24720,8 @@
         "file": "chara/ch/momonga/expr-sweat.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:07.935Z",
-        "acceptedAt": "2026-12-25T02:39:07.935Z",
+        "generatedAt": "2026-12-25T02:46:44.062Z",
+        "acceptedAt": "2026-12-25T02:46:44.062Z",
         "source": "import",
         "width": 468,
         "height": 482,
@@ -23615,8 +24760,8 @@
         "file": "chara/ch/kurimanju/expr-angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:01.109Z",
-        "acceptedAt": "2026-12-25T02:39:01.109Z",
+        "generatedAt": "2026-12-25T02:46:38.663Z",
+        "acceptedAt": "2026-12-25T02:46:38.663Z",
         "source": "import",
         "width": 418,
         "height": 237,
@@ -23655,8 +24800,8 @@
         "file": "chara/ch/kurimanju/expr-love.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:01.663Z",
-        "acceptedAt": "2026-12-25T02:39:01.663Z",
+        "generatedAt": "2026-12-25T02:46:39.064Z",
+        "acceptedAt": "2026-12-25T02:46:39.064Z",
         "source": "import",
         "width": 520,
         "height": 389,
@@ -23695,8 +24840,8 @@
         "file": "chara/ch/kurimanju/expr-sweat.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:39:02.129Z",
-        "acceptedAt": "2026-12-25T02:39:02.129Z",
+        "generatedAt": "2026-12-25T02:46:39.477Z",
+        "acceptedAt": "2026-12-25T02:46:39.477Z",
         "source": "import",
         "width": 517,
         "height": 491,
@@ -23735,8 +24880,8 @@
         "file": "chara/ch/rakko/expr-angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:05.364Z",
-        "acceptedAt": "2026-12-25T02:40:05.364Z",
+        "generatedAt": "2026-12-25T02:46:53.247Z",
+        "acceptedAt": "2026-12-25T02:46:53.247Z",
         "source": "import",
         "width": 484,
         "height": 521,
@@ -23775,8 +24920,8 @@
         "file": "chara/ch/rakko/expr-love.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:05.776Z",
-        "acceptedAt": "2026-12-25T02:40:05.776Z",
+        "generatedAt": "2026-12-25T02:46:53.684Z",
+        "acceptedAt": "2026-12-25T02:46:53.684Z",
         "source": "import",
         "width": 553,
         "height": 577,
@@ -23815,8 +24960,8 @@
         "file": "chara/ch/rakko/expr-sweat.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:40:06.144Z",
-        "acceptedAt": "2026-12-25T02:40:06.144Z",
+        "generatedAt": "2026-12-25T02:46:54.128Z",
+        "acceptedAt": "2026-12-25T02:46:54.128Z",
         "source": "import",
         "width": 484,
         "height": 590,
@@ -23855,8 +25000,8 @@
         "file": "chara/ch/shisa/expr-angry.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:03.716Z",
-        "acceptedAt": "2026-12-25T02:41:03.716Z",
+        "generatedAt": "2026-12-25T02:46:58.345Z",
+        "acceptedAt": "2026-12-25T02:46:58.345Z",
         "source": "import",
         "width": 500,
         "height": 464,
@@ -23895,8 +25040,8 @@
         "file": "chara/ch/shisa/expr-love.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:04.124Z",
-        "acceptedAt": "2026-12-25T02:41:04.124Z",
+        "generatedAt": "2026-12-25T02:46:58.821Z",
+        "acceptedAt": "2026-12-25T02:46:58.821Z",
         "source": "import",
         "width": 685,
         "height": 525,
@@ -23935,8 +25080,8 @@
         "file": "chara/ch/shisa/expr-sweat.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:41:04.529Z",
-        "acceptedAt": "2026-12-25T02:41:04.529Z",
+        "generatedAt": "2026-12-25T02:46:59.266Z",
+        "acceptedAt": "2026-12-25T02:46:59.266Z",
         "source": "import",
         "width": 599,
         "height": 373,
@@ -23958,10 +25103,29 @@
       ],
       "output": "chara/ch/pochette/expr-angry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "expr-angry"
+        "part": "expr-angry",
+        "res": 0.75,
+        "rect": [
+          408,
+          232,
+          206.7,
+          248
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/expr-angry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:48.058Z",
+        "acceptedAt": "2026-12-25T02:46:48.058Z",
+        "source": "import",
+        "width": 155,
+        "height": 186,
+        "from": "ch-pochette-faces.png (7번 칸)"
       }
     },
     {
@@ -23979,10 +25143,29 @@
       ],
       "output": "chara/ch/pochette/expr-love.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "expr-love"
+        "part": "expr-love",
+        "res": 0.75,
+        "rect": [
+          408,
+          232,
+          292,
+          248
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/expr-love.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:48.572Z",
+        "acceptedAt": "2026-12-25T02:46:48.572Z",
+        "source": "import",
+        "width": 219,
+        "height": 186,
+        "from": "ch-pochette-faces.png (8번 칸)"
       }
     },
     {
@@ -24000,10 +25183,29 @@
       ],
       "output": "chara/ch/pochette/expr-sweat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "pochette",
-        "part": "expr-sweat"
+        "part": "expr-sweat",
+        "res": 0.75,
+        "rect": [
+          408,
+          232,
+          272,
+          248
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/pochette/expr-sweat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:46:49.121Z",
+        "acceptedAt": "2026-12-25T02:46:49.121Z",
+        "source": "import",
+        "width": 204,
+        "height": 186,
+        "from": "ch-pochette-faces.png (9번 칸)"
       }
     },
     {

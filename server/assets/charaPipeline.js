@@ -651,6 +651,187 @@ export function extractOverlay(edit, base, { box = null, thr = 56, strong = 0, o
   return { overlay: pick(e, mask), shift, changed: { inside, outside, total: inside + outside, erased }, edited: e };
 }
 
+// ---------- the same head on another body ----------
+
+/**
+ * Lay the head of a redrawn figure over the head of the base (some sheets come back with the same head on a differently
+ * proportioned body): the scale and offset `{sx, sy, tx, ty, error}` with base(x, y) ≈ cell((x − tx) / sx, (y − ty) / sy) inside
+ * `box` (px of the base, its head from the crown to the chin). `error` = mean difference 0..255 there (one pixel counts at most
+ * 90, so another expression doesn't pull the helmet out of place). `from`: settle from a known answer instead of trying every size.
+ */
+export function alignHead(cell, base, box, { from = null } = {}) {
+  const lum = (raw) => {
+    const out = new Float32Array(raw.w * raw.h);
+    for (let p = 0; p < out.length; p++) {
+      const i = p * 4;
+      const a = raw.data[i + 3] / 255;
+      out[p] = (raw.data[i] * 0.3 + raw.data[i + 1] * 0.59 + raw.data[i + 2] * 0.11) * a + 255 * (1 - a);
+    }
+    return out;
+  };
+  const A = lum(base);
+  const B = lum(cell);
+  const at = (x, y) => {
+    if (x < 0 || y < 0 || x >= cell.w - 1 || y >= cell.h - 1) return 255;
+    const x0 = x | 0;
+    const y0 = y | 0;
+    const fx = x - x0;
+    const fy = y - y0;
+    const p = y0 * cell.w + x0;
+    return (B[p] * (1 - fx) + B[p + 1] * fx) * (1 - fy) + (B[p + cell.w] * (1 - fx) + B[p + cell.w + 1] * fx) * fy;
+  };
+  const cost = (sx, sy, tx, ty, step) => {
+    let sum = 0;
+    let n = 0;
+    for (let y = box.top; y <= box.bottom; y += step) {
+      for (let x = box.left; x <= box.right; x += step) {
+        sum += Math.min(90, Math.abs(A[y * base.w + x] - at((x - tx) / sx, (y - ty) / sy)));
+        n++;
+      }
+    }
+    return sum / n;
+  };
+  const st = figureStats(cell);
+  const mid = (box.left + box.right) / 2;
+  const whole = figureStats(base).height / st.height;
+  // the crown is the fixed point: try every size, then let all four numbers settle
+  const top = headTopRow(cell, st);
+  let best = from ? { v: [from.sx, from.sy, from.tx, from.ty], c: 0 } : null;
+  for (let s = whole * 0.55; !from && s <= whole * 1.6; s *= 1.012) {
+    for (const dy of [-3, 0, 3]) {
+      const ty = box.top - top * s + dy;
+      const tx = mid - st.cx * s;
+      const c = cost(s, s, tx, ty, 3);
+      if (!best || c < best.c) best = { v: [s, s, tx, ty], c };
+    }
+  }
+  const height = box.bottom - box.top;
+  best.c = cost(...best.v, 2);
+  for (let d = 4; d > 0.1; d /= 1.7) {
+    for (let again = true, i = 0; again && i < 12; i++) {
+      again = false;
+      // [scale x (about the middle), scale y (about the crown), x, y], every move ≈ d px at the edge of the head
+      for (const [ax, ay, mx, my] of [[1, 1, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) {
+        for (const dir of [d, -d]) {
+          const [sx, sy, tx, ty] = best.v;
+          const gx = 1 + (ax * dir) / (height / 2);
+          const gy = 1 + (ay * dir) / height;
+          const v = [sx * gx, sy * gy, mid - (mid - tx) * gx + mx * dir, box.top - (box.top - ty) * gy + my * dir];
+          const c = cost(...v, 2);
+          if (c < best.c - 1e-4) {
+            best = { v, c };
+            again = true;
+          }
+        }
+      }
+    }
+  }
+  const [sx, sy, tx, ty] = best.v;
+  return { sx, sy, tx, ty, error: cost(sx, sy, tx, ty, 1) };
+}
+
+/**
+ * Which pixels belong to the head of `base` (px box from the crown to the chin): everything above the shoulders (marks beside
+ * the head included), and between the shoulders and the chin only what the narrowing head covers.
+ */
+export function headZone(base, box, { margin = 3 } = {}) {
+  const { w, h, data } = base;
+  const span = (y) => {
+    let a = -1;
+    let z = -1;
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] <= 128) continue;
+      if (a < 0) a = x;
+      z = x;
+    }
+    return a < 0 ? null : [a, z];
+  };
+  let neck = Math.round(box.top + (box.bottom - box.top) * 0.5);
+  while (neck < box.bottom) {
+    const s = span(neck);
+    if (s && (s[0] < box.left - margin || s[1] > box.right + margin)) break; // the shoulders begin
+    neck++;
+  }
+  // the head at its narrowest row above the shoulders, closing towards the chin
+  const at = span(Math.max(box.top, neck - 2)) ?? [box.left, box.right];
+  let [l, r] = at;
+  for (let y = neck - 1; y > neck - (box.bottom - box.top) * 0.25; y--) {
+    const s = span(y);
+    if (s && s[1] - s[0] < r - l) [l, r] = s;
+  }
+  const zone = new Uint8Array(w * h);
+  for (let y = 0; y <= box.bottom; y++) {
+    const q = y < neck ? 0 : (y - neck) / Math.max(1, box.bottom - neck);
+    const half = ((r - l) / 2) * Math.sqrt(1 - Math.min(1, q) ** 2 * 0.8);
+    const mid = (l + r) / 2;
+    for (let x = 0; x < w; x++) if (y < neck || Math.abs(x - mid) < half - margin) zone[y * w + x] = 1;
+  }
+  return zone;
+}
+
+/**
+ * The face of a head as one piece: everything inside its outline (px box from the crown to the chin, `line` = width of the
+ * outline). Where the shoulders start, the jaw line is followed down to the chin.
+ */
+export function headInside(base, box, line) {
+  const { w, h, data } = base;
+  const zone = headZone(base, box, { margin: 0 });
+  const dark = (x, y) => {
+    const i = (y * w + x) * 4;
+    return data[i + 3] > 128 ? data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11 : 255;
+  };
+  const mask = new Uint8Array(w * h);
+  const reach = Math.max(2, Math.ceil(line * 0.7));
+  let edge = null;
+  for (let y = Math.max(0, box.top); y <= box.bottom; y++) {
+    let a = -1;
+    let z = -1;
+    for (let x = box.left - reach; x <= box.right + reach; x++) {
+      if (x < 0 || x >= w || data[(y * w + x) * 4 + 3] <= 128) continue;
+      if (a < 0) a = x;
+      z = x;
+    }
+    if (a < 0) continue;
+    const open = !zone[y * w + Math.max(0, box.left - reach - 1)]; // below the shoulder line the silhouette is the body's
+    if (open && edge) {
+      const follow = (x0, dir) => {
+        let best = x0;
+        let low = 255;
+        for (let k = -1; k <= reach + 3; k++) {
+          const l = dark(x0 + k * dir, y);
+          if (l < low - 1) {
+            low = l;
+            best = x0 + k * dir;
+          }
+        }
+        return low < 130 ? best : x0 + dir;
+      };
+      a = follow(edge[0], 1);
+      z = follow(edge[1], -1);
+      if (z - a < line * 4) break;
+    }
+    edge = [a, z];
+    for (let x = a; x <= z; x++) mask[y * w + x] = 1;
+  }
+  return morph(mask, w, h, Math.max(1, Math.round(line) - 1), false);
+}
+
+/** `extractOverlay` for a head laid over another body: the whole inside of the head, the marks beside it, and blush on its edge. */
+export function headOverlay(edit, first, inside, opts = {}) {
+  const { w, h } = first;
+  const marks = extractOverlay(edit, first, { ...opts, register: false });
+  const solid = new Uint8Array(w * h);
+  for (let p = 0; p < solid.length; p++) solid[p] = first.data[p * 4 + 3] > 8 ? 1 : 0;
+  const near = morph(solid, w, h, 2, true);
+  const red = new Uint8Array(w * h);
+  const isRed = (d, i) => d[i + 3] > 40 && d[i] - d[i + 1] > 36;
+  for (let p = 0; p < red.length; p++) if (near[p] && !inside[p] && isRed(edit.data, p * 4) && !isRed(first.data, p * 4)) red[p] = 1;
+  const blush = morph(morph(red, w, h, 1, false), w, h, 2, true);
+  const mask = new Uint8Array(w * h);
+  for (let p = 0; p < mask.length; p++) mask[p] = inside[p] || blush[p] || (!near[p] && marks.overlay.data[p * 4 + 3]) ? 1 : 0;
+  return { ...marks, overlay: pick(edit, mask) };
+}
+
 // ---------- anchors ----------
 
 /** Proportions of the shared reference face, in eye distances (the delivered figures: 215 units apart on the canvas). */
@@ -1084,9 +1265,54 @@ export async function normalizeProp(buffer, opts = {}) {
   return normalizePropRaw(await rawOf(await whiteToAlpha(await sharp(buffer).png().toBuffer())), opts);
 }
 
+/**
+ * Cut parts of a prop away that would be hidden when it is worn (the inside of a helmet, the back of a towel band):
+ * `cuts` = [{poly: [[x, y]…] in fractions of the picture, luma?: [lo, hi] (only that brightness), close?: true}]. `close` = the
+ * new edge gets the outline of the picture (colour and width of its own line) so the shape stays closed.
+ */
+export function cutProp(raw, cuts, { line = sampleLine(raw), width = null } = {}) {
+  const { w, h } = raw;
+  const data = Buffer.from(raw.data);
+  const lw = width ?? outlineWidth(raw, line) ?? 8;
+  for (const { poly, luma = null, close = false } of cuts) {
+    const pts = poly.map(([x, y]) => [x * w, y * h]);
+    const gone = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const xs = [];
+      for (let k = 0; k < pts.length; k++) {
+        const [x1, y1] = pts[k];
+        const [x2, y2] = pts[(k + 1) % pts.length];
+        if (y1 > y + 0.5 !== y2 > y + 0.5) xs.push(x1 + ((y + 0.5 - y1) * (x2 - x1)) / (y2 - y1));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        for (let x = Math.max(0, Math.ceil(xs[k] - 0.5)); x <= Math.min(w - 1, Math.floor(xs[k + 1] - 0.5)); x++) {
+          const q = (y * w + x) * 4;
+          const l = data[q] * 0.3 + data[q + 1] * 0.59 + data[q + 2] * 0.11;
+          if (!luma || (l >= luma[0] && l <= luma[1])) gone[y * w + x] = 1;
+        }
+      }
+    }
+    // the soft edge towards the line goes too (what is left there is the line itself)
+    const out = luma ? morph(morph(gone, w, h, 2, true), w, h, 1, false) : gone;
+    if (close && line) {
+      const ink = morph(out, w, h, Math.max(1, Math.round(lw / 2)), true);
+      const ring = morph(ink, w, h, Math.max(1, Math.round(lw / 2)), true);
+      for (let p = 0; p < ring.length; p++) {
+        if (!ring[p] || out[p] || data[p * 4 + 3] < 128) continue;
+        [data[p * 4], data[p * 4 + 1], data[p * 4 + 2]] = line;
+      }
+    }
+    for (let p = 0; p < out.length; p++) if (out[p]) data[p * 4 + 3] = 0;
+  }
+  return { data, w, h };
+}
+
 /** The same for an already transparent drawing (a cell of a prop sheet). */
-export async function normalizePropRaw(raw, { slot = 'head', maxSide = 384 } = {}) {
-  const png = await sharp(await trim(await rawToPng(raw))).resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+export async function normalizePropRaw(raw, { slot = 'head', maxSide = 384, cuts = null } = {}) {
+  let whole = await trim(await rawToPng(raw));
+  if (cuts?.length) whole = await trim(await rawToPng(cutProp(await rawOf(whole), cuts)));
+  const png = await sharp(whole).resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
   const meta = await sharp(png).metadata();
   const [fx, fy] = PROP_ANCHORS[slot] ?? PROP_ANCHORS.head;
   return {
