@@ -169,8 +169,8 @@ export function createLobbyView(screen, { getMeta, onEdit, onDelete, onAdd }) {
     const teams = teamRows(room, (id) => playerColor(room, id));
     const face = (c) => `<span class="tm-f" style="${playerColorVars(playerColor(room, c.id))}">${portraitHtml(c, { size: 40, crop: 'face' })}</span>`;
     const players = teams.filter((t) => t.kind === 'player').length;
-    const free = Array.from({ length: Math.max(0, MAX_PLAYERS - players) }, (_, i) => `<span class="seat"><span class="tm-no">${players + i + 1}P</span><span class="tm-n">빈자리</span></span>`).join('');
-    const seats = free ? `<li class="seats">${free}</li>` : ''; // (side by side: the list has room for the CPU tools)
+    const free = Array.from({ length: Math.max(0, MAX_PLAYERS - players) }, (_, i) => `<span class="tm-no">${players + i + 1}P</span>`).join('');
+    const seats = free ? `<li class="seats"><span class="seat">${free}<span class="tm-n">빈자리</span></span></li>` : ''; // (one row: the list has room for the CPU tools)
     const watchAt = teams.findIndex((t) => t.kind !== 'player');
     setHtml(
       $('#player-list'),
