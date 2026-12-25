@@ -34,7 +34,7 @@ From left to right, top to bottom:
 2. a quiet mountain temple yard with a small stone pagoda, a bronze bell under a roof, pine trees and morning mist
 3. a seaside path with a low black stone wall, a field of yellow flowers, blue sea and one round green mountain
 4. a sunny cosy living room: a sofa, a round rug, a window with curtains, a plant and picture frames without pictures
-5. a warm wooden living room prepared for a family feast: a low table full of food, paper lanterns, folded colourful cushions, no people
+5. a warm Korean living room on a holiday: a low wooden table full of rice cakes, fruit and little side dishes, a folding screen with simple flowers behind it, round colourful cushions, no people
 6. a bright tropical beach at noon with palm trees, colourful flags and light bulbs on strings, turquoise water, confetti in the air
 7. a small poor vegetable field with a crooked wooden fence, a patched shed, one scarecrow hat on a pole, soft evening light, funny and warm
 8. a deep soft-green forest at dusk with big round trees, a narrow path, mushrooms and a little mist, slightly spooky but cute
