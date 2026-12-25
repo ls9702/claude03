@@ -12986,13 +12986,14 @@
       },
       "accepted": {
         "file": "mc/hoya/neutral.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:46.521Z",
-        "acceptedAt": "2026-09-27T00:39:46.521Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:10.148Z",
+        "acceptedAt": "2026-12-25T03:22:10.148Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-base.png"
       }
     },
     {
@@ -13030,13 +13031,14 @@
       },
       "accepted": {
         "file": "mc/hoya/joy.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:46.263Z",
-        "acceptedAt": "2026-09-27T00:39:46.263Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:14.988Z",
+        "acceptedAt": "2026-12-25T03:22:14.988Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-faces.png (4번 칸)"
       }
     },
     {
@@ -13074,13 +13076,14 @@
       },
       "accepted": {
         "file": "mc/hoya/surprise.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:47.951Z",
-        "acceptedAt": "2026-09-27T00:39:47.951Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:16.186Z",
+        "acceptedAt": "2026-12-25T03:22:16.186Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-faces.png (5번 칸)"
       }
     },
     {
@@ -13118,13 +13121,14 @@
       },
       "accepted": {
         "file": "mc/hoya/sad.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:47.457Z",
-        "acceptedAt": "2026-09-27T00:39:47.457Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:17.487Z",
+        "acceptedAt": "2026-12-25T03:22:17.487Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-faces.png (6번 칸)"
       }
     },
     {
@@ -13162,13 +13166,14 @@
       },
       "accepted": {
         "file": "mc/hoya/angry.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:45.979Z",
-        "acceptedAt": "2026-09-27T00:39:45.979Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:18.603Z",
+        "acceptedAt": "2026-12-25T03:22:18.603Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-faces.png (7번 칸)"
       }
     },
     {
@@ -13206,13 +13211,14 @@
       },
       "accepted": {
         "file": "mc/hoya/proud.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:47.211Z",
-        "acceptedAt": "2026-09-27T00:39:47.211Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:19.691Z",
+        "acceptedAt": "2026-12-25T03:22:19.691Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-faces.png (8번 칸)"
       }
     },
     {
@@ -13250,13 +13256,14 @@
       },
       "accepted": {
         "file": "mc/hoya/sleepy.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:47.708Z",
-        "acceptedAt": "2026-09-27T00:39:47.708Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:20.707Z",
+        "acceptedAt": "2026-12-25T03:22:20.707Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-faces.png (9번 칸)"
       }
     },
     {
@@ -13294,13 +13301,14 @@
       },
       "accepted": {
         "file": "mc/hoya/pose-wave.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:46.993Z",
-        "acceptedAt": "2026-09-27T00:39:46.993Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:23.084Z",
+        "acceptedAt": "2026-12-25T03:22:23.084Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-poses.png (1번 칸)"
       }
     },
     {
@@ -13338,13 +13346,14 @@
       },
       "accepted": {
         "file": "mc/hoya/pose-clap.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:39:46.773Z",
-        "acceptedAt": "2026-09-27T00:39:46.773Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:23.593Z",
+        "acceptedAt": "2026-12-25T03:22:23.593Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-poses.png (2번 칸)"
       }
     },
     {
@@ -13382,13 +13391,14 @@
       },
       "accepted": {
         "file": "mc/hoya/pose-mic.png",
-        "model": "upload",
+        "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-09-27T00:51:38.580Z",
-        "acceptedAt": "2026-09-27T00:51:38.580Z",
-        "source": "upload",
+        "generatedAt": "2026-12-25T03:22:24.069Z",
+        "acceptedAt": "2026-12-25T03:22:24.069Z",
+        "source": "import",
         "width": 1024,
-        "height": 1024
+        "height": 1024,
+        "from": "mc-hoya-poses.png (3번 칸)"
       }
     },
     {
@@ -22387,11 +22397,32 @@
       ],
       "output": "mc/hoya/eyes-closed.png",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "mc": "hoya",
         "part": "eyes-closed",
-        "base": "mc-hoya-neutral"
+        "base": "mc-hoya-neutral",
+        "rect": [
+          216,
+          335,
+          615,
+          173
+        ],
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "accepted": {
+        "file": "mc/hoya/eyes-closed.png",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:22:13.823Z",
+        "acceptedAt": "2026-12-25T03:22:13.823Z",
+        "source": "import",
+        "width": 615,
+        "height": 173,
+        "from": "mc-hoya-faces.png (2번 칸)"
       }
     },
     {
@@ -22409,11 +22440,32 @@
       ],
       "output": "mc/hoya/mouth-open.png",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "mc": "hoya",
         "part": "mouth-open",
-        "base": "mc-hoya-neutral"
+        "base": "mc-hoya-neutral",
+        "rect": [
+          439,
+          460,
+          147,
+          145
+        ],
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "accepted": {
+        "file": "mc/hoya/mouth-open.png",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:22:13.951Z",
+        "acceptedAt": "2026-12-25T03:22:13.951Z",
+        "source": "import",
+        "width": 147,
+        "height": 145,
+        "from": "mc-hoya-faces.png (3번 칸)"
       }
     },
     {

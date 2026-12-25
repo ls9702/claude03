@@ -14,6 +14,9 @@
 //                        the base, every other cell is diffed against cell 1 → eyes-closed / mouth-open / expr-* overlays
 //   prop-<id>            white → alpha, trimmed, meta.anchor (attach point) + meta.scale
 //   props-<n>            sheet of 8 / 9 props on magenta (gen-props-guide.js SHEETS) → one prop-<id> per cell
+//   mc-<dog>-base        one dog in the roster's style: placed by its figure (MC_FIGURE) → mc-<dog>-neutral
+//   mc-<dog>-faces       3×3 sheet → eyes-closed / mouth-open overlays, the other faces as whole pictures at the neutral picture's
+//                        size and place; mc-<dog>-poses = 3×1 sheet → whole pictures, too
 //   mc-<dog>-*           keyed + fit into the item's size (PNG, old paths); eyes-closed / mouth-open → overlays of neutral
 // Every image is stored cropped to its content with `meta.rect` = where it sits on the 1024×1536 logical canvas.
 // The placed full-resolution bases are cached losslessly in DATA_DIR/chara-src/ (edits delivered later diff against them;
@@ -27,6 +30,7 @@ import { getItem, loadManifest } from '../server/assets/manifest.js';
 import { PART_LABELS, idRole, propAssetId, sheetRole } from '../server/assets/charaIds.js';
 import { limitSide, mainShape, sliceGrid } from '../server/assets/sheetSlice.js';
 import { CELLS as FACE_CELLS } from './gen-faces-guide.js';
+import { MC_FACE_CELLS, MC_POSE_CELLS } from './gen-mc-guide.js';
 import { SHEETS as PROP_SHEETS } from './gen-props-guide.js';
 import {
   alignHead,
@@ -36,6 +40,7 @@ import {
   blit,
   boxAt,
   cleanRim,
+  components,
   cropToContent,
   extractArms,
   extractOverlay,
@@ -78,6 +83,9 @@ const HEAD_MATCH = 24;
 /** Hand-written corrections of measured values for single drawings (server/assets/chara-overrides.json), keyed by the source file's hash. */
 const OVERRIDES = JSON.parse(readFileSync(new URL('../server/assets/chara-overrides.json', import.meta.url), 'utf8'));
 
+/** Where an MC figure stands in its 1024² picture (head top … feet; free room above for surprise lines). */
+export const MC_FIGURE = Object.freeze({ size: 1024, top: 132, feet: 1000 });
+
 /** Parts that are cut from / drawn over a base. */
 export const PARTS_OF_BASE = Object.freeze(['body', 'arms', 'eyes-closed', 'mouth-open', 'expr-joy', 'expr-cry', 'expr-shock', 'expr-angry', 'expr-love', 'expr-sweat', 'sheet-jump']);
 
@@ -96,6 +104,30 @@ export function differentDrawing(a, b, share = 0.06) {
   return area === 0 || diff / area > share;
 }
 
+/** Connected drawn parts of a transparent picture. */
+const partsOf = (raw) => components(Uint8Array.from({ length: raw.w * raw.h }, (_, p) => (raw.data[p * 4 + 3] > 0 ? 1 : 0)), raw.w, raw.h);
+const biggestPart = (raw) => partsOf(raw).comps.reduce((a, b) => (b.area > (a?.area ?? 0) ? b : a), null);
+const overlaps = (a, b) => a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
+/** Only the connected parts that pass `keep`. */
+function keepParts(raw, keep) {
+  const { labels, comps } = partsOf(raw);
+  const ok = new Set(comps.filter((c) => keep(c, labels)).map((c) => c.id));
+  const data = Buffer.from(raw.data);
+  for (let p = 0; p < labels.length; p++) if (!ok.has(labels[p])) data[p * 4 + 3] = 0;
+  return { ...raw, data };
+}
+/** Share of dark pixels of `base` under one connected part (an open eye is dark, blush hatches are mostly not). */
+function darkShare(base, labels, c) {
+  let dark = 0;
+  for (let y = c.minY; y <= c.maxY; y++) {
+    for (let x = c.minX; x <= c.maxX; x++) {
+      const p = y * base.w + x;
+      if (labels[p] === c.id && base.data[p * 4 + 3] > 128 && Math.max(base.data[p * 4], base.data[p * 4 + 1], base.data[p * 4 + 2]) < 90) dark++;
+    }
+  }
+  return dark / c.area;
+}
+
 const r1 = (v) => Math.round(v * 10) / 10;
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const pct = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
@@ -104,7 +136,7 @@ const kb = (n) => `${Math.round(n / 1024)} KB`;
 /**
  * @param {{studio, manifestPath, outputDir, dataDir, log?, res?}} ctx
  */
-export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, log = console.log, res = CHARA_RES, overrides = OVERRIDES }) {
+export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, log = console.log, res = CHARA_RES, mcRes = 1, overrides = OVERRIDES }) {
   const cacheDir = path.join(dataDir, 'chara-src');
   const placedMem = new Map(); // prefix → placed base raw (full canvas at res)
   let written = 0;
@@ -446,9 +478,103 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     return { ok: true, output: `소품 ${derived.length}개`, width: def.grid[0], height: def.grid[1], notes, warnings, derived, bytes: written - before };
   }
 
+  /** One MC dog drawn like the roster characters: `mc-<dog>-base` | `-faces` | `-poses` (gen-mc-guide.js). */
+  async function importMcSheet({ dog, sheet: kind }, file, name) {
+    const m = await manifest();
+    const notes = [];
+    const warnings = [];
+    const derived = [];
+    const before = written;
+    const W = Math.round(MC_FIGURE.size * mcRes);
+    const feet = Math.round(MC_FIGURE.feet * mcRes);
+    const top = Math.round(MC_FIGURE.top * mcRes);
+    const tall = feet - top;
+    const u = (px) => Math.max(1, Math.round(px * mcRes));
+    const put = async (id, raw, meta, from) => {
+      if (!getItem(m, id)) throw new Error(`${id}: 매니페스트에 없는 그림이에요`);
+      // flat colours: a palette keeps a 1024² picture at ≈ 100 KB
+      const png = await sharp(await rawToPng(raw)).png({ palette: true, quality: 95, effort: 8, dither: 0 }).toBuffer();
+      const out = await studio.publish(id, png, { ...(meta ? { meta } : {}), from });
+      written += out.bytes ?? 0;
+    };
+    const place = async (raw, k, st, cx) => cleanRim(blit(await resizeRaw(raw, Math.round(raw.w * k), Math.round(raw.h * k)), W, W, Math.round(cx - st.cx * k), Math.round(feet - st.feetY * k)));
+    const done = (output) => ({ ok: true, output, width: W, height: W, notes, warnings, derived, bytes: written - before });
+    if (kind === 'base') {
+      const src = await readSource(file);
+      const keyed = keyBackdrop(src);
+      const st = figureStats(mainShape(keyed));
+      const k = tall / st.height;
+      const mid = (st.bbox.left + st.bbox.right) / 2; // ears and tail stay inside: centred by the whole drawing
+      await put(`mc-${dog}-neutral`, await place(keyed, k, st, W / 2 + (st.cx - mid) * k), null, name);
+      notes.push(`원본 ${src.w}×${src.h} · 크기 ×${k.toFixed(3)}`);
+      for (const part of ['eyes-closed', 'mouth-open']) if (getItem(m, `mc-${dog}-${part}`)?.status === 'accepted') await studio.resetItem(`mc-${dog}-${part}`);
+      return done(`mc-${dog}-neutral`);
+    }
+    const baseItem = getItem(m, `mc-${dog}-neutral`);
+    if (baseItem?.status !== 'accepted') throw new Error(`기본 그림(mc-${dog}-base)을 먼저 가져와야 해요`);
+    const base = await rawOf(await readFile(path.join(outputDir, baseItem.accepted.file)));
+    const ref = figureStats(mainShape(base));
+    const cellsDef = kind === 'faces' ? MC_FACE_CELLS : MC_POSE_CELLS;
+    const sheet = await readSheet(file, kind === 'faces' ? [3, 3] : [3, 1], 4096, notes, warnings);
+    let cells = sheet.cells.map((c) => c.raw);
+    let mains = cells.map((c) => figureStats(mainShape(c)));
+    // sheets come back a few percent wider or narrower than the base picture (the ears are the widest part in every cell)
+    const ratios = mains.map((s) => s.width / s.height).sort((a, b) => a - b);
+    const squeeze = ref.width / ref.height / ratios[ratios.length >> 1];
+    if (Math.abs(squeeze - 1) > 0.003 && Math.abs(squeeze - 1) < 0.1) {
+      cells = await Promise.all(cells.map((c) => resizeRaw(c, Math.round(c.w * squeeze), c.h)));
+      mains = cells.map((c) => figureStats(mainShape(c)));
+      if (Math.abs(squeeze - 1) > 0.012) notes.push(`가로 비율을 기본 그림에 맞춤 (×${squeeze.toFixed(3)})`);
+    }
+    const heights = mains.map((s) => s.height).sort((a, b) => a - b);
+    const k = ref.height / (kind === 'faces' ? mains[0].height : heights[heights.length >> 1]);
+    if (kind === 'poses') {
+      for (const [i, [pose, label]] of cellsDef.entries()) {
+        await put(`mc-${dog}-pose-${pose}`, await place(cells[i], k, mains[i], ref.cx), null, `${name} (${i + 1}번 칸)`);
+        derived.push({ id: `mc-${dog}-pose-${pose}`, note: label });
+      }
+      return done(`mc-${dog} 동작 ${derived.length}개`);
+    }
+    const first = await place(cells[0], k, mains[0], ref.cx);
+    const d0 = registerEdit(first, base, { maxShift: u(8) });
+    const at0 = shiftRaw(first, d0.dx, d0.dy);
+    if (differentDrawing(base, at0, 0.12)) warnings.push('1번 칸이 기본 그림과 달라 보여요 — 얼굴이 어긋나지 않는지 확인해 주세요');
+    const box = { left: 0, right: W - 1, top: 0, bottom: Math.round(top + tall * 0.66) };
+    const overlayOf = async (i) => {
+      const raw = shiftRaw(await place(cells[i], k, mains[i], ref.cx), d0.dx, d0.dy);
+      return extractOverlay(raw, at0, { box, thr: 20, strong: 40, rim: u(14), grow: u(5), strokes: Math.round(9000 * mcRes ** 2), minArea: u(16), maxShift: u(6) });
+    };
+    const mouth = await overlayOf(MC_FACE_CELLS.findIndex(([id]) => id === 'mouth-open'));
+    const mouthBox = biggestPart(mouth.overlay);
+    for (const [i, [cell, label]] of cellsDef.entries()) {
+      if (!i) continue;
+      const o = cell === 'mouth-open' ? mouth : await overlayOf(i);
+      if (!o.changed.inside) {
+        warnings.push(`${i + 1}번 칸(${label})이 기본 얼굴과 똑같아요 — 건너뜀`);
+        continue;
+      }
+      if (cell === 'eyes-closed' || cell === 'mouth-open') {
+        // a blink may only touch the eyes, talking only the mouth: the rest of the redrawn face stays out
+        const keep = cell === 'mouth-open' ? (c) => overlaps(c, mouthBox) : (c, labels) => !overlaps(c, mouthBox) && darkShare(at0, labels, c) > 0.4;
+        const crop = cropToContent(keepParts(o.overlay, keep));
+        if (!crop.rect) {
+          warnings.push(`${i + 1}번 칸(${label})에서 바뀐 곳을 못 찾았어요 — 건너뜀`);
+          continue;
+        }
+        await put(`mc-${dog}-${cell}`, crop.raw, { rect: crop.rect, size: [W, W] }, `${name} (${i + 1}번 칸)`);
+        derived.push({ id: `mc-${dog}-${cell}`, note: `${label} · 겹침 그림 ${crop.raw.w}×${crop.raw.h}` });
+      } else {
+        await put(`mc-${dog}-${cell}`, shiftRaw(await place(cells[i], k, mains[i], ref.cx), d0.dx, d0.dy), null, `${name} (${i + 1}번 칸)`);
+        derived.push({ id: `mc-${dog}-${cell}`, note: `${label} · 바뀐 픽셀 ${o.changed.inside}` });
+      }
+    }
+    return done(`mc-${dog} 표정 ${derived.length}개`);
+  }
+
   /** Import one delivered sheet (`sheetRole`). */
   async function importSheet(id, file, name) {
     const role = sheetRole(id);
+    if (role.group === 'mc') return importMcSheet(role, file, name);
     return role.group === 'faces' ? importFaces(role.prefix, file, name) : importProps(role.n, file, name);
   }
 

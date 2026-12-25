@@ -70,6 +70,7 @@ export async function importAssets({
   studio = null,
   log = console.log,
   charaRes = undefined, // tests: smaller character canvases (default CHARA_RES 0.75)
+  mcRes = undefined, // tests: smaller MC dog pictures (default 1 = 1024²)
 } = {}) {
   const st = studio ?? createStudio({ dataDir, manifestPath, outputDir, client: noApiClient });
   let names;
@@ -83,7 +84,7 @@ export async function importAssets({
   // a sheet (nine expressions of a character, several props) has no item of its own: it fills the items of its cells
   const isSheet = (id) => {
     const r = sheetRole(id);
-    return !!r && (r.group === 'props' || !!getItem(manifest, `${r.prefix}-base`));
+    return !!r && (r.group === 'props' || r.group === 'mc' || !!getItem(manifest, `${r.prefix}-base`));
   };
   const known = (id) => isSheet(id) || !!getItem(manifest, id);
   // --only / --take may use delivered names (aliases)
@@ -103,7 +104,7 @@ export async function importAssets({
   }
   const picks = pickTakes(parsed, { takes, takeAll });
   const ids = [...picks.keys()].filter((id) => !only?.length || only.includes(id)).sort((a, b) => importRank(a) - importRank(b) || a.localeCompare(b));
-  const chara = createCharaImporter({ studio: st, manifestPath, outputDir, dataDir, log, ...(charaRes ? { res: charaRes } : {}) });
+  const chara = createCharaImporter({ studio: st, manifestPath, outputDir, dataDir, log, ...(charaRes ? { res: charaRes } : {}), ...(mcRes ? { mcRes } : {}) });
   const batch = new Set(ids);
   let bytes = 0;
   for (const id of ids) {

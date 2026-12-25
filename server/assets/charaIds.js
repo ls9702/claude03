@@ -90,11 +90,14 @@ export function aliasCandidates(stem) {
 
 /**
  * A delivered picture with several drawings in a grid (no manifest item of its own): `ch-<c>-faces` (3×3 expressions of one
- * character, scripts/gen-faces-guide.js) or `props-<n>` (scripts/gen-props-guide.js), else null.
+ * character, scripts/gen-faces-guide.js), `props-<n>` (scripts/gen-props-guide.js) or `mc-<dog>-base|faces|poses` (one MC dog in
+ * the roster's style, 3×3 expressions, 3×1 poses; scripts/gen-mc-guide.js), else null.
  */
 export function sheetRole(id) {
   let m = /^(ch-[a-z0-9-]+)-faces$/.exec(String(id ?? ''));
   if (m) return { group: 'faces', prefix: m[1] };
+  m = /^mc-(hoya|bomi)-(base|faces|poses)$/.exec(String(id ?? ''));
+  if (m) return { group: 'mc', dog: m[1], sheet: m[2] };
   m = /^props-([1-9])$/.exec(String(id ?? ''));
   return m ? { group: 'props', n: Number(m[1]) } : null;
 }
@@ -163,7 +166,7 @@ export function pickTakes(entries, { takes = {}, takeAll = null } = {}) {
 /** Order in which delivered chara / mc ids must be processed (bases before their edits, chiikawa first). */
 export function importRank(id) {
   const sheet = sheetRole(id);
-  if (sheet) return sheet.group === 'faces' ? 8 : 30;
+  if (sheet) return sheet.group === 'faces' ? 8 : sheet.group === 'mc' ? (sheet.sheet === 'base' ? 20 : 21) : 30;
   const r = idRole(id);
   if (!r) return 50;
   if (r.group === 'ch' || r.group === 'npc' || r.group === 'pet') {

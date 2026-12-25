@@ -36,7 +36,7 @@ import { SHEETS as PROP_SHEETS } from '../scripts/gen-props-guide.js';
 import { MANIFEST_PATH, getItem, loadManifest, validateItem, validateManifest } from '../server/assets/manifest.js';
 import { charaItems, loadRequests, unmappedRequests, upsertCharaItems } from '../scripts/gen-chara-manifest.js';
 import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
-import { createCharaImporter, differentDrawing } from '../scripts/import-chara.js';
+import { createCharaImporter, differentDrawing, MC_FIGURE } from '../scripts/import-chara.js';
 import { createStudio } from '../server/assets/studio.js';
 import { setAssetIndex } from '../public/js/assets.js';
 import { DRAWN_PROPS, FULL_VIEW, charaSvg, cropBox, photoView, propBox, propSpan, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
@@ -656,6 +656,9 @@ test('MC overlays: lookup by meta.part, percent box + breathing origin, talk len
 test('sheets: names, whole shapes per cell (over the cell border, soft edges), empty and joined cells, the main shape', async () => {
   assert.deepEqual(sheetRole('ch-usagi-faces'), { group: 'faces', prefix: 'ch-usagi' });
   assert.deepEqual(sheetRole('props-3'), { group: 'props', n: 3 });
+  assert.deepEqual(sheetRole('mc-bomi-poses'), { group: 'mc', dog: 'bomi', sheet: 'poses' });
+  assert.equal(sheetRole('mc-hoya-neutral'), null);
+  assert.ok(importRank('mc-hoya-base') < importRank('mc-hoya-faces'));
   assert.equal(sheetRole('ch-usagi-base'), null);
   assert.equal(sheetRole('prop-crown'), null);
   assert.ok(importRank('ch-usagi-base') < importRank('ch-usagi-faces') && importRank('ch-usagi-faces') <= importRank('npc-penguin-base') + 8);
@@ -732,6 +735,53 @@ test('import: a 3×3 face sheet becomes blink / talk / expression overlays; a bo
     const size = (i) => getItem(m, props[i]).accepted;
     assert.ok(size(7).width / size(7).height > (size(0).width / size(0).height) * 1.3, 'cells in reading order');
     assert.deepEqual((await readdir(inbox)).sort(), ['props-9.png']);
+  } finally {
+    await t.cleanup();
+  }
+});
+
+test('import: an MC dog from its base, 3×3 faces and 3×1 poses: one size and place, blink / talk overlays only touch eyes / mouth', async () => {
+  const t = await tempDir();
+  try {
+    const all = ['neutral', 'eyes-closed', 'mouth-open', 'joy', 'surprise', 'sad', 'angry', 'proud', 'sleepy', 'pose-wave', 'pose-clap', 'pose-mic'].map((p) => `mc-hoya-${p}`);
+    const src = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+    src.items = src.items.filter((i) => all.includes(i.id)).map(({ accepted, ...i }) => ({ ...i, refs: [], localRefs: [], status: 'todo' }));
+    assert.equal(src.items.length, all.length);
+    const manifestPath = path.join(t.dir, 'manifest.json');
+    await writeFile(manifestPath, JSON.stringify(src));
+    const inbox = path.join(t.dir, 'inbox');
+    await mkdir(inbox);
+    const mouth = '<ellipse cx="112" cy="152" rx="9" ry="11" fill="#a33" stroke="#2a2020" stroke-width="2"/>';
+    const row = async (cells, cols) => sharp({ create: { width: cols * 224, height: (cells.length / cols) * 300, channels: 3, background: { r: 250, g: 62, b: 244 } } })
+      .composite((await Promise.all(cells.map((o) => chibi(o)))).map((input, i) => ({ input, left: (i % cols) * 224, top: Math.floor(i / cols) * 300 }))).png().toBuffer();
+    const faces = await row([{}, { eyes: 'closed' }, { extra: mouth }, { eyes: 'closed', extra: mouth }, { extra: mouth }, { tears: true }, { eyes: 'closed' }, { raised: true }, {}], 3);
+    const poses = await row([{ raised: true }, { extra: mouth }, {}], 3);
+    const args = { dir: inbox, manifestPath, outputDir: path.join(t.dir, 'out'), dataDir: path.join(t.dir, 'data'), log: () => {}, mcRes: 0.25 };
+    await writeFile(path.join(inbox, 'mc-hoya-poses.png'), poses);
+    const early = await importAssets(args);
+    assert.match(early.results[0].error, /기본 그림\(mc-hoya-base\)을 먼저/);
+    await writeFile(path.join(inbox, 'mc-hoya-base.png'), await chibi({ s: 1.1 })); // another size than the sheets
+    await writeFile(path.join(inbox, 'mc-hoya-faces.png'), faces);
+    const run = await importAssets(args);
+    assert.equal(run.failed, 0, run.results.map((r) => r.error).join('\n'));
+    const m = await loadManifest(manifestPath);
+    for (const id of all) assert.equal(getItem(m, id).status, id === 'mc-hoya-sleepy' ? 'todo' : 'accepted', id);
+    assert.match(run.results.find((r) => r.id === 'mc-hoya-faces').warnings.join(), /9번 칸\(졸림\)이 기본 얼굴과 똑같아요/);
+    const pic = async (id) => rawOf(await readFile(path.join(t.dir, 'out', getItem(m, id).accepted.file)));
+    const ref = figureStats(await pic('mc-hoya-neutral'));
+    assert.ok(Math.abs(ref.feetY - MC_FIGURE.feet / 4) <= 2 && Math.abs(ref.bbox.top - MC_FIGURE.top / 4) <= 3, `${ref.bbox.top} ${ref.feetY}`);
+    for (const p of ['joy', 'sad', 'proud', 'pose-wave', 'pose-mic']) {
+      const st = figureStats(await pic(`mc-hoya-${p}`));
+      assert.ok(Math.abs(st.feetY - ref.feetY) <= 3 && Math.abs(st.height - ref.height) <= 5, `${p} ${st.feetY} ${st.height}`);
+    }
+    const eyes = getItem(m, 'mc-hoya-eyes-closed').meta;
+    const talk = getItem(m, 'mc-hoya-mouth-open').meta;
+    assert.deepEqual(eyes.size, [256, 256]);
+    assert.ok(eyes.rect[1] + eyes.rect[3] <= talk.rect[1] + 10 && eyes.rect[2] > talk.rect[2], `${eyes.rect} / ${talk.rect}`);
+    // a new base makes the old overlays wrong until their sheet comes again
+    await writeFile(path.join(inbox, 'mc-hoya-base.png'), await chibi({ s: 0.8 }));
+    await importAssets(args);
+    assert.equal(getItem(await loadManifest(manifestPath), 'mc-hoya-eyes-closed').status, 'todo');
   } finally {
     await t.cleanup();
   }
