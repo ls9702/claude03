@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SHEETS, buildJson as propsJson, buildMarkdown as propsMarkdown, propsPrompt } from '../scripts/gen-props-guide.js';
 import { FRIEND_SHEETS, buildJson as friendsJson, buildMarkdown as friendsMarkdown, friendsPrompt } from '../scripts/gen-friends-guide.js';
-import { BOARD_SHEETS, boardPrompt, buildJson as boardJson, buildMarkdown as boardMarkdown } from '../scripts/gen-board-guide.js';
+import { ALL_SHEETS, BOARD_SHEETS, boardPrompt, buildJson as boardJson, buildMarkdown as boardMarkdown, buildYokaiMarkdown } from '../scripts/gen-board-guide.js';
 import { CELLS, CHARACTERS, buildJson, buildMarkdown, facesPrompt } from '../scripts/gen-faces-guide.js';
 
 test('faces guide: every roster character has a nine-cell prompt; the tracked .md / .json match the generator', async () => {
@@ -61,15 +61,16 @@ test('board guide: the tile symbols and every house of both worlds; tracked file
   assert.equal(BOARD_SHEETS.length, 2, 'as few pictures as possible');
   const asked = BOARD_SHEETS.flatMap((s) => s.cells.map((c) => c.id));
   assert.equal(new Set(asked).size, asked.length);
-  for (const id of ['heart', 'big-heart', 'star-1', 'star-2', 'star-3', 'thrill', 'unlucky', 'salary', 'stop', 'pass']) assert.ok(asked.includes(id), id);
+  for (const id of ['heart', 'heart-2', 'star-1', 'star-2', 'star-3', 'thrill', 'unlucky', 'salary', 'stop', 'pass']) assert.ok(asked.includes(id), id);
   const want = [...houses.flatMap((h) => [`chiikawa:${h.id}`, `real:${h.id}`]), ...monsters.map((m) => `monster:${m.id}`)];
   assert.deepEqual(asked.filter((id) => id.includes(':')).sort(), want.sort());
-  for (const s of BOARD_SHEETS) {
+  for (const s of ALL_SHEETS) {
     assert.equal(s.cells.length, s.grid[0] * s.grid[1]);
     assert.match(boardPrompt(s), new RegExp(`^${s.cells.length}\\. \\S`, 'm'));
     assert.match(boardPrompt(s), /#FF00FF/);
   }
   const doc = (n) => readFile(new URL(`../docs/asset-requests/${n}`, import.meta.url), 'utf8');
   assert.equal(await doc('board-redo.md'), boardMarkdown());
+  assert.equal(await doc('yokai.md'), buildYokaiMarkdown());
   assert.deepEqual(JSON.parse(await doc('board-redo.json')), boardJson());
 });

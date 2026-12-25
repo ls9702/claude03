@@ -11,7 +11,7 @@ import { createStudio } from '../server/assets/studio.js';
 import { dataForWorld } from '../server/game/world.js';
 import { findAsset, setAssetIndex } from '../public/js/assets.js';
 import { ICON_ASSET_TILE, findTileIcon, tileIconCandidates } from '../public/js/scene/tileIcons.js';
-import { DESC, TILE_ICON_TYPES, WORLD_VARIANTS, upsertWorldItems, worldArtItems, worldJobIds } from '../scripts/gen-world-manifest.js';
+import { DESC, TILE_ICON_TYPES, WORLD_VARIANTS, upsertWorldItems, worldArtItems, worldJobIds, boardArtItems } from '../scripts/gen-world-manifest.js';
 import { importAssets } from '../scripts/import-assets.js';
 import { tempManifest, whiteIcon } from './assetFixtures.js';
 import { tempDir } from './helpers.js';
@@ -31,7 +31,7 @@ const iconBase = () => ({
 });
 
 test('manifest: meta.world is allowed on card / item / treasure / icon and must be a known world', () => {
-  assert.deepEqual(WORLD_ART_KINDS, ['card', 'item', 'treasure', 'icon']);
+  assert.deepEqual(WORLD_ART_KINDS, ['card', 'item', 'treasure', 'icon', 'house']);
   const errs = (patch) => validateItem({ ...iconBase(), ...patch });
   assert.deepEqual(errs({}), []);
   assert.deepEqual(errs({ meta: { card: 'x', world: 'real' } }), []);
@@ -77,7 +77,9 @@ test('findAsset: the world variant wins, else the shared art; never another worl
 });
 
 test('generator: the exact 🐹 variant / job badge / tile icon ids, outputs and metas', () => {
-  const items = worldArtItems();
+  const all = worldArtItems();
+  const drawn = boardArtItems();
+  const items = all.filter((i) => !drawn.some((d) => d.id === i.id)); // the board sheets have their own test
   const ids = (re) => items.filter((i) => re.test(i.id)).map((i) => i.id).sort();
   assert.deepEqual(WORLD_VARIANTS.card, ['study', 'insider', 'energy', 'taxi', 'pledge', 'insurance', 'amulet', 'lotto', 'coupon', 'lawyer', 'cut_line', 'noise', 'tax_audit', 'complaint']);
   assert.deepEqual(WORLD_VARIANTS.item, ['car', 'laptop', 'gym_pass', 'designer_bag', 'lucky_cat', 'massage_chair']);
@@ -88,13 +90,13 @@ test('generator: the exact 🐹 variant / job badge / tile icon ids, outputs and
   const jobs = ['weeder', 'hunter', 'ramen', 'workshop', 'bookstore', 'busker', 'pancake', 'photographer', 'sento', 'delivery', 'fisher', 'cafe', 'legend_hunter', 'weed_sage', 'ramen_owner', 'armor_san'];
   assert.deepEqual(worldJobIds(), jobs);
   assert.deepEqual(ids(/^icon-job-/), jobs.map((j) => `icon-job-${slug(j)}`).sort());
-  assert.deepEqual(TILE_ICON_TYPES, ['start', 'event', 'salary', 'pass', 'hometown', 'temple', 'jeju', 'reversal', 'island', 'contest', 'auction', 'hunt', 'weed', 'merge']);
+  assert.deepEqual(TILE_ICON_TYPES, ['start', 'event', 'merge']);
   assert.deepEqual(ids(/^icon-(?!job-)/), TILE_ICON_TYPES.map((x) => `icon-${x}`).sort());
-  assert.equal(items.length, 14 + 6 + 16 + 16 + 14 + 6); // + one house-<slug> per houses.json id
-  assert.deepEqual(ids(/^house-/), loadData('houses').houses.map((h) => `house-${slug(h.id)}`).sort());
+  assert.equal(items.length, 14 + 6 + 16 + 16 + 3);
+  assert.equal(all.length, items.length + drawn.length);
   const overlay = loadData('worlds/chiikawa');
   for (const i of items) {
-    assert.equal(i.kind === 'card' || i.kind === 'item' || i.kind === 'treasure' || i.kind === 'icon' || i.kind === 'house', true, i.id);
+    assert.equal(i.kind === 'card' || i.kind === 'item' || i.kind === 'treasure' || i.kind === 'icon', true, i.id);
     assert.deepEqual(validateItem(i), [], i.id);
     assert.equal(i.aspect, '1:1');
     assert.deepEqual(i.postprocess, ['whiteToAlpha', 'trim', 'resize:256x256']);
@@ -113,14 +115,25 @@ test('generator: the exact 🐹 variant / job badge / tile icon ids, outputs and
       assert.ok(i.prompt.includes(w.icon), i.id);
       assert.ok(DESC[kind][data] && i.prompt.includes(DESC[kind][data]), i.id);
     } else if (i.meta.job) assert.equal(i.output, `icons/jobs/${slug(i.meta.job)}.png`);
-    else if (i.kind === 'house') {
-      assert.equal(i.output, `houses/${slug(i.meta.house)}.png`);
-      assert.deepEqual(Object.keys(i.meta), ['house']);
-    } else {
+    else {
       assert.equal(i.output, `icons/${i.meta.tile}.png`);
       assert.deepEqual(Object.keys(i.meta), ['tile']);
     }
   }
+});
+
+test('board sheets: tile symbols, the houses of both worlds and the 토벌 opponents have their picture slots', () => {
+  const items = boardArtItems();
+  const byId = new Map(items.map((i) => [i.id, i]));
+  assert.equal(byId.size, items.length);
+  for (const i of items) assert.deepEqual(validateItem(i), [], i.id);
+  const tile = (t) => items.find((i) => i.kind === 'icon' && i.meta.tile === t)?.output;
+  assert.deepEqual(['heart', 'heart:2', 'star:1', 'star:2', 'star:3', 'thrill', 'unlucky', 'salary'].map(tile), ['heart', 'heart-2', 'star-1', 'star-2', 'star-3', 'thrill', 'unlucky', 'salary'].map((f) => `icons/${f}.webp`));
+  for (const { id } of loadData('houses').houses) {
+    assert.deepEqual([byId.get(`house-${slug(id)}`)?.meta, byId.get(`house-${slug(id)}`)?.output], [{ house: id }, `houses/${slug(id)}.webp`]);
+    assert.deepEqual([byId.get(`house-${slug(id)}-chiikawa`)?.meta, byId.get(`house-${slug(id)}-chiikawa`)?.output], [{ house: id, world: 'chiikawa' }, `houses/chiikawa/${slug(id)}.webp`]);
+  }
+  for (const { id } of loadData('hunts').monsters) assert.deepEqual(byId.get(`monster-${slug(id)}`)?.meta, { monster: id });
 });
 
 test('generator: lists stay in sync with the overlay (a listed id the overlay does not change is refused)', () => {
@@ -212,9 +225,9 @@ test('import: 🐹 variants / job badges / tile icons import like any icon; the 
   assert.equal(byId.get('card-taxi-chiikawa').output, 'cards/chiikawa/taxi.png');
   assert.equal(byId.get('item-car-chiikawa').output, 'items/chiikawa/car.png');
   assert.equal(byId.get('icon-job-weeder').output, 'icons/jobs/weeder.png');
-  assert.equal(byId.get('icon-salary').output, 'icons/salary.png');
+  assert.equal(byId.get('icon-salary').output, 'icons/salary.webp');
   for (const r of run.results) {
-    assert.deepEqual([r.width, r.height], [256, 256], r.id);
+    assert.deepEqual([r.width, r.height], r.id === 'icon-salary' ? [320, 320] : [256, 256], r.id);
     assert.ok(r.transparent > 0.2 && r.transparent < 0.97, `${r.id} keyed`);
   }
   const studio = createStudio({ dataDir, manifestPath, outputDir, client: { generateImage: async () => assert.fail('no API'), hasKey: async () => false } });

@@ -30,6 +30,7 @@ import sharp from 'sharp';
 import { getItem, loadManifest } from '../server/assets/manifest.js';
 import { PART_LABELS, idRole, propAssetId, sheetRole } from '../server/assets/charaIds.js';
 import { limitSide, mainShape, sliceGrid } from '../server/assets/sheetSlice.js';
+import { ALL_SHEETS as BOARD_SHEETS, boardItemId } from './gen-board-guide.js';
 import { CELLS as FACE_CELLS } from './gen-faces-guide.js';
 import { FRIEND_SHEETS } from './gen-friends-guide.js';
 import { MC_FACE_CELLS, MC_POSE_CELLS } from './gen-mc-guide.js';
@@ -149,6 +150,25 @@ const kb = (n) => `${Math.round(n / 1024)} KB`;
 /**
  * @param {{studio, manifestPath, outputDir, dataDir, log?, res?}} ctx
  */
+/**
+ * Backdrop left inside tiny enclosed gaps (between railings, under a stair): every pixel that is clearly part magenta is un-mixed into
+ * drawing colour + transparency. Only for pictures without magenta of their own (board sheets).
+ */
+export function unmixBackdrop(raw, bg = { r: 255, g: 0, b: 255 }) {
+  const { data } = raw;
+  const full = Math.max(1, Math.min(bg.r, bg.b) - bg.g);
+  for (let p = 0; p < data.length; p += 4) {
+    if (!data[p + 3]) continue;
+    const [r, g, b] = [data[p], data[p + 1], data[p + 2]];
+    if (Math.min(r, b) - g < 64 || Math.abs(r - b) > 60) continue;
+    const t = Math.min(1, (Math.min(r, b) - g) / full);
+    const keep = 1 - t;
+    data[p + 3] = Math.round(data[p + 3] * (keep < 0.12 ? 0 : keep));
+    if (keep >= 0.12) for (const [c, v] of [[0, bg.r], [1, bg.g], [2, bg.b]]) data[p + c] = Math.max(0, Math.min(255, Math.round((data[p + c] - v * t) / keep)));
+  }
+  return raw;
+}
+
 export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, log = console.log, res = CHARA_RES, mcRes = 1, overrides = OVERRIDES }) {
   const cacheDir = path.join(dataDir, 'chara-src');
   const placedMem = new Map(); // prefix → placed base raw (full canvas at res)
@@ -394,7 +414,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const src = await limitSide(await readSource(file, { mark: true }), maxSide);
     const keyed = keyBackdrop(src);
     notes.push(`원본 ${src.w}×${src.h} · 배경 rgb(${keyed.bg.r},${keyed.bg.g},${keyed.bg.b})`);
-    const sheet = sliceGrid(keyed, grid);
+    const sheet = { ...sliceGrid(keyed, grid), bg: keyed.bg };
     const empty = sheet.cells.flatMap((c, i) => (c ? [] : [i + 1]));
     if (empty.length) throw new Error(`${grid[0]}×${grid[1]}칸 중 ${empty.join(', ')}번 칸이 비어 있어요`);
     if (sheet.joined.length) warnings.push(`${sheet.joined.map((i) => i + 1).join(', ')}번 칸 그림이 옆 칸과 붙은 것 같아요 — 확인해 주세요`);
@@ -498,6 +518,31 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
       warnings.push(...own.warnings.map((w) => `${i + 1}번 칸(${c.id}): ${w}`));
     }
     return { ok: true, output: `${def.title} ${derived.length}마리`, width: sheet.cells[0].raw.w, height: sheet.cells[0].raw.h, notes, warnings, derived, bytes: written - before };
+  }
+
+  /** `board-<n>` / `yokai-<n>`: tile symbols, houses and 토벌 opponents → one square transparent picture per cell, centred. */
+  async function importBoard(sheetName, file, name) {
+    const def = BOARD_SHEETS.find((s) => s.name === sheetName);
+    if (!def) throw new Error(`${sheetName}: 요청서에 없는 장이에요 (docs/asset-requests/board-redo.md)`);
+    const m = await manifest();
+    const notes = [];
+    const warnings = [];
+    const derived = [];
+    const before = written;
+    const sheet = await readSheet(file, def.grid, 4096, notes, warnings);
+    for (const [i, c] of def.cells.entries()) {
+      const id = boardItemId(c.id);
+      const item = getItem(m, id);
+      if (!item) throw new Error(`${id}: 매니페스트에 없는 그림이에요 (node scripts/gen-world-manifest.js)`);
+      const { w: size } = item.size;
+      const raw = cropToContent(unmixBackdrop(cleanRim(sheet.cells[i].raw), sheet.bg)).raw;
+      const k = Math.min(1, (size * 0.96) / Math.max(raw.w, raw.h));
+      const small = k < 1 ? await resizeRaw(raw, Math.max(1, Math.round(raw.w * k)), Math.max(1, Math.round(raw.h * k))) : raw;
+      const out = await studio.publish(id, await rawToPng(blit(small, size, size, Math.round((size - small.w) / 2), Math.round((size - small.h) / 2))), { from: `${name} (${i + 1}번 칸)` });
+      written += out.bytes ?? 0;
+      derived.push({ id, note: `${c.label} ${small.w}×${small.h}` });
+    }
+    return { ok: true, output: `${def.title} — ${derived.length}개`, width: def.grid[0], height: def.grid[1], notes, warnings, derived, bytes: written - before };
   }
 
   /** `props-<n>`: 8 or 9 props → one prop item per cell. */
@@ -622,6 +667,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
   async function importSheet(id, file, name, batch = new Set()) {
     const role = sheetRole(id);
     if (role.group === 'friends') return importFriends(role.name, file, name, batch);
+    if (role.group === 'board') return importBoard(role.name, file, name);
     if (role.group === 'mc') return importMcSheet(role, file, name);
     return role.group === 'faces' ? importFaces(role.prefix, file, name) : importProps(role.n, file, name);
   }

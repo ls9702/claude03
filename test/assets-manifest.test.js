@@ -37,11 +37,11 @@ test('shipped manifest validates and holds the Stage 3 seed set', async () => {
   assert.equal(count('charLayer'), 8); // base + 4 expressions + 3 outfits
   assert.equal(count('pose'), 6);
   assert.ok(count('sprite') >= 1);
-  assert.equal(count('icon'), 12 + 23 + 16 + 14); // tile icons + Stage 7 job badges (icon-job-<id>) + 🐹 job badges + own tile icons (gen-world-manifest)
+  assert.equal(count('icon'), 12 + 23 + 16 + 14 + 8); // tile icons + Stage 7 job badges (icon-job-<id>) + 🐹 job badges + own tile icons + board symbols (gen-world-manifest)
   assert.equal(count('card'), 30 + 14); // 16 Stage 7 cards + 14 blue / red cards + 🐹 variants (card-<id>-chiikawa)
-  assert.equal(count('item'), 12 + 6); // 6 shop items + 세계 설정 armor / guitar + 4 토벌 monsters (meta.monster) + 🐹 variants
+  assert.equal(count('item'), 12 + 8 + 6); // 6 shop items + 세계 설정 armor / guitar + 4 토벌 monsters + 8 more yokai (meta.monster) + 🐹 variants
   assert.equal(count('treasure'), 23 + 16); // Stage 9: one icon per treasures.json id (treasure-<id>) + 세계 설정 kuji_plush + 🐹 variants
-  assert.equal(count('house'), 6); // Stage 8 houses (house-<slug>, meta.house; gen-world-manifest)
+  assert.equal(count('house'), 6 * 2); // Stage 8 houses in both worlds (house-<slug>[-chiikawa], meta.house; gen-world-manifest)
   assert.equal(count('texture'), 2);
   assert.equal(count('frame'), 7);
   for (const scene of ['school', 'mountain-trail', 'wedding-hall', 'office', 'hospital']) {
@@ -67,7 +67,7 @@ test('shipped manifest validates and holds the Stage 3 seed set', async () => {
     else if (i.kind !== 'texture') assert.ok(p.includes(STYLE), `${i.id} uses the style bible`);
     if (i.kind === 'icon' || i.kind === 'card' || i.kind === 'item' || i.kind === 'treasure' || i.kind === 'house') {
       assert.equal(i.aspect, '1:1');
-      assert.ok(i.postprocess.includes('whiteToAlpha'));
+      assert.ok(i.postprocess.includes('whiteToAlpha') || i.postprocess.includes('chromaKey'));
     }
     if (i.kind === 'charLayer' || i.kind === 'pose') assert.ok(i.postprocess.includes('chromaKey'));
     if (i.kind !== 'anchor') assert.ok(i.refs.length || ['texture', 'frame', 'prop'].includes(i.kind) || i.id === 'ch-chiikawa-base', `${i.id} refs`);

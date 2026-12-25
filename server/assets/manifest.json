@@ -903,213 +903,213 @@
       }
     },
     {
-      "refs": [
-        "style-anchor"
-      ],
-      "postprocess": [
-        "whiteToAlpha",
-        "trim",
-        "resize:256x256"
-      ],
-      "status": "accepted",
       "id": "icon-job",
       "kind": "icon",
       "label": "칸 아이콘 · 직업",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "{{style}} {{sameStyle}} A single glossy game board tile icon: a navy blue leather briefcase. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no labels. Square 1:1.",
-      "output": "icons/job.png",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one brown work bag with a happy face, a hammer and a pencil sticking out. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/job.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
       "meta": {
         "tile": "job"
       },
       "accepted": {
-        "file": "icons/job.png",
-        "model": "gemini-2.5-flash-image",
-        "promptUsed": "Art style: modern Korean anime-inspired game illustration, clean cel shading, soft gradients, bright saturated but harmonious colors, thick-and-thin clean line art, chibi proportions (head about 1/3 of body height), friendly and cheerful, high quality 2D game asset, consistent lighting from upper left, no text, no watermark, no signature. Use exactly the same art style, line weight and color palette as the reference image. A single glossy game board tile icon: a navy blue leather briefcase. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. Plain pure white background #FFFFFF, no shadow, no border, no frame, no other objects. No text, no labels. Square 1:1.",
-        "generatedAt": "2026-09-26T04:33:48.624Z",
-        "acceptedAt": "2026-09-26T04:33:48.634Z",
-        "source": "generated",
-        "candidate": 1,
-        "width": 256,
-        "height": 256
+        "file": "icons/job.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.184Z",
+        "acceptedAt": "2026-12-25T04:28:25.184Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (11번 칸)"
       }
     },
     {
-      "refs": [
-        "style-anchor"
-      ],
-      "postprocess": [
-        "whiteToAlpha",
-        "trim",
-        "resize:256x256"
-      ],
-      "status": "accepted",
       "id": "icon-house",
       "kind": "icon",
       "label": "칸 아이콘 · 집",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "{{style}} {{sameStyle}} A single glossy game board tile icon: a small cozy house with a red roof, chimney and a patch of grass. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no labels. Square 1:1.",
-      "output": "icons/house.png",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one little house with a red roof, a yellow door and a happy face. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/house.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
       "meta": {
         "tile": "house"
       },
       "accepted": {
-        "file": "icons/house.png",
-        "model": "gemini-2.5-flash-image",
-        "promptUsed": "Art style: modern Korean anime-inspired game illustration, clean cel shading, soft gradients, bright saturated but harmonious colors, thick-and-thin clean line art, chibi proportions (head about 1/3 of body height), friendly and cheerful, high quality 2D game asset, consistent lighting from upper left, no text, no watermark, no signature. Use exactly the same art style, line weight and color palette as the reference image. A single glossy game board tile icon: a small cozy house with a red roof, chimney and a patch of grass. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. Plain pure white background #FFFFFF, no shadow, no border, no frame, no other objects. No text, no labels. Square 1:1.",
-        "generatedAt": "2026-09-26T04:33:56.755Z",
-        "acceptedAt": "2026-09-26T04:33:56.768Z",
-        "source": "generated",
-        "candidate": 1,
-        "width": 256,
-        "height": 256
+        "file": "icons/house.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.448Z",
+        "acceptedAt": "2026-12-25T04:28:25.448Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (14번 칸)"
       }
     },
     {
-      "refs": [
-        "style-anchor"
-      ],
-      "postprocess": [
-        "whiteToAlpha",
-        "trim",
-        "resize:256x256"
-      ],
-      "status": "accepted",
       "id": "icon-treasure",
       "kind": "icon",
       "label": "칸 아이콘 · 보물",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "{{style}} {{sameStyle}} A single glossy game board tile icon: an open wooden treasure chest overflowing with gold coins and a blue gem. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no labels. Square 1:1.",
-      "output": "icons/treasure.png",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one open wooden treasure chest full of gold coins and one blue gem. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/treasure.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
       "meta": {
         "tile": "treasure"
       },
       "accepted": {
-        "file": "icons/treasure.png",
-        "model": "gemini-2.5-flash-image",
-        "promptUsed": "Art style: modern Korean anime-inspired game illustration, clean cel shading, soft gradients, bright saturated but harmonious colors, thick-and-thin clean line art, chibi proportions (head about 1/3 of body height), friendly and cheerful, high quality 2D game asset, consistent lighting from upper left, no text, no watermark, no signature. Use exactly the same art style, line weight and color palette as the reference image. A single glossy game board tile icon: an open wooden treasure chest overflowing with gold coins and a blue gem. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. Plain pure white background #FFFFFF, no shadow, no border, no frame, no other objects. No text, no labels. Square 1:1.",
-        "generatedAt": "2026-09-26T04:34:05.009Z",
-        "acceptedAt": "2026-09-26T04:34:05.022Z",
-        "source": "generated",
-        "candidate": 1,
-        "width": 256,
-        "height": 256
+        "file": "icons/treasure.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.532Z",
+        "acceptedAt": "2026-12-25T04:28:25.532Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (15번 칸)"
       }
     },
     {
-      "refs": [
-        "style-anchor"
-      ],
-      "postprocess": [
-        "whiteToAlpha",
-        "trim",
-        "resize:256x256"
-      ],
-      "status": "accepted",
       "id": "icon-card",
       "kind": "icon",
       "label": "칸 아이콘 · 카드",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "{{style}} {{sameStyle}} A single glossy game board tile icon: a single playing card with a red heart symbol, tilted slightly. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no labels. Square 1:1.",
-      "output": "icons/card.png",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). two playing cards side by side, one blue and one red, each with a white star. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/card.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
       "meta": {
         "tile": "card"
       },
       "accepted": {
-        "file": "icons/card.png",
-        "model": "gemini-2.5-flash-image",
-        "promptUsed": "Art style: modern Korean anime-inspired game illustration, clean cel shading, soft gradients, bright saturated but harmonious colors, thick-and-thin clean line art, chibi proportions (head about 1/3 of body height), friendly and cheerful, high quality 2D game asset, consistent lighting from upper left, no text, no watermark, no signature. Use exactly the same art style, line weight and color palette as the reference image. A single glossy game board tile icon: a single playing card with a red heart symbol, tilted slightly. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. Plain pure white background #FFFFFF, no shadow, no border, no frame, no other objects. No text, no labels. Square 1:1.",
-        "generatedAt": "2026-09-26T04:34:12.837Z",
-        "acceptedAt": "2026-09-26T04:34:12.850Z",
-        "source": "generated",
-        "candidate": 1,
-        "width": 256,
-        "height": 256
+        "file": "icons/card.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.262Z",
+        "acceptedAt": "2026-12-25T04:28:25.262Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (12번 칸)"
       }
     },
     {
-      "refs": [
-        "style-anchor"
-      ],
-      "postprocess": [
-        "whiteToAlpha",
-        "trim",
-        "resize:256x256"
-      ],
-      "status": "accepted",
       "id": "icon-shop",
       "kind": "icon",
-      "label": "칸 아이콘 · 쇼핑",
+      "label": "칸 아이콘 · 상점",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "{{style}} {{sameStyle}} A single glossy game board tile icon: a yellow shopping bag with blue handles and a small flower sticking out. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no labels. Square 1:1.",
-      "output": "icons/shop.png",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one orange shopping bag with two handles and a happy face. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/shop.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
       "meta": {
         "tile": "shop"
       },
       "accepted": {
-        "file": "icons/shop.png",
-        "model": "gemini-2.5-flash-image",
-        "promptUsed": "Art style: modern Korean anime-inspired game illustration, clean cel shading, soft gradients, bright saturated but harmonious colors, thick-and-thin clean line art, chibi proportions (head about 1/3 of body height), friendly and cheerful, high quality 2D game asset, consistent lighting from upper left, no text, no watermark, no signature. Use exactly the same art style, line weight and color palette as the reference image. A single glossy game board tile icon: a yellow shopping bag with blue handles and a small flower sticking out. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. Plain pure white background #FFFFFF, no shadow, no border, no frame, no other objects. No text, no labels. Square 1:1.",
-        "generatedAt": "2026-09-26T04:34:20.885Z",
-        "acceptedAt": "2026-09-26T04:34:20.904Z",
-        "source": "generated",
-        "candidate": 1,
-        "width": 256,
-        "height": 256
+        "file": "icons/shop.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.352Z",
+        "acceptedAt": "2026-12-25T04:28:25.352Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (13번 칸)"
       }
     },
     {
-      "refs": [
-        "style-anchor"
-      ],
-      "postprocess": [
-        "whiteToAlpha",
-        "trim",
-        "resize:256x256"
-      ],
-      "status": "accepted",
       "id": "icon-stop",
       "kind": "icon",
-      "label": "칸 아이콘 · 정지",
+      "label": "칸 아이콘 · 갈림길",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "{{style}} {{sameStyle}} A single glossy game board tile icon: a red octagonal stop sign shape without any letters. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no labels. Square 1:1.",
-      "output": "icons/stop.png",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one wooden signpost with three arrow boards pointing left, up and right, in pink, blue and yellow. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/stop.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
       "meta": {
         "tile": "stop"
       },
       "accepted": {
-        "file": "icons/stop.png",
-        "model": "gemini-2.5-flash-image",
-        "promptUsed": "Art style: modern Korean anime-inspired game illustration, clean cel shading, soft gradients, bright saturated but harmonious colors, thick-and-thin clean line art, chibi proportions (head about 1/3 of body height), friendly and cheerful, high quality 2D game asset, consistent lighting from upper left, no text, no watermark, no signature. Use exactly the same art style, line weight and color palette as the reference image. A single glossy game board tile icon: a red octagonal stop sign shape without any letters. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. Plain pure white background #FFFFFF, no shadow, no border, no frame, no other objects. No text, no labels. Square 1:1.",
-        "generatedAt": "2026-09-26T04:34:28.425Z",
-        "acceptedAt": "2026-09-26T04:34:28.437Z",
-        "source": "generated",
-        "candidate": 1,
-        "width": 256,
-        "height": 256
+        "file": "icons/stop.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.002Z",
+        "acceptedAt": "2026-12-25T04:28:25.002Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (9번 칸)"
       }
     },
     {
@@ -24271,97 +24271,141 @@
     {
       "id": "monster-small-chimera",
       "kind": "item",
-      "label": "토벌 키메라 · 꼬마 키메라",
+      "label": "토벌 상대 · 꼬마 키메라",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "{{style}} {{sameStyle}} A single game monster icon: a small silly round chimera monster, a fluffy body with tiny stubby legs, little bat wings and a short curly tail, big goofy eyes, more cute than scary. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a tiny round lavender caterpillar monster with two little horns and one tooth, more silly than scary. {{magentaBg}} No text.",
       "refs": [
-        "style-anchor"
+        "ch-chiikawa-base"
       ],
-      "output": "monsters/small-chimera.png",
+      "output": "monsters/small-chimera.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "small_chimera"
+      },
+      "accepted": {
+        "file": "monsters/small-chimera.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:31.442Z",
+        "acceptedAt": "2026-12-25T04:28:31.442Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (13번 칸)"
       }
     },
     {
       "id": "monster-chimera",
       "kind": "item",
-      "label": "토벌 키메라 · 키메라",
+      "label": "토벌 상대 · 키메라",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "{{style}} {{sameStyle}} A single game monster icon: a medium chimera monster, a lumpy purple body with mismatched animal parts (one horn, small fangs, a lizard tail), grumpy but comical face. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a round purple monster with small horns, bat ears and a big toothy grin, silly. {{magentaBg}} No text.",
       "refs": [
-        "style-anchor"
+        "ch-chiikawa-base"
       ],
-      "output": "monsters/chimera.png",
+      "output": "monsters/chimera.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "chimera"
+      },
+      "accepted": {
+        "file": "monsters/chimera.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:31.617Z",
+        "acceptedAt": "2026-12-25T04:28:31.617Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (14번 칸)"
       }
     },
     {
       "id": "monster-big-chimera",
       "kind": "item",
-      "label": "토벌 키메라 · 커다란 키메라",
+      "label": "토벌 상대 · 커다란 키메라",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "{{style}} {{sameStyle}} A single game monster icon: a big hulking green chimera monster with spiky back plates, big clawed paws and a wide toothy grin, slightly menacing but still cartoonish. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a big orange dinosaur-like monster with a striped belly and a long tail, grumpy but cute. {{magentaBg}} No text.",
       "refs": [
-        "style-anchor"
+        "ch-chiikawa-base"
       ],
-      "output": "monsters/big-chimera.png",
+      "output": "monsters/big-chimera.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "big_chimera"
+      },
+      "accepted": {
+        "file": "monsters/big-chimera.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:31.754Z",
+        "acceptedAt": "2026-12-25T04:28:31.754Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (15번 칸)"
       }
     },
     {
       "id": "monster-dekatsuyo",
       "kind": "item",
-      "label": "토벌 키메라 · 데카츠요",
+      "label": "토벌 상대 · 데카츠요",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "{{style}} {{sameStyle}} A single game monster icon: a huge legendary boss chimera, dark red with glowing yellow eyes, big curved horns and a crown-like crest, mighty but silly-looking, a little dust cloud at its feet. Centered, fills about 80% of the square, thick dark outline, slight top-left highlight. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a giant pale furry beast on four legs with two curved horns, a striped tail and a wide toothy grin, big and proud but with small cute round eyes. {{magentaBg}} No text.",
       "refs": [
-        "style-anchor"
+        "ch-chiikawa-base"
       ],
-      "output": "monsters/dekatsuyo.png",
+      "output": "monsters/dekatsuyo.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "monster": "dekatsuyo"
+      },
+      "accepted": {
+        "file": "monsters/dekatsuyo.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:31.910Z",
+        "acceptedAt": "2026-12-25T04:28:31.910Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (16번 칸)"
       }
     },
     {
@@ -26183,22 +26227,33 @@
       "label": "칸 아이콘 · 월급날",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a pay envelope stuffed with banknotes and a small gold coin — payday (in-game emoji: 💵). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one fat yellow pay envelope with green banknotes sticking out, a happy face. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/salary.png",
+      "output": "icons/salary.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "salary"
+      },
+      "accepted": {
+        "file": "icons/salary.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:24.911Z",
+        "acceptedAt": "2026-12-25T04:28:24.911Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (8번 칸)"
       }
     },
     {
@@ -26207,94 +26262,138 @@
       "label": "칸 아이콘 · 찬스 광장",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a striped circus tent with a little flag on top — the chance plaza (in-game emoji: 🎪). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one small round circus tent with red and white stripes and a yellow flag. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/pass.png",
+      "output": "icons/pass.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "pass"
+      },
+      "accepted": {
+        "file": "icons/pass.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.087Z",
+        "acceptedAt": "2026-12-25T04:28:25.087Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (10번 칸)"
       }
     },
     {
       "id": "icon-hometown",
       "kind": "icon",
-      "label": "칸 아이콘 · 고향 시골집",
+      "label": "칸 아이콘 · 고향",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a small cosy countryside house with a thatched roof and a persimmon tree (in-game emoji: 🏡). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one small straw-roofed country house with a persimmon tree beside it. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/hometown.png",
+      "output": "icons/hometown.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "hometown"
+      },
+      "accepted": {
+        "file": "icons/hometown.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.628Z",
+        "acceptedAt": "2026-12-25T04:28:25.628Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (16번 칸)"
       }
     },
     {
       "id": "icon-temple",
       "kind": "icon",
-      "label": "칸 아이콘 · 사찰",
+      "label": "칸 아이콘 · 산사",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a small mountain temple pavilion with a curved roof and a hanging bronze bell (in-game emoji: 🛕). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one small three-storey stone pagoda with a little bronze bell. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/temple.png",
+      "output": "icons/temple.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "temple"
+      },
+      "accepted": {
+        "file": "icons/temple.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.709Z",
+        "acceptedAt": "2026-12-25T04:28:25.709Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (17번 칸)"
       }
     },
     {
       "id": "icon-jeju",
       "kind": "icon",
-      "label": "칸 아이콘 · 제주도",
+      "label": "칸 아이콘 · 제주",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a small island with a palm tree, a wave and a round stone grandfather statue (in-game emoji: 🏝️). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one round smiling Jeju stone grandfather statue with a tangerine. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jeju.png",
+      "output": "icons/jeju.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "jeju"
+      },
+      "accepted": {
+        "file": "icons/jeju.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.811Z",
+        "acceptedAt": "2026-12-25T04:28:25.811Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (18번 칸)"
       }
     },
     {
@@ -26303,22 +26402,33 @@
       "label": "칸 아이콘 · 인생역전",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a slot machine showing three lucky stars with a shower of coins (in-game emoji: 🎰). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one slot machine showing three red cherries, with a yellow handle. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/reversal.png",
+      "output": "icons/reversal.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "reversal"
+      },
+      "accepted": {
+        "file": "icons/reversal.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:25.924Z",
+        "acceptedAt": "2026-12-25T04:28:25.924Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (19번 칸)"
       }
     },
     {
@@ -26327,22 +26437,33 @@
       "label": "칸 아이콘 · 한방역전섬",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a tiny tropical island with a big colourful roulette wheel standing on the beach next to a palm tree (in-game emoji: 🏝️). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one tiny round island with a palm tree and a rainbow roulette wheel standing on it. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/island.png",
+      "output": "icons/island.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "island"
+      },
+      "accepted": {
+        "file": "icons/island.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:26.038Z",
+        "acceptedAt": "2026-12-25T04:28:26.038Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (20번 칸)"
       }
     },
     {
@@ -26351,46 +26472,68 @@
       "label": "칸 아이콘 · 노년 대회",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a shiny gold trophy cup with a ribbon (in-game emoji: 🏆). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one golden trophy cup with two handles and a happy face. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/contest.png",
+      "output": "icons/contest.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "contest"
+      },
+      "accepted": {
+        "file": "icons/contest.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:26.193Z",
+        "acceptedAt": "2026-12-25T04:28:26.193Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (21번 칸)"
       }
     },
     {
       "id": "icon-auction",
       "kind": "icon",
-      "label": "칸 아이콘 · 골동품 경매",
+      "label": "칸 아이콘 · 경매",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a wooden auction gavel striking its sound block, a small antique vase beside it (in-game emoji: 🔨). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one wooden auction hammer on its round block. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/auction.png",
+      "output": "icons/auction.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "auction"
+      },
+      "accepted": {
+        "file": "icons/auction.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:26.316Z",
+        "acceptedAt": "2026-12-25T04:28:26.316Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (22번 칸)"
       }
     },
     {
@@ -26399,22 +26542,33 @@
       "label": "칸 아이콘 · 토벌",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a sasumata crossed with a wooden sword in front of a bush with two glowing grumpy eyes peeking out (in-game emoji: ⚔️). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one two-pronged blue sasumata fork crossed with a small round wooden shield. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/hunt.png",
+      "output": "icons/hunt.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "hunt"
+      },
+      "accepted": {
+        "file": "icons/hunt.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:26.438Z",
+        "acceptedAt": "2026-12-25T04:28:26.438Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (23번 칸)"
       }
     },
     {
@@ -26423,22 +26577,33 @@
       "label": "칸 아이콘 · 풀뽑기",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 320,
+        "h": 320
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game board tile icon: a tuft of green weeds being pulled up with their roots beside a small woven basket (in-game emoji: 🌿). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one tuft of green weeds with a happy face, its roots just pulled out of a bit of brown earth. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/weed.png",
+      "output": "icons/weed.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:320x320"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "weed"
+      },
+      "accepted": {
+        "file": "icons/weed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:26.570Z",
+        "acceptedAt": "2026-12-25T04:28:26.570Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (24번 칸)"
       }
     },
     {
@@ -27428,25 +27593,36 @@
     {
       "id": "house-oneroom",
       "kind": "house",
-      "label": "집 · 원룸 전세",
+      "label": "집 · 원룸",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game house illustration (the whole building, front three-quarter view): a tiny cute one-room studio: a small pastel box-shaped building with one window, a little door and a potted plant (in-game emoji: 🏢). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small narrow three-storey studio-flat building, beige bricks, one small balcony with a clothes rack. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "houses/oneroom.png",
+      "output": "houses/oneroom.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "house": "oneroom"
+      },
+      "accepted": {
+        "file": "houses/oneroom.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.555Z",
+        "acceptedAt": "2026-12-25T04:28:30.555Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (7번 칸)"
       }
     },
     {
@@ -27455,22 +27631,33 @@
       "label": "집 · 빌라",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game house illustration (the whole building, front three-quarter view): a cosy two-storey pastel villa in a quiet alley with a small balcony and flower boxes under the windows (in-game emoji: 🏘️). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a low four-storey apartment house of red bricks with small balconies and a green water tank on the roof. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "houses/villa.png",
+      "output": "houses/villa.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "house": "villa"
+      },
+      "accepted": {
+        "file": "houses/villa.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.672Z",
+        "acceptedAt": "2026-12-25T04:28:30.672Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (8번 칸)"
       }
     },
     {
@@ -27479,22 +27666,33 @@
       "label": "집 · 아파트",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game house illustration (the whole building, front three-quarter view): a friendly pastel apartment block with rows of small windows and balconies and a little entrance (in-game emoji: 🏙️). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). two tall modern white apartment towers side by side with a light-blue stripe and many small windows. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "houses/apartment.png",
+      "output": "houses/apartment.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "house": "apartment"
+      },
+      "accepted": {
+        "file": "houses/apartment.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.860Z",
+        "acceptedAt": "2026-12-25T04:28:30.860Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (9번 칸)"
       }
     },
     {
@@ -27503,22 +27701,33 @@
       "label": "집 · 한옥",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game house illustration (the whole building, front three-quarter view): a traditional Korean hanok house with a curved grey tiled roof, wooden pillars and a low courtyard wall (in-game emoji: 🏯). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a traditional Korean hanok house: curved dark-grey tiled roof, wooden pillars, paper doors. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "houses/hanok.png",
+      "output": "houses/hanok.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "house": "hanok"
+      },
+      "accepted": {
+        "file": "houses/hanok.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:31.016Z",
+        "acceptedAt": "2026-12-25T04:28:31.016Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (10번 칸)"
       }
     },
     {
@@ -27527,22 +27736,33 @@
       "label": "집 · 펜트하우스",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game house illustration (the whole building, front three-quarter view): a tall shiny city tower with a glass penthouse and a tiny rooftop garden on the top floor, a few sparkles (in-game emoji: 🌆). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). the top floors of a luxury glass tower with a roof garden, a small pool and a parasol. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "houses/penthouse.png",
+      "output": "houses/penthouse.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "house": "penthouse"
+      },
+      "accepted": {
+        "file": "houses/penthouse.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:31.233Z",
+        "acceptedAt": "2026-12-25T04:28:31.233Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (11번 칸)"
       }
     },
     {
@@ -27551,22 +27771,721 @@
       "label": "집 · 제주 별장",
       "aspect": "1:1",
       "size": {
-        "w": 256,
-        "h": 256
+        "w": 512,
+        "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game house illustration (the whole building, front three-quarter view): a seaside villa with a palm tree, a low wall of round black lava stones and the blue sea behind it, a golden sparkle (in-game emoji: 🏝️). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a white holiday house with a low black stone wall and a tangerine tree. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "houses/jeju-villa.png",
+      "output": "houses/jeju-villa.webp",
       "postprocess": [
-        "whiteToAlpha",
+        "chromaKey",
         "trim",
-        "resize:256x256"
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "house": "jeju_villa"
+      },
+      "accepted": {
+        "file": "houses/jeju-villa.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:31.342Z",
+        "acceptedAt": "2026-12-25T04:28:31.342Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (12번 칸)"
+      }
+    },
+    {
+      "id": "icon-heart",
+      "kind": "icon",
+      "label": "칸 아이콘 · 하트",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one plump white heart with a soft pink edge and a small happy face. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/heart.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "heart"
+      },
+      "accepted": {
+        "file": "icons/heart.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:23.848Z",
+        "acceptedAt": "2026-12-25T04:28:23.848Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (1번 칸)"
+      }
+    },
+    {
+      "id": "icon-heart-2",
+      "kind": "icon",
+      "label": "칸 아이콘 · 왕하트",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a laughing face and two tiny hearts beside it. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/heart-2.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "heart:2"
+      },
+      "accepted": {
+        "file": "icons/heart-2.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:24.068Z",
+        "acceptedAt": "2026-12-25T04:28:24.068Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (2번 칸)"
+      }
+    },
+    {
+      "id": "icon-star-1",
+      "kind": "icon",
+      "label": "칸 아이콘 · 별 (노랑 칸)",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one plump pale-yellow star with rounded points and a calm little smile. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/star-1.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "star:1"
+      },
+      "accepted": {
+        "file": "icons/star-1.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:24.229Z",
+        "acceptedAt": "2026-12-25T04:28:24.229Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (3번 칸)"
+      }
+    },
+    {
+      "id": "icon-star-2",
+      "kind": "icon",
+      "label": "칸 아이콘 · 큰 별 (주황 칸)",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one plump golden-yellow star, winking, with one tiny orange star beside it. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/star-2.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "star:2"
+      },
+      "accepted": {
+        "file": "icons/star-2.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:24.481Z",
+        "acceptedAt": "2026-12-25T04:28:24.481Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (4번 칸)"
+      }
+    },
+    {
+      "id": "icon-star-3",
+      "kind": "icon",
+      "label": "칸 아이콘 · 왕별 (빨강 칸)",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one big golden star cheering with closed happy eyes and an open mouth, three small stars around it. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/star-3.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "star:3"
+      },
+      "accepted": {
+        "file": "icons/star-3.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:24.643Z",
+        "acceptedAt": "2026-12-25T04:28:24.643Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (5번 칸)"
+      }
+    },
+    {
+      "id": "icon-thrill",
+      "kind": "icon",
+      "label": "칸 아이콘 · 아슬아슬",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one light-blue water drop, pointed at the top, with a nervous face: wide worried eyes and a wobbly mouth. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/thrill.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "thrill"
+      },
+      "accepted": {
+        "file": "icons/thrill.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:24.731Z",
+        "acceptedAt": "2026-12-25T04:28:24.731Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (6번 칸)"
+      }
+    },
+    {
+      "id": "icon-unlucky",
+      "kind": "icon",
+      "label": "칸 아이콘 · 운없음",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one grumpy little grey-violet storm cloud with two tiny horns and one zigzag yellow lightning bolt below it. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/unlucky.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "unlucky"
+      },
+      "accepted": {
+        "file": "icons/unlucky.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:24.824Z",
+        "acceptedAt": "2026-12-25T04:28:24.824Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (7번 칸)"
+      }
+    },
+    {
+      "id": "icon-habit",
+      "kind": "icon",
+      "label": "칸 아이콘 · 습관",
+      "aspect": "1:1",
+      "size": {
+        "w": 320,
+        "h": 320
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). one red school backpack with a happy face and a notebook. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/habit.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:320x320"
+      ],
+      "status": "accepted",
+      "meta": {
+        "tile": "habit"
+      },
+      "accepted": {
+        "file": "icons/habit.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:26.741Z",
+        "acceptedAt": "2026-12-25T04:28:26.741Z",
+        "source": "import",
+        "width": 320,
+        "height": 320,
+        "from": "board-1.png (25번 칸)"
+      }
+    },
+    {
+      "id": "house-oneroom-chiikawa",
+      "kind": "house",
+      "label": "집 · 동굴 방 (치이카와 모드)",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a tiny cosy cave home in a round grey rock: a small round wooden door, one little lit window, a flower on top. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "houses/chiikawa/oneroom.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "house": "oneroom",
+        "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "houses/chiikawa/oneroom.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:29.918Z",
+        "acceptedAt": "2026-12-25T04:28:29.918Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (1번 칸)"
+      }
+    },
+    {
+      "id": "house-villa-chiikawa",
+      "kind": "house",
+      "label": "집 · 숲속 오두막 (치이카와 모드)",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small log cabin with a green moss roof and a little chimney. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "houses/chiikawa/villa.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "house": "villa",
+        "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "houses/chiikawa/villa.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.023Z",
+        "acceptedAt": "2026-12-25T04:28:30.023Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (2번 칸)"
+      }
+    },
+    {
+      "id": "house-apartment-chiikawa",
+      "kind": "house",
+      "label": "집 · 모두의 기숙사 (치이카와 모드)",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a friendly three-storey wooden dormitory with many small round windows and a big front door. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "houses/chiikawa/apartment.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "house": "apartment",
+        "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "houses/chiikawa/apartment.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.160Z",
+        "acceptedAt": "2026-12-25T04:28:30.160Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (3번 칸)"
+      }
+    },
+    {
+      "id": "house-hanok-chiikawa",
+      "kind": "house",
+      "label": "집 · 버섯 지붕 집 (치이카와 모드)",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a round white cottage whose roof is one big red mushroom cap with white dots. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "houses/chiikawa/hanok.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "house": "hanok",
+        "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "houses/chiikawa/hanok.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.251Z",
+        "acceptedAt": "2026-12-25T04:28:30.251Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (4번 칸)"
+      }
+    },
+    {
+      "id": "house-penthouse-chiikawa",
+      "kind": "house",
+      "label": "집 · 별 전망 저택 (치이카와 모드)",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). an elegant white mansion with a round glass star observatory dome on top and blue roof parts. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "houses/chiikawa/penthouse.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "house": "penthouse",
+        "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "houses/chiikawa/penthouse.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.349Z",
+        "acceptedAt": "2026-12-25T04:28:30.349Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (5번 칸)"
+      }
+    },
+    {
+      "id": "house-jeju-villa-chiikawa",
+      "kind": "house",
+      "label": "집 · 바닷가 오두막 (치이카와 모드)",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a beach hut on short wooden stilts with a straw roof and one palm tree. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "houses/chiikawa/jeju-villa.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "accepted",
+      "meta": {
+        "house": "jeju_villa",
+        "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "houses/chiikawa/jeju-villa.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T04:28:30.463Z",
+        "acceptedAt": "2026-12-25T04:28:30.463Z",
+        "source": "import",
+        "width": 512,
+        "height": 512,
+        "from": "board-2.png (6번 칸)"
+      }
+    },
+    {
+      "id": "monster-goblin",
+      "kind": "item",
+      "label": "토벌 상대 · 꼬마 고블린",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a tiny cheeky green goblin with pointed ears and one tooth, hugging a big red spotted mushroom. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/goblin.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
       ],
       "status": "todo",
       "meta": {
-        "house": "jeju_villa"
+        "monster": "goblin"
+      }
+    },
+    {
+      "id": "monster-tofu",
+      "kind": "item",
+      "label": "토벌 상대 · 둔갑 두부",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a shape-shifter that pretends to be a block of white tofu on a little plate, but two sly eyes, a mischievous grin and a purple fox-like tail give it away. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/tofu.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "tofu"
+      }
+    },
+    {
+      "id": "monster-antlion",
+      "kind": "item",
+      "label": "토벌 상대 · 모래 함정 요괴",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a round sandy-brown antlion bug popping out of a small funnel of sand, two big soft pincers and greedy sparkling eyes. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/antlion.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "antlion"
+      }
+    },
+    {
+      "id": "monster-big-bird",
+      "kind": "item",
+      "label": "토벌 상대 · 심술 괴조",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a huge fluffy round dark-blue bird with messy feathers on its head, a big yellow beak and grumpy half-closed eyes. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/big-bird.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "big_bird"
+      }
+    },
+    {
+      "id": "monster-witch",
+      "kind": "item",
+      "label": "토벌 상대 · 심술 마녀",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small old witch in a wide purple hat and robe, a long nose, a sly smile, holding a bubbling green bottle. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/witch.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "witch"
+      }
+    },
+    {
+      "id": "monster-yamanba",
+      "kind": "item",
+      "label": "토벌 상대 · 산할멈",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a mountain granny yokai with long wild white hair, a patched brown country robe and an apron, a very friendly smile that is a bit too wide, holding a big rice ladle. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/yamanba.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "yamanba"
+      }
+    },
+    {
+      "id": "monster-one-eye",
+      "kind": "item",
+      "label": "토벌 상대 · 외눈박이 거인",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a big clumsy yellow giant with one large round eye, a simple brown fur cloth, scratching his head with a shy smile. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/one-eye.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "one_eye"
+      }
+    },
+    {
+      "id": "monster-siren",
+      "kind": "item",
+      "label": "토벌 상대 · 세이렌",
+      "aspect": "1:1",
+      "size": {
+        "w": 512,
+        "h": 512
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a grand siren of the sea: a tall feathered bird-woman with long flowing turquoise hair, big white wings, a shell crown and an open singing mouth, music notes made of water around her. {{magentaBg}} No text.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "monsters/siren.webp",
+      "postprocess": [
+        "chromaKey",
+        "trim",
+        "resize:512x512"
+      ],
+      "status": "todo",
+      "meta": {
+        "monster": "siren"
       }
     }
   ]

@@ -90,7 +90,8 @@ export function aliasCandidates(stem) {
 
 /**
  * A delivered picture with several drawings in a grid (no manifest item of its own): `ch-<c>-faces` (3×3 expressions of one
- * character, scripts/gen-faces-guide.js), `friends-<n>` / `pets-<n>` (scripts/gen-friends-guide.js), `props-<n>` (scripts/gen-props-guide.js) or `mc-<dog>-base|faces|poses` (one MC dog in
+ * character, scripts/gen-faces-guide.js), `friends-<n>` / `pets-<n>` (scripts/gen-friends-guide.js), `props-<n>` (scripts/gen-props-guide.js), `board-<n>` / `yokai-<n>` (tile symbols,
+ * houses, 토벌 opponents; scripts/gen-board-guide.js) or `mc-<dog>-base|faces|poses` (one MC dog in
  * the roster's style, 3×3 expressions, 3×1 poses; scripts/gen-mc-guide.js), else null.
  */
 export function sheetRole(id) {
@@ -100,6 +101,8 @@ export function sheetRole(id) {
   if (m) return { group: 'mc', dog: m[1], sheet: m[2] };
   m = /^(friends|pets)-([1-9])$/.exec(String(id ?? ''));
   if (m) return { group: 'friends', name: m[0] };
+  m = /^(board|yokai)-([1-9])$/.exec(String(id ?? ''));
+  if (m) return { group: 'board', name: m[0] };
   m = /^props-([1-9])$/.exec(String(id ?? ''));
   return m ? { group: 'props', n: Number(m[1]) } : null;
 }

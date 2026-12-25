@@ -12,8 +12,9 @@
 //   job icons    icon-job-<slug> (meta {job}) → icons/jobs/<slug>.png for every job the 🐹 overlay ADDS (jobs.jobs.add).
 //   tile icons   icon-<type> (meta {tile: type}) → icons/<type>.png (next to icon-money …) for the tile types without one;
 //                board3d (scene/tileIcons.js) uses a type's own icon first, else the borrowed one (salary → money …).
-//   houses       house-<slug> (kind house, meta {house}) → houses/<slug>.png for every houses.json id (shared by both worlds;
-//                houseArt.js draws `findAsset({kind:'house', house})` in the 매물 cards / cut-ins / side list / result, else its SVG).
+//   board sheets every cell of gen-board-guide.js (`boardArtItems`): icon-<symbol> (meta.tile = type or `type:grade`) → icons/<symbol>.webp,
+//                house-<slug> / house-<slug>-chiikawa (meta {house, world?}) → houses/[chiikawa/]<slug>.webp, monster-<slug> (meta
+//                {monster}) → monsters/<slug>.webp; cut from `board-1.png`, `board-2.png`, `yokai-1.png` by import-chara.js.
 // `<slug>` = data id with `_` → `-`. Names / icons come from the data (overlay for the 🐹 objects); the English object
 // descriptions below are written from them (prompts stay English). Existing items keep status / accepted / output and
 // every extra meta field (importer). Nothing here calls the Gemini API (off in this repo): the user draws the art and
@@ -23,6 +24,7 @@ import { pathToFileURL } from 'node:url';
 import { loadData } from '../server/data/index.js';
 import { MANIFEST_PATH, loadManifest, saveManifest, validateManifest } from '../server/assets/manifest.js';
 import { CHIIKAWA_STYLE, assetSlug } from '../server/assets/charaIds.js';
+import { ALL_SHEETS, boardItemId } from './gen-board-guide.js';
 
 export const WORLD = 'chiikawa';
 /** Cards / items / treasures whose 🐹 version is a different object (the rest keep one shared picture). */
@@ -48,13 +50,18 @@ export const WORLD_VARIANTS = Object.freeze({
     'gold_crown',
   ]),
 });
-/** Tile types that get their own icon-<type> (the others have one, or a dedicated alias: heart love, loss bad, habit school). */
-export const TILE_ICON_TYPES = Object.freeze(['start', 'event', 'salary', 'pass', 'hometown', 'temple', 'jeju', 'reversal', 'island', 'contest', 'auction', 'hunt', 'weed', 'merge']);
+/** Tile types with an own icon-<type> that is not on the user's board sheet (`boardArtItems` has the others). */
+export const TILE_ICON_TYPES = Object.freeze(['start', 'event', 'merge']);
+
+/** Tile symbols of the original-like board (docs/asset-requests/board-redo.md): `meta.tile` = type or `type:grade`. */
+export const TILE_SYMBOLS = Object.freeze(['heart', 'heart-2', 'star-1', 'star-2', 'star-3', 'thrill', 'unlucky', 'habit']);
+/** Stored size of the pictures cut from the user's board sheets (WebP). */
+export const BOARD_ART_SIZE = Object.freeze({ icon: 320, house: 512, item: 512 });
 
 const DATA_FILE = { card: 'cards', item: 'items', treasure: 'treasures' };
 const KIND_LABEL = { card: '카드', item: '아이템', treasure: '보물' };
 const OUT_DIR = { card: 'cards', item: 'items', treasure: 'treasures' };
-const WHAT = { card: 'game card illustration', item: 'game item icon', treasure: 'game treasure icon', job: 'round game badge icon', tile: 'game board tile icon', house: 'game house illustration (the whole building, front three-quarter view)' };
+const WHAT = { card: 'game card illustration', item: 'game item icon', treasure: 'game treasure icon', job: 'round game badge icon', tile: 'game board tile icon' };
 const STEPS = ['whiteToAlpha', 'trim', 'resize:256x256'];
 /** Style reference: the accepted Chiikawa base figure (style only). */
 const STYLE_REF = 'ch-chiikawa-base';
@@ -124,26 +131,7 @@ export const DESC = Object.freeze({
   tile: {
     start: 'a small red start flag on a short pole planted in a tuft of grass',
     event: 'a round pastel surprise bubble with a bold exclamation-mark symbol and little sparkles',
-    salary: 'a pay envelope stuffed with banknotes and a small gold coin — payday',
-    pass: 'a striped circus tent with a little flag on top — the chance plaza',
-    hometown: 'a small cosy countryside house with a thatched roof and a persimmon tree',
-    temple: 'a small mountain temple pavilion with a curved roof and a hanging bronze bell',
-    jeju: 'a small island with a palm tree, a wave and a round stone grandfather statue',
-    reversal: 'a slot machine showing three lucky stars with a shower of coins',
-    island: 'a tiny tropical island with a big colourful roulette wheel standing on the beach next to a palm tree',
-    contest: 'a shiny gold trophy cup with a ribbon',
-    auction: 'a wooden auction gavel striking its sound block, a small antique vase beside it',
-    hunt: 'a sasumata crossed with a wooden sword in front of a bush with two glowing grumpy eyes peeking out',
-    weed: 'a tuft of green weeds being pulled up with their roots beside a small woven basket',
     merge: 'two winding pastel paths joining into one, with a small wooden signpost (no letters)',
-  },
-  house: {
-    oneroom: 'a tiny cute one-room studio: a small pastel box-shaped building with one window, a little door and a potted plant',
-    villa: 'a cosy two-storey pastel villa in a quiet alley with a small balcony and flower boxes under the windows',
-    apartment: 'a friendly pastel apartment block with rows of small windows and balconies and a little entrance',
-    hanok: 'a traditional Korean hanok house with a curved grey tiled roof, wooden pillars and a low courtyard wall',
-    penthouse: 'a tall shiny city tower with a glass penthouse and a tiny rooftop garden on the top floor, a few sparkles',
-    jeju_villa: 'a seaside villa with a palm tree, a low wall of round black lava stones and the blue sea behind it, a golden sparkle',
   },
 });
 
@@ -172,6 +160,34 @@ function prompt(what, desc, icon) {
 
 function iconItem({ id, kind, label, what, desc, icon, output, meta }) {
   return { id, kind, label, aspect: '1:1', size: { w: 256, h: 256 }, prompt: prompt(what, desc, icon), refs: [STYLE_REF], output, postprocess: [...STEPS], status: 'todo', meta };
+}
+
+/** Every picture cut from the user's board / yokai sheets (`ALL_SHEETS`): tile icons, houses of both worlds, 토벌 opponents. */
+export function boardArtItems() {
+  const out = new Map(); // a later sheet draws an id anew (데카츠요)
+  for (const s of ALL_SHEETS) {
+    for (const c of s.cells) {
+      const id = boardItemId(c.id);
+      const [world, data] = c.id.split(':');
+      const kind = data === undefined ? 'icon' : world === 'monster' ? 'item' : 'house';
+      const slug = id.replace(/^(icon|monster|house)-/, '').replace(/-chiikawa$/, '');
+      const size = BOARD_ART_SIZE[kind];
+      out.set(id, {
+        id,
+        kind,
+        label: `${kind === 'icon' ? '칸 아이콘' : kind === 'house' ? '집' : '토벌 상대'} · ${c.label}${world === 'chiikawa' ? ' (치이카와 모드)' : ''}`,
+        aspect: '1:1',
+        size: { w: size, h: size },
+        prompt: `${CHIIKAWA_STYLE} Same line art as the reference character (style only). ${c.look}. {{magentaBg}} No text.`,
+        refs: [STYLE_REF],
+        output: kind === 'icon' ? `icons/${slug}.webp` : kind === 'house' ? `houses/${world === 'chiikawa' ? 'chiikawa/' : ''}${slug}.webp` : `monsters/${slug}.webp`,
+        postprocess: ['chromaKey', 'trim', `resize:${size}x${size}`],
+        status: 'todo',
+        meta: kind === 'icon' ? { tile: TILE_SYMBOLS.includes(slug) ? slug.replace(/-(\d)$/, ':$1') : slug } : kind === 'house' ? { house: data, ...(world === 'chiikawa' ? { world } : {}) } : { monster: data },
+      });
+    }
+  }
+  return [...out.values()];
 }
 
 /**
@@ -222,14 +238,9 @@ export function worldArtItems({ overlay = loadData(`worlds/${WORLD}`), cards = l
     if (!t || !DESC.tile[type]) continue;
     out.push(iconItem({ id: `icon-${type}`, kind: 'icon', label: `칸 아이콘 · ${t.name ?? type}`, what: 'tile', desc: DESC.tile[type], icon: t.icon, output: `icons/${type}.png`, meta: { tile: type } }));
   }
-  for (const h of houses?.houses ?? []) {
-    if (!DESC.house[h.id]) {
-      problems.push(`house ${h.id}: 영어 설명이 없어요`);
-      continue;
-    }
-    const slug = assetSlug(h.id);
-    out.push(iconItem({ id: `house-${slug}`, kind: 'house', label: `집 · ${h.name}`, what: 'house', desc: DESC.house[h.id], icon: h.icon, output: `houses/${slug}.png`, meta: { house: h.id } }));
-  }
+  const drawn = boardArtItems();
+  for (const h of houses?.houses ?? []) if (drawn.filter((d) => d.meta.house === h.id).length !== 2) problems.push(`house ${h.id}: gen-board-guide.js에 두 세계의 그림이 없어요`);
+  out.push(...drawn);
   if (problems.length) throw new Error(`세계 설정 그림 목록 오류: ${problems.join(' / ')}`);
   return out;
 }

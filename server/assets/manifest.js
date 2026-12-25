@@ -54,7 +54,7 @@ export const PROP_ITEM_SLOTS = ['head', 'face', 'neck', 'hand', 'back'];
  * 세계 설정: kinds whose art may be a world variant (`meta.world` = 'chiikawa' | 'real'). The client's
  * `findAsset({…, world})` prefers the room's world variant, else the shared art (an item without `meta.world`).
  */
-export const WORLD_ART_KINDS = ['card', 'item', 'treasure', 'icon'];
+export const WORLD_ART_KINDS = ['card', 'item', 'treasure', 'icon', 'house'];
 /**
  * Local photo references (Stage 5.6): files under DATA_DIR/mc-refs (gitignored, never published), written
  * `data/mc-refs/<file>` or `mc-refs/<file>` in the manifest. Only a plain file name is allowed — no
@@ -191,7 +191,7 @@ export function validateItem(item) {
   // item: a shop item (meta.item = items.json id) or a 세계 설정 토벌 monster icon (meta.monster = hunts.json id) — exactly one
   if (item.kind === 'item') {
     const ids = isObj(item.meta) ? ['item', 'monster'].filter((k) => typeof item.meta[k] === 'string' && item.meta[k]) : [];
-    if (ids.length !== 1) errs.push(`${at} item에는 meta.item(아이템 id) 또는 meta.monster(키메라 id) 중 하나가 필요합니다.`);
+    if (ids.length !== 1) errs.push(`${at} item에는 meta.item(아이템 id) 또는 meta.monster(토벌 상대 id) 중 하나가 필요합니다.`);
   }
   if (item.kind === 'treasure' && !(isObj(item.meta) && typeof item.meta.treasure === 'string' && item.meta.treasure)) errs.push(`${at} treasure에는 meta.treasure(보물 id)가 필요합니다.`);
   if (item.kind === 'house' && !(isObj(item.meta) && typeof item.meta.house === 'string' && item.meta.house)) errs.push(`${at} house에는 meta.house(집 id)가 필요합니다.`);

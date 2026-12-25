@@ -37,7 +37,7 @@ import { MANIFEST_PATH, getItem, loadManifest, validateItem, validateManifest } 
 import { charaItems, loadRequests, unmappedRequests, upsertCharaItems } from '../scripts/gen-chara-manifest.js';
 import { importAssets, parseTakeArg } from '../scripts/import-assets.js';
 import { FRIEND_SHEETS } from '../scripts/gen-friends-guide.js';
-import { createCharaImporter, differentDrawing, MC_FIGURE } from '../scripts/import-chara.js';
+import { createCharaImporter, differentDrawing, MC_FIGURE, unmixBackdrop } from '../scripts/import-chara.js';
 import { createStudio } from '../server/assets/studio.js';
 import { setAssetIndex } from '../public/js/assets.js';
 import { DRAWN_PROPS, FULL_VIEW, charaSvg, cropBox, photoView, propBox, propSpan, rasterParts, zoomedInfo } from '../public/js/ui/chara.js';
@@ -899,4 +899,13 @@ test('a sheet with the same head on another body: the heads are laid over each o
   assert.ok(Math.abs(again.tx - a.tx) < 0.8, 'settles from a nearby answer');
   const inside = headInside(base, box, 5);
   assert.ok(inside[60 * 300 + 150] && !inside[60 * 300 + 109] && !inside[200 * 300 + 150], 'the face only: not the outline, not the body');
+});
+
+test('board sheets: leftover backdrop in tiny gaps becomes transparent, the drawing keeps its colours', () => {
+  const px = [[254, 2, 253, 255], [150, 16, 141, 255], [232, 90, 100, 255], [190, 160, 220, 255], [45, 28, 30, 255]];
+  const raw = unmixBackdrop({ data: Buffer.from(px.flat()), w: 5, h: 1 }, { r: 254, g: 2, b: 253 });
+  const out = px.map((_, i) => [...raw.data.subarray(i * 4, i * 4 + 4)]);
+  assert.equal(out[0][3], 0, 'pure backdrop');
+  assert.ok(out[1][3] > 90 && out[1][3] < 160 && Math.max(...out[1].slice(0, 3)) < 60, 'half backdrop, half dark line');
+  assert.deepEqual(out.slice(2), px.slice(2), 'pink, lavender and the line stay');
 });

@@ -16,7 +16,7 @@ export const BOARD_SHEETS = [
     // id = tile picture (`tile-<id>`)
     cells: [
       { id: 'heart', label: '하트', look: 'one plump white heart with a soft pink edge and a small happy face' },
-      { id: 'big-heart', label: '왕하트', look: 'a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a laughing face and two tiny hearts beside it' },
+      { id: 'heart-2', label: '왕하트', look: 'a big strawberry-pink heart (soft warm pink, clearly different from the background colour) with a laughing face and two tiny hearts beside it' },
       { id: 'star-1', label: '별 (노랑 칸)', look: 'one plump pale-yellow star with rounded points and a calm little smile' },
       { id: 'star-2', label: '큰 별 (주황 칸)', look: 'one plump golden-yellow star, winking, with one tiny orange star beside it' },
       { id: 'star-3', label: '왕별 (빨강 칸)', look: 'one big golden star cheering with closed happy eyes and an open mouth, three small stars around it' },
@@ -71,13 +71,45 @@ export const BOARD_SHEETS = [
   },
 ];
 
-const NUM = { 4: 'four', 5: 'five', 16: 'sixteen', 25: 'twenty-five' };
+/** 토벌 (치이카와 mode): the yokai that replace the first monsters (user, 2026-12-25: 「괴물 나오잖아 요괴로 바꾸는 게 어떤지」). */
+export const YOKAI_SHEET = {
+  name: 'yokai-1',
+  title: '토벌 요괴 9마리',
+  grid: [3, 3],
+  aspect: '1:1',
+  what: 'cute little yokai (spooky folk-tale creatures)',
+  figures: true, // they may look human and hold things
+  rule: 'They are opponents in a cosy game: a little spooky, mostly funny and cute, never scary, no blood and no real weapons. Each one stands complete with its whole body, looking to the left. The small ones fill 65 % of the cell, the big ones (8 and 9) 85 %. The faces are as simple as the face of the attached character.',
+  cells: [
+    { id: 'monster:goblin', label: '꼬마 고블린', look: 'a tiny cheeky green goblin with pointed ears and one tooth, hugging a big red spotted mushroom' },
+    { id: 'monster:tofu', label: '둔갑 두부', look: 'a shape-shifter that pretends to be a block of white tofu on a little plate, but two sly eyes, a mischievous grin and a purple fox-like tail give it away' },
+    { id: 'monster:antlion', label: '모래 함정 요괴', look: 'a round sandy-brown antlion bug popping out of a small funnel of sand, two big soft pincers and greedy sparkling eyes' },
+    { id: 'monster:big_bird', label: '심술 괴조', look: 'a huge fluffy round dark-blue bird with messy feathers on its head, a big yellow beak and grumpy half-closed eyes' },
+    { id: 'monster:witch', label: '심술 마녀', look: 'a small old witch in a wide purple hat and robe, a long nose, a sly smile, holding a bubbling green bottle' },
+    { id: 'monster:yamanba', label: '산할멈', look: 'a mountain granny yokai with long wild white hair, a patched brown country robe and an apron, a very friendly smile that is a bit too wide, holding a big rice ladle' },
+    { id: 'monster:one_eye', label: '외눈박이 거인', look: 'a big clumsy yellow giant with one large round eye, a simple brown fur cloth, scratching his head with a shy smile' },
+    { id: 'monster:siren', label: '세이렌', look: 'a grand siren of the sea: a tall feathered bird-woman with long flowing turquoise hair, big white wings, a shell crown and an open singing mouth, music notes made of water around her' },
+    { id: 'monster:dekatsuyo', label: '데카츠요', look: 'a giant pale furry beast on four legs with two curved horns, a striped tail and a wide toothy grin, big and proud but with small cute round eyes' },
+  ],
+};
+/** Every sheet the importer can cut. */
+export const ALL_SHEETS = [...BOARD_SHEETS, YOKAI_SHEET];
+
+/** Manifest id of a cell: tile symbol → `icon-…`, `<world>:<house>` → `house-…[-chiikawa]`, `monster:<id>` → `monster-…`. */
+export function boardItemId(cell) {
+  const [a, b] = String(cell).split(':');
+  if (b === undefined) return `icon-${a}`;
+  const slug = b.replace(/_/g, '-');
+  return a === 'monster' ? `monster-${slug}` : `house-${slug}${a === 'chiikawa' ? '-chiikawa' : ''}`;
+}
+
+const NUM = { 3: 'three', 4: 'four', 5: 'five', 9: 'nine', 16: 'sixteen', 25: 'twenty-five' };
 
 export function boardPrompt(s) {
   const n = s.cells.length;
   const [cols, rows] = s.grid;
   return [
-    'The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.',
+    `The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character${s.figures ? '' : ', no people and no hands'}.`,
     `Create ONE image with ${NUM[n]} separate ${s.what}, in ${NUM[cols]} columns and ${NUM[rows]} rows: ${NUM[n]} equal cells, one drawing in the middle of each cell, with clear empty space around it.`,
     'Style: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details.',
     s.rule,
@@ -87,13 +119,36 @@ export function boardPrompt(s) {
   ].join('\n');
 }
 
+const table = (s) => {
+  const [cols] = s.grid;
+  const rows = [];
+  for (let i = 0; i < s.cells.length; i += cols) rows.push(`| ${s.cells.slice(i, i + cols).map((c, j) => `${i + j + 1}. ${c.label}`).join(' | ')} |`);
+  return [`|${'   |'.repeat(cols)}`, `|${'---|'.repeat(cols)}`, ...rows].join('\n');
+};
+
+export function buildYokaiMarkdown() {
+  const s = YOKAI_SHEET;
+  return `# 토벌 요괴 9마리 — 그림 1장 (Gemini / ChatGPT용)
+
+치이카와 모드의 토벌 칸에 나오는 상대를 괴물 대신 **요괴**로 바꿔요. 원작 이야기에 나오는 요괴들을 떠올리게 하되, 우리 게임만의 모습으로 그려요.
+
+## 하는 방법
+
+1. 채팅에 보내 주셨던 **치이카와 그림(자홍색 배경)** 을 첨부해요. 그림체의 참고용이에요.
+2. 아래 프롬프트를 **통째로 복사**해 붙여 넣어요. 비율은 **1:1**, 크기는 고를 수 있으면 **가장 큰 것(4K)** 이에요.
+3. 채팅에 그림만 보내 주셔도 돼요. 파일로 보낼 때는 \`${s.name}.png\` 로 해 주세요.
+
+마음에 드는 모습이 따로 있으면 그 요괴의 줄만 고치거나, 참고 그림을 함께 첨부하셔도 좋아요. 순서만 표와 같으면 돼요.
+
+${table(s)}
+
+\`\`\`text
+${boardPrompt(s)}
+\`\`\`
+`;
+}
+
 export function buildMarkdown() {
-  const table = (s) => {
-    const [cols] = s.grid;
-    const rows = [];
-    for (let i = 0; i < s.cells.length; i += cols) rows.push(`| ${s.cells.slice(i, i + cols).map((c, j) => `${i + j + 1}. ${c.label}`).join(' | ')} |`);
-    return [`|${'   |'.repeat(cols)}`, `|${'---|'.repeat(cols)}`, ...rows].join('\n');
-  };
   return `# 말판 칸 · 집 · 몬스터 — 그림 2장으로 끝내기 (Gemini / ChatGPT용)
 
 말판의 칸 그림 전부와 두 모드의 집, 토벌 몬스터까지 ${BOARD_SHEETS.reduce((n, s) => n + s.cells.length, 0)}개를 **${BOARD_SHEETS.length}장**에 담았어요. 자르고 크기를 맞추는 일은 게임 쪽 도구가 해요.
@@ -128,8 +183,8 @@ ${boardPrompt(s)}
 }
 
 export const buildJson = () => ({
-  about: 'Board tile symbols and houses in the roster line style; cells in reading order.',
-  items: BOARD_SHEETS.map((s) => ({ id: s.name, label: s.title, aspect: s.aspect, grid: s.grid, refs: ['ch-chiikawa-base'], cells: s.cells.map((c) => c.id), prompt: boardPrompt(s) })),
+  about: 'Board tile symbols, houses and yokai in the roster line style; cells in reading order.',
+  items: ALL_SHEETS.map((s) => ({ id: s.name, label: s.title, aspect: s.aspect, grid: s.grid, refs: ['ch-chiikawa-base'], cells: s.cells.map((c) => c.id), prompt: boardPrompt(s) })),
 });
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -137,6 +192,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const dir = i > 0 ? process.argv[i + 1] : fileURLToPath(new URL('../docs/asset-requests/', import.meta.url));
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, 'board-redo.md'), buildMarkdown());
+  await writeFile(path.join(dir, 'yokai.md'), buildYokaiMarkdown());
   await writeFile(path.join(dir, 'board-redo.json'), `${JSON.stringify(buildJson(), null, 2)}\n`);
-  console.log(`board-redo.md / .json — ${BOARD_SHEETS.length}장`);
+  console.log(`board-redo.md / yokai.md / board-redo.json — ${ALL_SHEETS.length}장`);
 }
