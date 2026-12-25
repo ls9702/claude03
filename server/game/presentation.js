@@ -134,7 +134,7 @@ const PROMPT_SCENES = {
   hometown: 'hometown', temple: 'temple', jeju: 'jeju', reversal: 'casino', club: 'school', allIn: 'casino',
   hunt: 'hunt-forest', weed: 'weed-field',
   island: 'island', islandPick: 'island', contest: 'stage', auction: 'auction',
-  expedition: 'jeju', remodel: 'house', friendPick: 'park', friendAll: 'park', duel: 'stage', // wishPick: 'temple' only at the temple (see the prompt case)
+  expedition: 'island', remodel: 'house', friendPick: 'park', friendAll: 'park', duel: 'stage', // wishPick: 'temple' only at the temple (see the prompt case)
 };
 /** 리모델링 outcome → line tag. */
 const REMODEL_TAGS = { up: 'remodel_up', same: 'remodel_same', down: 'remodel_down' };
@@ -1036,7 +1036,7 @@ export function presentationFor(ev, ctx) {
       tag = EXPEDITION_TAGS[ev.result] ?? 'expedition';
       tone ??= ev.result === 'lost' ? 'bad' : 'treasure';
       emotion ??= ev.result === 'lost' ? 'cry' : 'joy';
-      scene = 'jeju'; // the sea; 'island' is the lit-up 한방역전섬
+      scene = 'island';
       vars.treasure = (ev.found ?? ev.bag?.at(-1))?.name ?? '';
       cutin = ev.result === 'found' ? ev.step > 1 : ev.result === 'home' ? (ev.bag?.length ?? 0) > 1 : true; // the first find rides before the prompt; one treasure brought home speaks as `treasureFound`
       if (!cutin) bland = 'always';

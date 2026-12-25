@@ -14275,9 +14275,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "holiday"
+      },
+      "accepted": {
+        "file": "bg/holiday.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:19.874Z",
+        "acceptedAt": "2026-12-25T07:13:19.874Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (5번 칸)"
       }
     },
     {
@@ -14331,9 +14342,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "house"
+      },
+      "accepted": {
+        "file": "bg/house.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:19.591Z",
+        "acceptedAt": "2026-12-25T07:13:19.591Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (4번 칸)"
       }
     },
     {
@@ -14475,9 +14497,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "bonus"
+      },
+      "accepted": {
+        "file": "cards/bonus.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.502Z",
+        "acceptedAt": "2026-12-25T07:13:07.502Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (6번 칸)"
       }
     },
     {
@@ -14715,9 +14748,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "gossip"
+      },
+      "accepted": {
+        "file": "cards/gossip.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.308Z",
+        "acceptedAt": "2026-12-25T07:13:08.308Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (16번 칸)"
       }
     },
     {
@@ -14739,9 +14783,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "marriage_luck"
+      },
+      "accepted": {
+        "file": "cards/marriage-luck.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.383Z",
+        "acceptedAt": "2026-12-25T07:13:08.383Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (17번 칸)"
       }
     },
     {
@@ -14763,9 +14818,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "popular"
+      },
+      "accepted": {
+        "file": "cards/popular.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.459Z",
+        "acceptedAt": "2026-12-25T07:13:08.459Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (18번 칸)"
       }
     },
     {
@@ -14787,9 +14853,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "research"
+      },
+      "accepted": {
+        "file": "cards/research.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.542Z",
+        "acceptedAt": "2026-12-25T07:13:08.542Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (19번 칸)"
       }
     },
     {
@@ -14811,9 +14888,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "charisma"
+      },
+      "accepted": {
+        "file": "cards/charisma.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.621Z",
+        "acceptedAt": "2026-12-25T07:13:08.621Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (20번 칸)"
       }
     },
     {
@@ -14835,9 +14923,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "tongue"
+      },
+      "accepted": {
+        "file": "cards/tongue.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.697Z",
+        "acceptedAt": "2026-12-25T07:13:08.697Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (21번 칸)"
       }
     },
     {
@@ -14859,9 +14958,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "iron_body"
+      },
+      "accepted": {
+        "file": "cards/iron-body.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.782Z",
+        "acceptedAt": "2026-12-25T07:13:08.782Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (22번 칸)"
       }
     },
     {
@@ -14883,9 +14993,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "health_charm"
+      },
+      "accepted": {
+        "file": "cards/health-charm.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.876Z",
+        "acceptedAt": "2026-12-25T07:13:08.876Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (23번 칸)"
       }
     },
     {
@@ -14907,9 +15028,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "salary_charm"
+      },
+      "accepted": {
+        "file": "cards/salary-charm.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.944Z",
+        "acceptedAt": "2026-12-25T07:13:08.944Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (24번 칸)"
       }
     },
     {
@@ -14931,9 +15063,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "merit"
+      },
+      "accepted": {
+        "file": "cards/merit.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.025Z",
+        "acceptedAt": "2026-12-25T07:13:09.025Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (25번 칸)"
       }
     },
     {
@@ -14955,9 +15098,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "big_roll"
+      },
+      "accepted": {
+        "file": "cards/big-roll.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.109Z",
+        "acceptedAt": "2026-12-25T07:13:09.109Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (26번 칸)"
       }
     },
     {
@@ -14979,9 +15133,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "small_roll"
+      },
+      "accepted": {
+        "file": "cards/small-roll.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.184Z",
+        "acceptedAt": "2026-12-25T07:13:09.184Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (27번 칸)"
       }
     },
     {
@@ -15003,9 +15168,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "exact_roll"
+      },
+      "accepted": {
+        "file": "cards/exact-roll.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.261Z",
+        "acceptedAt": "2026-12-25T07:13:09.261Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (28번 칸)"
       }
     },
     {
@@ -15027,9 +15203,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "payday_rush"
+      },
+      "accepted": {
+        "file": "cards/payday-rush.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.336Z",
+        "acceptedAt": "2026-12-25T07:13:09.336Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (29번 칸)"
       }
     },
     {
@@ -15051,9 +15238,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "injury"
+      },
+      "accepted": {
+        "file": "cards/injury.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.421Z",
+        "acceptedAt": "2026-12-25T07:13:09.421Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (30번 칸)"
       }
     },
     {
@@ -15627,9 +15825,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "landlord"
+      },
+      "accepted": {
+        "file": "icons/jobs/landlord.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.431Z",
+        "acceptedAt": "2026-12-25T07:13:14.431Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (18번 칸)"
       }
     },
     {
@@ -15699,9 +15908,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "mountain_spirit"
+      },
+      "accepted": {
+        "file": "icons/jobs/mountain-spirit.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.523Z",
+        "acceptedAt": "2026-12-25T07:13:14.523Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (19번 칸)"
       }
     },
     {
@@ -15770,9 +15990,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "hometown"
+      },
+      "accepted": {
+        "file": "bg/hometown.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:18.754Z",
+        "acceptedAt": "2026-12-25T07:13:18.754Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (1번 칸)"
       }
     },
     {
@@ -15793,9 +16024,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "temple"
+      },
+      "accepted": {
+        "file": "bg/temple.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:19.031Z",
+        "acceptedAt": "2026-12-25T07:13:19.031Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (2번 칸)"
       }
     },
     {
@@ -15816,9 +16058,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "jeju"
+      },
+      "accepted": {
+        "file": "bg/jeju.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:19.311Z",
+        "acceptedAt": "2026-12-25T07:13:19.311Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (3번 칸)"
       }
     },
     {
@@ -15839,9 +16092,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "casino"
+      },
+      "accepted": {
+        "file": "bg/casino.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:23.426Z",
+        "acceptedAt": "2026-12-25T07:13:23.426Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (1번 칸)"
       }
     },
     {
@@ -15911,9 +16175,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "old_coin"
+      },
+      "accepted": {
+        "file": "treasures/old-coin.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.755Z",
+        "acceptedAt": "2026-12-25T07:13:14.755Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (22번 칸)"
       }
     },
     {
@@ -16079,9 +16354,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "fake_painting"
+      },
+      "accepted": {
+        "file": "treasures/fake-painting.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.308Z",
+        "acceptedAt": "2026-12-25T07:13:15.308Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (29번 칸)"
       }
     },
     {
@@ -16103,9 +16389,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "antique_clock"
+      },
+      "accepted": {
+        "file": "treasures/antique-clock.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.420Z",
+        "acceptedAt": "2026-12-25T07:13:15.420Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (30번 칸)"
       }
     },
     {
@@ -16151,9 +16448,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "meteorite"
+      },
+      "accepted": {
+        "file": "treasures/meteorite.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.598Z",
+        "acceptedAt": "2026-12-25T07:13:15.598Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (32번 칸)"
       }
     },
     {
@@ -16271,9 +16579,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "vintage_camera"
+      },
+      "accepted": {
+        "file": "treasures/vintage-camera.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:16.004Z",
+        "acceptedAt": "2026-12-25T07:13:16.004Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (37번 칸)"
       }
     },
     {
@@ -16367,9 +16686,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "treasure_map"
+      },
+      "accepted": {
+        "file": "treasures/treasure-map.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:16.323Z",
+        "acceptedAt": "2026-12-25T07:13:16.323Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (41번 칸)"
       }
     },
     {
@@ -24033,9 +24363,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "weed-field"
+      },
+      "accepted": {
+        "file": "bg/weed-field.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:21.105Z",
+        "acceptedAt": "2026-12-25T07:13:21.105Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (9번 칸)"
       }
     },
     {
@@ -24056,9 +24397,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "hunt-forest"
+      },
+      "accepted": {
+        "file": "bg/hunt-forest.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:20.757Z",
+        "acceptedAt": "2026-12-25T07:13:20.757Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (8번 칸)"
       }
     },
     {
@@ -24079,9 +24431,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "ramen-shop"
+      },
+      "accepted": {
+        "file": "bg/ramen-shop.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:24.350Z",
+        "acceptedAt": "2026-12-25T07:13:24.350Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (4번 칸)"
       }
     },
     {
@@ -24102,9 +24465,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "workshop"
+      },
+      "accepted": {
+        "file": "bg/workshop.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:24.645Z",
+        "acceptedAt": "2026-12-25T07:13:24.645Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (5번 칸)"
       }
     },
     {
@@ -24125,9 +24499,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "sento"
+      },
+      "accepted": {
+        "file": "bg/sento.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:24.899Z",
+        "acceptedAt": "2026-12-25T07:13:24.899Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (6번 칸)"
       }
     },
     {
@@ -24148,9 +24533,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "bookstore"
+      },
+      "accepted": {
+        "file": "bg/bookstore.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:25.205Z",
+        "acceptedAt": "2026-12-25T07:13:25.205Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (7번 칸)"
       }
     },
     {
@@ -24171,9 +24567,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "cafe"
+      },
+      "accepted": {
+        "file": "bg/cafe.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:25.523Z",
+        "acceptedAt": "2026-12-25T07:13:25.523Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (8번 칸)"
       }
     },
     {
@@ -24194,9 +24601,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "kuji"
+      },
+      "accepted": {
+        "file": "bg/kuji.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:24.022Z",
+        "acceptedAt": "2026-12-25T07:13:24.022Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (3번 칸)"
       }
     },
     {
@@ -24217,9 +24635,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "island"
+      },
+      "accepted": {
+        "file": "bg/island.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:20.158Z",
+        "acceptedAt": "2026-12-25T07:13:20.158Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (6번 칸)"
       }
     },
     {
@@ -24240,9 +24669,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "farm"
+      },
+      "accepted": {
+        "file": "bg/farm.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:20.446Z",
+        "acceptedAt": "2026-12-25T07:13:20.446Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-1.png (7번 칸)"
       }
     },
     {
@@ -24263,9 +24703,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "auction"
+      },
+      "accepted": {
+        "file": "bg/auction.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:23.741Z",
+        "acceptedAt": "2026-12-25T07:13:23.741Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (2번 칸)"
       }
     },
     {
@@ -24286,9 +24737,20 @@
         "resize:1920x1080",
         "webp"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "scene": "nursery"
+      },
+      "accepted": {
+        "file": "bg/nursery.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:25.799Z",
+        "acceptedAt": "2026-12-25T07:13:25.799Z",
+        "source": "import",
+        "width": 1280,
+        "height": 720,
+        "from": "scenes-2.png (9번 칸)"
       }
     },
     {
@@ -24405,7 +24867,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a giant pale furry beast on four legs with two curved horns, a striped tail and a wide toothy grin, big and proud but with small cute round eyes. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). very big and very wide cream-white body that fills the cell, on the same tiny feet; two curved brown horns; a thick tail with brown stripes; a wide grin with small square teeth; proud eyebrows. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -24450,9 +24912,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "armor"
+      },
+      "accepted": {
+        "file": "items/armor.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:10.064Z",
+        "acceptedAt": "2026-12-25T07:13:10.064Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (38번 칸)"
       }
     },
     {
@@ -24474,9 +24947,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "guitar"
+      },
+      "accepted": {
+        "file": "items/guitar.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:10.144Z",
+        "acceptedAt": "2026-12-25T07:13:10.144Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (39번 칸)"
       }
     },
     {
@@ -24498,9 +24982,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "kuji_plush"
+      },
+      "accepted": {
+        "file": "treasures/kuji-plush.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:16.407Z",
+        "acceptedAt": "2026-12-25T07:13:16.407Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (42번 칸)"
       }
     },
     {
@@ -24931,10 +25426,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "study",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/study.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.071Z",
+        "acceptedAt": "2026-12-25T07:13:07.071Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (1번 칸)"
       }
     },
     {
@@ -24956,10 +25462,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "insider",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/insider.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.178Z",
+        "acceptedAt": "2026-12-25T07:13:07.178Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (2번 칸)"
       }
     },
     {
@@ -24981,10 +25498,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "energy",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/energy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.256Z",
+        "acceptedAt": "2026-12-25T07:13:07.256Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (3번 칸)"
       }
     },
     {
@@ -25006,10 +25534,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "taxi",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/taxi.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.341Z",
+        "acceptedAt": "2026-12-25T07:13:07.341Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (4번 칸)"
       }
     },
     {
@@ -25031,10 +25570,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "pledge",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/pledge.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.427Z",
+        "acceptedAt": "2026-12-25T07:13:07.427Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (5번 칸)"
       }
     },
     {
@@ -25056,10 +25606,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "insurance",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/insurance.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.587Z",
+        "acceptedAt": "2026-12-25T07:13:07.587Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (7번 칸)"
       }
     },
     {
@@ -25081,10 +25642,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "amulet",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/amulet.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.665Z",
+        "acceptedAt": "2026-12-25T07:13:07.665Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (8번 칸)"
       }
     },
     {
@@ -25106,10 +25678,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "lotto",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/lotto.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.741Z",
+        "acceptedAt": "2026-12-25T07:13:07.741Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (9번 칸)"
       }
     },
     {
@@ -25131,10 +25714,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "coupon",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/coupon.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.825Z",
+        "acceptedAt": "2026-12-25T07:13:07.825Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (10번 칸)"
       }
     },
     {
@@ -25156,10 +25750,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "lawyer",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/lawyer.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.902Z",
+        "acceptedAt": "2026-12-25T07:13:07.902Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (11번 칸)"
       }
     },
     {
@@ -25181,10 +25786,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "cut_line",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/cut-line.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:07.980Z",
+        "acceptedAt": "2026-12-25T07:13:07.980Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (12번 칸)"
       }
     },
     {
@@ -25206,10 +25822,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "noise",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/noise.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.057Z",
+        "acceptedAt": "2026-12-25T07:13:08.057Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (13번 칸)"
       }
     },
     {
@@ -25231,10 +25858,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "tax_audit",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/tax-audit.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.139Z",
+        "acceptedAt": "2026-12-25T07:13:08.139Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (14번 칸)"
       }
     },
     {
@@ -25256,10 +25894,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "complaint",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "cards/chiikawa/complaint.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:08.224Z",
+        "acceptedAt": "2026-12-25T07:13:08.224Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (15번 칸)"
       }
     },
     {
@@ -25281,10 +25930,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "car",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "items/chiikawa/car.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.575Z",
+        "acceptedAt": "2026-12-25T07:13:09.575Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (32번 칸)"
       }
     },
     {
@@ -25306,10 +25966,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "laptop",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "items/chiikawa/laptop.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.654Z",
+        "acceptedAt": "2026-12-25T07:13:09.654Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (33번 칸)"
       }
     },
     {
@@ -25331,10 +26002,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "gym_pass",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "items/chiikawa/gym-pass.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.729Z",
+        "acceptedAt": "2026-12-25T07:13:09.729Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (34번 칸)"
       }
     },
     {
@@ -25356,10 +26038,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "designer_bag",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "items/chiikawa/designer-bag.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.820Z",
+        "acceptedAt": "2026-12-25T07:13:09.820Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (35번 칸)"
       }
     },
     {
@@ -25381,10 +26074,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "lucky_cat",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "items/chiikawa/lucky-cat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.902Z",
+        "acceptedAt": "2026-12-25T07:13:09.902Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (36번 칸)"
       }
     },
     {
@@ -25406,10 +26110,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "item": "massage_chair",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "items/chiikawa/massage-chair.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.979Z",
+        "acceptedAt": "2026-12-25T07:13:09.979Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (37번 칸)"
       }
     },
     {
@@ -25431,10 +26146,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "celadon",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/celadon.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.595Z",
+        "acceptedAt": "2026-12-25T07:13:14.595Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (20번 칸)"
       }
     },
     {
@@ -25456,10 +26182,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "white_porcelain",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/white-porcelain.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.671Z",
+        "acceptedAt": "2026-12-25T07:13:14.671Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (21번 칸)"
       }
     },
     {
@@ -25481,10 +26218,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "idol_goods",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/idol-goods.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.832Z",
+        "acceptedAt": "2026-12-25T07:13:14.832Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (23번 칸)"
       }
     },
     {
@@ -25506,10 +26254,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "dino_fossil",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/dino-fossil.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.913Z",
+        "acceptedAt": "2026-12-25T07:13:14.913Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (24번 칸)"
       }
     },
     {
@@ -25531,10 +26290,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "gold_toad",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/gold-toad.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.990Z",
+        "acceptedAt": "2026-12-25T07:13:14.990Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (25번 칸)"
       }
     },
     {
@@ -25556,10 +26326,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "stamp",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/stamp.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.068Z",
+        "acceptedAt": "2026-12-25T07:13:15.068Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (26번 칸)"
       }
     },
     {
@@ -25581,10 +26362,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "lp_record",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/lp-record.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.145Z",
+        "acceptedAt": "2026-12-25T07:13:15.145Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (27번 칸)"
       }
     },
     {
@@ -25606,10 +26398,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "sneakers",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/sneakers.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.223Z",
+        "acceptedAt": "2026-12-25T07:13:15.223Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (28번 칸)"
       }
     },
     {
@@ -25631,10 +26434,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "calligraphy",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/calligraphy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.517Z",
+        "acceptedAt": "2026-12-25T07:13:15.517Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (31번 칸)"
       }
     },
     {
@@ -25656,10 +26470,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "ginseng",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/ginseng.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.676Z",
+        "acceptedAt": "2026-12-25T07:13:15.676Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (33번 칸)"
       }
     },
     {
@@ -25681,10 +26506,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "retro_console",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/retro-console.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.758Z",
+        "acceptedAt": "2026-12-25T07:13:15.758Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (34번 칸)"
       }
     },
     {
@@ -25706,10 +26542,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "first_edition",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/first-edition.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.837Z",
+        "acceptedAt": "2026-12-25T07:13:15.837Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (35번 칸)"
       }
     },
     {
@@ -25731,10 +26578,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "black_pearl",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/black-pearl.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:15.920Z",
+        "acceptedAt": "2026-12-25T07:13:15.920Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (36번 칸)"
       }
     },
     {
@@ -25756,10 +26614,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "signed_ball",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/signed-ball.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:16.095Z",
+        "acceptedAt": "2026-12-25T07:13:16.095Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (38번 칸)"
       }
     },
     {
@@ -25781,10 +26650,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "amber",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/amber.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:16.165Z",
+        "acceptedAt": "2026-12-25T07:13:16.165Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (39번 칸)"
       }
     },
     {
@@ -25806,10 +26686,21 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "treasure": "gold_crown",
         "world": "chiikawa"
+      },
+      "accepted": {
+        "file": "treasures/chiikawa/gold-crown.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:16.245Z",
+        "acceptedAt": "2026-12-25T07:13:16.245Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (40번 칸)"
       }
     },
     {
@@ -25831,9 +26722,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "weeder"
+      },
+      "accepted": {
+        "file": "icons/jobs/weeder.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.063Z",
+        "acceptedAt": "2026-12-25T07:13:13.063Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (1번 칸)"
       }
     },
     {
@@ -25855,9 +26757,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "hunter"
+      },
+      "accepted": {
+        "file": "icons/jobs/hunter.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.155Z",
+        "acceptedAt": "2026-12-25T07:13:13.155Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (2번 칸)"
       }
     },
     {
@@ -25879,9 +26792,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "ramen"
+      },
+      "accepted": {
+        "file": "icons/jobs/ramen.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.237Z",
+        "acceptedAt": "2026-12-25T07:13:13.237Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (3번 칸)"
       }
     },
     {
@@ -25903,9 +26827,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "workshop"
+      },
+      "accepted": {
+        "file": "icons/jobs/workshop.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.318Z",
+        "acceptedAt": "2026-12-25T07:13:13.318Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (4번 칸)"
       }
     },
     {
@@ -25927,9 +26862,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "bookstore"
+      },
+      "accepted": {
+        "file": "icons/jobs/bookstore.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.388Z",
+        "acceptedAt": "2026-12-25T07:13:13.388Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (5번 칸)"
       }
     },
     {
@@ -25951,9 +26897,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "busker"
+      },
+      "accepted": {
+        "file": "icons/jobs/busker.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.474Z",
+        "acceptedAt": "2026-12-25T07:13:13.474Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (6번 칸)"
       }
     },
     {
@@ -25975,9 +26932,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "pancake"
+      },
+      "accepted": {
+        "file": "icons/jobs/pancake.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.557Z",
+        "acceptedAt": "2026-12-25T07:13:13.557Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (7번 칸)"
       }
     },
     {
@@ -25999,9 +26967,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "photographer"
+      },
+      "accepted": {
+        "file": "icons/jobs/photographer.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.633Z",
+        "acceptedAt": "2026-12-25T07:13:13.633Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (8번 칸)"
       }
     },
     {
@@ -26023,9 +27002,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "sento"
+      },
+      "accepted": {
+        "file": "icons/jobs/sento.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.700Z",
+        "acceptedAt": "2026-12-25T07:13:13.700Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (9번 칸)"
       }
     },
     {
@@ -26047,9 +27037,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "delivery"
+      },
+      "accepted": {
+        "file": "icons/jobs/delivery.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.775Z",
+        "acceptedAt": "2026-12-25T07:13:13.775Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (10번 칸)"
       }
     },
     {
@@ -26071,9 +27072,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "fisher"
+      },
+      "accepted": {
+        "file": "icons/jobs/fisher.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.859Z",
+        "acceptedAt": "2026-12-25T07:13:13.859Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (11번 칸)"
       }
     },
     {
@@ -26095,9 +27107,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "cafe"
+      },
+      "accepted": {
+        "file": "icons/jobs/cafe.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:13.930Z",
+        "acceptedAt": "2026-12-25T07:13:13.930Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (12번 칸)"
       }
     },
     {
@@ -26119,9 +27142,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "parttime"
+      },
+      "accepted": {
+        "file": "icons/jobs/parttime.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.004Z",
+        "acceptedAt": "2026-12-25T07:13:14.004Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (13번 칸)"
       }
     },
     {
@@ -26143,9 +27177,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "legend_hunter"
+      },
+      "accepted": {
+        "file": "icons/jobs/legend-hunter.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.091Z",
+        "acceptedAt": "2026-12-25T07:13:14.091Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (14번 칸)"
       }
     },
     {
@@ -26167,9 +27212,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "weed_sage"
+      },
+      "accepted": {
+        "file": "icons/jobs/weed-sage.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.173Z",
+        "acceptedAt": "2026-12-25T07:13:14.173Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (15번 칸)"
       }
     },
     {
@@ -26191,9 +27247,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "ramen_owner"
+      },
+      "accepted": {
+        "file": "icons/jobs/ramen-owner.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.259Z",
+        "acceptedAt": "2026-12-25T07:13:14.259Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (16번 칸)"
       }
     },
     {
@@ -26215,9 +27282,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "job": "armor_san"
+      },
+      "accepted": {
+        "file": "icons/jobs/armor-san.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:14.342Z",
+        "acceptedAt": "2026-12-25T07:13:14.342Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-2.png (17번 칸)"
       }
     },
     {
@@ -26239,9 +27317,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "start"
+      },
+      "accepted": {
+        "file": "icons/start.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:10.230Z",
+        "acceptedAt": "2026-12-25T07:13:10.230Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (40번 칸)"
       }
     },
     {
@@ -26263,9 +27352,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "event"
+      },
+      "accepted": {
+        "file": "icons/event.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:10.309Z",
+        "acceptedAt": "2026-12-25T07:13:10.309Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (41번 칸)"
       }
     },
     {
@@ -26672,9 +27772,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "tile": "merge"
+      },
+      "accepted": {
+        "file": "icons/merge.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:10.387Z",
+        "acceptedAt": "2026-12-25T07:13:10.387Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (42번 칸)"
       }
     },
     {
@@ -28352,7 +29463,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a tiny cheeky green goblin with pointed ears and one tooth, hugging a big red spotted mushroom. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). mint-green body; instead of the small ears two long pointed ears that stick out sideways; one tiny white tooth; hugs a red mushroom with white dots. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28376,7 +29487,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a shape-shifter that pretends to be a block of white tofu on a little plate, but two sly eyes, a mischievous grin and a purple fox-like tail give it away. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). the body is a soft white block of tofu with rounded corners, on the same two tiny feet; no ears; a thick lilac tail with a white tip shows behind it; one eyebrow up, a sly little smile. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28400,7 +29511,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a round sandy-brown antlion bug popping out of a small funnel of sand, two big soft pincers and greedy sparkling eyes. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). sandy-brown body that sits up to the belly in a small round pile of sand; two big smooth curved pincers on top of the head like a stag beetle; mouth wide open and happy. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28424,7 +29535,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a huge fluffy round dark-blue bird with messy feathers on its head, a big yellow beak and grumpy half-closed eyes. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). dark-blue body, wider than the others; a small yellow beak instead of the mouth; the arms are two short smooth wings; three messy tufts on top of the head; angry eyebrows. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28448,7 +29559,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a small old witch in a wide purple hat and robe, a long nose, a sly smile, holding a bubbling green bottle. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). pale-lilac body; a big purple witch hat with a bent tip pulled down over the forehead; a short purple cape; holds a small round green bottle; a sly smile. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28472,7 +29583,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a mountain granny yokai with long wild white hair, a patched brown country robe and an apron, a very friendly smile that is a bit too wide, holding a big rice ladle. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). cream body; very long white hair that falls on both sides down to the feet and frames the face; a plain brown apron; holds a wooden rice spoon; a smile that is much too wide. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28496,7 +29607,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a big clumsy yellow giant with one large round eye, a simple brown fur cloth, scratching his head with a shy smile. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). yellow body, the tallest and widest of its row; ONE big round black eye with a white spot in the middle of the face instead of two; one small horn on top of the head; one arm on the head, embarrassed. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28520,7 +29631,7 @@
         "w": 512,
         "h": 512
       },
-      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). a grand siren of the sea: a tall feathered bird-woman with long flowing turquoise hair, big white wings, a shell crown and an open singing mouth, music notes made of water around her. {{magentaBg}} No text.",
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Same line art as the reference character (style only). pale-aqua body, large; long wavy turquoise hair; a small crown made of a pink shell; the arms are two big smooth white wings; eyes closed and mouth open, singing; one music note next to it. {{magentaBg}} No text.",
       "refs": [
         "ch-chiikawa-base"
       ],
@@ -28554,9 +29665,20 @@
         "trim",
         "resize:256x256"
       ],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "card": "remodel_ticket"
+      },
+      "accepted": {
+        "file": "cards/remodel-ticket.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T07:13:09.499Z",
+        "acceptedAt": "2026-12-25T07:13:09.499Z",
+        "source": "import",
+        "width": 256,
+        "height": 256,
+        "from": "icons-1.png (31번 칸)"
       }
     }
   ]
