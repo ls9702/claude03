@@ -11,7 +11,7 @@ import { MC_FREQUENCIES } from './config.js';
 
 export const TONES = ['love', 'career', 'treasure', 'good', 'bad', 'holiday', 'result', 'neutral'];
 export const SCENES = [
-  'school', 'mountain-trail', 'wedding-hall', 'office', 'hospital',
+  'school', 'mountain-trail', 'wedding-hall', 'office', 'hospital', 'nursery',
   // Stage 7 (bg assets may still be todo → the client draws tones.json `sceneFallbacks`)
   'stage', 'stadium', 'gym', 'army', 'campus', 'kitchen', 'police', 'lab', 'space', 'shop', 'holiday',
   // Stage 8 (bg todo → tones.json sceneFallbacks: park → mountain-trail, house → office)

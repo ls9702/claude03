@@ -33,11 +33,11 @@ test('shipped manifest validates and holds the Stage 3 seed set', async () => {
   assert.equal(validateManifest(m).ok, true);
   const count = (k) => m.items.filter((i) => i.kind === k).length;
   assert.equal(count('anchor'), 1);
-  assert.equal(count('bg'), 34); // 5 event scenes + the MC studio (Stage 5.6) + 11 Stage 7 scenes (stage … holiday) + Stage 8 park / house + Stage 9 hometown / temple / jeju / casino + 8 세계 설정 scenes (weed-field … kuji) + 노년 역전 island / farm / auction
+  assert.equal(count('bg'), 35); // 5 event scenes + the MC studio (Stage 5.6) + 11 Stage 7 scenes (stage … holiday) + Stage 8 park / house + Stage 9 hometown / temple / jeju / casino + 8 세계 설정 scenes (weed-field … kuji) + 노년 역전 island / farm / auction
   assert.equal(count('charLayer'), 8); // base + 4 expressions + 3 outfits
   assert.equal(count('pose'), 6);
   assert.ok(count('sprite') >= 1);
-  assert.equal(count('icon'), 12 + 23 + 16 + 14 + 8); // tile icons + Stage 7 job badges (icon-job-<id>) + 🐹 job badges + own tile icons + board symbols (gen-world-manifest)
+  assert.equal(count('icon'), 12 + 23 + 16 + 14 + 8 + 1); // tile icons + Stage 7 job badges (icon-job-<id>) + 🐹 job badges + own tile icons + board symbols (gen-world-manifest)
   assert.equal(count('card'), 31 + 14); // 16 Stage 7 cards + 14 blue / red cards + 리모델링 이용권 + 🐹 variants (card-<id>-chiikawa)
   assert.equal(count('item'), 12 + 8 + 6); // 6 shop items + 세계 설정 armor / guitar + 4 토벌 monsters + 8 more yokai (meta.monster) + 🐹 variants
   assert.equal(count('treasure'), 23 + 16); // Stage 9: one icon per treasures.json id (treasure-<id>) + 세계 설정 kuji_plush + 🐹 variants

@@ -84,7 +84,7 @@ export async function importAssets({
   // a sheet (nine expressions of a character, several props) has no item of its own: it fills the items of its cells
   const isSheet = (id) => {
     const r = sheetRole(id);
-    return !!r && (['props', 'mc', 'friends', 'board'].includes(r.group) || !!getItem(manifest, `${r.prefix}-base`));
+    return !!r && (['props', 'mc', 'friends', 'board', 'scenes'].includes(r.group) || !!getItem(manifest, `${r.prefix}-base`));
   };
   const known = (id) => isSheet(id) || !!getItem(manifest, id);
   // --only / --take may use delivered names (aliases)

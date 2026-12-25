@@ -1,0 +1,167 @@
+{
+  "about": "The last missing pictures of the 🐹 world: backgrounds (3×3 panels between magenta bars) and icons (6×7 cells); cells in reading order.",
+  "items": [
+    {
+      "id": "scenes-1",
+      "label": "배경 9장 (자연 · 나들이)",
+      "aspect": "16:9",
+      "grid": [
+        3,
+        3
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "cells": [
+        "bg-hometown",
+        "bg-temple",
+        "bg-jeju",
+        "bg-house",
+        "bg-holiday",
+        "bg-island",
+        "bg-farm",
+        "bg-hunt-forest",
+        "bg-weed-field"
+      ],
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character or any other person, animal or creature.\nCreate ONE image that is a sheet of nine separate background pictures for a cosy game: three columns and three rows, all exactly the same size, each one 16:9. Between them and around them runs a straight bar of flat pure magenta (#FF00FF) of the same width everywhere (about 1.5 % of the image width). The pictures end sharply at the bars.\nStyle: like the attached picture: soft dark outlines, flat soft pastel colours, very little shading, round friendly shapes, like a page of a picture book. A little paler and calmer than a character, because characters will stand in front of it. Eye level, the lower third is free ground or floor, the important things stand at the left and right edges and in the back.\nFrom left to right, top to bottom:\n1. the front yard of a small country house with a low tiled roof and a wooden porch, brown clay jars, a persimmon tree, hills behind\n2. a quiet mountain temple yard with a small stone pagoda, a bronze bell under a roof, pine trees and morning mist\n3. a seaside path with a low black stone wall, a field of yellow flowers, blue sea and one round green mountain\n4. a sunny cosy living room: a sofa, a round rug, a window with curtains, a plant and picture frames without pictures\n5. a warm wooden living room prepared for a family feast: a low table full of food, paper lanterns, folded colourful cushions, no people\n6. a bright tropical beach at noon with palm trees, colourful flags and light bulbs on strings, turquoise water, confetti in the air\n7. a small poor vegetable field with a crooked wooden fence, a patched shed, one scarecrow hat on a pole, soft evening light, funny and warm\n8. a deep soft-green forest at dusk with big round trees, a narrow path, mushrooms and a little mist, slightly spooky but cute\n9. a wide meadow full of tufts of weeds, a woven basket, a small wooden sign without letters, blue sky with round clouds\nNo text, no letters, no numbers, no people, no animals. Format 16:9, highest resolution available (4K)."
+    },
+    {
+      "id": "scenes-2",
+      "label": "배경 9장 (가게 · 실내)",
+      "aspect": "16:9",
+      "grid": [
+        3,
+        3
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "cells": [
+        "bg-casino",
+        "bg-auction",
+        "bg-kuji",
+        "bg-ramen-shop",
+        "bg-workshop",
+        "bg-sento",
+        "bg-bookstore",
+        "bg-cafe",
+        "bg-nursery"
+      ],
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character or any other person, animal or creature.\nCreate ONE image that is a sheet of nine separate background pictures for a cosy game: three columns and three rows, all exactly the same size, each one 16:9. Between them and around them runs a straight bar of flat pure magenta (#FF00FF) of the same width everywhere (about 1.5 % of the image width). The pictures end sharply at the bars.\nStyle: like the attached picture: soft dark outlines, flat soft pastel colours, very little shading, round friendly shapes, like a page of a picture book. A little paler and calmer than a character, because characters will stand in front of it. Eye level, the lower third is free ground or floor, the important things stand at the left and right edges and in the back.\nFrom left to right, top to bottom:\n1. the inside of a cheerful lucky-draw hall: big round light bulbs, rows of colourful slot machines, a red carpet, stars\n2. a small flea-market auction tent: a wooden stage with a table and a hammer block, old vases, boxes and frames at the sides\n3. a lucky ticket shop: a counter with a big raffle box, shelves full of plush prizes and wrapped boxes, bright and tidy\n4. a tiny noodle shop counter with wooden stools, big steaming pots behind the counter, a plain red cloth curtain without letters\n5. a cosy workshop: a workbench with a small hammer, shelves with grey helmets, wooden shields and tools, a warm lamp\n6. a bath house with a big blue tiled bath, steam, wooden buckets and folded towels, a calm painted hill on the wall\n7. an old second-hand bookshop with tall full bookshelves, a ladder, piles of books, warm light from one window\n8. a small bright café with a counter, a coffee machine, a cake display, round tables and a big window with plants\n9. a soft pastel baby room: a small wooden cradle, building blocks, a mobile with stars and clouds, a round rug\nNo text, no letters, no numbers, no people, no animals. Format 16:9, highest resolution available (4K)."
+    },
+    {
+      "id": "icons-1",
+      "label": "카드 31장 · 아이템 8개 · 칸 3개",
+      "aspect": "3:4",
+      "grid": [
+        6,
+        7
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "cells": [
+        "card-study-chiikawa",
+        "card-insider-chiikawa",
+        "card-energy-chiikawa",
+        "card-taxi-chiikawa",
+        "card-pledge-chiikawa",
+        "card-bonus",
+        "card-insurance-chiikawa",
+        "card-amulet-chiikawa",
+        "card-lotto-chiikawa",
+        "card-coupon-chiikawa",
+        "card-lawyer-chiikawa",
+        "card-cut-line-chiikawa",
+        "card-noise-chiikawa",
+        "card-tax-audit-chiikawa",
+        "card-complaint-chiikawa",
+        "card-gossip",
+        "card-marriage-luck",
+        "card-popular",
+        "card-research",
+        "card-charisma",
+        "card-tongue",
+        "card-iron-body",
+        "card-health-charm",
+        "card-salary-charm",
+        "card-merit",
+        "card-big-roll",
+        "card-small-roll",
+        "card-exact-roll",
+        "card-payday-rush",
+        "card-injury",
+        "card-remodel-ticket",
+        "item-car-chiikawa",
+        "item-laptop-chiikawa",
+        "item-gym-pass-chiikawa",
+        "item-designer-bag-chiikawa",
+        "item-lucky-cat-chiikawa",
+        "item-massage-chair-chiikawa",
+        "item-armor",
+        "item-guitar",
+        "icon-start",
+        "icon-event",
+        "icon-merge"
+      ],
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.\nCreate ONE image: a sheet of exactly forty-two small separate pictures in six columns and seven rows, equal cells, one drawing in the middle of each cell, wide empty space between them. Keep the order exactly, leave nothing out, repeat nothing.\nStyle: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, readable at the size of a stamp. All about the same size (70 % of the cell).\nRow 1: (1) an open blue book under a small lit desk lamp; (2) a pink microphone with two music notes; (3) a yellow custard pudding with caramel top and a cherry; (4) a cream-yellow rabbit with long ears jumping high with both arms up and a wide open mouth; (5) an open guitar case with gold coins and a paper heart inside; (6) a pink envelope with a heart seal and three coins peeking out.\nRow 2: (7) a rolled paper with a red ribbon in front of a round blue shield; (8) a small red cloth charm pouch with a white star and a gold string; (9) two green raffle tickets with a yellow star on each; (10) an orange price tag on a string with a pair of small scissors; (11) a long blue pole with a U-shaped fork at the top in front of a round wooden shield; (12) a round hole in a patch of grass with a small red shovel beside it.\nRow 3: (13) a yellow megaphone with three loud zigzag lines; (14) a small dark-purple imp running away with a brown money bag; (15) a broom and a woven basket with a red cross-shaped patch; (16) two small speech bubbles, one pink and one blue, with tiny open mouths; (17) two pink hearts holding hands; (18) a golden star with three small pink hearts bursting out of it.\nRow 4: (19) a white microscope beside a green flask; (20) a silver stage microphone wearing a small golden crown; (21) a wooden spoon over a small steaming orange pot; (22) a strong bent white arm with a big round muscle and one plaster; (23) a green cloth charm pouch with a white cross and a gold string; (24) a yellow cloth charm pouch with a gold coin on it and a red string.\nRow 5: (25) a gold medal on a red ribbon; (26) a rainbow roulette wheel with a big red arrow pointing up; (27) a rainbow roulette wheel with a small blue arrow pointing down; (28) a round red and white target with one arrow exactly in the centre; (29) a yellow pay envelope with two little wings flying fast; (30) a roll of white bandage and two crossed plasters.\nRow 6: (31) a light-blue ticket with a little house on it, a hammer and a paint roller crossed in front; (32) a mint-green kick scooter; (33) three old books tied together with a string; (34) a long wooden pole with a big blue U-shaped fork at the top, lying diagonally; (35) a round pink shoulder bag with a bow and a long strap; (36) one big bright-green four-leaf clover.\nRow 7: (37) a wooden bath bucket with a folded towel and two blue tickets; (38) a grey knight helmet and breastplate; (39) a small brown acoustic guitar with a blue strap; (40) a red flag with a white star on a short pole in a tuft of grass; (41) a yellow gift box with a red ribbon, its lid jumping open; (42) two short paths, one pink and one blue, joining into one yellow path.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 3:4 (portrait), highest resolution available (4K)."
+    },
+    {
+      "id": "icons-2",
+      "label": "직업 19개 · 보물 23개",
+      "aspect": "3:4",
+      "grid": [
+        6,
+        7
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "cells": [
+        "icon-job-weeder",
+        "icon-job-hunter",
+        "icon-job-ramen",
+        "icon-job-workshop",
+        "icon-job-bookstore",
+        "icon-job-busker",
+        "icon-job-pancake",
+        "icon-job-photographer",
+        "icon-job-sento",
+        "icon-job-delivery",
+        "icon-job-fisher",
+        "icon-job-cafe",
+        "icon-job-parttime",
+        "icon-job-legend-hunter",
+        "icon-job-weed-sage",
+        "icon-job-ramen-owner",
+        "icon-job-armor-san",
+        "icon-job-landlord",
+        "icon-job-mountain-spirit",
+        "treasure-celadon-chiikawa",
+        "treasure-white-porcelain-chiikawa",
+        "treasure-old-coin",
+        "treasure-idol-goods-chiikawa",
+        "treasure-dino-fossil-chiikawa",
+        "treasure-gold-toad-chiikawa",
+        "treasure-stamp-chiikawa",
+        "treasure-lp-record-chiikawa",
+        "treasure-sneakers-chiikawa",
+        "treasure-fake-painting",
+        "treasure-antique-clock",
+        "treasure-calligraphy-chiikawa",
+        "treasure-meteorite",
+        "treasure-ginseng-chiikawa",
+        "treasure-retro-console-chiikawa",
+        "treasure-first-edition-chiikawa",
+        "treasure-black-pearl-chiikawa",
+        "treasure-vintage-camera",
+        "treasure-signed-ball-chiikawa",
+        "treasure-amber-chiikawa",
+        "treasure-gold-crown-chiikawa",
+        "treasure-treasure-map",
+        "treasure-kuji-plush"
+      ],
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style. Do not draw that character, no people and no hands.\nCreate ONE image: a sheet of exactly forty-two small separate pictures in six columns and seven rows, equal cells, one drawing in the middle of each cell, wide empty space between them. Keep the order exactly, leave nothing out, repeat nothing.\nStyle: exactly like the attached picture. One bold, even, very dark outline with the same thickness everywhere, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, readable at the size of a stamp. All about the same size (70 % of the cell).\nRow 1: (1) a tuft of green weeds with roots beside a woven basket; (2) a blue U-shaped fork pole crossed with a wooden sword; (3) a red bowl of ramen with a mountain of bean sprouts and chopsticks; (4) a hammer resting on a grey helmet; (5) a stack of three old books with a magnifying glass; (6) a guitar with a hat full of coins beside it.\nRow 2: (7) three thick pancakes with butter and syrup; (8) a brown camera with a big round lens; (9) a wooden bath bucket with three wavy steam lines; (10) a brown parcel box with two little wings; (11) a fishing rod with a big blue fish; (12) a white coffee cup with a heart in the foam.\nRow 3: (13) a yellow work helmet with a pair of white gloves; (14) a golden sword in front of a red round shield with a star; (15) a golden bundle of grass with a blue winner ribbon; (16) a red bowl of ramen wearing a golden crown; (17) a full grey knight helmet with a red feather; (18) a ring with three golden keys in front of a small building.\nRow 4: (19) a curly wooden staff with a green leaf in front of a small mountain with a cloud; (20) an old brown clay jar with one crack and a bit of moss; (21) a shiny silver goblet; (22) three old bronze coins with square holes on a red string; (23) a sheet of shiny stickers: a star, a heart and a flower; (24) a grey rock with the white skeleton of a tiny horned creature.\nRow 5: (25) one golden chestnut with a white shine; (26) a white bookmark with a pressed four-leaf clover and a red ribbon; (27) a rolled-up guitar string with an orange guitar pick; (28) a pair of brown running shoes with white laces; (29) a golden picture frame with a childish drawing of a sunflower; (30) a round wooden table clock with a small bell on top and no numbers.\nRow 6: (31) one thick red leather book with golden corners; (32) a dark rock with glowing yellow cracks and a small star tail; (33) one huge red mushroom with white dots; (34) a red yo-yo and a wooden spinning top; (35) a light-blue picture book with a white bear on the cover, no letters; (36) an open pink shell with a big white pearl.\nRow 7: (37) an old folding camera with black bellows; (38) a golden crown with a small custard pudding on top; (39) three smooth pieces of sea glass: green, blue and white; (40) a golden pole with a golden U-shaped fork and a red ribbon; (41) an old rolled map with a dotted line and a red cross; (42) a big white round plush bear with a pink bow and a paper tag.\nBackground: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 3:4 (portrait), highest resolution available (4K)."
+    }
+  ]
+}

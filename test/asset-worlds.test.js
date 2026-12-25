@@ -90,10 +90,10 @@ test('generator: the exact 🐹 variant / job badge / tile icon ids, outputs and
   }
   const jobs = ['weeder', 'hunter', 'ramen', 'workshop', 'bookstore', 'busker', 'pancake', 'photographer', 'sento', 'delivery', 'fisher', 'cafe', 'legend_hunter', 'weed_sage', 'ramen_owner', 'armor_san'];
   assert.deepEqual(worldJobIds(), jobs);
-  assert.deepEqual(ids(/^icon-job-/), jobs.map((j) => `icon-job-${slug(j)}`).sort());
+  assert.deepEqual(ids(/^icon-job-/), [...jobs, 'parttime'].map((j) => `icon-job-${slug(j)}`).sort());
   assert.deepEqual(TILE_ICON_TYPES, ['start', 'event', 'merge']);
   assert.deepEqual(ids(/^icon-(?!job-)/), TILE_ICON_TYPES.map((x) => `icon-${x}`).sort());
-  assert.equal(items.length, 14 + 6 + 16 + 16 + TILE_ICON_TYPES.length + SHARED_CARDS.length);
+  assert.equal(items.length, 14 + 6 + 16 + 17 + TILE_ICON_TYPES.length + SHARED_CARDS.length);
   assert.equal(all.length, items.length + drawn.length);
   assert.deepEqual(SHARED_CARDS, ['remodel_ticket']);
   const overlay = loadData('worlds/chiikawa');
@@ -110,17 +110,17 @@ test('generator: the exact 🐹 variant / job badge / tile icon ids, outputs and
       const data = i.meta.card ?? i.meta.item ?? i.meta.treasure ?? i.meta.house;
       const kind = i.kind;
       assert.equal(i.meta.world, 'chiikawa');
-      assert.equal(i.output, `${kind}s/chiikawa/${slug(data)}.png`);
+      assert.equal(i.output, `${kind}s/chiikawa/${slug(data)}.webp`);
       // the label names the 🐹 object (overlay name) and the prompt carries its emoji
       const w = overlay[`${kind}s`][`${kind}s`].replace[data];
       assert.ok(i.label.includes(w.name) && i.label.includes('치이카와'), i.label);
       assert.ok(i.prompt.includes(w.icon), i.id);
       const desc = DESC[kind === 'house' ? 'worldHouse' : kind][data];
       assert.ok(desc && i.prompt.includes(desc), i.id);
-    } else if (i.meta.job) assert.equal(i.output, `icons/jobs/${slug(i.meta.job)}.png`);
-    else if (i.kind === 'card') assert.deepEqual([i.output, i.meta], [`cards/${slug(i.meta.card)}.png`, { card: i.meta.card }]);
+    } else if (i.meta.job) assert.equal(i.output, `icons/jobs/${slug(i.meta.job)}.webp`);
+    else if (i.kind === 'card') assert.deepEqual([i.output, i.meta], [`cards/${slug(i.meta.card)}.webp`, { card: i.meta.card }]);
     else {
-      assert.equal(i.output, `icons/${i.meta.tile}.png`);
+      assert.equal(i.output, `icons/${i.meta.tile}.webp`);
       assert.deepEqual(Object.keys(i.meta), ['tile']);
     }
   }
@@ -207,7 +207,7 @@ test('tile icons: own icon first, then the borrowed one; every board tile type h
   const m = await loadManifest(MANIFEST_PATH);
   const tiles = new Set(m.items.filter((i) => i.kind === 'icon' && i.meta?.tile).map((i) => i.meta.tile));
   for (const type of Object.keys(loadData('board').tileTypes)) {
-    assert.ok(tiles.has(type) || tiles.has(ICON_ASSET_TILE[type]), `${type} has a tile icon slot`);
+    assert.ok(tiles.has(type) || tiles.has(ICON_ASSET_TILE[type]) || [...tiles].some((x) => x.startsWith(`${type}:`)), `${type} has a tile icon slot`);
   }
   for (const type of TILE_ICON_TYPES) assert.ok(tiles.has(type), type);
 });
@@ -226,9 +226,9 @@ test('import: 🐹 variants / job badges / tile icons import like any icon; the 
   const run = await importAssets({ dir: inbox, manifestPath, outputDir, dataDir, log: () => {} });
   assert.equal(run.failed, 0, JSON.stringify(run.results));
   const byId = new Map(run.results.map((r) => [r.id, r]));
-  assert.equal(byId.get('card-taxi-chiikawa').output, 'cards/chiikawa/taxi.png');
-  assert.equal(byId.get('item-car-chiikawa').output, 'items/chiikawa/car.png');
-  assert.equal(byId.get('icon-job-weeder').output, 'icons/jobs/weeder.png');
+  assert.equal(byId.get('card-taxi-chiikawa').output, 'cards/chiikawa/taxi.webp');
+  assert.equal(byId.get('item-car-chiikawa').output, 'items/chiikawa/car.webp');
+  assert.equal(byId.get('icon-job-weeder').output, 'icons/jobs/weeder.webp');
   assert.equal(byId.get('icon-salary').output, 'icons/salary.webp');
   for (const r of run.results) {
     assert.deepEqual([r.width, r.height], r.id === 'icon-salary' ? [320, 320] : [256, 256], r.id);

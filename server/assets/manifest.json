@@ -14469,7 +14469,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/bonus.png",
+      "output": "cards/bonus.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14709,7 +14709,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/gossip.png",
+      "output": "cards/gossip.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14733,7 +14733,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/marriage-luck.png",
+      "output": "cards/marriage-luck.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14757,7 +14757,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/popular.png",
+      "output": "cards/popular.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14781,7 +14781,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/research.png",
+      "output": "cards/research.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14805,7 +14805,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/charisma.png",
+      "output": "cards/charisma.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14829,7 +14829,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/tongue.png",
+      "output": "cards/tongue.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14853,7 +14853,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/iron-body.png",
+      "output": "cards/iron-body.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14877,7 +14877,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/health-charm.png",
+      "output": "cards/health-charm.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14901,7 +14901,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/salary-charm.png",
+      "output": "cards/salary-charm.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14925,7 +14925,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/merit.png",
+      "output": "cards/merit.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14949,7 +14949,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/big-roll.png",
+      "output": "cards/big-roll.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14973,7 +14973,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/small-roll.png",
+      "output": "cards/small-roll.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -14997,7 +14997,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/exact-roll.png",
+      "output": "cards/exact-roll.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -15021,7 +15021,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/payday-rush.png",
+      "output": "cards/payday-rush.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -15045,7 +15045,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "cards/injury.png",
+      "output": "cards/injury.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -15621,7 +15621,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "icons/jobs/landlord.png",
+      "output": "icons/jobs/landlord.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -15693,7 +15693,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "icons/jobs/mountain-spirit.png",
+      "output": "icons/jobs/mountain-spirit.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -15905,7 +15905,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "treasures/old-coin.png",
+      "output": "treasures/old-coin.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -16073,7 +16073,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "treasures/fake-painting.png",
+      "output": "treasures/fake-painting.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -16097,7 +16097,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "treasures/antique-clock.png",
+      "output": "treasures/antique-clock.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -16145,7 +16145,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "treasures/meteorite.png",
+      "output": "treasures/meteorite.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -16265,7 +16265,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "treasures/vintage-camera.png",
+      "output": "treasures/vintage-camera.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -16361,7 +16361,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "treasures/treasure-map.png",
+      "output": "treasures/treasure-map.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -24269,6 +24269,29 @@
       }
     },
     {
+      "id": "bg-nursery",
+      "kind": "bg",
+      "label": "컷인 배경 · 아기방",
+      "aspect": "16:9",
+      "size": {
+        "w": 1920,
+        "h": 1080
+      },
+      "prompt": "{{style}} {{sameStyle}} {{noPeople}} Scene: a soft pastel baby room with a small wooden cradle, building blocks, a mobile with stars and clouds and a round rug. No text.",
+      "refs": [
+        "style-anchor"
+      ],
+      "output": "bg/nursery.webp",
+      "postprocess": [
+        "resize:1920x1080",
+        "webp"
+      ],
+      "status": "todo",
+      "meta": {
+        "scene": "nursery"
+      }
+    },
+    {
       "id": "monster-small-chimera",
       "kind": "item",
       "label": "토벌 상대 · 꼬마 키메라",
@@ -24421,7 +24444,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "items/armor.png",
+      "output": "items/armor.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -24445,7 +24468,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "items/guitar.png",
+      "output": "items/guitar.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -24469,7 +24492,7 @@
       "refs": [
         "style-anchor"
       ],
-      "output": "treasures/kuji-plush.png",
+      "output": "treasures/kuji-plush.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -24902,7 +24925,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/study.png",
+      "output": "cards/chiikawa/study.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -24927,7 +24950,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/insider.png",
+      "output": "cards/chiikawa/insider.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -24952,7 +24975,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/energy.png",
+      "output": "cards/chiikawa/energy.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -24977,7 +25000,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/taxi.png",
+      "output": "cards/chiikawa/taxi.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25002,7 +25025,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/pledge.png",
+      "output": "cards/chiikawa/pledge.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25027,7 +25050,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/insurance.png",
+      "output": "cards/chiikawa/insurance.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25052,7 +25075,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/amulet.png",
+      "output": "cards/chiikawa/amulet.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25077,7 +25100,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/lotto.png",
+      "output": "cards/chiikawa/lotto.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25102,7 +25125,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/coupon.png",
+      "output": "cards/chiikawa/coupon.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25127,7 +25150,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/lawyer.png",
+      "output": "cards/chiikawa/lawyer.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25152,7 +25175,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/cut-line.png",
+      "output": "cards/chiikawa/cut-line.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25177,7 +25200,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/noise.png",
+      "output": "cards/chiikawa/noise.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25202,7 +25225,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/tax-audit.png",
+      "output": "cards/chiikawa/tax-audit.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25227,7 +25250,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/chiikawa/complaint.png",
+      "output": "cards/chiikawa/complaint.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25252,7 +25275,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "items/chiikawa/car.png",
+      "output": "items/chiikawa/car.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25277,7 +25300,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "items/chiikawa/laptop.png",
+      "output": "items/chiikawa/laptop.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25302,7 +25325,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "items/chiikawa/gym-pass.png",
+      "output": "items/chiikawa/gym-pass.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25327,7 +25350,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "items/chiikawa/designer-bag.png",
+      "output": "items/chiikawa/designer-bag.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25352,7 +25375,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "items/chiikawa/lucky-cat.png",
+      "output": "items/chiikawa/lucky-cat.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25377,7 +25400,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "items/chiikawa/massage-chair.png",
+      "output": "items/chiikawa/massage-chair.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25402,7 +25425,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/celadon.png",
+      "output": "treasures/chiikawa/celadon.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25427,7 +25450,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/white-porcelain.png",
+      "output": "treasures/chiikawa/white-porcelain.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25452,7 +25475,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/idol-goods.png",
+      "output": "treasures/chiikawa/idol-goods.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25477,7 +25500,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/dino-fossil.png",
+      "output": "treasures/chiikawa/dino-fossil.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25502,7 +25525,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/gold-toad.png",
+      "output": "treasures/chiikawa/gold-toad.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25527,7 +25550,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/stamp.png",
+      "output": "treasures/chiikawa/stamp.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25552,7 +25575,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/lp-record.png",
+      "output": "treasures/chiikawa/lp-record.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25577,7 +25600,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/sneakers.png",
+      "output": "treasures/chiikawa/sneakers.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25602,7 +25625,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/calligraphy.png",
+      "output": "treasures/chiikawa/calligraphy.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25627,7 +25650,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/ginseng.png",
+      "output": "treasures/chiikawa/ginseng.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25652,7 +25675,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/retro-console.png",
+      "output": "treasures/chiikawa/retro-console.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25677,7 +25700,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/first-edition.png",
+      "output": "treasures/chiikawa/first-edition.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25702,7 +25725,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/black-pearl.png",
+      "output": "treasures/chiikawa/black-pearl.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25727,7 +25750,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/signed-ball.png",
+      "output": "treasures/chiikawa/signed-ball.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25752,7 +25775,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/amber.png",
+      "output": "treasures/chiikawa/amber.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25777,7 +25800,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "treasures/chiikawa/gold-crown.png",
+      "output": "treasures/chiikawa/gold-crown.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25802,7 +25825,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/weeder.png",
+      "output": "icons/jobs/weeder.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25826,7 +25849,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/hunter.png",
+      "output": "icons/jobs/hunter.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25850,7 +25873,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/ramen.png",
+      "output": "icons/jobs/ramen.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25874,7 +25897,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/workshop.png",
+      "output": "icons/jobs/workshop.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25898,7 +25921,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/bookstore.png",
+      "output": "icons/jobs/bookstore.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25922,7 +25945,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/busker.png",
+      "output": "icons/jobs/busker.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25946,7 +25969,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/pancake.png",
+      "output": "icons/jobs/pancake.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25970,7 +25993,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/photographer.png",
+      "output": "icons/jobs/photographer.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -25994,7 +26017,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/sento.png",
+      "output": "icons/jobs/sento.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26018,7 +26041,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/delivery.png",
+      "output": "icons/jobs/delivery.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26042,7 +26065,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/fisher.png",
+      "output": "icons/jobs/fisher.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26066,7 +26089,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/cafe.png",
+      "output": "icons/jobs/cafe.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26075,6 +26098,30 @@
       "status": "todo",
       "meta": {
         "job": "cafe"
+      }
+    },
+    {
+      "id": "icon-job-parttime",
+      "kind": "icon",
+      "label": "직업 배지 · 갑옷씨네 노동",
+      "aspect": "1:1",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute round game badge icon: a yellow work helmet with a pair of white gloves (in-game emoji: 🪖). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "icons/jobs/parttime.webp",
+      "postprocess": [
+        "whiteToAlpha",
+        "trim",
+        "resize:256x256"
+      ],
+      "status": "todo",
+      "meta": {
+        "job": "parttime"
       }
     },
     {
@@ -26090,7 +26137,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/legend-hunter.png",
+      "output": "icons/jobs/legend-hunter.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26114,7 +26161,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/weed-sage.png",
+      "output": "icons/jobs/weed-sage.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26138,7 +26185,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/ramen-owner.png",
+      "output": "icons/jobs/ramen-owner.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26162,7 +26209,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/jobs/armor-san.png",
+      "output": "icons/jobs/armor-san.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26186,7 +26233,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/start.png",
+      "output": "icons/start.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26210,7 +26257,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/event.png",
+      "output": "icons/event.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -26619,7 +26666,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "icons/merge.png",
+      "output": "icons/merge.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",
@@ -28501,7 +28548,7 @@
       "refs": [
         "ch-chiikawa-base"
       ],
-      "output": "cards/remodel-ticket.png",
+      "output": "cards/remodel-ticket.webp",
       "postprocess": [
         "whiteToAlpha",
         "trim",

@@ -78,3 +78,49 @@ export function mainShape(raw) {
   if (big) for (let p = 0; p < mask.length; p++) if (labels[p] === big.id) raw.data.copy(out.data, p * 4, p * 4, p * 4 + 4);
   return out;
 }
+
+/** Clearly part of a magenta bar (soft edges included). */
+const isBar = (r, g, b) => Math.min(r, b) - g > 90 && Math.abs(r - b) < 70;
+
+/**
+ * Panels (full pictures) between straight magenta bars: every grid line is looked up near its expected place as the band of columns /
+ * rows that is mostly magenta; without a bar the even cut is used. Each panel is trimmed by a few pixels so that no pink edge stays.
+ * @param {{data, w, h}} raw @param {[number, number]} grid [columns, rows]
+ * @returns {{x, y, w, h}[]} in reading order
+ */
+export function slicePanels(raw, [cols, rows], { trim = 0.004 } = {}) {
+  const { data, w, h } = raw;
+  const share = (axis, k) => {
+    const n = axis === 'x' ? h : w;
+    let hit = 0;
+    let all = 0;
+    for (let i = 0; i < n; i += 3) {
+      const p = (axis === 'x' ? i * w + k : k * w + i) * 4;
+      all++;
+      if (isBar(data[p], data[p + 1], data[p + 2])) hit++;
+    }
+    return hit / all;
+  };
+  const cuts = (axis, parts) => {
+    const len = axis === 'x' ? w : h;
+    const cell = len / parts;
+    const pad = Math.max(2, Math.round(len * trim));
+    const bars = [];
+    for (let i = 0; i <= parts; i++) {
+      const mid = Math.round(i * cell);
+      const from = Math.max(0, Math.round(mid - cell * 0.18));
+      const to = Math.min(len - 1, Math.round(mid + cell * 0.18));
+      let a = null;
+      let b = null;
+      for (let k = from; k <= to; k++) if (share(axis, k) > 0.6) {
+        a ??= k;
+        b = k;
+      }
+      bars.push(a === null ? [Math.min(len, Math.max(0, mid)) - 1, Math.min(len, Math.max(0, mid))] : [a - 1, b + 1]);
+    }
+    return Array.from({ length: parts }, (_, i) => [Math.max(0, bars[i][1] + pad), Math.min(len - 1, bars[i + 1][0] - pad)]);
+  };
+  const xs = cuts('x', cols);
+  const ys = cuts('y', rows);
+  return ys.flatMap(([y0, y1]) => xs.map(([x0, x1]) => ({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 })));
+}

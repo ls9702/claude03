@@ -29,10 +29,11 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getItem, loadManifest } from '../server/assets/manifest.js';
 import { PART_LABELS, idRole, propAssetId, sheetRole } from '../server/assets/charaIds.js';
-import { limitSide, mainShape, sliceGrid } from '../server/assets/sheetSlice.js';
+import { limitSide, mainShape, slicePanels, sliceGrid } from '../server/assets/sheetSlice.js';
 import { ALL_SHEETS as BOARD_SHEETS, boardItemId } from './gen-board-guide.js';
 import { CELLS as FACE_CELLS } from './gen-faces-guide.js';
 import { FRIEND_SHEETS } from './gen-friends-guide.js';
+import { ICON_SHEETS, SCENE_SHEETS } from './gen-last-guide.js';
 import { MC_FACE_CELLS, MC_POSE_CELLS } from './gen-mc-guide.js';
 import { SHEETS as PROP_SHEETS } from './gen-props-guide.js';
 import {
@@ -522,8 +523,9 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
 
   /** `board-<n>` / `yokai-<n>`: tile symbols, houses and 토벌 opponents → one square transparent picture per cell, centred. */
   async function importBoard(sheetName, file, name) {
-    const def = BOARD_SHEETS.find((s) => s.name === sheetName);
-    if (!def) throw new Error(`${sheetName}: 요청서에 없는 장이에요 (docs/asset-requests/board-redo.md)`);
+    const icons = ICON_SHEETS.find((s) => s.name === sheetName); // its cells are manifest ids already
+    const def = icons ?? BOARD_SHEETS.find((s) => s.name === sheetName);
+    if (!def) throw new Error(`${sheetName}: 요청서에 없는 장이에요 (docs/asset-requests/board-redo.md, last-pictures.md)`);
     const m = await manifest();
     const notes = [];
     const warnings = [];
@@ -531,7 +533,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const before = written;
     const sheet = await readSheet(file, def.grid, 4096, notes, warnings);
     for (const [i, c] of def.cells.entries()) {
-      const id = boardItemId(c.id);
+      const id = icons ? c.id : boardItemId(c.id);
       const item = getItem(m, id);
       if (!item) throw new Error(`${id}: 매니페스트에 없는 그림이에요 (node scripts/gen-world-manifest.js)`);
       const { w: size } = item.size;
@@ -543,6 +545,31 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
       derived.push({ id, note: `${c.label} ${small.w}×${small.h}` });
     }
     return { ok: true, output: `${def.title} — ${derived.length}개`, width: def.grid[0], height: def.grid[1], notes, warnings, derived, bytes: written - before };
+  }
+
+  /** `scenes-<n>`: backgrounds between straight magenta bars → one `bg-…` item per panel. */
+  async function importScenes(sheetName, file, name) {
+    const def = SCENE_SHEETS.find((s) => s.name === sheetName);
+    if (!def) throw new Error(`${sheetName}: 요청서에 없는 장이에요 (docs/asset-requests/last-pictures.md)`);
+    const m = await manifest();
+    const warnings = [];
+    const derived = [];
+    const before = written;
+    const src = await readSource(file, { mark: true });
+    const panels = slicePanels(src, def.grid);
+    for (const [i, c] of def.cells.entries()) {
+      const item = getItem(m, c.id);
+      if (!item) throw new Error(`${c.id}: 매니페스트에 없는 배경이에요 (node scripts/gen-world-manifest.js)`);
+      const b = panels[i];
+      const w = Math.min(item.size.w, Math.max(1280, b.w)); // a panel is ≈ 900–1300 px wide: never blown up to the full 1920
+      const h = Math.round((w * item.size.h) / item.size.w);
+      if (b.w < 800) warnings.push(`${c.label}: 원본 칸이 ${b.w}×${b.h}로 작아서 흐릴 수 있어요 (4K로 뽑아 주세요)`);
+      const png = await sharp(src.data, { raw: { width: src.w, height: src.h, channels: 4 } }).extract({ left: b.x, top: b.y, width: b.w, height: b.h }).resize(w, h, { fit: 'cover', kernel: 'lanczos3' }).removeAlpha().png().toBuffer();
+      const out = await studio.publish(c.id, png, { from: `${name} (${i + 1}번 칸)` });
+      written += out.bytes ?? 0;
+      derived.push({ id: c.id, note: `${c.label} ${b.w}×${b.h} → ${w}×${h}` });
+    }
+    return { ok: true, output: `${def.title} — ${derived.length}개`, width: def.grid[0], height: def.grid[1], notes: [`원본 ${src.w}×${src.h}`], warnings, derived, bytes: written - before };
   }
 
   /** `props-<n>`: 8 or 9 props → one prop item per cell. */
@@ -668,6 +695,7 @@ export function createCharaImporter({ studio, manifestPath, outputDir, dataDir, 
     const role = sheetRole(id);
     if (role.group === 'friends') return importFriends(role.name, file, name, batch);
     if (role.group === 'board') return importBoard(role.name, file, name);
+    if (role.group === 'scenes') return importScenes(role.name, file, name);
     if (role.group === 'mc') return importMcSheet(role, file, name);
     return role.group === 'faces' ? importFaces(role.prefix, file, name) : importProps(role.n, file, name);
   }

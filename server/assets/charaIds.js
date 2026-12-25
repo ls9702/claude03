@@ -101,8 +101,10 @@ export function sheetRole(id) {
   if (m) return { group: 'mc', dog: m[1], sheet: m[2] };
   m = /^(friends|pets)-([1-9])$/.exec(String(id ?? ''));
   if (m) return { group: 'friends', name: m[0] };
-  m = /^(board|yokai)-([1-9])$/.exec(String(id ?? ''));
+  m = /^(board|yokai|icons)-([1-9])$/.exec(String(id ?? ''));
   if (m) return { group: 'board', name: m[0] };
+  m = /^scenes-([1-9])$/.exec(String(id ?? ''));
+  if (m) return { group: 'scenes', name: m[0] };
   m = /^props-([1-9])$/.exec(String(id ?? ''));
   return m ? { group: 'props', n: Number(m[1]) } : null;
 }

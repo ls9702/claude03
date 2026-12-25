@@ -129,6 +129,7 @@
     "wedding-hall": {"label": "웨딩홀", "bg": "bg-wedding-hall"},
     "office": {"label": "회사", "bg": "bg-office"},
     "hospital": {"label": "병원", "bg": "bg-hospital"},
+    "nursery": {"label": "아기방", "bg": "bg-nursery"},
     "stage": {"label": "무대", "bg": "bg-stage"},
     "stadium": {"label": "경기장", "bg": "bg-stadium"},
     "gym": {"label": "체육관", "bg": "bg-gym"},
@@ -171,6 +172,7 @@
     "police": "office",
     "shop": "office",
     "lab": "hospital",
+    "nursery": "hospital",
     "holiday": "wedding-hall",
     "park": "mountain-trail",
     "house": "office",
@@ -191,7 +193,7 @@
     "auction": "shop"
   },
   "eraScenes": {
-    "baby": "hospital",
+    "baby": "nursery",
     "elem": "school",
     "middle": "school",
     "high": "school",
@@ -232,7 +234,7 @@
     "habit_charm": "school",
     "habit_luck": "school",
     "game_over": "mountain-trail",
-    "era_baby": "hospital",
+    "era_baby": "nursery",
     "shop": "shop",
     "shop_buy": "shop",
     "holiday": "holiday",

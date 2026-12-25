@@ -6,16 +6,16 @@
 //
 // Items (all status todo, white background → whiteToAlpha / trim / resize:256x256, 1:1, Chiikawa-style prompts):
 //   🐹 variants  card-<slug>-chiikawa · item-<slug>-chiikawa · treasure-<slug>-chiikawa (meta {card|item|treasure: <data id>,
-//                world: 'chiikawa'}) → cards/chiikawa/<slug>.png · items/chiikawa/<slug>.png · treasures/chiikawa/<slug>.png
+//                world: 'chiikawa'}) → cards/chiikawa/<slug>.webp · items/chiikawa/<slug>.webp · treasures/chiikawa/<slug>.webp
 //                — the cards / items / treasures the 🐹 overlay turns into a different OBJECT (택시 → 우사기 점프 …); the
 //                client's findAsset({…, world}) shows them in 🐹 rooms, the shared `card-<slug>` art elsewhere.
-//   job icons    icon-job-<slug> (meta {job}) → icons/jobs/<slug>.png for every job the 🐹 overlay ADDS (jobs.jobs.add).
-//   tile icons   icon-<type> (meta {tile: type}) → icons/<type>.png (next to icon-money …) for the tile types without one;
+//   job icons    icon-job-<slug> (meta {job}) → icons/jobs/<slug>.webp for every job the 🐹 overlay ADDS (jobs.jobs.add).
+//   tile icons   icon-<type> (meta {tile: type}) → icons/<type>.webp (next to icon-money …) for the tile types without one;
 //                board3d (scene/tileIcons.js) uses a type's own icon first, else the borrowed one (salary → money …).
 //   board sheets every cell of gen-board-guide.js (`boardArtItems`): icon-<symbol> (meta.tile = type or `type:grade`) → icons/<symbol>.webp,
 //                house-<slug> / house-<slug>-chiikawa (meta {house, world?}) → houses/[chiikawa/]<slug>.webp, monster-<slug> (meta
 //                {monster}) → monsters/<slug>.webp; cut from `board-1.png`, `board-2.png`, `yokai-1.png` by import-chara.js.
-//   new cards    card-<slug> (meta {card}) → cards/<slug>.png for shared cards added later (SHARED_CARDS).
+//   new cards    card-<slug> (meta {card}) → cards/<slug>.webp for shared cards added later (SHARED_CARDS).
 // `<slug>` = data id with `_` → `-`. Names / icons come from the data (overlay for the 🐹 objects); the English object
 // descriptions below are written from them (prompts stay English). Existing items keep status / accepted / output and
 // every extra meta field (importer). Nothing here calls the Gemini API (off in this repo): the user draws the art and
@@ -130,6 +130,7 @@ export const DESC = Object.freeze({
     legend_hunter: 'a golden sword crossed with a golden sasumata over a star-studded shield, glowing, with a gold rim — a legendary badge',
     weed_sage: 'a golden sheaf of grass with a first-place rosette ribbon (no numbers), with a gold rim — a legendary badge',
     ramen_owner: 'a steaming ramen bowl under a small shop entrance curtain (noren, no letters) with a golden star, with a gold rim — a legendary badge',
+    parttime: 'a yellow work helmet with a pair of white gloves',
     armor_san: 'a gleaming full suit of armor with a round helmet and a golden hammer, with a gold rim — a legendary badge',
   },
   tile: {
@@ -223,19 +224,20 @@ export function worldArtItems({ overlay = loadData(`worlds/${WORLD}`), cards = l
           what: kind,
           desc: DESC[kind][id],
           icon: w.icon ?? def.icon,
-          output: `${OUT_DIR[kind]}/${WORLD}/${slug}.png`,
+          output: `${OUT_DIR[kind]}/${WORLD}/${slug}.webp`,
           meta: { [kind]: id, world: WORLD },
         }),
       );
     }
   }
-  for (const j of overlay?.jobs?.jobs?.add ?? []) {
+  const part = overlay?.jobs?.partTime; // 갑옷씨네 노동: its badge too (shared id of both worlds' part-time work)
+  for (const j of [...(overlay?.jobs?.jobs?.add ?? []), ...(part ? [{ ...part, id: 'parttime' }] : [])]) {
     if (!DESC.job[j.id]) {
       problems.push(`job ${j.id}: 영어 설명이 없어요`);
       continue;
     }
     const slug = assetSlug(j.id);
-    out.push(iconItem({ id: `icon-job-${slug}`, kind: 'icon', label: `직업 배지 · ${j.name}`, what: 'job', desc: DESC.job[j.id], icon: j.icon, output: `icons/jobs/${slug}.png`, meta: { job: j.id } }));
+    out.push(iconItem({ id: `icon-job-${slug}`, kind: 'icon', label: `직업 배지 · ${j.name}`, what: 'job', desc: DESC.job[j.id], icon: j.icon, output: `icons/jobs/${slug}.webp`, meta: { job: j.id } }));
   }
   const types = board?.tileTypes ?? {};
   for (const type of TILE_ICON_TYPES) {
@@ -243,7 +245,7 @@ export function worldArtItems({ overlay = loadData(`worlds/${WORLD}`), cards = l
     if (!t) problems.push(`tile ${type}: board.json tileTypes에 없어요`);
     if (!DESC.tile[type]) problems.push(`tile ${type}: 영어 설명이 없어요`);
     if (!t || !DESC.tile[type]) continue;
-    out.push(iconItem({ id: `icon-${type}`, kind: 'icon', label: `칸 아이콘 · ${t.name ?? type}`, what: 'tile', desc: DESC.tile[type], icon: t.icon, output: `icons/${type}.png`, meta: { tile: type } }));
+    out.push(iconItem({ id: `icon-${type}`, kind: 'icon', label: `칸 아이콘 · ${t.name ?? type}`, what: 'tile', desc: DESC.tile[type], icon: t.icon, output: `icons/${type}.webp`, meta: { tile: type } }));
   }
   const drawn = boardArtItems();
   for (const h of houses?.houses ?? []) if (drawn.filter((d) => d.meta.house === h.id).length !== 2) problems.push(`house ${h.id}: gen-board-guide.js에 두 세계의 그림이 없어요`);
@@ -255,7 +257,7 @@ export function worldArtItems({ overlay = loadData(`worlds/${WORLD}`), cards = l
       continue;
     }
     const slug = assetSlug(id);
-    out.push(iconItem({ id: `card-${slug}`, kind: 'card', label: `카드 · ${def.name}`, what: 'card', desc: DESC.sharedCard[id], icon: def.icon, output: `cards/${slug}.png`, meta: { card: id } }));
+    out.push(iconItem({ id: `card-${slug}`, kind: 'card', label: `카드 · ${def.name}`, what: 'card', desc: DESC.sharedCard[id], icon: def.icon, output: `cards/${slug}.webp`, meta: { card: id } }));
   }
   if (problems.length) throw new Error(`세계 설정 그림 목록 오류: ${problems.join(' / ')}`);
   return out;
