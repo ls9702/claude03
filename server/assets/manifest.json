@@ -18984,10 +18984,29 @@
       ],
       "output": "chara/ch/shisa/eyes-closed.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "eyes-closed"
+        "part": "eyes-closed",
+        "res": 0.75,
+        "rect": [
+          98.7,
+          429.3,
+          850.7,
+          618.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/eyes-closed.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:01.553Z",
+        "acceptedAt": "2026-12-25T02:41:01.553Z",
+        "source": "import",
+        "width": 638,
+        "height": 464,
+        "from": "ch-shisa-faces.png (2번 칸)"
       }
     },
     {
@@ -19005,10 +19024,29 @@
       ],
       "output": "chara/ch/shisa/mouth-open.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "mouth-open"
+        "part": "mouth-open",
+        "res": 0.75,
+        "rect": [
+          98.7,
+          429.3,
+          824,
+          520
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/mouth-open.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:01.945Z",
+        "acceptedAt": "2026-12-25T02:41:01.945Z",
+        "source": "import",
+        "width": 618,
+        "height": 390,
+        "from": "ch-shisa-faces.png (3번 칸)"
       }
     },
     {
@@ -19026,10 +19064,29 @@
       ],
       "output": "chara/ch/shisa/expr-joy.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "expr-joy"
+        "part": "expr-joy",
+        "res": 0.75,
+        "rect": [
+          73.3,
+          426.7,
+          873.3,
+          621.3
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/expr-joy.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:02.406Z",
+        "acceptedAt": "2026-12-25T02:41:02.406Z",
+        "source": "import",
+        "width": 655,
+        "height": 466,
+        "from": "ch-shisa-faces.png (4번 칸)"
       }
     },
     {
@@ -19047,10 +19104,29 @@
       ],
       "output": "chara/ch/shisa/expr-cry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "expr-cry"
+        "part": "expr-cry",
+        "res": 0.75,
+        "rect": [
+          73.3,
+          426.7,
+          873.3,
+          638.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/expr-cry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:02.842Z",
+        "acceptedAt": "2026-12-25T02:41:02.842Z",
+        "source": "import",
+        "width": 655,
+        "height": 479,
+        "from": "ch-shisa-faces.png (5번 칸)"
       }
     },
     {
@@ -19068,10 +19144,29 @@
       ],
       "output": "chara/ch/shisa/expr-shock.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "expr-shock"
+        "part": "expr-shock",
+        "res": 0.75,
+        "rect": [
+          77.3,
+          425.3,
+          852,
+          708
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/expr-shock.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:03.245Z",
+        "acceptedAt": "2026-12-25T02:41:03.245Z",
+        "source": "import",
+        "width": 639,
+        "height": 531,
+        "from": "ch-shisa-faces.png (6번 칸)"
       }
     },
     {
@@ -23743,10 +23838,29 @@
       ],
       "output": "chara/ch/shisa/expr-angry.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "expr-angry"
+        "part": "expr-angry",
+        "res": 0.75,
+        "rect": [
+          252,
+          429.3,
+          666.7,
+          618.7
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/expr-angry.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:03.716Z",
+        "acceptedAt": "2026-12-25T02:41:03.716Z",
+        "source": "import",
+        "width": 500,
+        "height": 464,
+        "from": "ch-shisa-faces.png (7번 칸)"
       }
     },
     {
@@ -23764,10 +23878,29 @@
       ],
       "output": "chara/ch/shisa/expr-love.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "expr-love"
+        "part": "expr-love",
+        "res": 0.75,
+        "rect": [
+          77.3,
+          348,
+          913.3,
+          700
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/expr-love.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:04.124Z",
+        "acceptedAt": "2026-12-25T02:41:04.124Z",
+        "source": "import",
+        "width": 685,
+        "height": 525,
+        "from": "ch-shisa-faces.png (8번 칸)"
       }
     },
     {
@@ -23785,10 +23918,29 @@
       ],
       "output": "chara/ch/shisa/expr-sweat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "character": "shisa",
-        "part": "expr-sweat"
+        "part": "expr-sweat",
+        "res": 0.75,
+        "rect": [
+          98.7,
+          428,
+          798.7,
+          497.3
+        ],
+        "overlay": true
+      },
+      "accepted": {
+        "file": "chara/ch/shisa/expr-sweat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:41:04.529Z",
+        "acceptedAt": "2026-12-25T02:41:04.529Z",
+        "source": "import",
+        "width": 599,
+        "height": 373,
+        "from": "ch-shisa-faces.png (9번 칸)"
       }
     },
     {
