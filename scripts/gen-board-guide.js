@@ -72,8 +72,8 @@ export const BOARD_SHEETS = [
 ];
 
 /**
- * 토벌 (치이카와 mode): the nine yokai. Second version (user: 「요괴 그림은 치이카와처럼 안 나와」): described creatures came out as another
- * cartoon, so every yokai is now the roster body itself with two or three things changed, next to a picture of four roster characters.
+ * 토벌 (치이카와 mode): the nine yokai, all of them known from the comic (user: 「요기 요괴들 있자나」, the wiki page of its monsters). The
+ * looks are our own short descriptions; the user attaches the pictures they want next to them. `like` = what to look for on that page.
  */
 export const YOKAI_SHEET = {
   name: 'yokai-1',
@@ -81,15 +81,15 @@ export const YOKAI_SHEET = {
   grid: [3, 3],
   aspect: '1:1',
   cells: [
-    { id: 'monster:goblin', label: '꼬마 고블린', look: 'mint-green body; instead of the small ears two long pointed ears that stick out sideways; one tiny white tooth; hugs a red mushroom with white dots' },
-    { id: 'monster:tofu', label: '둔갑 두부', look: 'the body is a soft white block of tofu with rounded corners, on the same two tiny feet; no ears; a thick lilac tail with a white tip shows behind it; one eyebrow up, a sly little smile' },
-    { id: 'monster:antlion', label: '모래 함정 요괴', look: 'sandy-brown body that sits up to the belly in a small round pile of sand; two big smooth curved pincers on top of the head like a stag beetle; mouth wide open and happy' },
-    { id: 'monster:big_bird', label: '심술 괴조', look: 'dark-blue body, wider than the others; a small yellow beak instead of the mouth; the arms are two short smooth wings; three messy tufts on top of the head; angry eyebrows' },
-    { id: 'monster:witch', label: '심술 마녀', look: 'pale-lilac body; a big purple witch hat with a bent tip pulled down over the forehead; a short purple cape; holds a small round green bottle; a sly smile' },
-    { id: 'monster:yamanba', label: '산할멈', look: 'cream body; very long white hair that falls on both sides down to the feet and frames the face; a plain brown apron; holds a wooden rice spoon; a smile that is much too wide' },
-    { id: 'monster:one_eye', label: '외눈박이 거인', look: 'yellow body, the tallest and widest of its row; ONE big round black eye with a white spot in the middle of the face instead of two; one small horn on top of the head; one arm on the head, embarrassed' },
-    { id: 'monster:siren', label: '세이렌', look: 'pale-aqua body, large; long wavy turquoise hair; a small crown made of a pink shell; the arms are two big smooth white wings; eyes closed and mouth open, singing; one music note next to it' },
-    { id: 'monster:dekatsuyo', label: '데카츠요', look: 'very big and very wide cream-white body that fills the cell, on the same tiny feet; two curved brown horns; a thick tail with brown stripes; a wide grin with small square teeth; proud eyebrows' },
+    { id: 'monster:goblin', label: '꼬마 고블린', like: '초록 몸, 머리 위 뿔 하나, 방망이', look: 'light green, exactly the body of the first picture but without ears; ONE small pointed horn in the middle of the head; a small wooden club in one paw and a red mushroom with white dots under the other arm' },
+    { id: 'monster:tofu', label: '둔갑 두부', like: '두부 몸에 긴 팔다리', look: 'the body is a plain soft white block of tofu with rounded corners and a tiny blank face; four very long thin white arms that reach out to all sides and two long thin legs' },
+    { id: 'monster:antlion', label: '모래 함정 요괴', like: '모래 구덩이 속, 뿔 달린 머리', look: 'a round brown head with two big curved horns like pincers, looking out of a small round funnel of sand; the rest of the body is hidden in the sand; staring round eyes' },
+    { id: 'monster:big_bird', label: '심술 괴조', like: '오리와 솔개를 섞은 큰 새, 머리에 더듬이 둘', look: 'a big plump bird, half duck and half hawk, brown with a pale belly; a wide flat yellow beak; two thin feelers on top of the head; sleepy eyes that look in different directions; two simple wings and two duck feet' },
+    { id: 'monster:witch', label: '심술 마녀', like: '초록 피부의 마법사 할머니', look: 'a small old woman with green skin; a dark pointed hat and a long dark robe; a big round nose, a wide thin mouth and half-closed eyes; holds a wooden stick' },
+    { id: 'monster:yamanba', label: '산할멈', like: '긴 흰머리, 흙빛 피부, 초록 옷', look: 'a large old woman with earth-brown skin; long loose white hair down to the waist; a plain dark-green robe with a belt; the same big round nose and wide thin mouth as number 5, a very friendly smile; holds a soup ladle' },
+    { id: 'monster:one_eye', label: '외눈박이 거인', like: '노란 큰 몸, 커다란 눈 하나, 두꺼운 입술 (오데)', look: 'a very large yellow body like the first picture but twice as wide; ONE huge round eye in the middle of the face; very wide thick lips; small arms; a little shy' },
+    { id: 'monster:siren', label: '세이렌', like: '강아지·고양이 같은 상반신, 물고기 꼬리', look: 'very large; the upper body is a soft white animal between a cat and a toy dog with short ears, worried eyebrows, big black eyes and a small cat mouth; the paws are fish fins; from the belly down it is a big fish tail with a few round scales' },
+    { id: 'monster:dekatsuyo', label: '데카츠요', like: '노란 털 몸, 가는 검은 다리 여럿, 뿔 둘, 긴 혀', look: 'the biggest one, fills the cell: a round shaggy yellow body with a zigzag outline; several long thin black legs like a spider; a face like a lion-dog mask with round staring eyes and square teeth; two horns; a long red tongue that hangs out of the mouth' },
   ],
 };
 /** Every sheet the importer can cut. */
@@ -114,10 +114,10 @@ export function yokaiPrompt({ refs = false } = {}) {
   return [
     'The FIRST attached picture shows four characters of one cartoon family, drawn by the same hand.',
     `This is what they share: ${FAMILY}.`,
-    ...(refs ? ['The OTHER attached pictures show the creatures I want. Take from them only which creature it is: its colours, ears, horns, hair, clothes and the thing it holds. Where a picture differs from the row below, the picture wins. Do not copy their drawing style, and leave out the background.'] : []),
-    `Create ONE image with NINE NEW members of exactly this family, as if the same hand had drawn them on the same day: three columns and three rows, nine equal cells, one figure in the middle of each cell, clear empty space around it. They are the naughty little spirits of that world: funny, never scary.`,
-    'Start every figure from the body, face and line of the first picture and change ONLY the two or three things named in its row. Everything else stays exactly the same, also for the big ones. Do not make them more realistic or more detailed: no nose, no fingers, no claws, no muscles, no wrinkles, no fur or feather strokes, no scales, no folds in the clothes, no shading, no gradients, no shine except the white spot in the eyes.',
-    'All stand upright, whole body visible, seen from the front.',
+    ...(refs ? ['The OTHER attached pictures show the nine creatures as I want them. Keep their design: shape, colours, face, horns, hair, clothes. Where a picture differs from the row below, the picture wins. Clean the line so that it matches the first picture, show the whole body, and leave out background, text and other characters.'] : []),
+    'Create ONE image with the NINE STRANGE CREATURES of the same comic, as if the same hand had drawn them on the same day: three columns and three rows, nine equal cells, one creature in the middle of each cell, clear empty space around it. They look a little weird and funny, never bloody.',
+    'Their bodies may be different from the four characters, but the DRAWING is the same: the same bold even dark outline, the same flat pale colours, the same very few lines, big simple shapes, simple small faces. If a detail needs more than three strokes, leave it out. No realistic anatomy, no muscles, no fur or feather texture, no folds in the clothes, no shading, no gradients. Do not turn them into a western cartoon, a film monster or a typical fantasy game creature.',
+    'The whole creature is visible, seen from the front.',
     'From left to right, top to bottom:',
     ...s.cells.map((c, i) => `${i + 1}. ${c.look}`),
     `Background: one flat solid pure magenta (#FF00FF) everywhere. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format ${s.aspect}, highest resolution available (4K).`,
@@ -150,19 +150,26 @@ export function buildYokaiMarkdown() {
   const s = YOKAI_SHEET;
   return `# 토벌 요괴 9마리 — 그림 1장 (Gemini / ChatGPT용)
 
-앞의 요청서는 요괴를 말로만 설명해서 다른 만화처럼 나왔어요. 이번에는 **치이카와의 몸과 얼굴을 그대로 두고, 요괴마다 두세 가지만 바꾸게** 했어요.
+아홉 마리 모두 원작 만화에 나오는 요괴예요. 앞의 요청서는 생김새를 원작과 다르게 적어서 엉뚱하게 나왔어요. 이번에는 원작의 특징대로 고쳤어요.
 
 ## 하는 방법
 
-1. \`yokai-style.png\` 를 **첫 번째로** 첨부해요. 주셨던 치이카와 · 우사기 · 하치와레 · 쿠리만쥬를 나란히 놓은 그림이에요. 한 마리보다 넷을 보여 줘야 「같은 집안」 그림체를 잘 따라 해요.
-2. 아래 둘 중 하나를 **통째로 복사**해 붙여 넣어요. 비율 **1:1**, 크기는 **가장 큰 것(4K)** 이에요.
-   - **A. 요괴 그림도 함께 첨부할 때 (추천)** — 캐릭터 때처럼, 원하는 요괴의 모습이 담긴 그림을 갖고 계시면 이쪽이 훨씬 잘 나와요. 몇 마리만 있어도 돼요.
-   - **B. 말로만 부탁할 때**
-3. 채팅에 그림만 보내 주셔도 돼요. 파일로 보낼 때는 \`${s.name}.png\` 로 해 주세요.
+1. \`yokai-style.png\` 를 **첫 번째로** 첨부해요. 주셨던 치이카와 · 우사기 · 하치와레 · 쿠리만쥬를 나란히 놓은 그림이고, 선과 색의 기준이에요.
+2. 알려 주신 **몬스터 문서**에서 아래 아홉 마리의 그림을 저장하거나 화면을 캡처해서 **함께** 첨부해요. 한 장에 여러 마리가 있어도 되고, 몇 마리가 빠져도 돼요. 캐릭터 때처럼 그림을 보여 주는 것이 말로 설명하는 것보다 훨씬 비슷하게 나와요.
+3. 프롬프트 **A**를 통째로 복사해 붙여 넣어요. 비율 **1:1**, 크기는 **가장 큰 것(4K)** 이에요. 그림을 구하기 어려우면 **B**를 써요.
+4. 채팅에 그림만 보내 주셔도 돼요. 파일로 보낼 때는 \`${s.name}.png\` 로 해 주세요.
+
+| 순서 | 이름 | 문서에서 찾을 모습 |
+|---|---|---|
+${s.cells.map((c, i) => `| ${i + 1} | ${c.label} | ${c.like} |`).join('\n')}
+
+이 중에 다른 요괴로 바꾸고 싶은 것이 있으면 이름만 알려 주세요. 게임 속 이름과 이야기도 함께 바꿀게요.
+
+놓는 자리:
 
 ${table(s)}
 
-## A. 요괴 그림도 함께 첨부할 때 (추천)
+## A. 문서의 그림을 함께 첨부할 때 (추천)
 
 \`\`\`text
 ${yokaiPrompt({ refs: true })}
@@ -179,7 +186,7 @@ ${yokaiPrompt()}
 이 문장을 이어서 보내요:
 
 \`\`\`text
-These look like a different cartoon. Compare them with the first attached picture and redraw all nine: the same round mochi body and head shape, the same tiny feet and stub arms, the same small eyes far apart with the mouth right between them, the same cheek marks, the same bold even outline, one flat pale colour. Remove every detail that the four characters do not have.
+These look like a different cartoon. Compare them with the attached pictures and redraw all nine: the design of each creature exactly as in its picture, drawn with the bold even dark outline and the flat pale colours of the first picture, as few lines as possible, simple small faces. Remove every detail that the comic does not have.
 \`\`\`
 
 한꺼번에 아홉 마리가 어려우면 끝에 \`Draw only numbers 1 to 3 now, in one row.\` 처럼 붙여 세 마리씩 뽑아도 돼요. 잘 나온 것만 보내 주셔도 하나씩 넣을 수 있어요.
