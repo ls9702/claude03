@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SHEETS, buildJson as propsJson, buildMarkdown as propsMarkdown, propsPrompt } from '../scripts/gen-props-guide.js';
+import { FRIEND_SHEETS, buildJson as friendsJson, buildMarkdown as friendsMarkdown, friendsPrompt } from '../scripts/gen-friends-guide.js';
 import { CELLS, CHARACTERS, buildJson, buildMarkdown, facesPrompt } from '../scripts/gen-faces-guide.js';
 
 test('faces guide: every roster character has a nine-cell prompt; the tracked .md / .json match the generator', async () => {
@@ -35,4 +36,20 @@ test('props guide: every prop is asked for exactly once, player-chosen ones in t
   const doc = (n) => readFile(new URL(`../docs/asset-requests/${n}`, import.meta.url), 'utf8');
   assert.equal(await doc('props-redo.md'), propsMarkdown(props));
   assert.deepEqual(JSON.parse(await doc('props-redo.json')), propsJson());
+});
+
+test('friends guide: every friend and pet species is asked for exactly once; tracked files match', async () => {
+  const data = async (f) => JSON.parse(await readFile(new URL(`../server/data/${f}.json`, import.meta.url), 'utf8'));
+  const [npcs, pets] = [await data('npcs'), await data('pets')];
+  const asked = (owner) => FRIEND_SHEETS.filter((s) => s.owner === owner).flatMap((s) => s.cells.map((c) => c.id)).sort();
+  assert.deepEqual(asked('npc'), npcs.species.map((s) => s.id).sort());
+  assert.deepEqual(asked('pet'), pets.species.map((s) => s.id).sort());
+  for (const s of FRIEND_SHEETS) {
+    assert.equal(s.cells.length, s.grid[0] * s.grid[1]);
+    assert.match(friendsPrompt(s), new RegExp(`^${s.cells.length}\\. \\S`, 'm'));
+    assert.match(friendsPrompt(s), /#FF00FF/);
+  }
+  const doc = (n) => readFile(new URL(`../docs/asset-requests/${n}`, import.meta.url), 'utf8');
+  assert.equal(await doc('friends-redo.md'), friendsMarkdown({ npcs, pets }));
+  assert.deepEqual(JSON.parse(await doc('friends-redo.json')), friendsJson());
 });

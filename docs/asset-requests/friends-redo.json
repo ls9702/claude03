@@ -1,0 +1,68 @@
+{
+  "about": "Friends (npcs.json) and pets (pets.json) in the roster line style; cells in reading order.",
+  "items": [
+    {
+      "id": "friends-1",
+      "label": "친구들 1",
+      "aspect": "4:3",
+      "grid": [
+        3,
+        2
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "cells": [
+        "npc-penguin-base",
+        "npc-hamster-base",
+        "npc-duckling-base",
+        "npc-panda-base",
+        "npc-squirrel-base",
+        "npc-lamb-base"
+      ],
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style and the proportions. Do not draw that character itself.\nCreate ONE image with six different little animal characters in three columns and two rows: six equal cells, one animal in the middle of each cell, with clear empty space around it. No animal touches or crosses into another cell.\nStyle: exactly like the attached picture. The same bold, even, very dark outline with the same thickness on every animal, flat soft colours, no gradients, no shading, no drawn fur texture. Simple round mochi shapes, the same simple shining dark eyes, soft pink blush with a few short lines on the cheeks, a tiny mouth.\nBody: every animal stands upright on two short legs like the attached character, front view, looking at the viewer, arms hanging relaxed at the sides, hands empty. The same proportions as the attached character: the head is a little wider than the body and about half of the whole height. All have the same height, and the feet of one row are on the same line. No clothes and no accessories.\nThe animals, from left to right, top to bottom:\n1. a baby penguin: dark slate-blue back and head, white face patch and white belly, a tiny orange beak, two small flippers as arms, little orange feet\n2. a hamster: golden-beige fur, white cheeks and belly, two tiny round ears, very puffy cheeks, no visible tail\n3. a duckling: soft yellow all over, a small flat orange bill, a little tuft of three feathers on the head, tiny wings as arms, little orange feet\n4. a panda: white head and belly, black round ears, a soft black patch around each eye with a clear white shine in the eye, black arms and legs\n5. a squirrel: orange-brown fur, cream muzzle and belly, small pointed ears, one big bushy curled tail visible behind the body on the right side\n6. a lamb: white woolly cloud-shaped fleece on the head and the body (soft bumps in the outline only), a pale beige face, two small drooping ears\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between the legs and between the figures. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 4:3, highest resolution available."
+    },
+    {
+      "id": "friends-2",
+      "label": "친구들 2",
+      "aspect": "1:1",
+      "grid": [
+        2,
+        2
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "cells": [
+        "npc-frog-base",
+        "npc-bear-cub-base",
+        "npc-fox-base",
+        "npc-owl-base"
+      ],
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style and the proportions. Do not draw that character itself.\nCreate ONE image with four different little animal characters in two columns and two rows: four equal cells, one animal in the middle of each cell, with clear empty space around it. No animal touches or crosses into another cell.\nStyle: exactly like the attached picture. The same bold, even, very dark outline with the same thickness on every animal, flat soft colours, no gradients, no shading, no drawn fur texture. Simple round mochi shapes, the same simple shining dark eyes, soft pink blush with a few short lines on the cheeks, a tiny mouth.\nBody: every animal stands upright on two short legs like the attached character, front view, looking at the viewer, arms hanging relaxed at the sides, hands empty. The same proportions as the attached character: the head is a little wider than the body and about half of the whole height. All have the same height, and the feet of one row are on the same line. No clothes and no accessories.\nThe animals, from left to right, top to bottom:\n1. a frog: fresh light green, a pale green belly, two round eye bumps on top of the head with the eyes in them, a wide gentle smile\n2. a brown bear cub: warm brown fur, two round ears with a lighter inside, a light beige muzzle and belly\n3. a fox: orange fur, white cheeks, muzzle and belly, two big pointed ears with a dark brown tip, one fluffy tail with a white tip visible behind the body on the right side\n4. an owl: light brown, a cream heart-shaped face, two small pointed feather tufts, a tiny yellow beak, big round eyes, small wings as arms, a cream belly with a few small V marks\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between the legs and between the figures. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 1:1, highest resolution available."
+    },
+    {
+      "id": "pets-1",
+      "label": "반려동물",
+      "aspect": "16:9",
+      "grid": [
+        4,
+        2
+      ],
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "cells": [
+        "pet-goldfish-base",
+        "pet-chick-base",
+        "pet-turtle-base",
+        "pet-hedgehog-base",
+        "pet-parrot-base",
+        "pet-guinea-pig-base",
+        "pet-puppy-base",
+        "pet-snail-base"
+      ],
+      "prompt": "The attached picture shows a cartoon character. Use it ONLY as the reference for the drawing style and the proportions. Do not draw that character itself.\nCreate ONE image with eight different little animal characters in four columns and two rows: eight equal cells, one animal in the middle of each cell, with clear empty space around it. No animal touches or crosses into another cell.\nStyle: exactly like the attached picture. The same bold, even, very dark outline with the same thickness on every animal, flat soft colours, no gradients, no shading, no drawn fur texture. Simple round mochi shapes, the same simple shining dark eyes, soft pink blush with a few short lines on the cheeks, a tiny mouth.\nThey are small pets: each one is a complete little animal, even rounder and simpler than the attached character. All are drawn at about the same size (about 70 % of the cell height), complete, with a gentle, happy face.\nThe animals, from left to right, top to bottom:\n1. a round orange goldfish seen from the side, looking to the left, short flowing tail fin and one small side fin, no water and no bowl\n2. a tiny round yellow chick standing, small orange beak, stubby wings, two little orange feet\n3. a little green turtle standing on four short legs, body turned slightly to the left, a round darker green shell with three simple shapes on it, a friendly smile\n4. a little hedgehog sitting, cream face and belly, soft brown spines drawn as one rounded zigzag shape around the head and back, a tiny black nose\n5. a round green parrot standing, yellow face, a small red crest of feathers on the head, a short curved beak, short tail\n6. a plump guinea pig sitting, white with two tan patches, tiny folded ears, a pink nose, no tail\n7. a small cream-coloured puppy sitting, floppy caramel-brown ears, a small round tail, a happy little mouth, no clothes and no collar\n8. a small beige snail looking to the left, a round pink shell with one simple swirl, two short eye stalks, a sleepy smile\nBackground: one flat solid pure magenta (#FF00FF) everywhere, also between the legs and between the figures. No floor, no shadow, no frame, no lines between the cells, no numbers, no text. Format 16:9, highest resolution available."
+    }
+  ]
+}
