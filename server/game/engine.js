@@ -25,6 +25,7 @@ import { boardKeyFor } from './view.js';
 import { startMoneyFor } from './cpuHandicap.js';
 import { decorateEvents } from './presentation.js';
 import { promptComplete, resolvePrompt, resolveTile } from './spaces.js';
+import { PROMPTS } from './prompts.js';
 import { ensureLife, grantSkillCard, initLife, lifeStep, preSpinStep, spinSteps } from './growth.js';
 import { ROULETTE_INPUTS, isSkillRoom, parseTarget, skillValue } from './roulette.js';
 import { militaryPay } from './jobs.js';
@@ -58,11 +59,18 @@ import './submaps.js'; // Stage 9: registers the hometown / temple / jeju / reve
 import { enterPassTile } from './passTile.js'; // loop maps: 찬스 광장
 import { enterIsland, recordSeniorStart, seniorDodge, startRaceClock, tickRaceClock } from './senior.js'; // 노년 역전: 한방역전섬 pause, 🚗 dodge, the standing at the final race
 import { finishCharacter } from './finish.js'; // final era: goal order / 조기 은퇴 / 올인 파산
+import { ENSURE_HOOKS, ERA_HOOKS, LAND_HOOKS, START_HOOKS, TURN_HOOKS, runHooks } from './hooks.js'; // content additions: feature modules hang their steps here
+import './flow.js'; // 월급날 남은 칸 보너스 (LAND hook), 빠른 인생 pace
+import { cheer } from './duel.js'; // 같은 칸에서 만나면 한판 (TURN hook + prompt `duel`), 응원
+import './houses.js'; // 집 사건 / 리모델링 / 중년 집값 hooks
+import './treasures.js'; // 소원으로 받는 보물 / 기념품 hooks
+import './awards.js'; // 특별상 plan / announcement hooks
+import './friends.js'; // 친구 사건: EVENT_KINDS + the friendPick / friendAll prompts
 
 export { finishCharacter };
 
 export { EngineError, turnTimeoutMs };
-export const ACTION_TYPES = ['spin', 'choose', 'bet', 'timeout', 'skip', 'useCard', 'offerTrade', 'respondTrade', 'cancelTrade', 'gift', 'expireTrades', 'vote', 'closeVote'];
+export const ACTION_TYPES = ['spin', 'choose', 'bet', 'timeout', 'skip', 'useCard', 'offerTrade', 'respondTrade', 'cancelTrade', 'gift', 'cheer', 'expireTrades', 'vote', 'closeVote'];
 /** Stage 9: actions of a finished game (MVP vote). */
 export const RESULT_ACTIONS = ['vote', 'closeVote'];
 export const BET_KINDS = ['oddEven', 'range'];
@@ -150,12 +158,14 @@ export function startGame(room, ctx = {}) {
   Object.assign(next, { nextPartnerSeq: 0, nextChildSeq: 0, schoolMeetDone: false, houseOwners: {}, housingMarket: null });
   // Stage 9: treasure uids + hidden appraisal values, highlights per character
   Object.assign(next, { nextTreasureSeq: 0, treasureValues: {}, treasureFakes: {}, highlights: {}, highlightSeq: 0 });
+  runHooks(ENSURE_HOOKS, next, data); // content additions: their room / character fields
   const tx = createTx(next, { rng, now, data });
   // turns: null for the final race (no era clock); laps: tiles of each era's track (a loop lap, the final race length)
   emit(tx, 'gameStarted', { eras: next.board.eras.map((e) => e.id), turns: next.board.eras.map((e) => e.turns ?? null), laps: next.board.eras.map((e) => e.lap ?? e.length ?? e.tiles?.length ?? null) });
   // blue cards: a game starting grown up (adult mode) gives graduates their best stat's job-requirement card
   if (adult) for (const c of next.characters) if (c.education && c.education !== 'none') grantSkillCard(tx, c, 'start');
   drawStartNews(tx);
+  runHooks(START_HOOKS, tx);
   next.turn.announce = true;
   continueTurn(tx); // turnStarted (+ the first character's pre-spin decisions, e.g. adult mode's job offer)
   next.rngState = rng.state;
@@ -183,6 +193,7 @@ export function endGame(room, ctx = {}) {
   if (r.room.board && r.room.characters.every((c) => typeof c.money === 'number')) {
     for (const c of r.room.characters) ensureTreasures(ensureRecord(c));
     ensureRoomTreasures(r.room);
+    runHooks(ENSURE_HOOKS, r.room, roomData(r.room, ctx.data));
     applyResult(r.room, now, { forced: true, data: roomData(r.room, ctx.data) });
   }
   return r;
@@ -208,6 +219,7 @@ function announceTurn(tx) {
   turn.cardUsed = false; // Stage 7: one card per turn
   turn.spun = false;
   turn.move = null;
+  turn.duelChecked = false; // 한판 승부: checked once per turn, after the move
   dropTrades(tx, (t) => t.fromId === c.id, 'expired'); // an offer lasts until the offerer's next turn
   emit(tx, 'turnStarted', { charId: c.id, turnNo: turn.turnNo, round: turn.round, eraRound: turn.eraRound, eraTurns: turn.eraTurns, eraIndex: room.eraIndex, ...(Number.isInteger(turn.raceRounds) ? { raceRound: turn.raceRound, raceRounds: turn.raceRounds } : {}) });
 }
@@ -278,6 +290,7 @@ function eraTransition(tx) {
     growChildrenOnEra(tx, c);
   }
   queueEraOpening(tx, to.id); // Stage 7: lotto draw + holiday, run by the turn loop before the first turn
+  runHooks(ERA_HOOKS, tx, to.id, chars); // content additions: 중년 집값 발표, 특별상 예고 …
   if (to.final) {
     recordSeniorStart(tx); // 노년 역전: the standing at the start of the goal race (comebacks, result.js)
     startRaceClock(tx); // ⏰ 노년 마감: the race lasts at most turn.raceRounds rounds
@@ -481,6 +494,7 @@ function continueTurn(tx) {
       if (c && preSpinStep(tx, c)) continue;
       return awaitSpin(tx);
     }
+    if (c && !c.finished && runHooks(TURN_HOOKS, tx, c)) continue; // 한판 승부 on a shared tile (after the tile's own prompts)
     if (c && lifeStep(tx, c)) continue;
     endTurn(tx);
   }
@@ -556,8 +570,11 @@ function walk(tx, c, steps, { resumed = false, rush = false, dodge = false } = {
     return;
   }
   if (tile) {
-    emit(tx, 'landed', { charId: c.id, tileId: tile.id, tileType: tile.type, route: tile.route ?? null });
+    emit(tx, 'landed', { charId: c.id, tileId: tile.id, tileType: tile.type, grade: tile.grade ?? null, route: tile.route ?? null });
     resolveTile(tx, c, tile, { onGoal: (ch) => finishCharacter(tx, ch) });
+    // roulette steps lost to the forced payday stop (월급날 직행 lands exactly) → 남은 칸 보너스; then the house events
+    const left = halted === 'salary' && !rush ? Math.max(0, steps - path.length) : 0;
+    runHooks(LAND_HOOKS, tx, c, { tile, left });
   }
 }
 
@@ -819,7 +836,9 @@ function doChoose(tx, action) {
   const opt = p.options.find((o) => o.id === action.optionId);
   if (!opt) fail(400, '없는 선택지예요.');
   if (opt.disabled) fail(409, '지금은 고를 수 없는 선택지예요.');
-  p.answers[c.id] = action.optionId;
+  if (p.context?.notSelf && opt.id === `friend:${c.id}`) fail(409, '자기 자신은 고를 수 없어요.');
+  // a prompt kind may take more than the option (한판 승부: the measured reaction time) and turn it into the final answer
+  p.answers[c.id] = PROMPTS[p.kind]?.onAnswer?.(tx, p, c, action) ?? action.optionId;
   // Simultaneous prompts stay secret until resolved (events are broadcast to everyone).
   const secret = !!p.simultaneous || p.forCharacterIds.length > 1;
   emit(tx, 'chose', { charId: c.id, promptId: p.promptId, ...(secret ? {} : { optionId: action.optionId }) });
@@ -886,6 +905,7 @@ const HANDLERS = Object.assign(Object.create(null), {
   respondTrade,
   cancelTrade,
   gift,
+  cheer, // 한판 승부: outsiders cheer for a side while the duel prompt is open
   expireTrades: doExpireTrades,
 });
 
@@ -928,6 +948,7 @@ export function applyAction(room, action, ctx = {}) {
     if (!ch.record) ensureRecord(ch);
   }
   ensureRoomTreasures(next);
+  runHooks(ENSURE_HOOKS, next, c.data); // content additions: their room / character fields
   for (const ch of next.characters) {
     // saves from before the blue / red cards: an ongoing injury gets its 🤕 status card (silently)
     if (ch.job?.injured > 0 && !ch.cards.some((k) => k.id === 'injury')) {

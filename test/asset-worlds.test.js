@@ -11,7 +11,7 @@ import { createStudio } from '../server/assets/studio.js';
 import { dataForWorld } from '../server/game/world.js';
 import { findAsset, setAssetIndex } from '../public/js/assets.js';
 import { ICON_ASSET_TILE, findTileIcon, tileIconCandidates } from '../public/js/scene/tileIcons.js';
-import { DESC, TILE_ICON_TYPES, WORLD_VARIANTS, upsertWorldItems, worldArtItems, worldJobIds, boardArtItems } from '../scripts/gen-world-manifest.js';
+import { DESC, SHARED_CARDS, TILE_ICON_TYPES, WORLD_VARIANTS, upsertWorldItems, worldArtItems, worldJobIds, boardArtItems } from '../scripts/gen-world-manifest.js';
 import { importAssets } from '../scripts/import-assets.js';
 import { tempManifest, whiteIcon } from './assetFixtures.js';
 import { tempDir } from './helpers.js';
@@ -30,8 +30,9 @@ const iconBase = () => ({
   meta: { card: 'x', world: 'chiikawa' },
 });
 
-test('manifest: meta.world is allowed on card / item / treasure / icon and must be a known world', () => {
+test('manifest: meta.world is allowed on card / item / treasure / icon / house and must be a known world', () => {
   assert.deepEqual(WORLD_ART_KINDS, ['card', 'item', 'treasure', 'icon', 'house']);
+  assert.deepEqual(validateItem({ ...iconBase(), id: 'house-x-chiikawa', kind: 'house', output: 'houses/chiikawa/x.png', meta: { house: 'x', world: 'chiikawa' } }), []);
   const errs = (patch) => validateItem({ ...iconBase(), ...patch });
   assert.deepEqual(errs({}), []);
   assert.deepEqual(errs({ meta: { card: 'x', world: 'real' } }), []);
@@ -92,8 +93,9 @@ test('generator: the exact 🐹 variant / job badge / tile icon ids, outputs and
   assert.deepEqual(ids(/^icon-job-/), jobs.map((j) => `icon-job-${slug(j)}`).sort());
   assert.deepEqual(TILE_ICON_TYPES, ['start', 'event', 'merge']);
   assert.deepEqual(ids(/^icon-(?!job-)/), TILE_ICON_TYPES.map((x) => `icon-${x}`).sort());
-  assert.equal(items.length, 14 + 6 + 16 + 16 + 3);
+  assert.equal(items.length, 14 + 6 + 16 + 16 + TILE_ICON_TYPES.length + SHARED_CARDS.length);
   assert.equal(all.length, items.length + drawn.length);
+  assert.deepEqual(SHARED_CARDS, ['remodel_ticket']);
   const overlay = loadData('worlds/chiikawa');
   for (const i of items) {
     assert.equal(i.kind === 'card' || i.kind === 'item' || i.kind === 'treasure' || i.kind === 'icon', true, i.id);
@@ -105,16 +107,18 @@ test('generator: the exact 🐹 variant / job badge / tile icon ids, outputs and
     assert.doesNotMatch(i.prompt, /[가-힣]/, `${i.id} prompt is English`);
     assert.ok(i.prompt.includes('Chiikawa') && i.prompt.includes('{{whiteBg}}'), i.id);
     if (i.meta.world) {
-      const data = i.meta.card ?? i.meta.item ?? i.meta.treasure;
+      const data = i.meta.card ?? i.meta.item ?? i.meta.treasure ?? i.meta.house;
       const kind = i.kind;
       assert.equal(i.meta.world, 'chiikawa');
-      assert.equal(i.output, `${kind === 'card' ? 'cards' : kind === 'item' ? 'items' : 'treasures'}/chiikawa/${slug(data)}.png`);
+      assert.equal(i.output, `${kind}s/chiikawa/${slug(data)}.png`);
       // the label names the 🐹 object (overlay name) and the prompt carries its emoji
       const w = overlay[`${kind}s`][`${kind}s`].replace[data];
       assert.ok(i.label.includes(w.name) && i.label.includes('치이카와'), i.label);
       assert.ok(i.prompt.includes(w.icon), i.id);
-      assert.ok(DESC[kind][data] && i.prompt.includes(DESC[kind][data]), i.id);
+      const desc = DESC[kind === 'house' ? 'worldHouse' : kind][data];
+      assert.ok(desc && i.prompt.includes(desc), i.id);
     } else if (i.meta.job) assert.equal(i.output, `icons/jobs/${slug(i.meta.job)}.png`);
+    else if (i.kind === 'card') assert.deepEqual([i.output, i.meta], [`cards/${slug(i.meta.card)}.png`, { card: i.meta.card }]);
     else {
       assert.equal(i.output, `icons/${i.meta.tile}.png`);
       assert.deepEqual(Object.keys(i.meta), ['tile']);

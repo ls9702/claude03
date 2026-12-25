@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { EngineError, applyAction, endGame, isLoopBoard, migrateLoopBoard, startGame } from '../game/engine.js';
 import { CPU_OWNER, cpuDecide, cpuDue } from '../game/cpu.js';
 import { showMs } from '../../public/js/shared/pacing.js';
+import { optionsFor } from '../game/prompts.js';
 
 /**
  * Why a restored PLAYING room cannot be run by the engine (Korean), or null (other statuses: null). Checks the shape
@@ -265,7 +266,8 @@ export class GameRunner {
     }
     if (due.kind === 'prompt') {
       const p = room.turn.pending;
-      const opt = p.options.find((o) => o.id === p.defaultOptionId && !o.disabled) ?? p.options.find((o) => !o.disabled);
+      const open = optionsFor(p, due.charId);
+      const opt = open.find((o) => o.id === p.defaultOptionId) ?? open[0];
       return { type: 'choose', characterId: due.charId, promptId: p.promptId, optionId: opt?.id ?? p.defaultOptionId };
     }
     return { type: 'spin', characterId: due.charId };

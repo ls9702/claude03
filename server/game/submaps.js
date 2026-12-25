@@ -3,8 +3,9 @@
 //     charm +1)
 //   temple 사찰 템플스테이 (middle+ main, money route): train:<stat> (+2, skip the next spin; the weakest and the
 //     strongest stat below the cap are offered) / wish (시주 + luck check →
-//     luck +1 + money, `c.wishes` += 1 → 산신령) / leave
-//   jeju 제주도 여행 (love / money routes): trip (cost, charm +1, luck +1, chance of a treasure) / skip
+//     luck +1 + money, `c.wishes` += 1 → 산신령; while another player's treasure can be wished for, `wish` opens the wish
+//     menu `wishPick`, wishes.js) / leave
+//   jeju 제주도 여행 (love / money routes): trip (cost, charm +1, luck +1, chance of a treasure = a 보물섬 trip in 청년 / 중년) / skip
 //   reversal 인생역전 (senior main): lotto (small cost, rare jackpot) / horse:<2|5|10> (bet a share of the cash; EV < 1)
 //     / skip
 // Landing emits `submapEntered {charId, submap, tileId}` (a follow-up, the prompt takes the stage); the resolution
@@ -12,7 +13,8 @@
 // moneyChanged / statChanged (+ treasureFound on a lucky 제주 trip).
 import { STAT_KEYS, addLog, addStats, changeMoney, charById, emit, josa, round5, statCap, statName, statText, won } from './effects.js';
 import { openPrompt, registerPrompts } from './prompts.js';
-import { findTreasure } from './treasures.js';
+import { startTreasureTrip } from './treasures.js';
+import { noOffering, openWishPick, registerWishSource, wishOptions } from './wishes.js';
 import { finishCharacter, nextPlace } from './finish.js';
 
 export const SUBMAPS = ['hometown', 'temple', 'jeju', 'reversal'];
@@ -88,6 +90,49 @@ function result(tx, c, submap, optionId, res, extra = {}, { tone = 'good', emoti
 }
 
 // ---------- prompts ----------
+
+// ---------- 사찰 소원 ----------
+
+function templeWishNumbers(data, c) {
+  const cfg = cfgOf(data).temple ?? {};
+  const scale = scaleOf(data, c.era);
+  return { offering: round5((cfg.offering ?? 5) * scale), wishMoney: round5((cfg.wish?.money ?? 25) * scale), chance: wishChance(c, data) };
+}
+
+/** The temple's plain wish: pay the offering, roll → 운 +1 + money, `wishes` +1 (`submapResult` wishOk | wishFail). */
+function templeWish(tx, c, { cost = 0, money = 0 }) {
+  const cfg = cfgOf(tx.data).temple ?? {};
+  const offering = cost; // the callers check the cash
+  const chance = wishChance(c, tx.data);
+  const ok = tx.rng.next() < chance;
+  const amount = ok ? money - offering : -offering;
+  if (ok) c.wishes = (c.wishes ?? 0) + 1;
+  result(tx, c, 'temple', 'wish', ok ? 'wishOk' : 'wishFail', { amount, chance, wishes: c.wishes ?? 0, ...(ok ? { stat: 'luck' } : {}) }, { tone: ok ? 'good' : 'neutral', emotion: ok ? 'joy' : 'sweat' });
+  if (offering) changeMoney(tx, c, -offering, 'temple', { tone: 'neutral', emotion: 'neutral' });
+  if (ok) {
+    changeMoney(tx, c, money, 'temple', { tone: 'good', emotion: 'joy' });
+    addStats(tx, c, { luck: cfg.wish?.luckGain ?? 1 }, 'temple');
+    addLog(tx, `🙏 ${c.name}의 소원이 이루어졌다! (+${won(money)}, 소원 성취 ${c.wishes}번)`, { tone: 'good', charId: c.id, emotion: 'joy' });
+  } else addLog(tx, `🙏 ${c.name}, 정성껏 빌었지만 아직은 때가 아닌가 보다…`, { tone: 'info', charId: c.id, emotion: 'sweat' });
+  return { result: ok ? 'wishOk' : 'wishFail' };
+}
+
+function leaveTemple(tx, c) {
+  result(tx, c, 'temple', 'leave', 'leave', {}, { tone: 'neutral', emotion: 'neutral' });
+  addLog(tx, `🚶 ${josa(c.name, '은/는')} 합장만 하고 조용히 내려왔다`, { tone: 'info', charId: c.id });
+}
+
+registerWishSource('temple', {
+  title: () => '🛕 무슨 소원을 빌까?',
+  options(room, data, c) {
+    const { offering, wishMoney, chance } = templeWishNumbers(data, c);
+    const money = { id: 'money', label: '🙏 나를 위한 소원', icon: '🙏', desc: `시주 ${won(offering)} · 이뤄질 확률 약 ${pct(chance)}% → ${statName(data, 'luck')} +${cfgOf(data).temple?.wish?.luckGain ?? 1} · ${won(wishMoney)}`, cost: offering, price: offering, chance, money: wishMoney };
+    if (offering > (c.money ?? 0)) Object.assign(money, { disabled: true, desc: `${money.desc} · 시주할 돈이 부족해요` });
+    return [money];
+  },
+  back: { label: '🚶 합장만 하고 나가기' },
+  resolve: { money: templeWish, back: leaveTemple },
+});
 
 registerPrompts({
   /** 인생역전섬 「전 재산 올인」: pick a number 1–10 → hit = cash × mult, miss = cash 0 + 빈곤 농장 (retired, last place). */
@@ -172,15 +217,14 @@ registerPrompts({
   temple: {
     build(tx, c) {
       const cfg = cfgOf(tx.data).temple ?? {};
-      const scale = scaleOf(tx.data, c.era);
       const gain = cfg.trainGain ?? 2;
-      const offering = round5((cfg.offering ?? 5) * scale);
-      const wishMoney = round5((cfg.wish?.money ?? 25) * scale);
-      const chance = wishChance(c, tx.data);
+      const { offering, wishMoney, chance } = templeWishNumbers(tx.data, c);
       const skip = cfg.skipTurns ?? 1;
       const options = trainStats(c, tx.data).map((stat) => ({ id: `train:${stat}`, stat, gain, skipTurns: skip, label: `🧘 ${statName(tx.data, stat)} 수련`, icon: '🧘', desc: `${statName(tx.data, stat)} +${gain} · 다음 룰렛 ${skip}번 쉬기` }));
       const wish = { id: 'wish', label: '🙏 소원 빌기', icon: '🙏', desc: `시주 ${won(offering)} · 이뤄질 확률 약 ${pct(chance)}% → 운 +${cfg.wish?.luckGain ?? 1} · ${won(wishMoney)}`, chance, cost: offering, price: offering, money: wishMoney };
       if (offering > (c.money ?? 0)) Object.assign(wish, { disabled: true, desc: `${wish.desc} · 시주할 돈이 부족해요` });
+      const treasures = wishOptions(tx.room, tx.data, c, 'temple').filter((o) => o.uid && !o.disabled).length;
+      if (treasures) Object.assign(wish, { treasures, desc: `${wish.desc} · 친구의 보물 ${treasures}개도 빌 수 있어요` });
       options.push(wish, { id: 'leave', label: '🚶 합장만 하고 나가기', icon: '🚶', desc: '아무 일도 없어요' });
       return {
         forCharacterIds: [c.id],
@@ -204,22 +248,15 @@ registerPrompts({
         return;
       }
       if (answer === 'wish') {
-        const offering = Math.min(p.context.offering, Math.max(0, c.money ?? 0));
-        const chance = wishChance(c, tx.data);
-        const ok = tx.rng.next() < chance;
-        const amount = ok ? p.context.wishMoney - offering : -offering;
-        if (ok) c.wishes = (c.wishes ?? 0) + 1;
-        result(tx, c, 'temple', 'wish', ok ? 'wishOk' : 'wishFail', { amount, chance, wishes: c.wishes ?? 0, ...(ok ? { stat: 'luck' } : {}) }, { tone: ok ? 'good' : 'neutral', emotion: ok ? 'joy' : 'sweat' });
-        if (offering) changeMoney(tx, c, -offering, 'temple', { tone: 'neutral', emotion: 'neutral' });
-        if (ok) {
-          changeMoney(tx, c, p.context.wishMoney, 'temple', { tone: 'good', emotion: 'joy' });
-          addStats(tx, c, { luck: cfg.wish?.luckGain ?? 1 }, 'temple');
-          addLog(tx, `🙏 ${c.name}의 소원이 이루어졌다! (+${won(p.context.wishMoney)}, 소원 성취 ${c.wishes}번)`, { tone: 'good', charId: c.id, emotion: 'joy' });
-        } else addLog(tx, `🙏 ${c.name}, 정성껏 빌었지만 아직은 때가 아닌가 보다…`, { tone: 'info', charId: c.id, emotion: 'sweat' });
+        // a treasure of another player can be wished for: the wish menu asks which wish; else it is decided at once
+        if (wishOptions(tx.room, tx.data, c, 'temple').some((o) => o.uid && !o.disabled)) openWishPick(tx, c, 'temple');
+        else if (p.context.offering > Math.max(0, c.money ?? 0)) {
+          noOffering(tx, c);
+          leaveTemple(tx, c);
+        } else templeWish(tx, c, { cost: p.context.offering, money: p.context.wishMoney });
         return;
       }
-      result(tx, c, 'temple', 'leave', 'leave', {}, { tone: 'neutral', emotion: 'neutral' });
-      addLog(tx, `🚶 ${josa(c.name, '은/는')} 합장만 하고 조용히 내려왔다`, { tone: 'info', charId: c.id });
+      leaveTemple(tx, c);
     },
   },
 
@@ -254,7 +291,7 @@ registerPrompts({
       changeMoney(tx, c, -p.context.cost, 'jeju', { tone: 'neutral', emotion: 'joy' });
       const changes = addStats(tx, c, cfg.stats ?? {}, 'jeju');
       addLog(tx, `🏝️ ${josa(c.name, '이/가')} 제주도 여행을 떠났다! (−${won(p.context.cost)}${changes.length ? `, ${statText(tx.data, changes)}` : ''})`, { tone: 'love', charId: c.id, emotion: 'joy' });
-      if (found) findTreasure(tx, c, 'jeju');
+      if (found) startTreasureTrip(tx, c, 'jeju'); // 청년 / 중년: the 보물섬 trip, else one plain find
     },
   },
 

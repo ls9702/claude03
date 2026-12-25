@@ -12,16 +12,35 @@
 // same spacing. Pass tiles (`pass` 찬스 광장) ≈ every `pass.every` tiles (min..max per lap), never next to a payday.
 // The mode's final era (eras.json `modes.<mode>.finalEra`, senior in lifetime / adult) is NOT a loop: a linear track of
 // `config.finalLength` tiles (start … goal) with no turn limit — the goal race. Mostly good tiles (board.json
-// `finalTrack.pool`, good events only), paydays every payday.min–max tiles, trouble (loss) only at 3 fixed spots (just
+// `finalTrack.pool`: stars, thrills, decision tiles), paydays every payday.min–max tiles, trouble (운없음) only at 3 fixed spots (just
 // before / 5 tiles after the last payday, just before the goal), one 🏝️ 한방역전섬 (`island`, ~60 % of the way; passing
 // it pauses the move for its prompt like a 찬스 광장 — 노년 역전, senior.js), 1–2 인생역전 tiles, 🏆 노년 대회 / 🔨 골동품
 // 경매 decision tiles in the pool, no 찬스 광장 / shop.
+// Tile families (원작식 별 / 하트 / 아슬아슬 / 운없음): `star` with `grade` 1|2|3 (노랑 / 주황 / 빨강), `heart` with `grade` 2 =
+// 왕하트 (missing = 1), `thrill`, `unlucky`. A pool entry is `{type, grade?, weight, scale?, moneyShare?}`: a star / unlucky
+// tile is a MONEY tile (`amount`, its label from the era's / lane's money or loss labels) with the chance `moneyShare`
+// (default 0.55), else the roulette of life draws an event of that class on landing (events.json `cls`). Older boards keep
+// their `money` / `loss` / `event` tiles (a stored board is never rebuilt; spaces.js still resolves them).
 // Position: { eraIndex, route: 'main'|'love'|'career'|'money', index } — { route: 'main', index: 0 } = the era start.
 // Tile ids are stable: `${eraId}:${route|main}:${index}`.
 import { erasForMode, gameData } from '../data/index.js';
 
 export const ROUTE_KEYS = ['love', 'career', 'money'];
 export const START_ID = 'start';
+/** Share of star / unlucky tiles that carry an amount (the rest draw an event of their class). */
+export const MONEY_SHARE = 0.55;
+/** A tile that takes something: a 운없음 tile, or a 지출 tile of an older board. */
+export const isTrouble = (tile) => tile?.type === 'loss' || tile?.type === 'unlucky';
+/** The money unit U of an era (만원): the middle of its money range — star events, thrills and gifts are written in U. */
+export function unit(data, eraId) {
+  const m = data.board.eras[eraId]?.money;
+  return m ? (m.min + m.max) / 2 : 30;
+}
+/** Name / icon / colour / multiplier of a tile's grade (`tileTypes[type].grades[grade]`; ungraded types → the type itself). */
+export function gradeInfo(bd, type, grade = 1) {
+  const meta = bd.tileTypes[type] ?? {};
+  return { ...meta, ...(meta.grades?.[grade ?? 1] ?? {}) };
+}
 /** Tile types that end a move (the remaining steps are discarded). */
 export const HALT_TYPES = ['salary', 'stop', 'goal'];
 
@@ -71,14 +90,19 @@ function roundAmount(v) {
   return v < 100 ? Math.max(5, Math.round(v / 5) * 5) : Math.round(v / 10) * 10;
 }
 
+/** Which amount range (era `money` / `loss`) and labels a tile type uses. */
+const MONEY_KIND = { money: 'money', loss: 'loss', star: 'money', unlucky: 'loss' };
+
 function makeTile(id, entry, eraDef, labels, bd, rng) {
   const type = entry.type;
-  const meta = bd.tileTypes[type] ?? {};
-  const tile = { id, type, label: meta.name ?? type, icon: meta.icon ?? '' };
-  if (type === 'money' || type === 'loss') {
-    const range = eraDef[type];
-    tile.amount = roundAmount(rng.int(range.min, range.max) * (entry.scale ?? 1));
-    const pool = labels?.[type]?.length ? labels[type] : range.labels;
+  const meta = gradeInfo(bd, type, entry.grade);
+  const tile = { id, type, ...(entry.grade ? { grade: entry.grade } : {}), label: meta.name ?? type, icon: meta.icon ?? '' };
+  const kind = MONEY_KIND[type];
+  const pays = type === kind || (kind && rng.next() < (entry.moneyShare ?? MONEY_SHARE));
+  if (pays) {
+    const range = eraDef[kind];
+    tile.amount = roundAmount(rng.int(range.min, range.max) * (type === 'star' ? meta.mult ?? 1 : 1) * (entry.scale ?? 1));
+    const pool = labels?.[kind]?.length ? labels[kind] : range.labels;
     if (pool?.length) tile.label = rng.pick(pool);
   }
   return tile;
@@ -87,14 +111,40 @@ function makeTile(id, entry, eraDef, labels, bd, rng) {
 const fixedTile = (id, type, bd) => ({ id, type, label: bd.tileTypes[type]?.name ?? type, icon: bd.tileTypes[type]?.icon ?? '' });
 
 /**
- * A route's tile pool in one era: `routePools[route].pool`, with `eraOverrides[eraId][type] = {weight?, scale?}`
- * merged into the matching entries (e.g. more / bigger money tiles on the young career route only).
+ * A route's tile pool in one era: `routePools[route].pool`, with `eraOverrides[eraId][type | 'type:grade'] = {weight?,
+ * scale?, moneyShare?}` merged into the matching entries (the exact `type:grade` key wins over the plain type).
  */
 export function routePool(bd, route, eraId) {
   const rp = bd.routePools[route];
   const ov = rp.eraOverrides?.[eraId];
   if (!ov) return rp.pool;
-  return rp.pool.map((e) => (ov[e.type] && typeof ov[e.type] === 'object' ? { ...e, ...ov[e.type] } : e));
+  return rp.pool.map((e) => {
+    const plain = ov[e.type];
+    const exact = e.grade ? ov[`${e.type}:${e.grade}`] : null;
+    return plain || exact ? { ...e, ...(plain ?? {}), ...(exact ?? {}) } : e;
+  });
+}
+
+/** 왕하트 on a 단짝·반려 lane: 1 (short lane) or 2 of its hearts, at least `KING_GAP` tiles apart when possible. */
+const KING_GAP = 4;
+export const kingCount = (laneLength) => (laneLength < 12 ? 1 : 2);
+
+function crownHearts(tiles, bd, rng) {
+  const want = kingCount(tiles.length);
+  const king = gradeInfo(bd, 'heart', 2);
+  const picked = [];
+  const hearts = tiles.map((t, i) => i).filter((i) => tiles[i].type === 'heart');
+  // a lane that drew too few hearts turns other ordinary tiles into one
+  const spare = tiles.map((t, i) => i).filter((i) => !['heart', 'salary', 'pass'].includes(tiles[i].type));
+  while (picked.length < want) {
+    const far = (list) => list.filter((i) => picked.every((p) => Math.abs(p - i) >= KING_GAP));
+    const free = hearts.filter((i) => !picked.includes(i));
+    const pool = [far(hearts), free, far(spare), spare.filter((i) => !picked.includes(i))].find((l) => l.length);
+    if (!pool) break;
+    const i = rng.pick(pool);
+    picked.push(i);
+    tiles[i] = { id: tiles[i].id, type: 'heart', grade: 2, label: king.name, icon: king.icon, ...(tiles[i].route ? { route: tiles[i].route } : {}) };
+  }
 }
 
 function stopTile(id, stop) {
@@ -178,7 +228,7 @@ function buildFinalTrack(era, eraDef, L, bd, cfg, rng) {
   for (const p of paydays) special.set(p, 'salary');
   const last = paydays.at(-1);
   const trouble = [last - 1, last + (ft.troubleAfterPayday ?? 5), goal - 1];
-  for (const t of trouble) if (t > 0 && t < goal && !special.has(t)) special.set(t, 'loss');
+  for (const t of trouble) if (t > 0 && t < goal && !special.has(t)) special.set(t, 'unlucky');
   const nearPay = (i) => paydays.some((p) => Math.abs(p - i) <= 1);
   // 노년 역전: one 🏝️ 한방역전섬 near `island.at` of the track (a free tile not next to a payday / trouble spot)
   if (ft.island) {
@@ -197,7 +247,7 @@ function buildFinalTrack(era, eraDef, L, bd, cfg, rng) {
     const id = `${era.id}:main:${i}`;
     const type = special.get(i);
     if (type === 'goal') era.tiles.push({ id, type: 'goal', label: '인생 골인', icon: bd.tileTypes.goal?.icon ?? '🏁' });
-    else if (type === 'loss') era.tiles.push(makeTile(id, { type: 'loss', scale: ft.troubleScale ?? 1 }, eraDef, null, bd, rng));
+    else if (type === 'unlucky') era.tiles.push(makeTile(id, { type: 'unlucky', scale: ft.troubleScale ?? 1, moneyShare: 1 }, eraDef, null, bd, rng));
     else if (type) era.tiles.push(fixedTile(id, type, bd));
     else era.tiles.push(makeTile(id, rng.weighted(ft.pool ?? eraDef.pool), eraDef, null, bd, rng));
   }
@@ -264,6 +314,7 @@ export function buildBoard(config, rng, data = gameData()) {
           tile.route = key;
           tiles.push(tile);
         }
+        if (key === 'love') crownHearts(tiles, bd, rng);
         era.routes[key] = { tiles };
       }
     }

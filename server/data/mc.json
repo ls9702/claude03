@@ -202,6 +202,15 @@
       "hoya": {"expression": "proud", "pose": "wave"},
       "bomi": {"expression": "neutral", "pose": "mic"}
     },
+    "awardNews": {
+      "_comment": "올해의 특별상 예고(스튜디오). award = 예고한 상 이름들을 「·」로 이은 것.",
+      "weight": "big",
+      "lead": "bomi",
+      "duo": true,
+      "vars": ["award"],
+      "hoya": {"expression": "surprise", "pose": "clap"},
+      "bomi": {"expression": "proud", "pose": "mic"}
+    },
     "news": {
       "weight": "big",
       "lead": "bomi",
@@ -386,6 +395,14 @@
       "hoya": {"expression": "surprise", "pose": "clap"},
       "bomi": {"expression": "neutral", "pose": "mic"}
     },
+    "friendEvent": {
+      "weight": "medium",
+      "lead": "any",
+      "duo": "chance",
+      "vars": ["name"],
+      "hoya": {"expression": "joy", "pose": "clap"},
+      "bomi": {"expression": "joy", "pose": "idle"}
+    },
     "gift": {
       "weight": "minor",
       "lead": "any",
@@ -403,6 +420,14 @@
       "bomi": {"expression": "neutral", "pose": "mic"}
     },
     "house": {
+      "weight": "medium",
+      "lead": "any",
+      "duo": "chance",
+      "vars": ["name", "house"],
+      "hoya": {"expression": "joy", "pose": "clap"},
+      "bomi": {"expression": "proud", "pose": "mic"}
+    },
+    "remodel": {
       "weight": "medium",
       "lead": "any",
       "duo": "chance",
@@ -498,6 +523,22 @@
       "hoya": {"expression": "joy", "pose": "clap"},
       "bomi": {"expression": "neutral", "pose": "mic"}
     },
+    "thrillWin": {
+      "weight": "medium",
+      "lead": "any",
+      "duo": "chance",
+      "vars": ["name", "amount"],
+      "hoya": {"expression": "joy", "pose": "clap"},
+      "bomi": {"expression": "proud", "pose": "mic"}
+    },
+    "thrillLose": {
+      "weight": "medium",
+      "lead": "any",
+      "duo": "chance",
+      "vars": ["name", "amount"],
+      "hoya": {"expression": "sad", "pose": "idle"},
+      "bomi": {"expression": "neutral", "pose": "mic"}
+    },
     "huntWin": {
       "weight": "medium",
       "lead": "hoya",
@@ -546,6 +587,15 @@
       "hoya": {"expression": "joy", "pose": "clap"},
       "bomi": {"expression": "proud", "pose": "mic"}
     },
+    "duel": {
+      "_comment": "같은 칸에서 만나면 한판: 승부가 났을 때만(무승부는 조용히). name = 이긴 캐릭터, target = 진 캐릭터.",
+      "weight": "medium",
+      "lead": "any",
+      "duo": "chance",
+      "vars": ["name", "target"],
+      "hoya": {"expression": "joy", "pose": "clap"},
+      "bomi": {"expression": "proud", "pose": "mic"}
+    },
     "contestWin": {
       "weight": "medium",
       "lead": "any",
@@ -561,6 +611,22 @@
       "vars": ["name", "item", "amount"],
       "hoya": {"expression": "surprise", "pose": "clap"},
       "bomi": {"expression": "proud", "pose": "mic"}
+    },
+    "treasureWish": {
+      "weight": "big",
+      "lead": "hoya",
+      "duo": "chance",
+      "vars": ["name", "target", "treasure"],
+      "hoya": {"expression": "surprise", "pose": "clap"},
+      "bomi": {"expression": "neutral", "pose": "mic"}
+    },
+    "expedition": {
+      "weight": "medium",
+      "lead": "any",
+      "duo": "chance",
+      "vars": ["name"],
+      "hoya": {"expression": "surprise", "pose": "idle"},
+      "bomi": {"expression": "neutral", "pose": "mic"}
     },
     "resultComeback": {
       "weight": "big",

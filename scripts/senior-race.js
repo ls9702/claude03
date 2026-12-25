@@ -38,10 +38,10 @@ function arg(name, def) {
  * One game; `decide(room, charId, rng, data)` overrides the policy for some characters (duels) — return null to
  * fall back to the policy. @returns {{room, events, start}} (`start` = ranking right after the final-race transition)
  */
-export function playSeniorGame({ chars = 8, cpus = 0, policy = 'casual', world = 'real', mode = 'lifetime', seed = 1, seat = 0, decide = null, finalLength } = {}) {
+export function playSeniorGame({ chars = 8, cpus = 0, policy = 'casual', world = 'real', mode = 'lifetime', seed = 1, seat = 0, decide = null, finalLength, pace } = {}) {
   const data = dataForWorld(world);
   const meta = createRng(seed * 2654435761 + 17);
-  const v = validateRoomConfig({ mode, maxCharacters: chars, turnOrder: 'index', world, ...(finalLength ? { finalLength } : {}) });
+  const v = validateRoomConfig({ mode, maxCharacters: chars, turnOrder: 'index', world, ...(pace ? { pace } : {}), ...(finalLength ? { finalLength } : {}) });
   if (!v.ok) throw new Error(v.errors.join(' '));
   let room = { id: `sr${seed}`, code: 'SENIOR', status: 'lobby', config: { ...v.config, allowCpu: true }, players: [], characters: [], turn: null, log: [], seed: meta.int(0, 2 ** 32 - 1), version: 1, nextPlayerSeq: 0, nextCharSeq: 0, createdAt: 0 };
   const humans = chars - cpus;
@@ -156,10 +156,10 @@ const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(1)} %` : '–');
 const f2 = (x) => (Number.isFinite(x) ? x.toFixed(2) : '–');
 
 /** Run `games` games and aggregate. */
-export function seniorReport({ games = 100, seed = 1, chars = 8, cpus = 0, policy = 'casual', world = 'real', mode = 'lifetime', finalLength } = {}) {
+export function seniorReport({ games = 100, seed = 1, chars = 8, cpus = 0, policy = 'casual', world = 'real', mode = 'lifetime', finalLength, pace } = {}) {
   const agg = { games: 0, turns: 0, decisionTurns: 0, itemTurns: 0, anyTurns: 0, decisions: 0, chars: 0, longest: [], spins: 0, prizes: 0, bonus: 0, total: 0, reversal: {}, island: {}, contest: {}, auction: {}, items: {}, kinds: {}, shop: {}, cb: { lastTop2: 0, lastWin: 0, firstWins: 0, bottomHalfWin: 0, moved: 0, n: 0 }, bought: {}, held: 0 };
   for (let g = 0; g < games; g++) {
-    const game = playSeniorGame({ chars, cpus, policy, world, mode, seed: seed * 1000 + g, seat: g, finalLength });
+    const game = playSeniorGame({ chars, cpus, policy, world, mode, seed: seed * 1000 + g, seat: g, finalLength, pace });
     const s = seniorStats(game);
     agg.games++;
     for (const k of ['turns', 'decisionTurns', 'itemTurns', 'anyTurns', 'decisions', 'chars', 'spins', 'prizes', 'bonus', 'total']) agg[k] += s[k];
@@ -216,6 +216,13 @@ export const DUEL_STRATEGIES = {
   'auction:leave': (p) => (p.kind === 'auction' ? 'leave' : null),
   'auction:junk': (p) => (p.kind === 'auction' ? 'sell:junk' : null),
   'auction:sell': (p) => (p.kind === 'auction' ? p.options.find((o) => !o.disabled && o.kind === 'item')?.id ?? p.options.find((o) => !o.disabled && o.kind === 'treasure')?.id ?? 'sell:junk' : null),
+  // 소원 · 보물섬 (whole game, not only the 노년 race)
+  'trip:deeper': (p) => (p.kind === 'expedition' ? 'deeper' : null),
+  'trip:home': (p) => (p.kind === 'expedition' ? 'home' : null),
+  'wish:treasure': (p) => (p.kind === 'passTile' ? p.options.find((o) => o.id === 'wish' && !o.disabled && o.kinds?.includes('treasure'))?.id ?? null : p.kind === 'wishPick' ? p.options.find((o) => o.uid && !o.disabled)?.id ?? null : null),
+  'wish:money': (p) => (p.kind === 'passTile' ? 'wish' : p.kind === 'wishPick' ? 'money' : null),
+  'pass:houseView': (p) => (p.kind === 'passTile' ? 'houseView' : null),
+  'pass:buff': (p) => (p.kind === 'passTile' ? 'pass' : null),
   'shop:noItems': (p) => (p.kind === 'shop' ? (p.options.find((o) => o.id === 'leave' ? false : !o.disabled && o.cardId)?.id ?? 'leave') : null),
   'shop:items': (p) => (p.kind === 'shop' ? [...p.options].filter((o) => !o.disabled && o.itemId).sort((a, b) => b.price - a.price)[0]?.id ?? null : null),
 };
@@ -224,7 +231,7 @@ export const DUEL_STRATEGIES = {
  * Duel: `chars` expert seats (strong CPU heuristic for everyone); the seat `g % chars` overrides one prompt kind with
  * `strategy` (a DUEL_STRATEGIES key; 'cpu' = no override = the control). @returns {wins, games, rankSum, totalSum}
  */
-export function seniorDuel({ strategy, games = 100, seed = 1, chars = 4, world = 'real', mode = 'lifetime' } = {}) {
+export function seniorDuel({ strategy, games = 100, seed = 1, chars = 4, world = 'real', mode = 'lifetime', pace } = {}) {
   const pick = DUEL_STRATEGIES[strategy] ?? (() => null);
   const out = { strategy, games: 0, wins: 0, rankSum: 0, totalSum: 0, meanSum: 0 };
   for (let g = 0; g < games; g++) {
@@ -237,7 +244,7 @@ export function seniorDuel({ strategy, games = 100, seed = 1, chars = 4, world =
       const opt = pick(p);
       return opt && p.options.some((o) => o.id === opt && !o.disabled) ? { type: 'choose', characterId: id, promptId: p.promptId, optionId: opt } : null;
     };
-    const game = playSeniorGame({ chars, policy: 'expert', world, mode, seed: seed * 7919 + g, seat: 0, decide });
+    const game = playSeniorGame({ chars, policy: 'expert', world, mode, pace, seed: seed * 7919 + g, seat: 0, decide });
     const r = game.room.result.ranking;
     const row = r.find((x) => x.charId === testId);
     out.games++;
@@ -255,18 +262,19 @@ if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href 
   const seed = Number(arg('seed', 1));
   const chars = Number(arg('chars', 4));
   const world = String(arg('world', 'real'));
+  const pace = arg('pace', undefined);
   console.log(`=== 노년 결투 (${world}, ${chars}명 고수 CPU, 한 자리만 전략 고정, ${games}판, 공정 ${(100 / chars).toFixed(1)} %) ===`);
   for (const strategy of list) {
-    const d = seniorDuel({ strategy, games, seed, chars, world });
+    const d = seniorDuel({ strategy, games, seed, chars, world, pace });
     console.log(`${strategy.padEnd(16)} 1위 ${((100 * d.wins) / d.games).toFixed(1)} % · 평균 순위 ${(d.rankSum / d.games).toFixed(2)} · 총자산 ${(d.totalSum / d.games).toFixed(0)} (판 평균 ${(d.meanSum / d.games).toFixed(0)})`);
   }
   process.exit(0);
 }
 
 if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href) {
-  const opts = { games: Number(arg('games', 100)), seed: Number(arg('seed', 1)), chars: Number(arg('chars', 8)), cpus: Number(arg('cpus', 0)), policy: String(arg('policy', 'casual')), world: String(arg('world', 'real')), mode: String(arg('mode', 'lifetime')) };
+  const opts = { games: Number(arg('games', 100)), seed: Number(arg('seed', 1)), chars: Number(arg('chars', 8)), cpus: Number(arg('cpus', 0)), policy: String(arg('policy', 'casual')), world: String(arg('world', 'real')), mode: String(arg('mode', 'lifetime')), pace: arg('pace', undefined) };
   const t0 = Date.now();
   const agg = seniorReport(opts);
-  printReport(agg, `${opts.world} · ${opts.policy}${opts.cpus ? ` + CPU ${opts.cpus}` : ''} · ${opts.mode}`);
+  printReport(agg, `${opts.world} · ${opts.policy}${opts.cpus ? ` + CPU ${opts.cpus}` : ''} · ${opts.mode}${opts.pace ? ` · 속도 ${opts.pace}` : ''}`);
   console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }

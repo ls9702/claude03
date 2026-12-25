@@ -15,6 +15,7 @@
 //   board sheets every cell of gen-board-guide.js (`boardArtItems`): icon-<symbol> (meta.tile = type or `type:grade`) → icons/<symbol>.webp,
 //                house-<slug> / house-<slug>-chiikawa (meta {house, world?}) → houses/[chiikawa/]<slug>.webp, monster-<slug> (meta
 //                {monster}) → monsters/<slug>.webp; cut from `board-1.png`, `board-2.png`, `yokai-1.png` by import-chara.js.
+//   new cards    card-<slug> (meta {card}) → cards/<slug>.png for shared cards added later (SHARED_CARDS).
 // `<slug>` = data id with `_` → `-`. Names / icons come from the data (overlay for the 🐹 objects); the English object
 // descriptions below are written from them (prompts stay English). Existing items keep status / accepted / output and
 // every extra meta field (importer). Nothing here calls the Gemini API (off in this repo): the user draws the art and
@@ -57,6 +58,9 @@ export const TILE_ICON_TYPES = Object.freeze(['start', 'event', 'merge']);
 export const TILE_SYMBOLS = Object.freeze(['heart', 'heart-2', 'star-1', 'star-2', 'star-3', 'thrill', 'unlucky', 'habit']);
 /** Stored size of the pictures cut from the user's board sheets (WebP). */
 export const BOARD_ART_SIZE = Object.freeze({ icon: 320, house: 512, item: 512 });
+
+/** Cards added after the first card art list: one shared picture for both worlds. */
+export const SHARED_CARDS = Object.freeze(['remodel_ticket']);
 
 const DATA_FILE = { card: 'cards', item: 'items', treasure: 'treasures' };
 const KIND_LABEL = { card: '카드', item: '아이템', treasure: '보물' };
@@ -133,6 +137,9 @@ export const DESC = Object.freeze({
     event: 'a round pastel surprise bubble with a bold exclamation-mark symbol and little sparkles',
     merge: 'two winding pastel paths joining into one, with a small wooden signpost (no letters)',
   },
+  sharedCard: {
+    remodel_ticket: 'a pastel paper ticket with a little house emblem, a small hammer and a paint roller crossed in front of it, with sparkles',
+  },
 });
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -141,7 +148,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 function idPatch(overlay, name) {
   const p = overlay?.[name];
   if (!isObj(p)) return {};
-  const key = Object.keys(p).find((k) => !k.startsWith('_') && isObj(p[k]));
+  const key = isObj(p[name]) ? name : Object.keys(p).find((k) => !k.startsWith('_') && isObj(p[k]));
   return key ? p[key] : {};
 }
 
@@ -241,6 +248,15 @@ export function worldArtItems({ overlay = loadData(`worlds/${WORLD}`), cards = l
   const drawn = boardArtItems();
   for (const h of houses?.houses ?? []) if (drawn.filter((d) => d.meta.house === h.id).length !== 2) problems.push(`house ${h.id}: gen-board-guide.js에 두 세계의 그림이 없어요`);
   out.push(...drawn);
+  for (const id of SHARED_CARDS) {
+    const def = base.card.find((x) => x.id === id);
+    if (!def || !DESC.sharedCard[id]) {
+      problems.push(`card ${id}: ${def ? '영어 설명이 없어요' : '데이터에 없어요'}`);
+      continue;
+    }
+    const slug = assetSlug(id);
+    out.push(iconItem({ id: `card-${slug}`, kind: 'card', label: `카드 · ${def.name}`, what: 'card', desc: DESC.sharedCard[id], icon: def.icon, output: `cards/${slug}.png`, meta: { card: id } }));
+  }
   if (problems.length) throw new Error(`세계 설정 그림 목록 오류: ${problems.join(' / ')}`);
   return out;
 }
@@ -281,7 +297,7 @@ async function main(argv) {
   console.log(
     `세계 설정 그림 칸 ${r.total}개: 추가 ${r.added}, 갱신 ${r.updated}${dry ? ' (dry-run)' : ''} · 🐹 카드 ${count(/^card-.*-chiikawa$/)} · 아이템 ${count(/^item-.*-chiikawa$/)} · 보물 ${count(
       /^treasure-.*-chiikawa$/,
-    )} · 직업 배지 ${worldJobIds().length} · 칸 아이콘 ${TILE_ICON_TYPES.length} · 집 ${count(/^house-/)}`,
+    )} · 직업 배지 ${worldJobIds().length} · 칸 아이콘 ${TILE_ICON_TYPES.length} · 집 ${count(/^house-(?!.*-chiikawa$)/)} + 🐹 ${count(/^house-.*-chiikawa$/)}`,
   );
   if (!dry) await saveManifest(r.manifest, MANIFEST_PATH);
 }

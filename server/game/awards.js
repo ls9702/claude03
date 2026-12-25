@@ -1,18 +1,25 @@
 // Stage 9 — special awards (awards.json, bonus money) and ending titles (titles.json, no money). Pure; computed
 // once when the game is over (result.js), after the treasure appraisal.
 //
+// 올해의 특별상: every new game draws its awards (`awards.json` `plan`) — START hook → `room.awardPlan {fixed, announced,
+// order, secretCount, announcedAt}` (the game RNG shuffles the mode's pool). The `announced` ones are told to everybody at
+// `announceEra` (`awardsAnnounced`), the secret ones come from `order` at the end: the first ones somebody won. view.js
+// sends neither the undrawn order nor the announced ids before the announcement. A room without a plan (old saves, unit
+// tests) gets the `legacy` list with its old values (`legacyBonus`, `legacyTie`, `legacyMin`).
+//
 // Award: {id, name, icon, desc, metric, route?, min, bonus, tie: all|split|place|qualify}. The metric registry
-// below turns a character into a number; the best value ≥ min wins (qualify: everyone ≥ min). Ties: all = every
+// below turns a character into a number (`key` = a life record counter, `stat` = a stat); the best value ≥ min wins (qualify: everyone ≥ min). Ties: all = every
 // tied character gets the full bonus, split = the bonus is shared (floor), place = the earliest goal arrival
 // (then creation order) wins alone.
 // Title: {id, name, icon, desc, priority, when?, fallback?}; `when` = {fact, min?, max?, eq?} | {all: [...]} |
 // {any: [...]} | {not: cond} over `titleFacts`. Each character gets up to `perCharacter` titles by priority, the
 // fallback title when none applies.
-import { STAT_KEYS, netWorth } from './effects.js';
+import { STAT_KEYS, addLog, emit, netWorth } from './effects.js';
 import { treasureValue } from './treasures.js';
 import { houseValue } from './houses.js';
 import { itemsValue } from './cards.js';
-import { ADULT_ERAS } from './highlights.js';
+import { ADULT_ERAS, ensureRecord, hasFullRecord } from './highlights.js';
+import { ENSURE_HOOKS, ERA_HOOKS, START_HOOKS, addHook } from './hooks.js';
 
 const ROUTE_ERAS = ['young', 'middle_age'];
 
@@ -46,6 +53,9 @@ export function routeMedal(c, route) {
   return ROUTE_ERAS.every(done);
 }
 
+/** Jobs held after the first one (알바 never counts): 1 = changed jobs once. */
+export const jobMoves = (data, c) => Math.max(0, (c.jobHistory ?? []).filter((h) => h.id !== data?.jobs?.partTime?.id).length - 1);
+
 /** Experienced areas (0..3): love (love route or married), career (career route or a promotion), money (money route, a house or a treasure). */
 export function routesExperienced(c) {
   const took = (r) => (c.routeHistory ?? []).some((h) => h.route === r);
@@ -62,46 +72,149 @@ export const AWARD_METRICS = {
   careerScore: (ctx, c) => careerScore(ctx.data, c),
   treasureValue: (ctx, c) => treasureValue(ctx.room, c),
   houseValue: (ctx, c) => houseValue(c),
-  routeMedal: (ctx, c, def) => (routeMedal(c, def.route) ? 1 : 0),
+  // `route` = that one (legacy medals); without it any route finished in both route eras (한길 인생 메달)
+  routeMedal: (ctx, c, def) => ((def.route ? [def.route] : ['love', 'career', 'money']).some((r) => routeMedal(c, r)) ? 1 : 0),
   allRoutes: (ctx, c) => routesExperienced(c),
   luckWinnings: (ctx, c) => c.record?.luckWin ?? 0,
   // 세계 설정 (치이카와 모드 awards): 토벌 wins, 풀뽑기 검정 level (1 = 5급 … 5 = 1급)
   hunts: (ctx, c) => c.hunts ?? 0,
   weedLevel: (ctx, c) => c.weed?.level ?? 0,
+  // 올해의 특별상: life record counters (highlights.js `initRecord`), final stats, job changes
+  record: (ctx, c, def) => c.record?.[def.key] ?? 0,
+  stat: (ctx, c, def) => c.stats?.[def.stat] ?? 0,
+  jobMoves: (ctx, c) => jobMoves(ctx.data, c),
 };
+
+// ---------- 올해의 특별상: the plan of a game ----------
+
+const modeOf = (room) => room?.config?.mode ?? 'lifetime';
+
+/** The plan rules of a mode: `awards.json` `plan` with the mode's own overrides (kids: no fixed awards, half bonuses). */
+export function planRules(data, mode = 'lifetime') {
+  const { kids, announceEra, _comment, ...base } = data?.awards?.plan ?? {};
+  const own = data?.awards?.plan?.[mode];
+  const over = own && typeof own === 'object' && !Array.isArray(own) ? own : {};
+  return { drawn: 0, announce: 0, bonusMult: 1, ...base, ...over, announceEra: announceEra?.[mode] ?? 'start' };
+}
+
+const inMode = (def, mode) => (def.modes ?? []).includes(mode);
+
+/** The fixed award ids of a mode (given every game). */
+export function fixedAwards(data, mode = 'lifetime') {
+  return planRules(data, mode).fixed ?? awardDefs(data).filter((d) => d.fixed && inMode(d, mode)).map((d) => d.id);
+}
+
+/** The award ids a mode draws from. */
+export function awardPool(data, mode = 'lifetime') {
+  return awardDefs(data).filter((d) => !d.fixed && inMode(d, mode)).map((d) => d.id);
+}
+
+/** An award as this game gives it: the mode's bonus (5만원 steps) and own fields (`kids: {min, desc}` in a short childhood). */
+export function plannedDef(data, id, mode) {
+  const base = awardDefs(data).find((d) => d.id === id);
+  if (!base) return null;
+  const own = base[mode];
+  const def = own && typeof own === 'object' ? { ...base, ...own } : base;
+  const mult = planRules(data, mode).bonusMult ?? 1;
+  return mult === 1 ? def : { ...def, bonus: Math.max(5, Math.round(((def.bonus ?? 0) * mult) / 5) * 5) };
+}
+
+/** Draw this game's awards → `room.awardPlan` (START hook; null when the data has no plan). */
+export function planAwards(tx) {
+  const rules = planRules(tx.data, modeOf(tx.room));
+  const order = awardPool(tx.data, modeOf(tx.room));
+  if (!(rules.drawn > 0) || !order.length) return null;
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = tx.rng.int(0, i);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const announced = order.splice(0, Math.min(rules.announce, rules.drawn));
+  tx.room.awardPlan = { fixed: fixedAwards(tx.data, modeOf(tx.room)), announced, order, secretCount: Math.min(order.length, Math.max(0, rules.drawn - announced.length)), announcedAt: null };
+  return tx.room.awardPlan;
+}
+
+/** 특별상 예고: tell everybody about the announced awards (once). Emits `awardsAnnounced {awards, secretCount}`. */
+export function announceAwards(tx) {
+  const plan = tx.room.awardPlan;
+  if (!plan || plan.announcedAt != null) return false;
+  plan.announcedAt = tx.room.turn?.turnNo ?? 0;
+  const awards = plan.announced
+    .map((id) => plannedDef(tx.data, id, modeOf(tx.room)))
+    .filter(Boolean)
+    .map((d) => ({ id: d.id, name: d.name, icon: d.icon ?? '', desc: d.desc ?? '', hint: d.hint ?? d.desc ?? '', bonus: d.bonus ?? 0 }));
+  if (!awards.length) return false;
+  emit(tx, 'awardsAnnounced', { awards, secretCount: plan.secretCount });
+  const secret = plan.secretCount ? `! 나머지 ${plan.secretCount}개는 결과 발표에서 공개!` : '!';
+  addLog(tx, `🎖️ 올해의 특별상 예고: ${awards.map((a) => `${a.icon} ${a.name}`).join(' · ')}${secret}`, { tone: 'result' });
+  return true;
+}
+
+addHook(ENSURE_HOOKS, 'records', 10, (room) => {
+  for (const c of room.characters ?? []) if (!hasFullRecord(c)) ensureRecord(c); // counters added after the save was written
+});
+addHook(START_HOOKS, 'awards', 90, (tx) => {
+  if (planAwards(tx) && planRules(tx.data, modeOf(tx.room)).announceEra === 'start') announceAwards(tx);
+});
+addHook(ERA_HOOKS, 'awards', 90, (tx, eraId) => {
+  if (tx.room.awardPlan && planRules(tx.data, modeOf(tx.room)).announceEra === eraId) announceAwards(tx);
+});
+
+// ---------- the awards of a finished game ----------
 
 /** Tie-break: earlier goal arrival (the final race), then more assets (net worth + house + items), then creation order. */
 const assets = (data, c) => netWorth(c) + houseValue(c) + itemsValue(data, c);
 
+/** One award's result row (null when nobody reached its `min`). */
+function awardRow(ctx, def, kind = null) {
+  const { room, data } = ctx;
+  const metric = AWARD_METRICS[def?.metric];
+  if (!metric) return null;
+  const byPlace = (a, b) => (a.place ?? 99) - (b.place ?? 99) || assets(data, b) - assets(data, a) || (a.seq ?? 0) - (b.seq ?? 0);
+  const rows = room.characters.map((c) => ({ c, v: metric(ctx, c, def) })).filter((r) => r.v >= (def.min ?? 1) && r.v > 0);
+  if (!rows.length) return null;
+  const value = Math.max(...rows.map((r) => r.v));
+  let winners;
+  let bonus = def.bonus ?? 0;
+  if (def.tie === 'qualify') winners = rows.map((r) => r.c).sort(byPlace);
+  else {
+    const top = rows.filter((r) => r.v === value).map((r) => r.c).sort(byPlace);
+    winners = def.tie === 'place' ? top.slice(0, 1) : top;
+    if (def.tie === 'split' && winners.length > 1) bonus = Math.floor(bonus / winners.length);
+  }
+  return { id: def.id, name: def.name, icon: def.icon ?? '', desc: def.desc ?? '', charIds: winners.map((c) => c.id), bonus, value, ...(kind ? { kind } : {}) };
+}
+
+/** The old award list (rooms without a plan): `awards.json` `legacy` ids with their old bonus / tie / min; no list = every award. */
+export function legacyAwards(data) {
+  const ids = data?.awards?.legacy;
+  if (!Array.isArray(ids)) return awardDefs(data);
+  return ids
+    .map((id) => awardDefs(data).find((d) => d.id === id))
+    .filter(Boolean)
+    .map((d) => ({ ...d, bonus: d.legacyBonus ?? d.bonus, tie: d.legacyTie ?? d.tie, min: d.legacyMin ?? d.min }));
+}
+
 /**
- * Compute the special awards of a finished game.
- * @returns {{id, name, icon, desc, charIds, bonus, value}[]} (only awards someone won; `bonus` = per winner)
+ * Compute the special awards of a finished game: with a plan the fixed ones, the announced ones and the secret ones (the
+ * first of `order` somebody won; an announced award nobody won is made up for by one more secret one), else the legacy list.
+ * @returns {{id, name, icon, desc, charIds, bonus, value, kind?: 'fixed'|'announced'|'secret'}[]} (only awards someone won; `bonus` = per winner)
  */
 export function computeAwards(room, data) {
   const ctx = { room, data };
-  const byPlace = (a, b) => (a.place ?? 99) - (b.place ?? 99) || assets(data, b) - assets(data, a) || (a.seq ?? 0) - (b.seq ?? 0);
-  const out = [];
-  for (const def of awardDefs(data)) {
-    const metric = AWARD_METRICS[def.metric];
-    if (!metric) continue;
-    const rows = room.characters.map((c) => ({ c, v: metric(ctx, c, def) })).filter((r) => r.v >= (def.min ?? 1) && r.v > 0);
-    if (!rows.length) continue;
-    let winners;
-    let bonus = def.bonus ?? 0;
-    let value;
-    if (def.tie === 'qualify') {
-      winners = rows.map((r) => r.c).sort(byPlace);
-      value = Math.max(...rows.map((r) => r.v));
-    } else {
-      value = Math.max(...rows.map((r) => r.v));
-      const top = rows.filter((r) => r.v === value).map((r) => r.c).sort(byPlace);
-      if (def.tie === 'place') winners = top.slice(0, 1);
-      else winners = top;
-      if (def.tie === 'split' && winners.length > 1) bonus = Math.floor(bonus / winners.length);
-    }
-    out.push({ id: def.id, name: def.name, icon: def.icon ?? '', desc: def.desc ?? '', charIds: winners.map((c) => c.id), bonus, value });
+  const plan = room.awardPlan;
+  if (!plan) return legacyAwards(data).map((def) => awardRow(ctx, def)).filter(Boolean);
+  const row = (id, kind) => awardRow(ctx, plannedDef(data, id, modeOf(room)), kind);
+  const fixed = (plan.fixed ?? []).map((id) => row(id, 'fixed')).filter(Boolean);
+  // a game ended by the host before the announcement: those awards are news to everybody
+  const announced = (plan.announced ?? []).map((id) => row(id, plan.announcedAt == null ? 'secret' : 'announced')).filter(Boolean);
+  const want = (plan.secretCount ?? 0) + (plan.announced ?? []).length - announced.length;
+  const secret = [];
+  for (const id of plan.order ?? []) {
+    if (secret.length >= want) break;
+    const r = row(id, 'secret');
+    if (r) secret.push(r);
   }
-  return out;
+  return [...fixed, ...announced, ...secret];
 }
 
 /** {charId: Σ award bonus} */
@@ -198,6 +311,10 @@ export function titleFacts(room, c, { data, ranking = [] } = {}) {
     auctions: rec.auctions ?? 0,
     auctionTotal: rec.auctionTotal ?? 0,
     comeback: comebackOf(room, ranking)?.charId === c.id ? 1 : 0,
+    // content additions: 한판 승부 wins, 아슬아슬 칸 (either ending), 리모델링
+    duelWins: rec.duelWins ?? 0,
+    thrills: (rec.thrillWins ?? 0) + (rec.thrillLosses ?? 0),
+    remodels: rec.remodels ?? 0,
   };
 }
 

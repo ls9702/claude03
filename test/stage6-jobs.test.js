@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameData, loadData } from '../server/data/index.js';
+import { EVENT_KINDS } from '../server/game/hooks.js';
 import { applyAction, startGame } from '../server/game/engine.js';
+import { optionsFor } from '../server/game/prompts.js';
 import { STAT_KEYS, createTx } from '../server/game/effects.js';
 import {
   PART_TIME_ID,
@@ -146,7 +148,9 @@ test('events.json: ≥ 60 events across eras, valid effects / presentation / con
     ids.add(e.id);
     assert.ok(e.text.includes('{name}'), `${e.id}: {name}`);
     for (const era of e.eras ?? []) assert.ok(ERA_IDS.includes(era), `${e.id}: era ${era}`);
-    if (e.money) assert.ok(Number.isInteger(e.money.min) && Number.isInteger(e.money.max) && e.money.min <= e.money.max, e.id);
+    // `unit: true` = money in the era's money unit (fractions); plain amounts stay whole 만원
+    const okMoney = (m) => !m || (m.min <= m.max && (e.unit ? Number.isFinite(m.min) && Number.isFinite(m.max) : Number.isInteger(m.min) && Number.isInteger(m.max)));
+    for (const x of [e, e.good, e.bad]) assert.ok(okMoney(x?.money), `${e.id}: money`);
     for (const [k, v] of Object.entries(e.stats ?? {})) assert.ok(STAT_KEYS.includes(k) && Number.isInteger(v) && v !== 0, `${e.id}: ${k}`);
     assert.ok(TONE_OK(e.tone), `${e.id}: tone ${e.tone}`);
     if (e.scene) assert.ok(SCENES.includes(e.scene), `${e.id}: scene`);
@@ -159,7 +163,7 @@ test('events.json: ≥ 60 events across eras, valid effects / presentation / con
     for (const j of [e.conditions?.job ?? []].flat()) assert.ok(jobIds.has(j), `${e.id}: job ${j}`);
     for (const r of [e.conditions?.route ?? []].flat()) assert.ok(['love', 'career', 'money'].includes(r));
     for (const d of [e.conditions?.education ?? []].flat()) assert.ok(['none', 'college', 'elite'].includes(d));
-    if (e.kind) assert.equal(e.kind, 'groupGift');
+    if (e.kind) assert.ok(EVENT_KINDS[e.kind], `${e.id}: kind ${e.kind}`);
   }
   // every era has its own events (not just the all-era ones), and the kids eras raise stats
   for (const era of ERA_IDS) assert.ok(list.filter((e) => e.eras?.includes(era)).length >= 6, `${era} events`);
@@ -564,12 +568,14 @@ test('MC: job / promotion / hiddenJob / injury / military / news only on real ou
 
 test('full random lifetime games: every event type / line tag is known; no unfilled placeholders', () => {
   const seen = new Set();
-  for (const seed of [2, 3]) { // (Stage 9 board pools: seed 3 → 2 keeps a graduation; E2E-4 board data: 11 → 6 keeps a volunteer 입대; 노년 역전 shop tiles: 6 → 3)
+  for (const seed of [2, 3]) { // (Stage 9 board pools: seed 3 → 2 keeps a graduation)
     let room = started({ seed, eraTurns: SHORT, chars: [['A', 'A1', { character: 'usagi' }], ['B', 'B1', { character: 'hachiware', props: { head: 'ribbon' } }], ['A', 'A2', { character: 'chiikawa' }]] });
+    room.characters[0].stats.str = 6; // strong enough to volunteer (and does), whatever the boards roll
     for (let i = 0; i < 2000 && room.status === 'playing'; i++) {
       const p = room.turn.pending;
+      const who = p?.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x));
       const action = p
-        ? { type: 'choose', characterId: p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)), promptId: p.promptId, optionId: ((o) => o[(seed + i) % o.length].id)(p.options.filter((x) => !x.disabled)) }
+        ? { type: 'choose', characterId: who, promptId: p.promptId, optionId: p.kind === 'military' ? 'volunteer' : ((o) => o[(seed + i) % o.length].id)(optionsFor(p, who)) }
         : { type: 'spin', characterId: cur(room) };
       const r = applyAction(room, action, { now: i });
       room = r.room;

@@ -74,10 +74,10 @@ test('decorateEvents: same seed → identical presentation (all clients show the
 });
 
 // Bland events never get a speech bubble; plain money / uneventful landings and small money follow-ups rarely do.
-const QUIET_TYPES = new Set(['turnStarted', 'spun', 'moved', 'log', 'eraChanged', 'cardLost']);
+const QUIET_TYPES = new Set(['turnStarted', 'spun', 'moved', 'log', 'eraChanged', 'cardLost', 'paydayOver', 'duelStarted', 'houseEvent', 'movingVoucher', 'passFirst']);
 /** Quiet by rule: per-character eraChanged (the eraTransition speaks), a 찬스 광장 pass / buy / job change result (its
  * follow-up or the buff chip speaks), an expired buff. */
-const quietOk = (e) => (e.type === 'promptResolved' && e.kind === 'passTile' && !e.cutin) || (e.type === 'chanceBuff' && e.action === 'expired') || (e.type === 'cardGained' && e.source === 'status');
+const quietOk = (e) => (e.type === 'promptResolved' && ['passTile', 'wishPick', 'remodel'].includes(e.kind) && !e.cutin) || (e.type === 'expeditionStep' && !e.cutin) || (e.type === 'treasureFound' && e.quiet) || (e.type === 'chanceBuff' && e.action === 'expired') || (e.type === 'cardGained' && e.source === 'status');
 const MAYBE_QUIET = new Set(['landed', 'moneyChanged']);
 
 test('every emitted event carries tone/emotion/scene/cutin (+ line) from the allowed sets', () => {
@@ -172,6 +172,23 @@ test('presentationFor: every event type maps to a tone, scene and emotion (synth
     // loop maps
     eraTransition: { fromEraId: 'baby', toEraId: 'elem', eraIndex: 1, turns: 3, lap: 18, eraName: '초등학생' },
     chanceBuff: { charId: c.id, buff: { id: 'salaryX2', name: '월급 두 배', icon: '💵', desc: '' }, action: 'gained' },
+    // content additions: 올해의 특별상, 친구 사건
+    awardsAnnounced: { awards: [{ id: 'dabok', name: '대가족 집사상', icon: '🐾', desc: '', hint: '', bonus: 90 }, { id: 'lucky', name: '행운상', icon: '🍀', desc: '', hint: '', bonus: 90 }], secretCount: 2 },
+    friendEvent: { charId: c.id, eventId: 'snack_ladder', kind: 'ladder', title: '사다리 타기', text: '…', targetId: room.characters[1].id, results: [{ charId: c.id, amount: 10, stats: [], role: 'receiver' }], votes: null },
+    // content additions: flow
+    paydayOver: { charId: c.id, left: 5, per: 3, amount: 15 },
+    duelStarted: { charId: c.id, targetId: room.characters[1].id, tileId: 'young:main:3', game: 'rps' },
+    duelResult: { charId: c.id, targetId: room.characters[1].id, game: 'rps', draw: false, winnerId: c.id, prize: 40, consolation: 10, picks: {}, sum: null, cheers: [] },
+    // content additions: treasures
+    passFirst: { charId: c.id, eraId: 'young', amount: 20 },
+    treasureWish: { charId: c.id, targetId: room.characters[1].id, uid: 'tr2', treasureId: 'celadon', name: '고려청자', icon: '🏺', source: 'pass', cost: 40, chance: 0.3, result: 'ok', compensation: 50 },
+    expeditionStep: { charId: c.id, source: 'tile', step: 3, stepName: '선장실', chance: 0.47, result: 'found', found: { treasureId: 'celadon', name: '고려청자', icon: '🏺', tier: 3 }, bag: [] },
+    // content additions: houses
+    houseEvent: { charId: c.id, houseId: 'villa', eventId: 'garden', good: true, text: '옥상 텃밭을 수확했다', amount: 20, stats: [], others: [], treasure: false },
+    movingVoucher: { charId: c.id, action: 'gained' },
+    remodelResult: { charId: c.id, houseId: 'villa', workId: 'bath', name: '욕실과 주방', cost: 60, ticket: false, outcome: 'up', before: 735, after: 880, delta: 145, remodels: 1 },
+    // 원작식 칸: 아슬아슬
+    thrillResult: { charId: c.id, eventId: 'thrill_quiz', title: '골든벨 마지막 문제 앞!', text: '정답!', stat: 'int', chance: 0.6, success: true, amount: 40, stats: [], cardId: null, saved: null },
     // 세계 설정 (치이카와 모드)
     huntResult: { charId: c.id, monsterId: 'chimera', success: true, chance: 0.7, amount: 80, injured: 0, armor: false, sasumata: false },
     weedResult: { charId: c.id, action: 'exam', success: true, level: 2, grade: '4급', target: 2, chance: 0.6 },
@@ -218,6 +235,24 @@ test('cut-in flags: event-ish tiles, era/route/goal/prompt → cut-in; money/los
   assert.equal(ev[0].cutin, true);
   assert.equal(ev[0].tone, 'good');
   assert.equal(ev[0].scene, tones.eventScenes.lucky);
+  // 원작식 칸: money stars / 운없음 stay on the board, a drawn event or a 왕별 takes the stage, 아슬아슬 leaves it to its result
+  const starTile = (tileType, grade, reason, eventId) => {
+    const delta = tileType === 'unlucky' ? -30 : 30;
+    const events = [{ type: 'landed', charId: c.id, tileType, grade, tileId: 'x' }, { type: 'moneyChanged', charId: c.id, delta, reason, money: 100, debt: 0, ...(eventId ? { eventId } : {}) }];
+    decorateEvents(events, { room, data: gameData(), seed: 1 });
+    return events[0];
+  };
+  assert.deepEqual([1, 2, 3].map((g) => starTile('star', g, 'tile').cutin), [false, false, true]);
+  assert.equal(starTile('star', 3, 'tile').lineTag, 'star_king');
+  assert.equal(starTile('star', 1, 'event', 'found_money').cutin, true);
+  assert.deepEqual([starTile('unlucky', null, 'tile').cutin, starTile('unlucky', null, 'event', 'rent_up').cutin], [false, true]);
+  assert.deepEqual([starTile('star', 2, 'tile').tone, starTile('unlucky', null, 'tile').tone], ['good', 'bad']);
+  const thrill = landed('thrill', [{ type: 'thrillResult', charId: c.id, eventId: 'thrill_quiz', success: false, amount: -30, saved: null }]);
+  assert.deepEqual([thrill[0].cutin, thrill[0].line], [false, null]);
+  assert.deepEqual([thrill[1].cutin, thrill[1].tone, thrill[1].lineTag, thrill[1].emotion], [true, 'bad', 'thrill_lose', 'shock']);
+  const king = [{ type: 'landed', charId: c.id, tileType: 'heart', grade: 2, tileId: 'x' }];
+  decorateEvents(king, { room, data: gameData(), seed: 1 });
+  assert.equal(king[0].lineTag, 'king_heart');
   for (const t of tones.cutinTiles) if (t !== 'event') assert.equal(landed(t)[0].cutin, true, t);
   // stop tile that opens a prompt: the prompt cut-in replaces the landing one
   const stop = landed('stop', [{ type: 'prompt', charId: c.id, kind: 'exam', promptId: 'p1' }]);

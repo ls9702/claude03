@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { CHIIKAWA_STYLE } from '../server/assets/charaIds.js';
-import { worldArtItems } from '../scripts/gen-world-manifest.js';
+import { TILE_ICON_TYPES, worldArtItems } from '../scripts/gen-world-manifest.js';
 import {
   KINDS,
   MANIFEST_PATH,
@@ -38,7 +38,7 @@ test('shipped manifest validates and holds the Stage 3 seed set', async () => {
   assert.equal(count('pose'), 6);
   assert.ok(count('sprite') >= 1);
   assert.equal(count('icon'), 12 + 23 + 16 + 14 + 8); // tile icons + Stage 7 job badges (icon-job-<id>) + 🐹 job badges + own tile icons + board symbols (gen-world-manifest)
-  assert.equal(count('card'), 30 + 14); // 16 Stage 7 cards + 14 blue / red cards + 🐹 variants (card-<id>-chiikawa)
+  assert.equal(count('card'), 31 + 14); // 16 Stage 7 cards + 14 blue / red cards + 리모델링 이용권 + 🐹 variants (card-<id>-chiikawa)
   assert.equal(count('item'), 12 + 8 + 6); // 6 shop items + 세계 설정 armor / guitar + 4 토벌 monsters + 8 more yokai (meta.monster) + 🐹 variants
   assert.equal(count('treasure'), 23 + 16); // Stage 9: one icon per treasures.json id (treasure-<id>) + 세계 설정 kuji_plush + 🐹 variants
   assert.equal(count('house'), 6 * 2); // Stage 8 houses in both worlds (house-<slug>[-chiikawa], meta.house; gen-world-manifest)

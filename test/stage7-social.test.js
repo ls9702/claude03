@@ -11,6 +11,7 @@ import { validateRoomConfig } from '../server/game/config.js';
 import { addCharacter, joinRoom } from '../server/game/lobby.js';
 import { viewFor } from '../server/game/view.js';
 import { GameRunner } from '../server/store/gameRunner.js';
+import { optionsFor } from '../server/game/prompts.js';
 import { startServer } from '../server/index.js';
 import { randomCardAction } from '../scripts/simulate.js';
 import { atEraEnd, httpCall, makeRoom, plainEra, tempDir, toEra } from './helpers.js';
@@ -333,8 +334,8 @@ test('full random lifetime game with holidays, cards, shops and gifts: known eve
       const p = room.turn.pending;
       let action;
       if (p) {
-        const opts = p.options.filter((o) => !o.disabled);
-        action = { type: 'choose', characterId: p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)), promptId: p.promptId, optionId: rng.pick(opts).id };
+        const who = p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x));
+        action = { type: 'choose', characterId: who, promptId: p.promptId, optionId: rng.pick(optionsFor(p, who)).id };
       } else {
         const c = ch(room, cur(room));
         const to = room.characters.find((x) => x.id !== c.id && !x.finished);

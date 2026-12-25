@@ -9,7 +9,8 @@ import { charById, emit, turnTimeoutMs } from './effects.js';
  * `resultCutin: true` always emits a `promptResolved` anchor (result cut-in); `'auto'` only when the resolution
  * emitted no other cut-in anchor (so stat chips / money of a habit or overtime still get one). The anchor is
  * inserted right after the `chose` events, before the resolution's follow-ups; a plain object returned by
- * `resolve` (e.g. `{result: 'elite'}`) is merged into it.
+ * `resolve` (e.g. `{result: 'elite'}`) is merged into it. Optional `onAnswer(tx, pending, c, action) → optionId`: a kind that
+ * reads more than the option from a `choose` action (duel.js: the reaction time `value`) and decides the stored answer.
  */
 export const PROMPTS = Object.create(null); // null prototype: a kind named "toString" is unknown
 
@@ -32,6 +33,8 @@ export const ANCHOR_TYPES = new Set([
   'huntResult', 'weedResult',
   // 노년 역전: 한방역전섬 / 노년 대회 / 골동품 경매 results
   'islandResult', 'contestResult', 'auctionResult',
+  // content additions
+  'thrillResult', 'remodelResult', 'treasureWish', 'expeditionStep', 'awardsAnnounced', 'friendEvent', 'duelResult',
 ]);
 
 /** Open a prompt → turn.pending, phase awaitDecision (CPU characters answer via the runner: cpu.js). */
@@ -44,7 +47,7 @@ export function openPrompt(tx, kind, c, extra = {}) {
   const { multiTimeoutMs, decisionTimeoutMs } = tx.data.balance.prompts;
   const multi = spec.simultaneous || spec.forCharacterIds.length > 1;
   // Single-character decisions: balance default, else the room's host turn timer (0 = no deadline).
-  const timeout = multi ? multiTimeoutMs : decisionTimeoutMs || turnTimeoutMs(room) || null;
+  const timeout = spec.timeoutMs ?? (multi ? multiTimeoutMs : decisionTimeoutMs || turnTimeoutMs(room) || null); // a duel brings its own short clock
   const pending = {
     promptId: `pr${room.promptSeq}`,
     kind,
@@ -73,6 +76,9 @@ export function openPrompt(tx, kind, c, extra = {}) {
   });
   return pending;
 }
+
+/** Options `charId` may choose: enabled, and never itself when `context.notSelf`. */
+export const optionsFor = (p, charId) => p.options.filter((o) => !o.disabled && !(p.context?.notSelf && o.id === `friend:${charId}`));
 
 export const promptComplete = (p) => p.forCharacterIds.every((id) => Object.hasOwn(p.answers, id));
 

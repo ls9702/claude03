@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { gameData } from '../server/data/index.js';
 import { applyAction, endGame, startGame } from '../server/game/engine.js';
 import { addCharacter, addCpuCharacter, joinRoom } from '../server/game/lobby.js';
-import { AWARD_METRICS, careerScore, computeAwards, computeTitles, conditionMet, routeMedal, routesExperienced, titleFacts } from '../server/game/awards.js';
+import { AWARD_METRICS, careerScore, computeAwards, computeTitles, conditionMet, legacyAwards, routeMedal, routesExperienced, titleFacts } from '../server/game/awards.js';
 import { eventRef, recordHighlights, topHighlights, trackRecords } from '../server/game/highlights.js';
 import { applyResult, computeRanking, mvpCounts } from '../server/game/result.js';
 import { validateRoomConfig } from '../server/game/config.js';
@@ -67,7 +67,7 @@ test('awards.json / titles.json: schema (metrics exist, tie rules, bonuses withi
     assert.ok(AWARD_METRICS[a.metric], `${a.id}: metric ${a.metric}`);
     assert.ok(['all', 'split', 'place', 'qualify'].includes(a.tie), `${a.id}: tie ${a.tie}`);
     assert.ok(Number.isInteger(a.bonus) && a.bonus > 0 && a.bonus <= 400, a.id);
-    if (a.metric === 'routeMedal') assert.ok(['love', 'career', 'money'].includes(a.route));
+    if (a.route) assert.ok(a.metric === 'routeMedal' && ['love', 'career', 'money'].includes(a.route), a.id);
   }
   for (const id of ['dabok', 'genius_parent', 'career', 'treasure_king', 'landlord', 'love_medal', 'career_medal', 'money_medal', 'max_level', 'lucky']) assert.ok(ids.has(id), id);
   const T = data.titles.titles;
@@ -96,9 +96,10 @@ test('computeAwards: best value wins; ties all / split / place; medals qualify e
     { children: [], house: { id: 'villa', price: 700, value: 900, boughtTurn: 1 }, record: { luckWin: 40 }, routeHistory: [{ era: 'young', route: 'money', completed: true }, { era: 'middle_age', route: 'career', completed: true }] },
   ]);
   const [a, b, c] = room.characters;
+  delete room.awardPlan; // a game from before the 올해의 특별상 draw: the legacy list (the plan: awards-friends.test.js)
   const aw = Object.fromEntries(computeAwards(room, data).map((x) => [x.id, x]));
   assert.deepEqual(aw.dabok.charIds, [b.id, a.id], 'tie all: both, earlier goal first');
-  assert.equal(aw.dabok.bonus, data.awards.awards.find((x) => x.id === 'dabok').bonus);
+  assert.equal(aw.dabok.bonus, legacyAwards(data).find((x) => x.id === 'dabok').bonus);
   assert.deepEqual(aw.genius_parent.charIds, [a.id]);
   assert.deepEqual(aw.love_medal.charIds, [b.id, a.id], 'qualify: everyone');
   assert.equal(aw.money_medal, undefined, 'money medal needs both route eras');
@@ -452,7 +453,8 @@ test('applyResult on a clone: status finished, the mvp window from `now`, treasu
   const ranking = applyResult(room, 5000, { data });
   assert.equal(room.status, 'finished');
   assert.equal(room.result.mvp.closesAt, 5000 + data.balance.result.mvpVoteMs);
-  assert.deepEqual(room.result.treasures, [{ charId: room.characters[0].id, uid: 'tr7', treasureId: 'fake_painting', value: 3, fake: true }]);
+  const def = data.treasures.treasures.find((t) => t.id === 'fake_painting');
+  assert.deepEqual(room.result.treasures, [{ charId: room.characters[0].id, uid: 'tr7', treasureId: 'fake_painting', name: def.name, icon: def.icon, about: null, moved: false, value: 3, fake: true }]);
   assert.equal(ranking.find((r) => r.charId === room.characters[0].id).treasures, 3);
   // mid-game rankings (CPU heuristics) never count the hidden values
   assert.equal(computeRanking(room, { data }).find((r) => r.charId === room.characters[0].id).treasures, 0);

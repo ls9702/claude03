@@ -4,7 +4,17 @@
     "money": {"name": "돈", "icon": "💰", "color": "#f2c94c"},
     "loss": {"name": "지출", "icon": "💸", "color": "#6c7bd1"},
     "event": {"name": "이벤트", "icon": "❗", "color": "#5cb87a"},
-    "heart": {"name": "하트", "icon": "💗", "color": "#ff7eb6"},
+    "star": {"name": "별 칸", "icon": "⭐", "color": "#ffe27a", "family": "star", "grades": {
+      "1": {"name": "별 칸", "icon": "⭐", "color": "#ffe27a", "mult": 0.55},
+      "2": {"name": "큰 별 칸", "icon": "🌟", "color": "#ff9f3d", "mult": 1.1},
+      "3": {"name": "왕별 칸", "icon": "🌠", "color": "#ff5a36", "mult": 2.2}
+    }},
+    "thrill": {"name": "아슬아슬", "icon": "😰", "color": "#c9a7f0", "family": "thrill"},
+    "unlucky": {"name": "운없음", "icon": "💀", "color": "#4b2a63", "family": "unlucky"},
+    "heart": {"name": "하트", "icon": "💗", "color": "#ff7eb6", "family": "heart", "grades": {
+      "1": {"name": "하트", "icon": "💗", "color": "#ff9ec4"},
+      "2": {"name": "왕하트", "icon": "💖", "color": "#ff3f8e"}
+    }},
     "job": {"name": "직업", "icon": "💼", "color": "#4f8ee0"},
     "salary": {"name": "월급날", "icon": "💵", "color": "#3fae8c"},
     "pass": {"name": "찬스 광장", "icon": "🎪", "color": "#ff9f43"},
@@ -45,17 +55,19 @@
     "forkAt": 0.3
   },
   "finalTrack": {
-    "_comment": "마지막 시대(노년) 골인 경주: 일직선 finalLength칸(방 설정, 20~80, 기본 40). 시대 턴 제한 대신 ⏰ 노년 마감(balance.json senior.race: 40칸 → 최대 12턴, 지나면 남은 캐릭터는 진행 순서대로 은퇴). 월급날(강제 정지)은 loop.payday 간격(마지막 월급날은 골에서 paydayTail칸 이상 앞), 지출(트러블)은 3곳 고정: 마지막 월급날 바로 앞 / 그 뒤 troubleAfterPayday칸 / 골 바로 앞 (금액 × troubleScale). 노년 역전: 🏝️ 한방역전섬(island) 1개를 길이 × island.at 근처에 — 찬스 광장처럼 지나가기만 해도 멈춰서 결정(판돈 걸기 / 조기 은퇴 / 지나가기)하고 남은 칸을 마저 간다(경주가 길어지지 않음). 🎰 인생역전(reversal: 로또·경마·조기 은퇴) round(길이 / reversal.every)개(min~max). 나머지 칸은 pool: 🏆 노년 대회(contest)·🔨 골동품 경매(auction)가 결정 칸, 이벤트는 좋은 일만. 찬스 광장·상점 없음.",
+    "_comment": "마지막 시대(노년) 골인 경주: 일직선 finalLength칸(방 설정, 20~80, 기본 40). 시대 턴 제한 대신 ⏰ 노년 마감(balance.json senior.race: 40칸 → 최대 12턴, 지나면 남은 캐릭터는 진행 순서대로 은퇴). 월급날(강제 정지)은 loop.payday 간격(마지막 월급날은 골에서 paydayTail칸 이상 앞), 운없음(트러블, 금액 칸)은 3곳 고정: 마지막 월급날 바로 앞 / 그 뒤 troubleAfterPayday칸 / 골 바로 앞 (금액 × troubleScale). 노년 역전: 🏝️ 한방역전섬(island) 1개를 길이 × island.at 근처에 — 찬스 광장처럼 지나가기만 해도 멈춰서 결정(판돈 걸기 / 조기 은퇴 / 지나가기)하고 남은 칸을 마저 간다(경주가 길어지지 않음). 🎰 인생역전(reversal: 로또·경마·조기 은퇴) round(길이 / reversal.every)개(min~max). 나머지 칸은 pool: 🏆 노년 대회(contest)·🔨 골동품 경매(auction)가 결정 칸, 이벤트는 좋은 일만. 찬스 광장·상점 없음.",
     "pool": [
+      {"type": "star", "grade": 1, "weight": 1.2},
+      {"type": "star", "grade": 2, "weight": 2},
+      {"type": "star", "grade": 3, "weight": 1.3},
+      {"type": "thrill", "weight": 1},
+      {"type": "heart", "weight": 0.8},
       {"type": "contest", "weight": 5},
       {"type": "auction", "weight": 3},
-      {"type": "money", "weight": 3, "scale": 1.5},
-      {"type": "event", "weight": 2},
       {"type": "treasure", "weight": 1},
       {"type": "house", "weight": 1},
-      {"type": "temple", "weight": 1},
-      {"type": "hometown", "weight": 1},
-      {"type": "heart", "weight": 1},
+      {"type": "temple", "weight": 0.6},
+      {"type": "hometown", "weight": 0.6},
       {"type": "job", "weight": 1},
       {"type": "card", "weight": 1}
     ],
@@ -68,9 +80,11 @@
   "eras": {
     "baby": {
       "pool": [
-        {"type": "money", "weight": 3},
-        {"type": "loss", "weight": 1},
-        {"type": "event", "weight": 3},
+        {"type": "star", "grade": 1, "weight": 2.3},
+        {"type": "star", "grade": 2, "weight": 1.6},
+        {"type": "star", "grade": 3, "weight": 0.7},
+        {"type": "thrill", "weight": 1},
+        {"type": "unlucky", "weight": 1.4},
         {"type": "habit", "weight": 3}
       ],
       "money": {"min": 5, "max": 15, "labels": ["첫 생일 축하금", "세뱃돈", "할머니 용돈", "아기 모델 촬영"]},
@@ -78,71 +92,83 @@
     },
     "elem": {
       "pool": [
-        {"type": "money", "weight": 3},
-        {"type": "loss", "weight": 2},
-        {"type": "event", "weight": 3},
+        {"type": "star", "grade": 1, "weight": 2.8},
+        {"type": "star", "grade": 2, "weight": 1.8},
+        {"type": "star", "grade": 3, "weight": 0.6},
+        {"type": "thrill", "weight": 1},
+        {"type": "unlucky", "weight": 1.9},
         {"type": "habit", "weight": 2},
         {"type": "card", "weight": 2},
-        {"type": "hometown", "weight": 1}
+        {"type": "hometown", "weight": 0.6}
       ],
       "money": {"min": 5, "max": 25, "labels": ["받아쓰기 100점 용돈", "세뱃돈", "어린이날 선물", "그림대회 상금"]},
       "loss": {"min": 5, "max": 15, "labels": ["학원비", "태권도 도복", "문방구 뽑기", "게임 현질"]}
     },
     "middle": {
       "pool": [
-        {"type": "money", "weight": 3},
-        {"type": "loss", "weight": 2},
-        {"type": "event", "weight": 3},
+        {"type": "star", "grade": 1, "weight": 3.2},
+        {"type": "star", "grade": 2, "weight": 2},
+        {"type": "star", "grade": 3, "weight": 0.7},
+        {"type": "thrill", "weight": 1.2},
+        {"type": "unlucky", "weight": 2.2},
         {"type": "habit", "weight": 2},
-        {"type": "card", "weight": 2},
-        {"type": "hometown", "weight": 1},
-        {"type": "temple", "weight": 1}
+        {"type": "card", "weight": 1.5},
+        {"type": "hometown", "weight": 0.5},
+        {"type": "temple", "weight": 0.5}
       ],
       "money": {"min": 10, "max": 30, "labels": ["세뱃돈", "성적 장학금", "용돈 인상", "중고거래 대박"]},
       "loss": {"min": 5, "max": 20, "labels": ["학원비", "수학여행비", "브랜드 패딩", "휴대폰 액정 파손"]}
     },
     "high": {
       "pool": [
-        {"type": "money", "weight": 3},
-        {"type": "loss", "weight": 2},
-        {"type": "event", "weight": 3},
-        {"type": "habit", "weight": 2},
-        {"type": "card", "weight": 2},
+        {"type": "star", "grade": 1, "weight": 3.3},
+        {"type": "star", "grade": 2, "weight": 2},
+        {"type": "star", "grade": 3, "weight": 0.7},
+        {"type": "thrill", "weight": 1.3},
+        {"type": "unlucky", "weight": 2.3},
         {"type": "heart", "weight": 1},
-        {"type": "hometown", "weight": 1},
-        {"type": "temple", "weight": 1}
+        {"type": "habit", "weight": 2},
+        {"type": "card", "weight": 1.5},
+        {"type": "hometown", "weight": 0.4},
+        {"type": "temple", "weight": 0.4}
       ],
       "money": {"min": 10, "max": 35, "labels": ["편의점 알바비", "교내 대회 상금", "세뱃돈", "모의고사 장학금"]},
       "loss": {"min": 10, "max": 30, "labels": ["인강 결제", "독서실비", "과외비", "야자 간식비"]}
     },
     "young": {
       "pool": [
-        {"type": "money", "weight": 8},
-        {"type": "loss", "weight": 5},
-        {"type": "event", "weight": 8},
-        {"type": "card", "weight": 2},
-        {"type": "shop", "weight": 2},
-        {"type": "job", "weight": 4},
+        {"type": "star", "grade": 1, "weight": 5.8},
+        {"type": "star", "grade": 2, "weight": 3.8},
+        {"type": "star", "grade": 3, "weight": 1.6},
+        {"type": "thrill", "weight": 3.5},
+        {"type": "unlucky", "weight": 6.4},
         {"type": "heart", "weight": 2},
-        {"type": "house", "weight": 1},
-        {"type": "hometown", "weight": 1},
-        {"type": "temple", "weight": 1}
+        {"type": "heart", "grade": 2, "weight": 0.3},
+        {"type": "job", "weight": 3},
+        {"type": "card", "weight": 2},
+        {"type": "shop", "weight": 1},
+        {"type": "house", "weight": 1.2},
+        {"type": "hometown", "weight": 0.4},
+        {"type": "temple", "weight": 0.4}
       ],
       "money": {"min": 20, "max": 70, "labels": ["명절 상여금", "성과급", "중고차 되팔기", "공모전 상금"]},
       "loss": {"min": 10, "max": 55, "labels": ["월세", "학자금 상환", "자취방 이사", "카드값 폭탄"]}
     },
     "middle_age": {
       "pool": [
-        {"type": "money", "weight": 8},
-        {"type": "loss", "weight": 5},
-        {"type": "event", "weight": 8},
-        {"type": "card", "weight": 2},
-        {"type": "shop", "weight": 2},
-        {"type": "job", "weight": 4},
+        {"type": "star", "grade": 1, "weight": 5.7},
+        {"type": "star", "grade": 2, "weight": 4},
+        {"type": "star", "grade": 3, "weight": 1.7},
+        {"type": "thrill", "weight": 3.5},
+        {"type": "unlucky", "weight": 6.5},
         {"type": "heart", "weight": 2},
+        {"type": "heart", "grade": 2, "weight": 0.3},
+        {"type": "job", "weight": 3},
+        {"type": "card", "weight": 2},
+        {"type": "shop", "weight": 1},
         {"type": "house", "weight": 2},
-        {"type": "hometown", "weight": 1},
-        {"type": "temple", "weight": 1},
+        {"type": "hometown", "weight": 0.4},
+        {"type": "temple", "weight": 0.4},
         {"type": "treasure", "weight": 1}
       ],
       "money": {"min": 25, "max": 110, "labels": ["연말정산 환급", "연말 보너스", "적금 만기", "부업 수익"]},
@@ -150,16 +176,18 @@
     },
     "senior": {
       "pool": [
-        {"type": "money", "weight": 3},
-        {"type": "loss", "weight": 3},
-        {"type": "event", "weight": 3},
+        {"type": "star", "grade": 1, "weight": 1.5},
+        {"type": "star", "grade": 2, "weight": 1.2},
+        {"type": "star", "grade": 3, "weight": 0.8},
+        {"type": "thrill", "weight": 1},
+        {"type": "unlucky", "weight": 3},
+        {"type": "heart", "weight": 1},
         {"type": "job", "weight": 1},
         {"type": "treasure", "weight": 2},
         {"type": "card", "weight": 2},
-        {"type": "heart", "weight": 1},
         {"type": "house", "weight": 5},
         {"type": "hometown", "weight": 1},
-        {"type": "temple", "weight": 3},
+        {"type": "temple", "weight": 2.5},
         {"type": "reversal", "weight": 4}
       ],
       "money": {"min": 20, "max": 90, "labels": ["연금 수령", "펫 굿즈 판매 수익", "텃밭 수확", "퇴직금 이자"]},
@@ -169,43 +197,50 @@
   "routePools": {
     "love": {
       "pool": [
-        {"type": "heart", "weight": 6},
+        {"type": "star", "grade": 1, "weight": 1.6},
+        {"type": "star", "grade": 2, "weight": 1.6},
+        {"type": "star", "grade": 3, "weight": 1},
+        {"type": "thrill", "weight": 1},
+        {"type": "unlucky", "weight": 0.9},
+        {"type": "heart", "weight": 7},
         {"type": "house", "weight": 1},
-        {"type": "event", "weight": 2},
-        {"type": "card", "weight": 1},
-        {"type": "money", "weight": 4, "scale": 1.2},
-        {"type": "loss", "weight": 1, "scale": 0.8},
-        {"type": "hometown", "weight": 1},
-        {"type": "jeju", "weight": 1}
+        {"type": "card", "weight": 0.9},
+        {"type": "hometown", "weight": 0.4},
+        {"type": "jeju", "weight": 0.8}
       ],
-      "eraOverrides": {"_comment": "시대별 루트 칸 가중치·금액 배수 덮어쓰기 {시대: {칸 종류: {weight?, scale?}}}", "middle_age": {"money": {"scale": 1.5}}},
+      "eraOverrides": {"_comment": "시대별 루트 칸 가중치·금액 배수 덮어쓰기 {시대: {칸 종류 또는 \"종류:등급\": {weight?, scale?, moneyShare?}}} (등급까지 적은 키가 우선)", "young": {"star:3": {"weight": 0.7}, "unlucky": {"weight": 1.5}}, "middle_age": {"star": {"scale": 1.2}}},
       "labels": {"money": ["단짝 생활비", "집들이 선물", "펫 모델 수입"], "loss": ["같이 놀기 비용", "기념일 선물", "펫 사료·간식"]}
     },
     "career": {
       "pool": [
-        {"type": "job", "weight": 3},
-        {"type": "money", "weight": 2, "scale": 1.0},
-        {"type": "event", "weight": 1},
-        {"type": "card", "weight": 2},
-        {"type": "loss", "weight": 2},
+        {"type": "star", "grade": 1, "weight": 1.4, "moneyShare": 0.8},
+        {"type": "star", "grade": 2, "weight": 1.2, "moneyShare": 0.8},
+        {"type": "star", "grade": 3, "weight": 0.6, "moneyShare": 0.8},
+        {"type": "thrill", "weight": 0.6},
+        {"type": "unlucky", "weight": 1.6, "moneyShare": 0.8},
         {"type": "heart", "weight": 1},
-        {"type": "house", "weight": 1}
+        {"type": "job", "weight": 3},
+        {"type": "card", "weight": 1.6},
+        {"type": "house", "weight": 0.9}
       ],
-      "eraOverrides": {"_comment": "시대별 루트 칸 가중치·금액 배수 덮어쓰기 {시대: {칸 종류: {weight?, scale?}}}", "young": {"money": {"scale": 1.6}, "loss": {"weight": 1}}},
+      "eraOverrides": {"_comment": "시대별 루트 칸 가중치·금액 배수 덮어쓰기 {시대: {칸 종류 또는 \"종류:등급\": {weight?, scale?, moneyShare?}}} (등급까지 적은 키가 우선)", "young": {"star": {"scale": 1.2}, "star:3": {"weight": 1}, "unlucky": {"weight": 1.1}}, "middle_age": {"star:3": {"weight": 0.3}, "unlucky": {"weight": 1.9}}},
       "labels": {"money": ["특허 보상금", "승진 보너스", "야근 수당", "스톡옵션"], "loss": ["회식 2차", "자기계발비", "야근 택시비"]}
     },
     "money": {
       "pool": [
+        {"type": "star", "grade": 1, "weight": 0.8, "moneyShare": 0.8},
+        {"type": "star", "grade": 2, "weight": 1, "moneyShare": 0.8},
+        {"type": "star", "grade": 3, "weight": 1.2, "moneyShare": 0.8},
+        {"type": "thrill", "weight": 0.8},
+        {"type": "unlucky", "weight": 1.8, "moneyShare": 0.8, "scale": 1.3},
+        {"type": "heart", "weight": 0.9},
         {"type": "treasure", "weight": 2},
         {"type": "house", "weight": 3},
-        {"type": "card", "weight": 1},
-        {"type": "money", "weight": 2, "scale": 1.8},
-        {"type": "loss", "weight": 2, "scale": 1.5},
-        {"type": "heart", "weight": 1},
-        {"type": "temple", "weight": 2},
-        {"type": "jeju", "weight": 1}
+        {"type": "card", "weight": 0.7},
+        {"type": "temple", "weight": 0.5},
+        {"type": "jeju", "weight": 0.6}
       ],
-      "eraOverrides": {"_comment": "E2E-4 루트 균형: 청년 금전 루트 돈 칸 가중치 3, 중년 금전 루트 보물 0.5 · 부동산 2 (금전 루트가 중년 1위를 독차지하던 문제).", "young": {"money": {"weight": 3}}, "middle_age": {"treasure": {"weight": 0.5}, "house": {"weight": 2}}},
+      "eraOverrides": {"_comment": "루트 균형 (E2E-4): 중년 금전 루트 보물 0.5 · 부동산 2 (금전 루트가 중년 1위를 독차지하던 문제). 청년은 빨강 별 조금 더 · 운없음 조금 약하게.", "young": {"star:3": {"weight": 1.5}, "unlucky": {"scale": 1.1}}, "middle_age": {"star:3": {"weight": 1}, "treasure": {"weight": 0.5}, "house": {"weight": 2}}},
       "labels": {"money": ["코인 떡상", "주식 배당", "로또 3등", "경매 낙찰 차익"], "loss": ["코인 떡락", "세무조사", "사기 투자", "주식 물타기"]}
     }
   },

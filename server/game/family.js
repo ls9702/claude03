@@ -12,11 +12,14 @@
 //   avatar: {pet: species}, growth (0..4 steps done), turns (parent spins since the last step)}] (max partners.children.max)
 // room.nextPartnerSeq / room.nextChildSeq (ids `pt<n>` / `ch<n>`), room.schoolMeetDone
 import { getNpcs, getPets } from '../data/index.js';
-import { STAT_KEYS, addLog, addStats, changeMoney, charById, emit, josa, round5, won } from './effects.js';
+import { STAT_KEYS, addLog, addStats, changeMoney, charById, emit, josa, round5, statText, won } from './effects.js';
 import { effectsFor } from './news.js';
+import { bankGain, paceValue } from './flow.js';
+import { unit } from './board.js';
 import { openPrompt, registerPrompts } from './prompts.js';
 import { sanitizeNpcLook, sanitizePetLook } from './avatar.js';
 import { affectionBonus, dropHeldCards, popularEffect } from './cards.js';
+import { freePetSlots, giveMovingVoucher } from './houses.js'; // 반려동물 자리 / 이사 지원권 (call-time use only: import cycle)
 
 export const TRAITS = ['int', 'str', 'charm', 'luck'];
 export const CHILD_STAGES = ['baby', 'kid', 'teen', 'adult'];
@@ -32,11 +35,14 @@ export const CUTIN_GROWTH = ['dol', 'exam', 'job'];
 
 const cfgOf = (data) => data.partners ?? {};
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+/** 💖 왕하트 (heart tile grade 2) settings. */
+const kingOf = (data) => cfgOf(data).heartKing ?? {};
+const KING = '💖 왕하트! ';
 const scaleOf = (data, era) => cfgOf(data).costs?.scale?.[era] ?? 1;
 
 /** A fresh family record (Stage 8 character fields). */
 export function initFamily() {
-  return { love: { candidates: [], partner: null, affection: 0, dates: 0 }, spouse: null, children: [], house: null, houseSwaps: 0 };
+  return { love: { candidates: [], partner: null, affection: 0, dates: 0 }, spouse: null, children: [], house: null, houseSwaps: 0, movingVoucher: null };
 }
 
 /** Fill Stage 8 fields on characters of games saved before Stage 8. */
@@ -89,10 +95,12 @@ export function gainAffection(tx, c, gain, { set = false } = {}) {
 
 /**
  * 인기 폭발◎ (blue card) on new candidates: one of them always 찰떡궁합 (the character's best stat as its trait) and
- * each non-school candidate gets ★+1 with `starChance` (≤ the top grade). No card → the list is returned as is.
+ * each non-school candidate gets ★+1 with `starChance` (≤ the top grade). No card → the list is returned as is; a 왕하트
+ * (`king`) guarantees the 찰떡궁합 without the card.
  */
-function popularize(tx, c, people, { school = false } = {}) {
-  const eff = popularEffect(tx.data, c);
+function popularize(tx, c, people, { school = false, king = false } = {}) {
+  const card = popularEffect(tx.data, c);
+  const eff = king ? { ...card, match: true } : card;
   if (!eff || !people.length) return people;
   const top = Math.max(...Object.keys(cfgOf(tx.data).stars ?? { 4: 1 }).map(Number));
   if (!school && eff.starChance) for (const p of people) if (p.stars < top && tx.rng.next() < eff.starChance) p.stars += 1;
@@ -149,18 +157,20 @@ export function npcLook(tx, species, trait) {
   return sanitizeNpcLook({ npc: species, props }, tx.data);
 }
 
-function weightedStars(tx) {
+function weightedStars(tx, min = 1) {
   const stars = cfgOf(tx.data).stars ?? { 1: { weight: 1 } };
-  return Number(tx.rng.weighted(Object.entries(stars).map(([id, s]) => ({ id, weight: s.weight ?? 1 }))).id);
+  const list = Object.entries(stars).map(([id, s]) => ({ id, weight: s.weight ?? 1 }));
+  const ok = list.filter((s) => Number(s.id) >= min);
+  return Number(tx.rng.weighted(ok.length ? ok : list).id);
 }
 
-/** A new 단짝 후보 for `c`: an NPC friend (seeded species, gender-free name, weighted trait / stars; `stars` fixes the grade). */
-export function makePartner(tx, c, { stars = null, taken = usedNames(tx.room) } = {}) {
+/** A new 단짝 후보 for `c`: an NPC friend (seeded species, gender-free name, weighted trait / stars; `stars` fixes the grade, `minStars` = a lower bound). */
+export function makePartner(tx, c, { stars = null, minStars = 1, taken = usedNames(tx.room) } = {}) {
   const room = tx.room;
   const cfg = cfgOf(tx.data);
   const species = tx.rng.pick(npcsOf(tx.data).species).id;
   const trait = tx.rng.weighted(TRAITS.map((id) => ({ id, weight: cfg.traits?.[id]?.weight ?? 1 }))).id;
-  const grade = stars ?? weightedStars(tx);
+  const grade = stars ?? weightedStars(tx, minStars);
   room.nextPartnerSeq = (room.nextPartnerSeq ?? 0) + 1;
   return {
     id: `pt${room.nextPartnerSeq}`,
@@ -244,31 +254,46 @@ const inEra = (list, era) => !list || list.includes(era);
 /**
  * Heart tile: no partner → 새 친구 prompt; partner → 같이 놀기 prompt, or the 「같이 살자!」 proposal at `proposeAt`
  * (job eras); living together → 반려동물 입양 roll (birth eras, < max pets) else a family outing (money / stats, 친밀도 +).
+ * `king` = 💖 왕하트 (tile grade 2): the bigger version of each (partners.json `heartKing`).
  * @returns true when a prompt opened
  */
-export function resolveHeartTile(tx, c) {
+export function resolveHeartTile(tx, c, { king = false } = {}) {
   ensureFamily(c);
   const cfg = cfgOf(tx.data);
   const aff = cfg.affection ?? {};
   if (c.spouse) {
-    const born = tryBirth(tx, c);
-    if (!born) familyOuting(tx, c);
+    if (king) addLog(tx, `${KING}${josa(c.name, '과/와')} ${c.spouse.name}, 오늘은 특별한 날!`, { tone: 'love', charId: c.id, emotion: 'love' });
+    // 왕하트 without a free pet place goes straight to the big outing (no 이사 지원권)
+    const born = !king ? tryBirth(tx, c) : freePetSlots(tx.data, c) > 0 ? tryBirth(tx, c, { mult: kingOf(tx.data).birth ?? 1.5 }) : null;
+    if (!born) familyOuting(tx, c, { king });
     return false;
   }
   if (!c.love.partner) {
     if (!inEra(cfg.meetEras, c.era)) {
+      if (king) return friendshipGift(tx, c);
       addLog(tx, `💗 ${c.name}: 아직은 친구들이랑 노는 게 더 좋아!`, { tone: 'love', charId: c.id, emotion: 'joy' });
       return false;
     }
-    openPrompt(tx, 'meet', c);
+    openPrompt(tx, 'meet', c, { king });
     return true;
   }
   if (c.love.affection >= (aff.proposeAt ?? 50) && inEra(cfg.propose?.eras, c.era)) {
-    openPrompt(tx, 'propose', c);
+    openPrompt(tx, 'propose', c, { king });
     return true;
   }
-  openPrompt(tx, 'date', c);
+  openPrompt(tx, 'date', c, { king });
   return true;
+}
+
+/** 왕하트 before the friend eras: 🎁 우정 선물 (a stat point + half a money unit). @returns false (no prompt) */
+function friendshipGift(tx, c) {
+  const g = kingOf(tx.data).gift ?? { stats: { charm: 1 }, unit: 0.5 };
+  const amount = bankGain(tx, c, (g.unit ?? 0) * unit(tx.data, c.era));
+  if (amount) changeMoney(tx, c, amount, 'heartGift', { tone: 'love', emotion: 'love' });
+  const changes = addStats(tx, c, g.stats, 'heartGift');
+  const parts = [amount ? `+${won(amount)}` : '', changes.length ? statText(tx.data, changes) : ''].filter(Boolean).join(', ');
+  addLog(tx, `${KING}친구들이 ${c.name}에게 우정 선물을 줬다${parts ? ` (${parts})` : ''}`, { tone: 'love', charId: c.id, emotion: 'love' });
+  return false;
 }
 
 /**
@@ -320,8 +345,8 @@ export function proposeStep(tx, c) {
   return true;
 }
 
-/** 「같이 살자!」 제안 성공 확률. */
-export function proposeChance(c, data) {
+/** 「같이 살자!」 제안 성공 확률 (`king` = asked on a 왕하트: +heartKing.propose). */
+export function proposeChance(c, data, { king = false } = {}) {
   const cfg = cfgOf(data);
   const p = cfg.propose ?? {};
   const aff = cfg.affection ?? {};
@@ -329,7 +354,8 @@ export function proposeChance(c, data) {
   let x = (p.base ?? 0.4) + ((c.love?.affection ?? 0) - (aff.proposeAt ?? 50)) * (p.perAffection ?? 0);
   x += (p.charm ?? 0) * (c.stats?.charm ?? 0) + (p.luck ?? 0) * (c.stats?.luck ?? 0);
   if (partner && traitMatch(c, partner.trait)) x += p.match ?? 0;
-  return clamp(x, p.min ?? 0.05, p.max ?? 0.95);
+  x = clamp(x, p.min ?? 0.05, p.max ?? 0.95);
+  return king ? Math.max(x, Math.min(kingOf(data).proposeMax ?? 0.95, x + (kingOf(data).propose ?? 0.15))) : x;
 }
 
 /** 반려동물 입양 확률 of a character living with a 단짝 (0 outside birth eras / at max pets). */
@@ -371,19 +397,25 @@ function marry(tx, c) {
   if (cost) changeMoney(tx, c, -Math.min(cost, Math.max(0, c.money)), 'wedding', { tone: 'love', emotion: 'sweat' });
 }
 
-/** 입양 roll on a heart tile of a character living with a 단짝. @returns the pet or null */
-function tryBirth(tx, c) {
-  const p = birthChance(c, tx.data);
+/**
+ * 입양 roll of a character living with a 단짝 (heart tile, era entry; `mult` = 왕하트 ×1.5, at most 95 %).
+ * @returns the pet, an 이사 지원권 (no free place at home) or null
+ */
+export function tryBirth(tx, c, { mult = 1 } = {}) {
+  const p = mult === 1 ? birthChance(c, tx.data) : Math.min(0.95, birthChance(c, tx.data) * mult);
   if (!(p > 0) || !(tx.rng.next() < p)) return null;
-  return bearChild(tx, c);
+  return adopt(tx, c);
 }
 
-/** 🐣 반려동물 입양 (species / talent / trait seeded). Emits `childBorn {charId, child, spouse}` + 입양 비용 / 입양 지원금. */
-export function bearChild(tx, c) {
+/** A successful 입양 roll: a pet when a place is free (houses.js `petSlots`), else an 이사 지원권 (one at a time). */
+function adopt(tx, c) {
+  return freePetSlots(tx.data, c) > 0 ? bearChild(tx, c) : giveMovingVoucher(tx, c);
+}
+
+/** A new pet for `c` (species / talent / trait / name seeded), already in its list. */
+function newPet(tx, c) {
   const room = tx.room;
-  const cfg = cfgOf(tx.data);
-  const kc = cfg.children ?? {};
-  if ((c.children?.length ?? 0) >= (kc.max ?? 4)) return null;
+  const kc = cfgOf(tx.data).children ?? {};
   const spouse = c.spouse;
   const g = kc.genius ?? {};
   const match = spouse ? traitMatch(c, spouse.trait) : false;
@@ -405,8 +437,27 @@ export function bearChild(tx, c) {
     turns: 0,
   };
   c.children.push(child);
-  emit(tx, 'childBorn', { charId: c.id, child: personSpec(child), spouse: personSpec(spouse), tone: 'love', emotion: 'joy' });
-  addLog(tx, `🐣 ${c.name}네 집에 ${petSpeciesName(tx.data, species)} ${josa(child.name, '이/가')} 입양됐다!${talent === 'genius' ? ' 눈빛이 예사롭지 않다… 천재 펫?!' : ''}`, { tone: 'love', charId: c.id, emotion: 'joy' });
+  return child;
+}
+
+/**
+ * 🐣 반려동물 입양. Emits `childBorn {charId, child, spouse, twin?}` + 입양 비용 / 입양 지원금 (once). With two free places a
+ * second pet comes along now and then (houses.json `twins`). @returns the (first) pet or null (at the maximum)
+ */
+export function bearChild(tx, c) {
+  const cfg = cfgOf(tx.data);
+  if ((c.children?.length ?? 0) >= (cfg.children?.max ?? 4)) return null;
+  const child = newPet(tx, c);
+  const twin = freePetSlots(tx.data, c) > 0 && c.children.length < (cfg.children?.max ?? 4) && tx.rng.next() < (tx.data.houses?.twins ?? 0) ? newPet(tx, c) : null;
+  emit(tx, 'childBorn', { charId: c.id, child: personSpec(child), ...(twin ? { twin: personSpec(twin) } : {}), spouse: personSpec(c.spouse), tone: 'love', emotion: 'joy' });
+  const genius = [child, twin].some((x) => x?.talent === 'genius') ? ' 눈빛이 예사롭지 않다… 천재 펫?!' : '';
+  addLog(
+    tx,
+    twin
+      ? `🐣🐣 ${c.name}네 집에 ${petSpeciesName(tx.data, child.species)} ${josa(child.name, '과/와')} ${petSpeciesName(tx.data, twin.species)} ${josa(twin.name, '이/가')} 한꺼번에 입양됐다!${genius}`
+      : `🐣 ${c.name}네 집에 ${petSpeciesName(tx.data, child.species)} ${josa(child.name, '이/가')} 입양됐다!${genius}`,
+    { tone: 'love', charId: c.id, emotion: 'joy' },
+  );
   const cost = round5((cfg.costs?.birth ?? 0) * scaleOf(tx.data, c.era));
   if (cost) changeMoney(tx, c, -Math.min(cost, Math.max(0, c.money)), 'birth', { tone: 'love', emotion: 'sweat' });
   const bonus = effectsFor(tx, c).birthBonus ?? 0;
@@ -417,7 +468,8 @@ export function bearChild(tx, c) {
   return child;
 }
 
-function familyOuting(tx, c) {
+/** 가족 나들이; `king` (왕하트): money and stats × heartKing.outing, never a cost. */
+function familyOuting(tx, c, { king = false } = {}) {
   const cfg = cfgOf(tx.data);
   const list = cfg.outings ?? [];
   const aff = cfg.affection ?? {};
@@ -426,11 +478,13 @@ function familyOuting(tx, c) {
   const o = tx.rng.pick(list);
   const [lo, hi] = o.money ?? [0, 0];
   let delta = round5(tx.rng.int(lo, hi) * scaleOf(tx.data, c.era));
-  if (delta < 0) delta = -Math.min(-delta, Math.max(0, c.money));
+  const mult = king ? kingOf(tx.data).outing ?? 2 : 1;
+  if (delta < 0) delta = king ? 0 : -Math.min(-delta, Math.max(0, c.money));
+  else delta = round5(delta * mult);
   const text = o.text.replaceAll('{name}', c.name);
   addLog(tx, `${text}${delta ? ` (${delta > 0 ? '+' : ''}${won(delta)})` : ''}`, { tone: 'love', charId: c.id, emotion: 'love' });
   if (delta) changeMoney(tx, c, delta, 'family', { tone: delta > 0 ? 'good' : 'love', emotion: 'love', outing: o.id });
-  if (o.stats) addStats(tx, c, o.stats, 'family');
+  if (o.stats) addStats(tx, c, king ? Object.fromEntries(Object.entries(o.stats).map(([k, v]) => [k, v > 0 ? v * mult : 0])) : o.stats, 'family');
 }
 
 // ---------- pets (children): growth + 펫 광고 수입 (allowance) ----------
@@ -504,16 +558,16 @@ export function growChildrenOnEra(tx, c) {
 export function growChildrenOnSpin(tx, c) {
   ensureFamily(c);
   const cfg = cfgOf(tx.data);
-  const every = cfg.children?.growTurns ?? 2;
+  const every = paceValue(tx.room, tx.data, 'growTurns', cfg.children?.growTurns ?? 2); // 빠른 인생: pets grow twice as fast
   for (const child of c.children ?? []) {
     if ((child.growth ?? 0) >= GROWTH_STEPS.length) continue;
     child.turns = (child.turns ?? 0) + 1;
     if (child.turns >= every) growChild(tx, c, child);
   }
-  const per = cfg.birth?.perSpin ?? 0;
+  const per = (cfg.birth?.perSpin ?? 0) * paceValue(tx.room, tx.data, 'birthPerSpinMult', 1);
   if (c.spouse && per > 0) {
     const p = birthChance(c, tx.data) * per;
-    if (p > 0 && tx.rng.next() < p) bearChild(tx, c);
+    if (p > 0 && tx.rng.next() < p) adopt(tx, c);
   }
 }
 
@@ -544,7 +598,8 @@ export function payAllowances(tx, c) {
 
 // ---------- prompts ----------
 
-function dateOptions(tx, c) {
+/** The outings of a 같이 놀기 prompt; `king` (왕하트): all free, 친밀도 × heartKing.dateGain. */
+function dateOptions(tx, c, { king = false } = {}) {
   const cfg = cfgOf(tx.data);
   const partner = c.love.partner;
   const scale = scaleOf(tx.data, c.era);
@@ -552,9 +607,9 @@ function dateOptions(tx, c) {
   // blue cards: 단짝운◎ (+affectionBonus on every gain) and 인기 폭발◎ (+dateGain) — shown in the option's gain
   const cardBonus = affectionBonus(tx.data, c) + (popularEffect(tx.data, c)?.dateGain ?? 0);
   return (cfg.dates ?? []).map((d) => {
-    const cost = d.cost ? round5(d.cost * scale) : 0;
+    const cost = d.cost && !king ? round5(d.cost * scale) : 0;
     const match = !!d.trait && d.trait === partner.trait;
-    const gain = (d.gain ?? 0) + (match ? bonus : 0) + cardBonus;
+    const gain = Math.round(((d.gain ?? 0) + (match ? bonus : 0) + cardBonus) * (king ? kingOf(tx.data).dateGain ?? 2 : 1));
     const opt = {
       id: `date:${d.id}`,
       dateId: d.id,
@@ -565,7 +620,8 @@ function dateOptions(tx, c) {
       price: cost,
       gain,
       match,
-      desc: `친밀도 +${gain}${match ? ` (${partner.name} 취향 저격!)` : ''}${cost ? ` · ${won(cost)}` : ' · 무료'}`,
+      ...(king ? { king: true } : {}),
+      desc: `친밀도 +${gain}${match ? ` (${partner.name} 취향 저격!)` : ''}${king ? ' · 왕하트! 무료 · 친밀도 2배' : cost ? ` · ${won(cost)}` : ' · 무료'}`,
     };
     if (cost > (c.money ?? 0)) Object.assign(opt, { disabled: true, desc: `${opt.desc} · 돈이 부족해요` });
     return opt;
@@ -573,15 +629,17 @@ function dateOptions(tx, c) {
 }
 
 registerPrompts({
-  /** 💘 새 친구 (heart tile, no partner): 2 단짝 후보 (weighted trait / ★, NPC species) or pass. */
+  /** 💘 새 친구 (heart tile, no partner): 2 단짝 후보 (weighted trait / ★, NPC species; 왕하트: 3, ★2+, one 찰떡궁합) or pass. */
   meet: {
     resultCutin: 'auto',
-    build(tx, c, { school = false } = {}) {
+    build(tx, c, { school = false, king = false } = {}) {
       const cfg = cfgOf(tx.data);
       const taken = usedNames(tx.room);
       // 🏫 고교 첫 친구 (loop maps: the first high-school turn): two ★1 classmates
       const stars = school ? 1 : null;
-      const candidates = popularize(tx, c, [makePartner(tx, c, { taken, stars }), makePartner(tx, c, { taken, stars })], { school });
+      const k = king ? kingOf(tx.data) : null;
+      const people = Array.from({ length: k?.candidates ?? 2 }, () => makePartner(tx, c, { taken, stars, minStars: k?.minStars ?? 1 }));
+      const candidates = popularize(tx, c, people, { school, king });
       c.love.candidates = candidates.map(personSpec);
       const bonus = cfg.affection?.matchBonus ?? 0;
       const options = candidates.map((p) => {
@@ -604,11 +662,15 @@ registerPrompts({
       options.push({ id: 'pass', label: '🙅 다음 기회에', icon: '🙅', desc: '이번 친구들과는 인사만 하고 지나가요' });
       return {
         forCharacterIds: [c.id],
-        title: school ? '🏫 고교 첫 친구' : '💘 새 친구',
-        text: school ? `고등학생이 된 ${josa(c.name, '이/가')} 새 친구 둘을 만났다! 누구와 친해져 볼까?` : `${josa(c.name, '이/가')} 새 친구 둘을 만났다! 누구와 단짝이 되어 볼까?`,
+        title: school ? '🏫 고교 첫 친구' : king ? `${KING}새 친구` : '💘 새 친구',
+        text: school
+          ? `고등학생이 된 ${josa(c.name, '이/가')} 새 친구 둘을 만났다! 누구와 친해져 볼까?`
+          : king
+            ? `${josa(c.name, '이/가')} 멋진 친구 셋을 한꺼번에 만났다! 친밀도 +${k.affection ?? 10}부터 시작해요. 누구와 단짝이 되어 볼까?`
+            : `${josa(c.name, '이/가')} 새 친구 둘을 만났다! 누구와 단짝이 되어 볼까?`,
         options,
         defaultOptionId: best.id,
-        context: { candidates: candidates.map(personSpec), ...(school ? { school: true } : {}) },
+        context: { candidates: candidates.map(personSpec), ...(school ? { school: true } : {}), ...(king ? { king: true } : {}) },
       };
     },
     resolve(tx, p) {
@@ -624,11 +686,12 @@ registerPrompts({
         return { result: 'pass', ...(school ? { school: true } : {}) };
       }
       const match = traitMatch(c, partner.trait);
+      const king = !!p.context?.king;
       c.love.partner = personSpec(partner);
-      gainAffection(tx, c, (aff.meet ?? 25) + (match ? aff.matchBonus ?? 0 : 0), { set: true });
+      gainAffection(tx, c, (aff.meet ?? 25) + (match ? aff.matchBonus ?? 0 : 0) + (king ? kingOf(tx.data).affection ?? 10 : 0), { set: true });
       c.love.dates = 0;
-      emit(tx, 'met', { charId: c.id, partner: personSpec(partner), affection: c.love.affection, match, ...(school ? { school: true } : {}), tone: 'love', emotion: 'love' });
-      addLog(tx, `${school ? '🏫' : '💘'} ${josa(c.name, '과/와')} ${partner.name}(${traitName(tx.data, partner.trait)} ${npcSpeciesName(tx.data, partner.species)} ${starsText(partner.stars)}) 친구가 됐다!${match ? ' 찰떡궁합!' : ''}`, { tone: 'love', charId: c.id, emotion: 'love' });
+      emit(tx, 'met', { charId: c.id, partner: personSpec(partner), affection: c.love.affection, match, ...(school ? { school: true } : {}), ...(king ? { king: true } : {}), tone: 'love', emotion: 'love' });
+      addLog(tx, `${school ? '🏫 ' : king ? KING : '💘 '}${josa(c.name, '과/와')} ${partner.name}(${traitName(tx.data, partner.trait)} ${npcSpeciesName(tx.data, partner.species)} ${starsText(partner.stars)}) 친구가 됐다!${match ? ' 찰떡궁합!' : ''}`, { tone: 'love', charId: c.id, emotion: 'love' });
       if (school) {
         (tx.room.schoolMeetPairs ??= []).push({ charId: c.id, partner: personSpec(partner) });
         schoolMeetSummary(tx);
@@ -643,18 +706,18 @@ registerPrompts({
    */
   date: {
     resultCutin: true,
-    build(tx, c) {
+    build(tx, c, { king = false } = {}) {
       const partner = c.love.partner;
-      const options = dateOptions(tx, c);
+      const options = dateOptions(tx, c, { king });
       const enabled = options.filter((o) => !o.disabled);
-      const def = enabled.find((o) => o.match) ?? [...enabled].sort((a, b) => a.cost - b.cost || b.gain - a.gain)[0] ?? options[0];
+      const def = king ? [...enabled].sort((a, b) => b.gain - a.gain)[0] : enabled.find((o) => o.match) ?? [...enabled].sort((a, b) => a.cost - b.cost || b.gain - a.gain)[0] ?? options[0];
       return {
         forCharacterIds: [c.id],
-        title: '💑 같이 놀기',
-        text: `${c.name}♥${partner.name} (친밀도 ${c.love.affection}) — 뭐 하고 놀까? ${traitName(tx.data, partner.trait)}인 ${partner.name}의 취향을 맞추면 친밀도가 더 올라요`,
+        title: king ? `${KING}같이 놀기` : '💑 같이 놀기',
+        text: `${king ? '오늘은 뭐든 공짜, 친밀도도 두 배! ' : ''}${c.name}♥${partner.name} (친밀도 ${c.love.affection}) — 뭐 하고 놀까? ${traitName(tx.data, partner.trait)}인 ${partner.name}의 취향을 맞추면 친밀도가 더 올라요`,
         options,
         defaultOptionId: def.id,
-        context: { partnerId: partner.id },
+        context: { partnerId: partner.id, ...(king ? { king: true } : {}) },
       };
     },
     resolve(tx, p) {
@@ -662,36 +725,38 @@ registerPrompts({
       const aff = cfgOf(tx.data).affection ?? {};
       const partner = c.love.partner;
       if (!partner) return { result: 'none' };
-      const opt = dateOptions(tx, c).find((o) => o.id === p.answers[c.id] && !o.disabled) ?? dateOptions(tx, c)[0];
+      const king = !!p.context?.king;
+      const options = dateOptions(tx, c, { king });
+      const opt = options.find((o) => o.id === p.answers[c.id] && !o.disabled) ?? options[0];
       if (opt.cost > 0) changeMoney(tx, c, -Math.min(opt.cost, Math.max(0, c.money)), 'date', { tone: 'love', emotion: 'love' });
       c.love.affection = Math.min(aff.max ?? 100, (c.love.affection ?? 0) + opt.gain); // opt.gain includes the card bonuses
       c.love.dates = (c.love.dates ?? 0) + 1;
-      emit(tx, 'dated', { charId: c.id, partnerId: partner.id, partner: personSpec(partner), dateId: opt.dateId, trait: opt.trait, cost: opt.cost, gain: opt.gain, affection: c.love.affection, match: opt.match, tone: 'love', emotion: 'love' });
-      addLog(tx, `${opt.icon} ${josa(c.name, '과/와')} ${partner.name}의 ${opt.label.replace(/^\S+\s/, '')}! 친밀도 +${opt.gain} (${c.love.affection})${opt.match ? ' 취향 저격!' : ''}`, { tone: 'love', charId: c.id, emotion: 'love' });
+      emit(tx, 'dated', { charId: c.id, partnerId: partner.id, partner: personSpec(partner), dateId: opt.dateId, trait: opt.trait, cost: opt.cost, gain: opt.gain, affection: c.love.affection, match: opt.match, ...(king ? { king: true } : {}), tone: 'love', emotion: 'love' });
+      addLog(tx, `${king ? KING : ''}${opt.icon} ${josa(c.name, '과/와')} ${partner.name}의 ${opt.label.replace(/^\S+\s/, '')}! 친밀도 +${opt.gain} (${c.love.affection})${opt.match ? ' 취향 저격!' : ''}`, { tone: 'love', charId: c.id, emotion: 'love' });
       const cfg = cfgOf(tx.data);
       const propose = c.love.affection >= (aff.proposeAt ?? 50) && inEra(cfg.propose?.eras, c.era);
-      if (propose) openPrompt(tx, 'propose', c);
+      if (propose) openPrompt(tx, 'propose', c, { king });
       return { result: 'dated', dateId: opt.dateId, partnerId: partner.id, gain: opt.gain, affection: c.love.affection, propose };
     },
   },
 
   /** 🏡 「같이 살자!」 제안 (heart tile, 친밀도 ≥ proposeAt, job eras): success → 단짝 동거 (집들이 파티), fail → 친밀도 drop. */
   propose: {
-    build(tx, c) {
+    build(tx, c, { king = false } = {}) {
       const partner = c.love.partner;
-      const chance = proposeChance(c, tx.data);
+      const chance = proposeChance(c, tx.data, { king });
       const steady = cfgOf(tx.data).affection?.steadyGain ?? 10;
       c.love.askedEra = c.era; // at most one epilogue proposal per era (heart tiles may still ask again)
       return {
         forCharacterIds: [c.id],
-        title: '🏡 「같이 살자!」 제안',
+        title: king ? `${KING}「같이 살자!」 제안` : '🏡 「같이 살자!」 제안',
         text: `${josa(partner.name, '과/와')}의 친밀도 ${c.love.affection}! ${josa(c.name, '은/는')} 오늘 「같이 살자!」고 말해 볼까?`,
         options: [
-          { id: 'propose', label: '🏡 같이 살자!', icon: '🏡', chance, partnerId: partner.id, desc: `성공 확률 약 ${Math.round(chance * 100)}% · 성공하면 🎉 집들이 파티 (집들이 선물·단짝 생활비)` },
+          { id: 'propose', label: '🏡 같이 살자!', icon: '🏡', chance, partnerId: partner.id, ...(king ? { king: true } : {}), desc: `${king ? '왕하트 덕분에 ' : ''}성공 확률 약 ${Math.round(chance * 100)}% · 성공하면 🎉 집들이 파티 (집들이 선물·단짝 생활비)` },
           { id: 'steady', label: '💕 조금 더 친하게 지내기', icon: '💕', chance: 0, partnerId: partner.id, desc: `친밀도 +${steady} (무료) · 다음 하트 칸에서 다시` },
         ],
         defaultOptionId: 'propose',
-        context: { partnerId: partner.id, chance },
+        context: { partnerId: partner.id, chance, ...(king ? { king: true } : {}) },
       };
     },
     resolve(tx, p) {
@@ -707,7 +772,7 @@ registerPrompts({
         addLog(tx, `💕 ${josa(c.name, '은/는')} ${josa(partner.name, '과/와')} 조금 더 천천히 친해지기로 했다 (친밀도 ${c.love.affection})`, { tone: 'love', charId: c.id, emotion: 'love' });
         return null;
       }
-      const chance = proposeChance(c, tx.data);
+      const chance = proposeChance(c, tx.data, { king: !!p.context?.king });
       const success = tx.rng.next() < chance;
       emit(tx, 'proposed', { charId: c.id, partnerId: partner.id, partner: personSpec(partner), success, chance, tone: success ? 'love' : 'bad', emotion: success ? 'love' : 'cry' });
       if (success) {

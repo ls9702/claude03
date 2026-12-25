@@ -163,7 +163,11 @@ test('rng secret: board unchanged, spins unpredictable from it; injected secret 
   assert.equal(s1.rngState, s1b.rngState, 'same secret → same stream');
   assert.notEqual(s1.rngState, plain.rngState);
   assert.notEqual(s1.rngState, s2.rngState);
-  assert.equal(mixSecret(plain.rngState, 123456), s1.rngState);
+  // the 특별상 draw (awards.js) comes after the mix: the public seed doesn't give the secret awards away
+  const orders = [plain, s1, s2].map((r) => [...r.awardPlan.announced, ...r.awardPlan.order].join());
+  assert.equal(new Set(orders).size, 3);
+  const data = { ...gameData(), awards: { ...gameData().awards, plan: null } }; // no draw → the mixed state itself
+  assert.equal(mixSecret(startGame(base, { now: 0, data }).room.rngState, 123456), startGame(base, { now: 0, data, secret: 123456 }).room.rngState);
   // a restored game continues identically from rngState
   const spin = (room) => applyAction(room, { type: 'spin', characterId: cur(room) }, { now: 1 }).events.find((e) => e.type === 'spun').value;
   assert.equal(spin(s1), spin(JSON.parse(JSON.stringify(s1))));

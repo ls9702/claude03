@@ -2,14 +2,21 @@
 //
 // character.record (public counters for the ending titles): {minNet, maxDebt, bankruptcies, inDebt, worstRankPct,
 //   luckWin, gambles, gambleNet, sabotage, sabotaged, rankUps, overtime, proposeFails, partners,
-//   submaps {hometown, temple, jeju, reversal}} — `trackRecords` updates them from events.
+//   submaps {hometown, temple, jeju, reversal}, … (counters of the 올해의 특별상, see initRecord)} — `trackRecords`
+//   updates them from events.
 // room.highlights = {charId: [{turnNo, type, text, tone, scene, emotion, amount?, score, eventRef}]} — the most
 //   dramatic moments per character (top `balance.result.highlights.keep` by score, kept in chronological order).
 //   `eventRef` = a scalar-only copy of the event (type, ids, amounts, line) so the client can rebuild a cut-in.
 import { charById, josa, netWorth, won } from './effects.js';
+import { roomData } from './world.js';
+import { unit } from './board.js';
 
 export const ADULT_ERAS = ['young', 'middle_age', 'senior'];
 const SUBMAP_KEYS = ['hometown', 'temple', 'jeju', 'reversal'];
+/** Counters added with the content additions (all 0 at the start, all counted in `trackRecords`). */
+/** A money present counts for 선물왕 from this amount (만원); a card always does. */
+const GIFT_KING_MIN = 10;
+const COUNTERS = ['tens', 'unluckyTiles', 'gifts', 'trips', 'plays', 'cardsUsed', 'salarySum', 'ramen', 'duels', 'duelWins', 'remodels', 'thrillWins', 'thrillLosses'];
 
 export function initRecord(c) {
   return {
@@ -38,8 +45,13 @@ export function initRecord(c) {
     contestWins: 0,
     auctions: 0,
     auctionTotal: 0,
+    // 올해의 특별상 (awards.json metric `record`): 룰렛 10, 운없음 칸, 선물, 여행(고향·산사·제주·보물섬), 같이 놀기, 쓴 카드, 월급 합계, 라멘
+    ...Object.fromEntries(COUNTERS.map((k) => [k, 0])),
   };
 }
+
+/** Does the character's record have every counter? (false = an older save: ensureRecord fills it) */
+export const hasFullRecord = (c) => !!c.record && COUNTERS.every((k) => Object.hasOwn(c.record, k));
 
 /** Fill Stage 9 character fields (older saves). */
 export function ensureRecord(c) {
@@ -68,10 +80,53 @@ export function trackRecords(room, events, from = 0) {
     if (c && !c.record) ensureRecord(c);
     return c;
   };
+  const count = (id, key, n = 1) => {
+    const x = get(id);
+    if (x) x.record[key] = (x.record[key] ?? 0) + n;
+  };
   for (let i = from; i < events.length; i++) {
     const ev = events[i];
     const c = get(ev.charId);
     switch (ev.type) {
+      case 'spun':
+        if (ev.value === 10) count(ev.charId, 'tens');
+        break;
+      case 'landed':
+        if (ev.tileType === 'unlucky' || ev.tileType === 'loss') count(ev.charId, 'unluckyTiles');
+        break;
+      case 'gift': {
+        // 선물왕 can't be farmed: real presents (a card or ≥ 10만원) to other players' characters, one a turn
+        const giver = (ev.cardId || (ev.money ?? 0) >= GIFT_KING_MIN) && get(ev.fromId);
+        const turnNo = room.turn?.turnNo ?? 0;
+        if (!giver || ev.family || giver.record.giftTurn === turnNo) break;
+        giver.record.giftTurn = turnNo;
+        count(giver.id, 'gifts');
+        break;
+      }
+      case 'dated':
+        count(ev.charId, 'plays');
+        break;
+      case 'friendEvent':
+        for (const r of ev.results ?? []) if (r.role === 'giver') count(r.charId, 'gifts');
+        break;
+      case 'expeditionStep': // 보물섬 탐험: every finished one is a trip
+        if (ev.result !== 'found' || ev.step >= 3) count(ev.charId, 'trips'); // (the deepest find goes straight home)
+        break;
+      case 'duelResult':
+        for (const id of [ev.charId, ev.targetId]) count(id, 'duels');
+        if (ev.winnerId) count(ev.winnerId, 'duelWins');
+        break;
+      case 'remodelResult':
+        count(ev.charId, 'remodels');
+        if (ev.ticket) count(ev.charId, 'cardsUsed');
+        break;
+      case 'thrillResult':
+        count(ev.charId, ev.success ? 'thrillWins' : 'thrillLosses');
+        if (isRamen(room, ev.eventId)) count(ev.charId, 'ramen');
+        break;
+      case 'log': // an event tile's log line carries the event id
+        if (ev.eventId && !thrilled(events, i) && isRamen(room, ev.eventId)) count(ev.charId, 'ramen');
+        break;
       case 'moneyChanged': {
         if (!c) break;
         const r = c.record;
@@ -85,6 +140,8 @@ export function trackRecords(room, events, from = 0) {
           }
         } else if (debt <= 0) r.inDebt = false;
         r.maxDebt = Math.max(r.maxDebt, debt);
+        if (ev.reason === 'salary' && ev.delta > 0) r.salarySum = (r.salarySum ?? 0) + ev.delta;
+        if (ev.reason === 'gift' && ev.delta < 0 && ev.to && events[i - 1]?.type !== 'gift') count(ev.charId, 'gifts'); // 생일 선물 (a 선물 action counted above)
         if ((ev.reason === 'lotto' || ev.reason === 'kuji') && ev.delta > 0) r.luckWin += ev.delta;
         if (ev.reason === 'reversal' || ev.reason === 'island') {
           r.gambleNet += ev.delta;
@@ -94,9 +151,17 @@ export function trackRecords(room, events, from = 0) {
       }
       case 'submapResult':
         if (!c) break;
-        if (!['leave', 'skip'].includes(ev.result)) c.record.submaps[ev.submap] = (c.record.submaps[ev.submap] ?? 0) + 1;
+        if (!['leave', 'skip'].includes(ev.result)) {
+          c.record.submaps[ev.submap] = (c.record.submaps[ev.submap] ?? 0) + 1;
+          if (ev.submap !== 'reversal') count(ev.charId, 'trips'); // 고향 / 산사 / 제주도
+        }
         if (ev.submap === 'reversal' && ev.result !== 'skip') c.record.gambles += 1;
         if (ev.submap === 'reversal' && ['lottoLose', 'horseLose', 'allInLose'].includes(ev.result)) c.record.gambleLosses += 1;
+        break;
+      case 'treasureWish': // 산사 보물 소원: a temple visit like the plain wish (which speaks as submapResult)
+        if (!c || ev.source !== 'temple') break;
+        c.record.submaps.temple = (c.record.submaps.temple ?? 0) + 1;
+        count(ev.charId, 'trips');
         break;
       case 'islandResult': // 노년 역전: 한방역전섬
         if (!c || ev.result === 'retire') break;
@@ -113,13 +178,15 @@ export function trackRecords(room, events, from = 0) {
         c.record.auctionTotal += ev.amount ?? 0;
         break;
       case 'cardUsed':
+        if (!ev.auto && ev.cardId !== 'remodel_ticket') count(ev.charId, 'cardsUsed'); // (the ticket counts once a work is done)
         if (c && ev.cardKind === 'sabotage' && !ev.auto) {
           c.record.sabotage += 1;
           const t = get(ev.targetId);
           if (t) t.record.sabotaged += 1;
         }
         break;
-      case 'cardBlocked':
+      case 'cardBlocked': // the card was played (and is gone), only its effect was stopped
+        count(ev.charId, 'cardsUsed');
         if (c) c.record.sabotage += 1;
         break;
       case 'rankUp':
@@ -127,6 +194,7 @@ export function trackRecords(room, events, from = 0) {
         break;
       case 'promptResolved':
         if (c && ev.kind === 'jobTile' && ev.result === 'overtime') c.record.overtime += 1;
+        if (ev.result === 'wishAll') count(ev.charId, 'gifts'); // 모두를 위한 소원
         if (c && ev.kind === 'hunt' && ev.result === 'run') {
           c.record.huntPrompts += 1;
           c.record.huntRuns += 1;
@@ -164,6 +232,11 @@ export function trackRecords(room, events, from = 0) {
   return events.length;
 }
 
+/** An event with `food: 'ramen'` in the room's world (🐹 라멘왕)? */
+const isRamen = (room, eventId) => !!eventId && (roomData(room).events?.events ?? []).find((e) => e.id === eventId)?.food === 'ramen';
+/** Does the log line events[i] belong to an 아슬아슬 result (counted there)? */
+const thrilled = (events, i) => events.some((e) => e.type === 'thrillResult' && e.charId === events[i].charId && e.eventId === events[i].eventId);
+
 // ---------- highlights ----------
 
 const REF_SKIP = new Set(['mc', 'mcWeight', 'mcKey', 'mcStudio', 'cutin']);
@@ -196,7 +269,8 @@ export function highlightsOf(ev, { room, data, events, index }) {
       add(ev.charId, 8, `🎉 ${josa(ev.spouse?.name ?? '', '과/와')} 단짝 동거 시작!`);
       break;
     case 'childBorn':
-      add(ev.charId, ev.child?.talent === 'genius' ? 8 : 6, `🐣 ${ev.child?.name ?? '새 식구'} 입양!${ev.child?.talent === 'genius' ? ' (천재 펫)' : ''}`);
+      if (ev.twin) add(ev.charId, [ev.child, ev.twin].some((k) => k?.talent === 'genius') ? 8 : 7, `🐣🐣 ${josa(ev.child?.name ?? '', '과/와')} ${ev.twin.name}, 두 마리를 한꺼번에 입양!`);
+      else add(ev.charId, ev.child?.talent === 'genius' ? 8 : 6, `🐣 ${ev.child?.name ?? '새 식구'} 입양!${ev.child?.talent === 'genius' ? ' (천재 펫)' : ''}`);
       break;
     case 'proposed':
       if (!ev.success) add(ev.charId, 4, `💔 ${ev.partner?.name ?? ''}에게 「같이 살자!」 했다가 거절당했다`);
@@ -220,7 +294,18 @@ export function highlightsOf(ev, { room, data, events, index }) {
       add(ev.charId, 3, '🤕 부상으로 쉬어야 했다');
       break;
     case 'treasureFound':
-      add(ev.charId, 4, `🏺 보물 「${treasureName(data, ev.treasureId)}」 발견`);
+      add(ev.charId, ev.quiet ? 3 : 4, `${ev.about ? '✍️' : '🏺'} 보물 「${ev.name ?? treasureName(data, ev.treasureId)}」 발견`);
+      break;
+    case 'expeditionStep': // 보물섬: the deepest find / a bag of two or more lost
+      if (ev.result === 'found' && ev.step >= 3) add(ev.charId, 6, `🏝️ 보물섬 가장 깊은 곳에서 「${ev.found?.name ?? '보물'}」 발견!`);
+      else if (ev.result === 'lost' && (ev.bag?.length ?? 0) >= 2) add(ev.charId, 5, `🌊 보물섬에서 욕심부리다 보물 ${ev.bag.length}개를 몽땅 놓쳤다`);
+      break;
+    case 'treasureWish':
+      if (ev.result === 'ok') {
+        const what = ev.name ?? treasureName(data, ev.treasureId);
+        add(ev.charId, 6, `🌠 소원으로 ${nameOf(room, ev.targetId)}의 「${what}」${josa(what, '을/를').slice(what.length)} 얻었다!`);
+        add(ev.targetId, 5, `🌠 「${what}」${josa(what, '이/가').slice(what.length)} ${n}에게 가 버렸다…`);
+      }
       break;
     case 'submapResult': {
       const amt = ev.amount ?? 0;
@@ -237,6 +322,12 @@ export function highlightsOf(ev, { room, data, events, index }) {
     case 'houseBought':
       add(ev.charId, ev.lucky ? 7 : 5, `🏠 ${houseName(data, ev.houseId)} ${ev.swap ? '갈아타기' : '내 집 마련'}`, -(ev.price ?? 0));
       break;
+    case 'remodelResult': {
+      const d = ev.delta ?? 0;
+      if (ev.outcome === 'up' && d >= 200) add(ev.charId, 5 + d / 300, `🔨 ${houseName(data, ev.houseId)} 리모델링 대성공! 집값 +${won(d)}`, d);
+      else if (ev.outcome === 'down') add(ev.charId, 4, `🔨 ${houseName(data, ev.houseId)} 리모델링 실패… 집값 −${won(-d)}`, d);
+      break;
+    }
     // 노년 역전: 한방역전섬 대박 / 쪽박, 노년 대회 우승, 경매 대박 / 가짜
     case 'islandResult': {
       const amt = ev.amount ?? 0;
@@ -269,6 +360,13 @@ export function highlightsOf(ev, { room, data, events, index }) {
         }
       } else for (const e of ev.entries ?? []) if (e.prize > 0) add(e.charId, 4 + e.prize / 300, `🎱 전국 로또 ${e.matches}개 적중! +${won(e.prize)}`, e.prize);
       break;
+    case 'thrillResult': {
+      // 😰 아슬아슬: only the big swings (≥ 1.5 money units of the era)
+      const eraId = charById(room, ev.charId)?.era;
+      const amt = ev.amount ?? 0;
+      if (data?.board?.eras?.[eraId] && Math.abs(amt) >= 1.5 * unit(data, eraId)) add(ev.charId, 3, `😰 ${ev.title ?? ''} ${ev.success ? '성공!' : '아이고…'} ${amt > 0 ? '+' : '−'}${won(Math.abs(amt))}`, amt);
+      break;
+    }
     case 'huntResult': {
       // 세계 설정: 토벌 — a 데카츠요 win (7), a big win, a painful defeat
       const m = monsterDefOf(data, ev.monsterId);
@@ -283,8 +381,17 @@ export function highlightsOf(ev, { room, data, events, index }) {
       if (ev.action === 'exam' && ev.success && (ev.level ?? 0) >= 5) add(ev.charId, 6, '🌾 풀뽑기 1급 합격! 명인의 길');
       else if (ev.action === 'exam' && ev.success && (ev.level ?? 0) >= 3) add(ev.charId, 2.5, `🌿 풀뽑기 ${ev.grade ?? ''} 합격`);
       break;
+    case 'duelResult':
+      if (ev.winnerId) add(ev.winnerId, 3, `⚔️ ${josa(nameOf(room, ev.targetId), '과/와')} 한판 승부에서 이겼다! +${won(ev.prize)}`, ev.prize);
+      break;
     case 'holidayResult':
       for (const r of ev.results ?? []) if (Math.abs(r.won ?? 0) >= 100) add(r.charId, 2 + Math.abs(r.won) / 200, `🎴 고스톱 ${r.won > 0 ? '대박' : '쪽박'} ${r.won > 0 ? '+' : ''}${won(r.won)}`, r.won);
+      break;
+    case 'friendEvent': // 친구 사건: the group photo of a trip, the most praised character
+      for (const r of ev.results ?? []) {
+        if (r.role === 'traveller') add(r.charId, 4, '📸 다 같이 떠난 여행, 단체 사진 찰칵!');
+        else if (r.role === 'winner') add(r.charId, 4, '👏 칭찬 릴레이의 주인공으로 뽑혔다!');
+      }
       break;
     case 'cardUsed':
       if (ev.cardKind === 'sabotage' && !ev.auto && ev.targetId) {
@@ -325,7 +432,7 @@ export function highlightsOf(ev, { room, data, events, index }) {
 }
 
 /** moneyChanged reasons whose own event already makes the highlight (house purchase, lotto, gambling, goal…). */
-const OWN_HIGHLIGHT_REASONS = new Set(['house', 'lotto', 'kuji', 'hunt', 'reversal', 'goalPrize', 'bonusSpin', 'gostop', 'island', 'contest', 'auction']);
+const OWN_HIGHLIGHT_REASONS = new Set(['house', 'lotto', 'kuji', 'hunt', 'reversal', 'goalPrize', 'bonusSpin', 'gostop', 'island', 'contest', 'auction', 'remodel', 'duel', 'friendEvent', 'treasureComp']);
 
 function jobDefOf(data, id) {
   if (!id) return null;

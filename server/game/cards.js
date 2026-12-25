@@ -15,6 +15,7 @@ import { HALT_TYPES, nextPosition, tileAt } from './board.js';
 import { addLog, addStats, assertOwner, changeMoney, charById, emit, fail, hasBuff, josa, particle, round5, won } from './effects.js';
 import { openPrompt, registerPrompts } from './prompts.js';
 import { fillLine } from './presentation.js';
+import { remodelBlockReason } from './houses.js'; // call-time use only (import cycle)
 
 /**
  * A card's log text (세계 설정: cards.json entries may carry `texts {key: template}` — the Chiikawa overlay re-words
@@ -32,6 +33,8 @@ export const CARD_IDS = [
   // blue / red cards
   'marriage_luck', 'popular', 'research', 'charisma', 'tongue', 'iron_body', 'health_charm', 'salary_charm', 'merit',
   'big_roll', 'small_roll', 'exact_roll', 'payday_rush', 'injury',
+  // 리모델링 이용권: a house work before the spin at half the cost
+  'remodel_ticket',
 ];
 /** Job requirement cards (jobs.json `requires.cards`, hidden jobs `unlock.cards`). */
 export const REQUIREMENT_CARDS = ['research', 'charisma', 'tongue', 'iron_body'];
@@ -131,7 +134,7 @@ function putInHand(tx, c, card) {
 
 /**
  * Give a new card (fresh uid). Emits `cardGained {charId, cardId, uid, source, discarded?}`.
- * @param {'tile'|'shop'|'event'|'trade'|'gift'|'club'|'graduation'|'job'|'status'|'start'} source
+ * @param {'tile'|'shop'|'event'|'trade'|'gift'|'club'|'graduation'|'job'|'status'|'start'|'returned'} source
  */
 export function gainCard(tx, c, cardId, source, { log = true } = {}) {
   const def = cardDef(tx.data, cardId);
@@ -144,6 +147,13 @@ export function gainCard(tx, c, cardId, source, { log = true } = {}) {
   emit(tx, 'cardGained', { charId: c.id, cardId: def.id, uid: card.uid, source, color: cardColor(def), ...(discarded ? { discarded: discarded.id } : {}), tone: bad ? 'bad' : 'good', emotion: bad ? 'cry' : 'joy' });
   if (log) addLog(tx, `🃏 ${josa(c.name, '이/가')} 「${def.icon} ${def.name}」 카드를 얻었다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
   return card;
+}
+
+/** A played card that did nothing after all (리모델링 이용권 + 「그냥 두기」) goes back to the hand, same uid. */
+export function returnCard(tx, c, card) {
+  const def = cardDef(tx.data, card.id);
+  const discarded = putInHand(tx, c, { uid: card.uid, id: card.id });
+  emit(tx, 'cardGained', { charId: c.id, cardId: card.id, uid: card.uid, source: 'returned', color: cardColor(def), ...(discarded ? { discarded: discarded.id } : {}), tone: 'neutral', emotion: 'neutral' });
 }
 
 /** Remove the first card `cardId` (or every one of them with `all`) with a `cardLost` event. @returns cards removed */
@@ -410,6 +420,7 @@ export function cardBlockReason(room, c, def, data) {
     return `${jn} 전용 카드예요.`;
   }
   if (def.effect?.rush && rushDistance(room, c) == null) return '앞에 바로 갈 수 있는 월급날이 없어요.';
+  if (def.effect?.remodel) return remodelBlockReason(data, c, { ticket: true });
   return null;
 }
 
@@ -495,6 +506,10 @@ export function useCard(tx, action, currentId) {
     case 'payday_rush':
       c.spinMods.push({ kind: 'rush', card: def.id });
       addLog(tx, `${head} 다음 월급날까지 곧장 달려간다 (${rushDistance(room, c)}칸)`, { tone: 'good', charId: c.id, emotion: 'joy' });
+      return;
+    case 'remodel_ticket':
+      addLog(tx, `${head} 이번 공사비는 반값!`, { tone: 'good', charId: c.id, emotion: 'joy' });
+      openPrompt(tx, 'remodel', c, { ticket: true, card }); // answered before the spin; the roulette waits
       return;
     case 'pledge': {
       const amount = round5((e.donation ?? 30) * eraScale(tx.data, c.era));

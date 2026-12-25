@@ -6,10 +6,12 @@
 // character.hiddenUnlocked = [jobId] — hidden jobs whose conditions were met (offered at once, again on job tiles)
 import { STAT_KEYS, addLog, addStats, changeMoney, emit, hasBuff, josa, netWorth, round5, won } from './effects.js';
 import { effectsFor } from './news.js';
+import { paceValue } from './flow.js'; // 빠른 인생: quicker promotions, stronger clubs
 import { openPrompt, registerPrompts } from './prompts.js';
 import { MERIT_ID, cardDef, clubCardRoll, gainCard, hasCard, injuryProof, itemSalaryMult, loseCard, meritCount, salaryCardMult, salaryCharmMult, syncInjuryCard, tryAmulet } from './cards.js';
 import { payAllowances, spouseSalary } from './family.js';
 import { getJobs } from '../data/index.js';
+import { souvenirHolders, souvenirValue } from './treasures.js'; // 사인 기념품: friends holding this character's signed things
 
 export const PART_TIME_ID = 'parttime';
 
@@ -123,7 +125,7 @@ export function clubTraining(tx, c) {
   if (!list.length) return [];
   const stat = list[(c.clubTrained ?? 0) % list.length];
   c.clubTrained = (c.clubTrained ?? 0) + 1;
-  const changes = addStats(tx, c, { [stat]: cfg.trainGain ?? 1 }, 'club', { clubId: def.id });
+  const changes = addStats(tx, c, { [stat]: (cfg.trainGain ?? 1) + paceValue(tx.room, tx.data, 'clubBonus', 0) }, 'club', { clubId: def.id });
   if (changes.length) addLog(tx, `${def.icon} ${c.name}: ${def.name} 활동으로 실력이 늘었다!`, { tone: 'good', charId: c.id, emotion: 'joy' });
   clubCardRoll(tx, c, def, cfg.cardChance?.train ?? 0); // the club's requirement card (운동부 → 강철 체력 …)
   return changes;
@@ -195,8 +197,8 @@ export function rankUpChance(tx, c, { exam = false } = {}) {
   return clamp(p, cfg.minChance ?? 0.05, cfg.maxChance ?? 0.9);
 }
 
-/** Paydays of experience a passive rank-up roll needs: jobs.json `rankUp.expNeeded` × balance `jobs.expNeededMult`. */
-export const expNeeded = (data, def) => Math.max(1, Math.round((def?.rankUp?.expNeeded ?? 2) * (data.balance.jobs?.expNeededMult ?? 1)));
+/** Paydays of experience a passive rank-up roll needs: jobs.json `rankUp.expNeeded` × `jobs.expNeededMult` (빠른 인생: the pace's own). */
+export const expNeeded = (data, def, room = null) => Math.max(1, Math.round((def?.rankUp?.expNeeded ?? 2) * paceValue(room, data, 'expNeededMult', data.balance.jobs?.expNeededMult ?? 1)));
 
 /**
  * Rank-up roll. Passive (salary / overtime) only when exp ≥ expNeeded; an injury blocks it.
@@ -208,7 +210,7 @@ export function tryRankUp(tx, c, { exam = false } = {}) {
   const def = jobDef(data, job?.id);
   if (!def) return 'notReady';
   if (job.rank >= maxRank(def)) return 'max';
-  if (!exam && job.exp < expNeeded(data, def)) return 'notReady';
+  if (!exam && job.exp < expNeeded(data, def, tx.room)) return 'notReady';
   if (job.injured > 0) {
     addLog(tx, `🤕 ${c.name}: 부상 때문에 승진 심사를 받지 못했다…`, { tone: 'bad', charId: c.id, emotion: 'cry' });
     return 'blocked';
@@ -224,13 +226,19 @@ export function tryRankUp(tx, c, { exam = false } = {}) {
       loseCard(tx, c, MERIT_ID, 'merit', { count: need });
       addLog(tx, `🏅 ${c.name}: 공적 카드 ${need}장을 인정받았다`, { tone: 'good', charId: c.id, emotion: 'joy' });
     }
+    const holders = souvenirHolders(tx.room, c.id);
+    const signed = souvenirValue(tx.room, data, { about: c.id });
     job.rank += 1;
     job.exp = 0;
     const h = c.jobHistory?.findLast((x) => x.id === job.id);
     if (h) h.rank = Math.max(h.rank, job.rank);
     const rn = rankName(def, job.rank);
-    emit(tx, 'rankUp', { charId: c.id, jobId: job.id, rank: job.rank, rankName: rn, tone: def.tone ?? 'career', emotion: 'joy' });
+    emit(tx, 'rankUp', { charId: c.id, jobId: job.id, rank: job.rank, rankName: rn, holders, tone: def.tone ?? 'career', emotion: 'joy' });
     addLog(tx, `🎉 ${c.name} 승진! ${def.name} 「${rn}」 (★${job.rank})`, { tone: 'good', charId: c.id, emotion: 'joy' });
+    if (holders.length && souvenirValue(tx.room, data, { about: c.id }) > signed) {
+      const names = holders.map((id) => tx.room.characters.find((x) => x.id === id).name).join('·');
+      addLog(tx, `✍️ ${josa(names, '이/가')} 가진 ${c.name}의 사인도 값이 올랐어요!`, { tone: 'good', charId: c.id, emotion: 'joy' });
+    }
     const gain = data.balance.jobs.rankUpStatGain ?? 0;
     if (gain && def.rankUp?.stat) addStats(tx, c, { [def.rankUp.stat]: gain }, 'rankUp');
     if (exam && meritNeeded(def, job.rank + 1) && meritCfg(data).exam !== false && job.rank < maxRank(def)) grantMerit(tx, c, '승진 시험 합격으로');

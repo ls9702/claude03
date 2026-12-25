@@ -28487,6 +28487,30 @@
       "meta": {
         "monster": "siren"
       }
+    },
+    {
+      "id": "card-remodel-ticket",
+      "kind": "card",
+      "label": "카드 · 리모델링 이용권",
+      "aspect": "1:1",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. Use the reference image only as a style guide (soft Chiikawa line art and pastel colours); do not draw that character unless described. A single cute game card illustration: a pastel paper ticket with a little house emblem, a small hammer and a paint roller crossed in front of it, with sparkles (in-game emoji: 🔨). Centered, fills about 80% of the square, soft thin warm-grey outline, flat pastel colours, almost no shading. {{whiteBg}} No text, no letters, no numbers. Square 1:1.",
+      "refs": [
+        "ch-chiikawa-base"
+      ],
+      "output": "cards/remodel-ticket.png",
+      "postprocess": [
+        "whiteToAlpha",
+        "trim",
+        "resize:256x256"
+      ],
+      "status": "todo",
+      "meta": {
+        "card": "remodel_ticket"
+      }
     }
   ]
 }

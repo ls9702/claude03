@@ -1,5 +1,5 @@
 {
-  "_comment": "엔딩 칭호(Stage 9): 돈 없는 별명. 게임이 끝날 때 캐릭터마다 조건(when)을 만족하는 칭호를 priority 높은 순으로 최대 perCharacter개. 하나도 없으면 fallback 칭호. 조건 = {fact, min?, max?, eq?} | {all: [...]} | {any: [...]} | {not: 조건}; fact 목록은 server/game/awards.js titleFacts (finalRank, rankPct, characters, place, lastPlace, worstRankPct, minNet, maxDebt, bankruptcies, married, children, geniusChildren, proposeFails, partners, houseValue, houseSwaps, treasures, treasureValue, fakes, luckWinnings, gambles, job, jobRank, jobChanges, hiddenJob, rankUps, overtime, sabotage, sabotaged, int, str, charm, luck, statMin, statSum, education, hometown, temple, jeju, wishes, adultLife, total, retired (조기 은퇴), bust (올인 파산)).",
+  "_comment": "엔딩 칭호(Stage 9): 돈 없는 별명. 게임이 끝날 때 캐릭터마다 조건(when)을 만족하는 칭호를 priority 높은 순으로 최대 perCharacter개. 하나도 없으면 fallback 칭호. 조건 = {fact, min?, max?, eq?} | {all: [...]} | {any: [...]} | {not: 조건}; fact 목록은 server/game/awards.js titleFacts (finalRank, rankPct, characters, place, lastPlace, worstRankPct, minNet, maxDebt, bankruptcies, married, children, geniusChildren, proposeFails, partners, houseValue, houseSwaps, treasures, treasureValue, fakes, luckWinnings, gambles, job, jobRank, jobChanges, hiddenJob, rankUps, overtime, sabotage, sabotaged, int, str, charm, luck, statMin, statSum, education, hometown, temple, jeju, wishes, adultLife, total, retired (조기 은퇴), bust (올인 파산), duelWins (한판 승부 승리), thrills (아슬아슬 칸 횟수), remodels (리모델링 횟수)).",
   "perCharacter": 2,
   "titles": [
     {
@@ -237,6 +237,9 @@
     {"id": "jjokbak_master", "name": "쪽박 장인", "icon": "🥔", "desc": "한 방을 노리다 번번이 쪽박을 찼다", "priority": 54, "when": {"fact": "gambleLosses", "min": 2}},
     {"id": "contest_star", "name": "노인정 스타", "icon": "🏆", "desc": "노년 대회에서 두 번 이상 우승했다", "priority": 44, "when": {"fact": "contestWins", "min": 2}},
     {"id": "antique_dealer", "name": "골동품 큰손", "icon": "🔨", "desc": "경매로 노후 자금을 두둑이 마련했다", "priority": 43, "when": {"fact": "auctionTotal", "min": 500}},
+    {"id": "duel_master", "name": "한판왕", "icon": "⚔️", "desc": "한판 승부에서 세 번 이상 이겼다", "priority": 57, "when": {"fact": "duelWins", "min": 3}},
+    {"id": "thrill_seeker", "name": "아슬아슬 인생", "icon": "😰", "desc": "아슬아슬 칸을 여섯 번 이상 밟은 강심장", "priority": 47, "when": {"fact": "thrills", "min": 6}},
+    {"id": "interior_master", "name": "리모델링 장인", "icon": "🔨", "desc": "집을 두 번 이상 뜯어고쳤다", "priority": 49, "when": {"fact": "remodels", "min": 2}},
     {"id": "ordinary", "name": "평범한 인생", "icon": "🙂", "desc": "별일 없이 무난하게 살았다", "priority": 0, "fallback": true}
   ]
 }

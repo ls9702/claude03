@@ -1,9 +1,14 @@
 // Space (tile) resolution + the routeChoice / groupGift prompts. Called by the engine inside a tx.
 // Stage 6 tiles: habit (kids eras → habit prompt), salary (job pay), job (job-tile decision); Stage 8: heart
-// (family.js), house (houses.js); event tiles draw
-// from events.json (conditions on job / education / route; money and stat effects).
-import { ROUTE_KEYS } from './board.js';
+// (family.js), house (houses.js).
+// 원작식 tile families: ⭐ star (grade 1 노랑 / 2 주황 / 3 빨강) and 💀 unlucky tiles carry an amount or draw an event of
+// their class from events.json (`cls`; conditions on job / education / route; money and stat effects), 😰 thrill tiles
+// draw a two-ending event decided by a stat (`thrillResult`, never a prompt). The `money` / `loss` / `event` tiles of
+// boards built before the families play as they always did.
+import { ROUTE_KEYS, gradeInfo, unit } from './board.js';
 import { addLog, addStats, changeMoney, charById, emit, hasBuff, josa, round5, statText, won } from './effects.js';
+import { EVENT_KINDS } from './hooks.js';
+import { fillLine } from './presentation.js';
 import { resolveHabitTile } from './growth.js';
 import { PART_TIME_ID, payday, resolveJobTile } from './jobs.js';
 import { effectsFor } from './news.js';
@@ -125,57 +130,146 @@ export function eventConditionsMet(ev, c) {
   return true;
 }
 
-/** Events that may happen to a character in an era (era filter + conditions). */
-export function eventPool(data, eraId, c) {
+/** Event classes = the tile that draws them (events.json `cls`). */
+export const EVENT_CLASSES = ['star1', 'star2', 'star3', 'thrill', 'unlucky'];
+
+/** Events that may happen to a character in an era (era filter + conditions), of one class (`cls`) or of any. */
+export function eventPool(data, eraId, c, cls = null) {
   const list = data.events?.events ?? [];
-  return list.filter((e) => (!e.eras || e.eras.includes(eraId)) && eventConditionsMet(e, c));
+  return list.filter((e) => (!cls || e.cls === cls) && (!e.eras || e.eras.includes(eraId)) && eventConditionsMet(e, c));
 }
 
-/** A good (never harmful) event — the final race's event tiles draw only these. */
-const goodEvent = (e) => e.kind !== 'groupGift' && e.tone !== 'bad' && !(e.money && e.money.min < 0) && !Object.values(e.stats ?? {}).some((v) => v < 0);
+/** A good (never harmful) event — the event tiles of an older final race draw only these. */
+const goodEvent = (e) => !e.kind && e.cls !== 'thrill' && e.tone !== 'bad' && !(e.money && e.money.min < 0) && !Object.values(e.stats ?? {}).some((v) => v < 0);
+/** Can it happen now: a weight, and its kind's rule (hooks.js EVENT_KINDS: 친구 사건, 생일 파티). */
+const playable = (tx, c) => (e) => (e.weight ?? 1) > 0 && (!e.kind || !!EVENT_KINDS[e.kind]?.can(tx, c, e));
 
-function runEvent(tx, c, era) {
-  let pool = eventPool(tx.data, era.id, c);
-  if (era.final) pool = pool.filter(goodEvent).length ? pool.filter(goodEvent) : pool; // the goal race: good things only
+/**
+ * The money of an event for a character: a roll in `money` × U (`unit: true`, the era's money unit) or the era's
+ * eventScale (`scale: true`), then the news and the income / pace multipliers and 💰 행운 주머니 on gains. Signed, 만원.
+ */
+function eventMoney(tx, c, era, ev, money = ev.money) {
+  if (!money) return 0;
+  const { min, max } = money;
+  const roll = ev.unit ? (min + tx.rng.next() * (max - min)) * unit(tx.data, era.id) : tx.rng.int(min, max) * (ev.scale ? tx.data.balance.eventScale[era.id] ?? 1 : 1);
+  const eff = effectsFor(tx, c);
+  let v = roll * eff.eventMoneyMult * (eff.eventMult?.[ev.id] ?? 1);
+  // the news of 별 칸 수입 / 운없음 칸 지출 count for the events of those tiles too, not only for their money tiles
+  if (v > 0) v *= (eff.incomeMult ?? 1) * (eff.paceGain ?? 1) * (hasBuff(c, 'moneyX15') ? 1.5 : 1) * (ev.cls?.startsWith('star') ? eff.newsGain ?? 1 : 1);
+  else v *= (eff.paceLoss ?? 1) * (ev.cls === 'unlucky' ? eff.newsLoss ?? 1 : 1);
+  return Math.abs(v) < 5 ? Math.round(v) || Math.sign(v) : round5(v);
+}
+
+/**
+ * Draw and play an event: of class `cls` (a star / unlucky / thrill tile), or of every class (`event` tiles of older
+ * boards). The final race draws no 친구 사건 (its event tiles: only good things). An empty pool → a star pays its grade's money,
+ * anything else is a quiet day. @returns true when a prompt opened
+ */
+function runEvent(tx, c, era, cls = null, tile = null) {
+  let pool = eventPool(tx.data, era.id, c, cls).filter(playable(tx, c));
+  if (era.final) {
+    const good = cls ? pool.filter((e) => !e.kind) : pool.filter(goodEvent);
+    pool = good.length || cls ? good : pool;
+  }
+  if (!pool.length) {
+    if (cls?.startsWith('star')) starMoney(tx, c, { ...tile, amount: unit(tx.data, era.id) * (gradeInfo(tx.data.board, 'star', tile?.grade).mult ?? 1) });
+    else addLog(tx, `🍃 ${c.name}, 평범하고 평화로운 하루를 보냈다`, { tone: 'info', charId: c.id });
+    return false;
+  }
   const ev = tx.rng.weighted(pool);
-  if (ev.kind === 'groupGift') {
-    // Nobody left to invite → the party resolves at once, no prompt / wait
-    if (!giftGuests(tx.room, c).length) {
-      addLog(tx, `🎂 ${c.name}의 생일! 초대할 사람이 없어 혼자 조용히 케이크를 먹었다`, { tone: 'info', charId: c.id, emotion: 'sweat', eventId: ev.id });
-      return null;
-    }
-    return openPrompt(tx, 'groupGift', c, { event: ev });
+  if (ev.kind) return EVENT_KINDS[ev.kind].run(tx, c, ev) === true;
+  if (ev.cls === 'thrill') {
+    runThrill(tx, c, era, ev);
+    return false;
   }
-  let delta = 0;
-  if (ev.money) {
-    const scale = ev.scale ? (tx.data.balance.eventScale[era.id] ?? 1) : 1;
-    const eff = effectsFor(tx, c);
-    delta = tx.rng.int(ev.money.min, ev.money.max) * scale * eff.eventMoneyMult * (eff.eventMult?.[ev.id] ?? 1);
-    if (delta > 0) delta *= eff.incomeMult ?? 1; // CPU handicap (gains only)
-    if (delta > 0 && hasBuff(c, 'moneyX15')) delta *= 1.5; // 💰 행운 주머니 (찬스 광장 buff)
-    delta = Math.abs(delta) < 5 ? Math.round(delta) : round5(delta);
-  }
-  const text = ev.text.replaceAll('{name}', c.name);
-  const tone = ev.tone && ev.tone !== 'neutral' ? ev.tone : delta > 0 ? 'good' : delta < 0 ? 'bad' : 'info';
+  const icon = cls ? tile?.icon ?? '❗' : '❗';
+  let delta = eventMoney(tx, c, era, ev);
+  const text = fillLine(ev.text, { name: c.name });
+  const star = ev.cls?.startsWith('star');
+  const tone = ev.tone && ev.tone !== 'neutral' ? ev.tone : delta > 0 ? 'good' : delta < 0 ? 'bad' : star ? 'good' : 'info';
   const emotion = ev.emotion ?? (delta > 0 ? 'joy' : delta < 0 ? 'cry' : null);
   // Stage 7: 건강 부적 cancels a bad event once (nothing happens, not counted as bad luck)
   if ((delta < 0 || tone === 'bad') && tryAmulet(tx, c, 'badEvent')) {
-    addLog(tx, `❗ ${text} … 였지만 부적이 막아 줬다!`, { tone: 'good', charId: c.id, emotion: 'joy', eventId: ev.id });
-    return null;
+    addLog(tx, `${icon} ${text} … 였지만 부적이 막아 줬다!`, { tone: 'good', charId: c.id, emotion: 'joy', eventId: ev.id });
+    return false;
   }
   if (delta > 0) changeMoney(tx, c, delta, 'event', { emotion, tone: tone === 'bad' ? 'good' : tone, eventId: ev.id });
   else if (delta < 0) delta = -applyLoss(tx, c, -delta, 'event', { emotion, tone: 'bad', eventId: ev.id }).amount; // 실손 보험
   const stats = guardStats(tx.data, c, ev.stats); // 안마의자: no str loss in senior events
   const changes = stats ? addStats(tx, c, stats, 'event', { eventId: ev.id }) : [];
   if (delta < 0 || tone === 'bad') c.badEvents = (c.badEvents ?? 0) + 1;
-  const extras = [delta ? `${delta > 0 ? '+' : ''}${won(delta)}` : '', changes.length ? statText(tx.data, changes) : ''].filter(Boolean);
-  addLog(tx, `❗ ${text}${extras.length ? ` (${extras.join(', ')})` : ''}`, { tone, charId: c.id, emotion, eventId: ev.id });
+  addLog(tx, `${icon} ${text}${changeText(tx, delta, changes)}`, { tone, charId: c.id, emotion, eventId: ev.id });
   if (ev.card && cardDef(tx.data, ev.card)) gainCard(tx, c, ev.card, 'event'); // Stage 7: card rewards
   if (ev.heal && c.job?.injured > 0) {
     c.job.injured = 0; // 병원 치료: the injury heals at once (the 🤕 card leaves the hand)
     syncInjuryCard(tx, c);
   }
-  return null;
+  return false;
+}
+
+/** " (+20만원, 매력 +1)" — what an event did, '' when nothing. */
+function changeText(tx, delta, changes) {
+  const extras = [delta ? `${delta > 0 ? '+' : ''}${won(delta)}` : '', changes.length ? statText(tx.data, changes) : ''].filter(Boolean);
+  return extras.length ? ` (${extras.join(', ')})` : '';
+}
+
+/** Success chance of a thrill event: base + perStat × the stat it tests, within 20–85 %. */
+export function thrillChance(ev, c) {
+  const p = (ev.base ?? 0.4) + (ev.perStat ?? 0.04) * (c.stats?.[ev.stat] ?? 0);
+  return Math.round(Math.max(0.2, Math.min(0.85, p)) * 100) / 100;
+}
+
+/**
+ * 😰 아슬아슬: a setup with a good and a bad ending, decided at once by a stat (no prompt). Emits `thrillResult {charId,
+ * eventId, title (setup), text (ending), stat, chance, success, amount (signed, after 보험), stats [{stat, delta}], cardId|null,
+ * saved: 'amulet'|null}` before its money / stat / card follow-ups. 건강 부적 cancels a bad ending, 보험 / 액땜 halve it.
+ */
+function runThrill(tx, c, era, ev) {
+  const chance = thrillChance(ev, c);
+  const success = tx.rng.next() < chance;
+  const end = (success ? ev.good : ev.bad) ?? {};
+  const setup = fillLine(ev.text, { name: c.name });
+  const text = fillLine(end.text ?? '', { name: c.name });
+  const emotion = success ? 'joy' : 'shock';
+  const res = emit(tx, 'thrillResult', {
+    charId: c.id, eventId: ev.id, title: setup, text, stat: ev.stat, chance, success, amount: 0, stats: [], cardId: null, saved: null, tone: success ? 'good' : 'bad', emotion,
+  });
+  if (!success && tryAmulet(tx, c, 'badEvent')) {
+    Object.assign(res, { saved: 'amulet', tone: 'good', emotion: 'sweat' });
+    addLog(tx, `😰 ${setup} … 아이고! ${text} … 할 뻔했지만 부적이 막아 줬다!`, { tone: 'good', charId: c.id, emotion: 'joy', eventId: ev.id });
+    return;
+  }
+  let delta = eventMoney(tx, c, era, ev, end.money);
+  if (delta > 0) changeMoney(tx, c, delta, 'event', { emotion, tone: 'good', eventId: ev.id });
+  else if (delta < 0) delta = -applyLoss(tx, c, -delta, 'event', { emotion: 'cry', tone: 'bad', eventId: ev.id }).amount;
+  const changes = addStats(tx, c, guardStats(tx.data, c, end.stats), 'event', { eventId: ev.id });
+  if (!success) c.badEvents = (c.badEvents ?? 0) + 1;
+  const card = end.card && cardDef(tx.data, end.card) ? end.card : null;
+  Object.assign(res, { amount: delta, stats: changes, cardId: card });
+  addLog(tx, `😰 ${setup} … ${success ? '성공!' : '아이고!'} ${text}${changeText(tx, delta, changes)}`, { tone: success ? 'good' : 'bad', charId: c.id, emotion, eventId: ev.id });
+  if (card) gainCard(tx, c, card, 'event');
+}
+
+/** A tile that pays its amount (⭐ star with money, the 💰 money tile of older boards). */
+function starMoney(tx, c, tile) {
+  const tone = TONE_BY_ROUTE[tile.route] ?? 'good';
+  const amount = round5(tile.amount * effectsFor(tx, c).moneyTileMult * (hasBuff(c, 'moneyX15') ? 1.5 : 1)); // 💰 행운 주머니
+  changeMoney(tx, c, amount, 'tile', { tileId: tile.id, emotion: 'joy', tone });
+  addLog(tx, `${tile.icon ?? '💰'} ${c.name}: ${tile.label}! +${won(amount)}`, { tone, charId: c.id, emotion: 'joy' });
+}
+
+/** A tile that takes its amount (💀 운없음 with an amount, the 💸 지출 tile of older boards). */
+function troubleMoney(tx, c, tile) {
+  // 노년 역전: in the final race 🛡️ guard / 💪 health items (senior.js) cut it before the insurance card
+  const due = seniorLoss(tx, c, round5(tile.amount * effectsFor(tx, c).lossMult));
+  if (!(due > 0)) return;
+  const { amount, debt } = applyLoss(tx, c, due, 'tile', { tileId: tile.id, emotion: 'cry', tone: 'bad' });
+  c.badEvents = (c.badEvents ?? 0) + 1;
+  addLog(tx, `${tile.icon ?? '💸'} ${c.name}: ${tile.label}… -${won(amount)}${debt > 0 ? ` (빚 ${won(debt)} 발생)` : ''}`, {
+    tone: 'bad',
+    charId: c.id,
+    emotion: debt > 0 ? 'shock' : 'cry',
+  });
 }
 
 // ---------- tiles ----------
@@ -192,26 +286,23 @@ export function resolveTile(tx, c, tile, { onGoal } = {}) {
   const era = tx.room.board.eras[c.position.eraIndex];
   const routeTone = TONE_BY_ROUTE[tile.route];
   switch (tile.type) {
-    case 'money': {
-      const tone = routeTone ?? 'good';
-      const amount = round5(tile.amount * effectsFor(tx, c).moneyTileMult * (hasBuff(c, 'moneyX15') ? 1.5 : 1)); // 💰 행운 주머니
-      changeMoney(tx, c, amount, 'tile', { tileId: tile.id, emotion: 'joy', tone });
-      addLog(tx, `💰 ${c.name}: ${tile.label}! +${won(amount)}`, { tone, charId: c.id, emotion: 'joy' });
+    case 'star': // ⭐ 노랑 / 주황 / 빨강: an amount on the tile, else a good event of that size
+      if (tile.amount > 0) starMoney(tx, c, tile);
+      else return runEvent(tx, c, era, `star${tile.grade ?? 1}`, tile) ? 'prompt' : null;
       return null;
-    }
-    case 'loss': {
-      // 노년 역전: the final race's 지출 — 🛡️ guard / 💪 health items (senior.js) cut it before the insurance card
-      const due = seniorLoss(tx, c, round5(tile.amount * effectsFor(tx, c).lossMult));
-      if (!(due > 0)) return null;
-      const { amount, debt: newDebt } = applyLoss(tx, c, due, 'tile', { tileId: tile.id, emotion: 'cry', tone: 'bad' });
-      c.badEvents = (c.badEvents ?? 0) + 1;
-      addLog(tx, `💸 ${c.name}: ${tile.label}… -${won(amount)}${newDebt > 0 ? ` (빚 ${won(newDebt)} 발생)` : ''}`, {
-        tone: 'bad',
-        charId: c.id,
-        emotion: newDebt > 0 ? 'shock' : 'cry',
-      });
+    case 'unlucky': // 💀 운없음
+      if (tile.amount > 0) troubleMoney(tx, c, tile);
+      else runEvent(tx, c, era, 'unlucky', tile);
       return null;
-    }
+    case 'thrill': // 😰 아슬아슬
+      runEvent(tx, c, era, 'thrill', tile);
+      return null;
+    case 'money': // boards built before the tile families
+      starMoney(tx, c, tile);
+      return null;
+    case 'loss':
+      troubleMoney(tx, c, tile);
+      return null;
     case 'event':
       return runEvent(tx, c, era) ? 'prompt' : null;
     case 'habit':
@@ -233,7 +324,7 @@ export function resolveTile(tx, c, tile, { onGoal } = {}) {
       resolveShopTile(tx, c);
       return 'prompt';
     case 'heart': // Stage 8 (CH-1 wording): 새 친구 / 같이 놀기 / 「같이 살자!」 prompt, or family (반려동물 입양 / 가족 나들이)
-      return resolveHeartTile(tx, c) ? 'prompt' : null;
+      return resolveHeartTile(tx, c, { king: tile.grade === 2 }) ? 'prompt' : null; // 왕하트: a bigger version of each
     case 'house': // Stage 8: 부동산 매물 prompt
       return resolveHouseTile(tx, c, tile) ? 'prompt' : null;
     case 'treasure': // Stage 9: a treasure with a hidden appraisal value

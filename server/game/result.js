@@ -7,6 +7,7 @@ import { houseValue } from './houses.js';
 import { revealTreasures, treasureValue } from './treasures.js';
 import { awardBonusByChar, comebackOf, computeAwards, computeTitles } from './awards.js';
 import { topHighlights } from './highlights.js';
+import { RESULT_HOOKS, runHooks } from './hooks.js';
 
 /**
  * @param {object} room
@@ -60,6 +61,7 @@ export const mvpVoters = (room) => (room.players ?? []).filter((p) => p.role !==
  */
 export function applyResult(room, now, { forced = false, data = null } = {}) {
   data = roomData(room, data);
+  runHooks(RESULT_HOOKS, room, data); // content additions: the final 기념품 values …
   const awards = computeAwards(room, data);
   const ranking = computeRanking(room, { data, reveal: true, awards: awardBonusByChar(awards) });
   // Everyone is finished now. Without a goal race (kids mode: the last era's turns ran out) `place` = the final rank;

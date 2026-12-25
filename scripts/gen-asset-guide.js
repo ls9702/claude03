@@ -240,6 +240,7 @@ const NEW_CARD_DESC = {
   injury: 'a white bandage roll and a plaster crossed, with a tiny sweat drop',
   bonus: 'a pink envelope with a heart seal and a few coins peeking out',
   gossip: 'two little whisper speech bubbles with a finger-on-lips sign',
+  remodel_ticket: SLOT_DESC.sharedCard.remodel_ticket,
 };
 for (const c of cardsData) {
   const id = `card-${slug(c.id)}`;
@@ -267,11 +268,6 @@ const TILE_NEW = {
 };
 const tiles = [];
 for (const [t, [name, d]] of Object.entries(TILE_NEW)) tiles.push({ id: `icon-${t}`, label: `칸 아이콘 · ${name}`, kind: 'icon', aspect: '1:1', refs: [], prompt: icon('A single board-game tile icon', d) });
-// houses (Stage 8 매물 cards / cut-ins / result; shared by both worlds) — descriptions from gen-world-manifest.js
-const housesData = readJson(path.join(ROOT, 'server/data/houses.json')).houses;
-const houseItems = housesData
-  .filter((h) => !accepted(`house-${slug(h.id)}`))
-  .map((h) => ({ id: `house-${slug(h.id)}`, label: `집 · ${h.icon} ${h.name}`, kind: 'house', aspect: '1:1', refs: [], prompt: icon('A single game house illustration (the whole building, front three-quarter view)', SLOT_DESC.house[h.id]) }));
 
 // ---------- 7. real-world only (🏙️ 현실 모드) ----------
 const real = [];
@@ -279,6 +275,7 @@ const itemsData = readJson(path.join(ROOT, 'server/data/items.json')).items;
 for (const it of itemsData) real.push({ id: `item-${slug(it.id)}`, label: `🏙️ 아이템 · ${it.icon} ${it.name}`, kind: 'item', aspect: '1:1', refs: [], prompt: icon('A single game item icon', oldDesc(`item-${slug(it.id)}`)) });
 const treasData = readJson(path.join(ROOT, 'server/data/treasures.json')).treasures;
 for (const t of treasData) {
+  if (t.source === 'friend' || t.id === 'souvenir') continue; // drawn with its own icon
   const id = `treasure-${slug(t.id)}`;
   const shared = !CK_TREASURES[t.id];
   real.push({ id, label: `${shared ? '💎 보물 (두 세계 공용)' : '🏙️ 보물'} · ${t.icon} ${t.name}`, kind: 'treasure', aspect: '1:1', refs: [], prompt: icon('A single treasure item icon', oldDesc(id)) + ' Add one tiny sparkle.', sharedTreasure: shared });
@@ -315,7 +312,7 @@ const GROUPS = [
   { key: 'E', title: 'MC 호야·봄이 (치이카와 그림체로)', stars: '★★☆', items: mcItems, note: '첫 두 장이 기준 그림입니다. 호야·봄이 실제 사진(사용자 PC) + `ch-chiikawa-base`를 같이 첨부하세요. 나머지는 그 두 장을 참조로 쓰는 편집이에요.' },
   { key: 'F', title: '소품 (캐릭터가 쓰는 모자·안경·손에 드는 것·등에 메는 것)', stars: '★★☆', items: propItems, note: '흰 배경, 물건만 따로. 앞쪽 30개가 로비에서 고르는 소품이고, 나머지는 시대·직업 소품이에요.' },
   { key: 'G', title: '🐹 치이카와 모드 카드·아이템·보물·직업·키메라', stars: '★★☆', items: [...ck, ...monsters], note: '흰 배경 아이콘. `-chiikawa`로 끝나는 id는 치이카와 모드에서만 쓰는 그림이에요 (같은 카드의 현실 모드 그림은 I 그룹).' },
-  { key: 'H', title: '공용 카드 + 새 칸 아이콘 + 집', stars: '★★☆', items: [...sharedCards.filter((c) => !c.realOnly), ...tiles, ...houseItems], note: '두 세계가 같이 쓰는 카드 그림, 아직 그림이 없는 보드 칸 아이콘, 집 6종(매물 카드·컷인·결과 화면).' },
+  { key: 'H', title: '공용 카드 + 새 칸 아이콘 + 집', stars: '★★☆', items: [...sharedCards.filter((c) => !c.realOnly), ...tiles, ], note: '두 세계가 같이 쓰는 카드 그림, 아직 그림이 없는 보드 칸 아이콘, 집 6종(매물 카드·컷인·결과 화면).' },
   { key: 'I', title: '🏙️ 현실 모드 그림 (카드·아이템·보물·직업)', stars: '★☆☆', items: [...sharedCards.filter((c) => c.realOnly), ...real], note: '현실 모드에서 보이는 그림이에요. 보물 중 「두 세계 공용」과 직업 중 건물주·산신령은 치이카와 모드에서도 써요.' },
   { key: 'J', title: '(선택) 예전 그림체 정리 — 칸 아이콘·테두리 무늬·파티장', stars: '☆☆☆', items: restyle, note: '지금 게임에 들어 있는 반짝이는 게임풍 그림을 치이카와 풍으로 바꾸는 것. 안 해도 게임은 돌아가요.' },
 ];

@@ -7,6 +7,7 @@
       "icon": "🏛️",
       "hidden": false,
       "desc": "철밥통! 월급은 적당하지만 꾸준해요",
+      "souvenir": {"name": "표창장", "icon": "📜"},
       "requires": {"stats": {"int": 3}},
       "ranks": [
         {"name": "9급", "salary": 30},
@@ -26,6 +27,7 @@
       "icon": "🏢",
       "hidden": false,
       "desc": "사원증 목에 걸고 여의도로 출근!",
+      "souvenir": {"name": "회사 주식", "icon": "📈"},
       "requires": {"stats": {"int": 4}, "education": "college"},
       "ranks": [
         {"name": "사원", "salary": 50},
@@ -46,6 +48,7 @@
       "icon": "🖊️",
       "hidden": false,
       "desc": "마감 지옥, 하지만 대박 나면 드라마화!",
+      "souvenir": {"name": "사인 원화", "icon": "🖼️"},
       "requires": {"stats": {"charm": 3}},
       "ranks": [
         {"name": "지망생", "salary": 20},
@@ -65,6 +68,7 @@
       "icon": "🎤",
       "hidden": false,
       "desc": "금배지를 향해! 지력과 매력이 모두 필요해요",
+      "souvenir": {"name": "당선 배지", "icon": "🎗️"},
       "requires": {"stats": {"int": 5, "charm": 5}, "education": "college", "cards": ["charisma"]},
       "ranks": [
         {"name": "보좌관", "salary": 55},
@@ -84,6 +88,7 @@
       "icon": "⚾",
       "hidden": false,
       "desc": "홈런 한 방이면 연봉 대박! 부상 조심",
+      "souvenir": {"name": "사인볼", "icon": "⚾"},
       "requires": {"stats": {"str": 5}, "cards": ["iron_body"]},
       "ranks": [
         {"name": "2군", "salary": 25},
@@ -103,6 +108,7 @@
       "icon": "⚽",
       "hidden": false,
       "desc": "K리그에서 해외 진출까지! 부상 조심",
+      "souvenir": {"name": "사인 유니폼", "icon": "👕"},
       "requires": {"stats": {"str": 5}, "cards": ["iron_body"]},
       "ranks": [
         {"name": "유스", "salary": 25},
@@ -122,6 +128,7 @@
       "icon": "🎮",
       "hidden": false,
       "desc": "손이 빠르고 운이 좋아야 해요. 손목 부상 주의",
+      "souvenir": {"name": "사인 마우스", "icon": "🖱️"},
       "requires": {"stats": {"luck": 4}},
       "ranks": [
         {"name": "연습생", "salary": 20},
@@ -141,6 +148,7 @@
       "icon": "🥊",
       "hidden": false,
       "desc": "링 위의 승부사! 부상 위험이 가장 커요",
+      "souvenir": {"name": "사인 글러브", "icon": "🥊"},
       "requires": {"stats": {"str": 6}, "cards": ["iron_body"]},
       "ranks": [
         {"name": "신인", "salary": 30},
@@ -160,6 +168,7 @@
       "icon": "🎬",
       "hidden": false,
       "desc": "단역부터 천만 배우까지! 매력이 무기",
+      "souvenir": {"name": "사인 대본", "icon": "🎬"},
       "requires": {"stats": {"charm": 5}},
       "ranks": [
         {"name": "단역", "salary": 20},
@@ -179,6 +188,7 @@
       "icon": "🎤",
       "hidden": false,
       "desc": "연습생 생활을 버티면 월드 스타!",
+      "souvenir": {"name": "사인 앨범", "icon": "💿"},
       "requires": {"stats": {"charm": 5, "str": 3}, "cards": ["charisma"]},
       "ranks": [
         {"name": "연습생", "salary": 20},
@@ -198,6 +208,7 @@
       "icon": "📹",
       "hidden": false,
       "desc": "구독과 좋아요! 운이 따르면 떡상",
+      "souvenir": {"name": "구독자 기념패", "icon": "▶️"},
       "requires": {"stats": {"luck": 3}},
       "ranks": [
         {"name": "구독자 100명", "salary": 15},
@@ -217,6 +228,7 @@
       "icon": "👨‍🍳",
       "hidden": false,
       "desc": "불 앞에서 버티는 체력이 필요해요",
+      "souvenir": {"name": "사인 접시", "icon": "🍽️"},
       "requires": {"stats": {"str": 3}, "cards": ["tongue"]},
       "ranks": [
         {"name": "막내", "salary": 25},
@@ -236,6 +248,7 @@
       "icon": "🩺",
       "hidden": false,
       "desc": "공부는 길지만 월급은 최고 수준",
+      "souvenir": {"name": "친필 처방전", "icon": "📝"},
       "requires": {"stats": {"int": 6}, "education": "college", "cards": ["research"]},
       "ranks": [
         {"name": "인턴", "salary": 50},
@@ -255,6 +268,7 @@
       "icon": "🔬",
       "hidden": false,
       "desc": "실험실의 밤은 길다. 대박 특허를 노려요",
+      "souvenir": {"name": "연구 노트", "icon": "📓"},
       "requires": {"stats": {"int": 5}, "education": "college", "cards": ["research"]},
       "ranks": [
         {"name": "연구원", "salary": 50},
@@ -274,6 +288,7 @@
       "icon": "👮",
       "hidden": false,
       "desc": "시민의 안전을 지켜요. 체력이 기본!",
+      "souvenir": {"name": "사인 모자", "icon": "🎖️"},
       "requires": {"stats": {"str": 4}},
       "ranks": [
         {"name": "순경", "salary": 30},
@@ -293,6 +308,7 @@
       "icon": "🤡",
       "hidden": false,
       "desc": "유행어 하나면 인생 역전!",
+      "souvenir": {"name": "유행어 사인", "icon": "🎤"},
       "requires": {"stats": {"charm": 4}},
       "ranks": [
         {"name": "신인", "salary": 20},
@@ -312,6 +328,7 @@
       "icon": "📚",
       "hidden": false,
       "desc": "방학이 있는 직업! 대학 졸업이 필요해요",
+      "souvenir": {"name": "손편지", "icon": "✏️"},
       "requires": {"stats": {"int": 4}, "education": "college"},
       "ranks": [
         {"name": "기간제", "salary": 40},
@@ -331,6 +348,7 @@
       "icon": "🏙️",
       "hidden": true,
       "desc": "조물주 위에 건물주! 월세가 따박따박",
+      "souvenir": {"name": "황금 열쇠고리", "icon": "🔑"},
       "requires": {},
       "ranks": [{"name": "꼬마 빌딩주", "salary": 125}, {"name": "빌딩 부자", "salary": 175}, {"name": "강남 건물주", "salary": 240}],
       "rankUp": {"stat": "luck", "base": 0.35, "perStat": 0.04, "expNeeded": 1},
@@ -349,6 +367,7 @@
       "icon": "🎙️",
       "hidden": true,
       "desc": "늦게 핀 꽃이 더 아름답다! 전국 노래자랑 우승",
+      "souvenir": {"name": "반짝이 마이크", "icon": "🎙️"},
       "requires": {},
       "ranks": [
         {"name": "지역 가수", "salary": 100},
@@ -368,6 +387,7 @@
       "icon": "🚀",
       "hidden": true,
       "desc": "지력과 체력의 끝판왕만 갈 수 있는 우주!",
+      "souvenir": {"name": "달 사진", "icon": "🚀"},
       "requires": {},
       "ranks": [{"name": "후보생", "salary": 115}, {"name": "우주비행사", "salary": 175}, {"name": "달 탐사대장", "salary": 250}],
       "rankUp": {"stat": "int", "base": 0.35, "perStat": 0.04, "expNeeded": 1},
@@ -383,6 +403,7 @@
       "icon": "🏔️",
       "hidden": true,
       "desc": "금도끼 은도끼… 온갖 풍파를 견딘 자의 경지",
+      "souvenir": {"name": "산신령 부채", "icon": "🌿"},
       "requires": {},
       "ranks": [{"name": "동네 도사", "salary": 100}, {"name": "산신령", "salary": 165}, {"name": "백두산 산신령", "salary": 225}],
       "rankUp": {"stat": "luck", "base": 0.35, "perStat": 0.04, "expNeeded": 1},
@@ -398,6 +419,7 @@
       "icon": "👑",
       "hidden": true,
       "desc": "대기업 임원 끝에 그룹 회장님으로!",
+      "souvenir": {"name": "황금 만년필", "icon": "✒️"},
       "requires": {},
       "ranks": [{"name": "계열사 사장", "salary": 150}, {"name": "부회장", "salary": 215}, {"name": "그룹 회장", "salary": 300}],
       "rankUp": {"stat": "int", "base": 0.35, "perStat": 0.04, "expNeeded": 1},
@@ -413,6 +435,7 @@
       "icon": "📺",
       "hidden": true,
       "desc": "호야·봄이도 인정한 대한민국 대표 MC!",
+      "souvenir": {"name": "대상 트로피 모형", "icon": "🏆"},
       "requires": {},
       "ranks": [{"name": "고정 MC", "salary": 115}, {"name": "간판 MC", "salary": 175}, {"name": "국민 MC", "salary": 250}],
       "rankUp": {"stat": "charm", "base": 0.35, "perStat": 0.04, "expNeeded": 1},

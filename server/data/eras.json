@@ -14,5 +14,12 @@
     "kids": { "name": "어린 시절", "eras": ["baby", "elem", "middle", "high"] },
     "adult": { "name": "어른 인생", "eras": ["young", "middle_age", "senior"], "finalEra": "senior" }
   },
+  "paces": {
+    "_comment": "방 설정 pace의 프리셋: 그 속도로 방을 만들 때의 기본 시대 턴 수·노년 길이(직접 고른 값이 이긴다). 돈·성장 배율은 balance.json pace.",
+    "quick": {
+      "name": "빠른 인생", "icon": "⚡", "desc": "약 30분, 돈과 성장은 더 크게",
+      "eraTurns": { "baby": 1, "elem": 2, "middle": 2, "high": 2, "young": 8, "middle_age": 8 }, "finalLength": 25
+    }
+  },
   "limits": { "minTurns": 1, "maxTurns": 40, "finalLength": { "min": 20, "max": 80, "default": 40 } }
 }

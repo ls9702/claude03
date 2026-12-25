@@ -19,7 +19,7 @@ import {
 } from '../game/lobby.js';
 import { viewFor } from '../game/view.js';
 import { cpuMeta } from '../game/cpuHandicap.js';
-import { finalLengthLimits, loopMeta, minTurnsTable } from '../game/config.js';
+import { finalLengthLimits, loopMeta, minTurnsTable, pacesMeta } from '../game/config.js';
 import { validFile, validKey } from '../assets/charArt.js';
 import { clientIp, createRateLimiter, sendFail, sessionMiddleware } from './common.js';
 
@@ -27,7 +27,7 @@ export const REACTIONS = ['ㅋㅋㅋ', '헐', '오~', '화이팅', '🐔', '👏
 const RATE_WINDOW_MS = 2000;
 // `timeout` is allowed for players too, but the engine only accepts it once the deadline passed.
 // Stage 9: `vote {targetId}` = the MVP vote of a finished game (players only).
-const PLAYER_ACTIONS = ['spin', 'choose', 'bet', 'timeout', 'useCard', 'offerTrade', 'respondTrade', 'cancelTrade', 'gift', 'vote'];
+const PLAYER_ACTIONS = ['spin', 'choose', 'bet', 'timeout', 'useCard', 'offerTrade', 'respondTrade', 'cancelTrade', 'gift', 'cheer', 'vote'];
 const str = (v) => (typeof v === 'string' ? v : undefined);
 /** A trade side `{money?|cardUid?}` from the request body (the engine validates it). */
 const side = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? { money: v.money, cardUid: str(v.cardUid) } : v);
@@ -56,7 +56,7 @@ export function createApiRouter({ store, runner, charArt = null, sessionRate = S
 
   router.get('/meta', async (req, res) => {
     const board = getBoardData();
-    const { bets, spin, bonusSpinUnit, goalPrizes, retirePrizeMult, stats, military, career, lotto, lottoMode, kuji, weed, shop, trades, submaps, result, roulette, salary, passTile, chanceBuffs, clubs, cardSources, jobs, cpu, senior } = getBalance();
+    const { bets, spin, bonusSpinUnit, goalPrizes, retirePrizeMult, stats, military, career, lotto, lottoMode, kuji, weed, shop, trades, submaps, result, roulette, salary, passTile, chanceBuffs, clubs, cardSources, jobs, cpu, senior, pace, duel, paydayOver } = getBalance();
     const charArtOn = charArt ? await charArt.enabled() : false;
     res.json({
       eras: getEras(),
@@ -71,12 +71,13 @@ export function createApiRouter({ store, runner, charArt = null, sessionRate = S
       // loop maps: `board.loop` {lapPerTurn, lapMin, lapMax, payday, pass}; `minTurns[mode][era]` (final era → null)
       board: { tileTypes: board.tileTypes, routes: board.routes, loop: loopMeta() },
       minTurns: minTurnsTable(),
+      paces: pacesMeta(), // 게임 속도 presets {quick: {name, icon, desc, eraTurns, finalLength}}
       finalLength: finalLengthLimits(),
       // roulette: 실력 모드 jitter; loop maps: salary (용돈), passTile (찬스 광장), chanceBuffs, clubs; final race goalPrizes
       // blue / red cards: cardSources (graduation stat → requirement card), merit (🏅 공적 카드 chances of balance.jobs)
       // 세계 설정: lottoMode (numbers = 전국 로또 | kuji = 쿠지 뽑기, the Chiikawa overlay), kuji (prizes), weed (풀뽑기 검정)
       // 노년 역전: senior (한방역전섬 tiers, 노년 대회 themes / tiers, 경매 hammer — the Chiikawa overlay renames the themes)
-      balance: { bets, spin, bonusSpinUnit, goalPrizes, retirePrizeMult, stats, military, career, lotto, lottoMode: lottoMode ?? 'numbers', kuji: kuji ?? null, weed: weed ?? null, shop, trades, submaps, result, roulette, salary, passTile, chanceBuffs, clubs, cardSources, merit: jobs?.merit ?? null, senior: senior ?? null },
+      balance: { bets, spin, bonusSpinUnit, goalPrizes, retirePrizeMult, stats, military, career, lotto, lottoMode: lottoMode ?? 'numbers', kuji: kuji ?? null, weed: weed ?? null, shop, trades, submaps, result, roulette, salary, passTile, chanceBuffs, clubs, cardSources, merit: jobs?.merit ?? null, senior: senior ?? null, pace: pace ?? null, duel: duel ?? null, paydayOver: paydayOver ?? null },
       presentation: getTones(), // Stage 5: tone → frame/colors/sfx, scenes (cut-ins + audio)
       features: { charArt: charArtOn }, // Stage 5.5-D: a Gemini key is configured → "✨ AI 일러스트 만들기"
       // CPU players: personalities (lobby / admin pickers) + the handicap against people (lobby hint)

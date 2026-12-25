@@ -27,10 +27,10 @@ import { addLog, changeMoney, charById, emit, josa, particle, round5, statName, 
 import { openPrompt, registerPrompts } from './prompts.js';
 import { itemDef, syncInjuryCard } from './cards.js';
 import { FINISH_HOOKS, finishCharacter, nextPlace } from './finish.js';
-import { treasureDef } from './treasures.js';
+import { SOUVENIR_ID, treasureDef, treasureEstimate, treasureInfo, treasureWorth } from './treasures.js';
 import { effectsFor } from './news.js';
 import { computeRanking } from './result.js';
-import { nextPosition } from './board.js';
+import { isTrouble, nextPosition } from './board.js';
 
 export const SENIOR_TILE_TYPES = ['island', 'contest', 'auction'];
 export const SENIOR_USES = ['dodge', 'royalty', 'health', 'premium', 'lucky', 'pension', 'guard', 'busking'];
@@ -131,9 +131,9 @@ export function tickRaceClock(tx) {
 
 // ---------- item senior uses (passive, visible) ----------
 
-/** 🚗 dodge: the final race, a stop on a 지출 tile with a dodge item → drive one tile on. @returns true → walk 1 more */
+/** 🚗 dodge: the final race, a stop on a 운없음 (older boards: 지출) tile with a dodge item → drive one tile on. @returns true → walk 1 more */
 export function seniorDodge(tx, c, tile) {
-  if (tile?.type !== 'loss' || !inFinalRace(tx.room, c)) return false;
+  if (!isTrouble(tile) || !inFinalRace(tx.room, c)) return false;
   const item = itemWithUse(tx.data, c, 'dodge');
   if (!item) return false;
   if (!nextPosition(tx.room.board, c.position, c.route)) return false;
@@ -472,7 +472,7 @@ registerPrompts({
       const ctx = p.context ?? {};
       const opt = p.options.find((o) => o.id === p.answers[c.id]);
       if (!opt?.tier || opt.fee > (c.money ?? 0)) {
-        addLog(tx, `👀 ${josa(c.name, '은/는')} 「${ctx.theme?.name ?? '노년 대회'}」를 구경하며 박수만 쳤다`, { tone: 'info', charId: c.id });
+        addLog(tx, `👀 ${josa(c.name, '은/는')} 「${ctx.theme?.name ?? '노년 대회'}」${particle(ctx.theme?.name ?? '노년 대회', '을/를')} 구경하며 박수만 쳤다`, { tone: 'info', charId: c.id });
         return { result: 'watch', themeId: ctx.themeId };
       }
       const r = tx.rng.next();
@@ -505,8 +505,9 @@ registerPrompts({
         options.push({ id: `sell:item:${id}`, kind: 'item', itemId: id, label: `${d.icon} ${d.name}`, icon: d.icon, base, ...(premium ? { premium: d.senior.auctionMult ?? 1.5 } : {}), low: round5(base * low), high: round5(base * top), ev: round5(base * ev), desc: `정산 가치 ${won(base)}${premium ? ' (명품 프리미엄)' : ''} → 낙찰 ${won(round5(base * low))}~${won(round5(base * top))}` });
       }
       for (const t of c.treasures ?? []) {
-        const d = treasureDef(tx.data, t.id);
-        options.push({ id: `sell:treasure:${t.uid}`, kind: 'treasure', uid: t.uid, treasureId: t.id, label: `${d?.icon ?? '🏺'} ${d?.name ?? '보물'}`, icon: d?.icon ?? '🏺', desc: '감정가는 경매장에서 공개! 가짜면 헐값…' });
+        const { name, icon, min, max, fakeChance, about } = treasureInfo(tx.data, t);
+        const desc = t.id === SOUVENIR_ID ? '지금 친구의 직급대로 값이 매겨져요 (유명할수록 비싸요)' : '감정가는 경매장에서 공개! 가짜면 헐값…';
+        options.push({ id: `sell:treasure:${t.uid}`, kind: 'treasure', uid: t.uid, treasureId: t.id, name, label: `${icon} ${name}`, icon, min, max, fakeChance, ...(about ? { about } : {}), desc });
       }
       const junk = round5((cfg.junk ?? 20) * (seniorCfg(tx.data).contest?.scale ?? 1));
       options.push({ id: 'sell:junk', kind: 'junk', label: '🧺 잡동사니 내놓기', icon: '🧺', base: junk, low: round5(junk * low), high: round5(junk * top), ev: round5(junk * ev), desc: `집 안 잡동사니 → 낙찰 ${won(round5(junk * low))}~${won(round5(junk * top))}` });
@@ -544,18 +545,20 @@ registerPrompts({
         const t = c.treasures?.find((x) => x.uid === opt.uid);
         if (!t) return { result: 'leave' };
         const room = tx.room;
-        base = room.treasureValues?.[t.uid] ?? 0;
+        base = treasureWorth(room, tx.data, c, t); // a souvenir: the friend's job right now
         const fake = !!room.treasureFakes?.[t.uid];
         c.treasures = c.treasures.filter((x) => x.uid !== t.uid);
         if (room.treasureValues) delete room.treasureValues[t.uid];
         if (room.treasureFakes) delete room.treasureFakes[t.uid];
-        extra = { treasureId: t.id, uid: t.uid, fake };
+        if (room.treasureRaw) delete room.treasureRaw[t.uid];
+        extra = { treasureId: t.id, uid: t.uid, fake, ...(t.name ? { name: t.name, icon: t.icon } : {}) };
       } else base = opt.base ?? 0;
       const amount = round5(base * mult);
       const tone = mult >= 2 ? 'treasure' : mult >= 1 ? 'good' : 'neutral';
       emit(tx, 'auctionResult', { charId: c.id, kind: opt.kind, ...extra, base, roll, mult, amount, tone, emotion: extra.fake ? 'shock' : mult >= 2 ? 'joy' : mult < 1 ? 'sweat' : 'joy' });
       if (amount > 0) changeMoney(tx, c, amount, 'auction', { tone: 'good', emotion: 'joy' });
-      addLog(tx, `🔨 ${c.name}: ${label} ${extra.fake ? '— 가짜였다! ' : ''}낙찰! ×${mult} → +${won(amount)}`, { tone: mult >= 1 ? 'good' : 'info', charId: c.id, emotion: mult >= 2 ? 'joy' : 'neutral' });
+      const sold = amount > 0 ? `낙찰! ×${mult} → +${won(amount)}` : '아무도 사 주지 않았다…';
+      addLog(tx, `🔨 ${c.name}: ${label} ${extra.fake ? '— 가짜였다! ' : ''}${sold}`, { tone: mult >= 1 ? 'good' : 'info', charId: c.id, emotion: mult >= 2 ? 'joy' : 'neutral' });
       return null;
     },
   },
@@ -579,7 +582,7 @@ export function seniorUseWorth(data, room, c, itemId) {
   if (!s?.use) return 0;
   const ahead = inFinalRace(room, c) ? tilesAhead(room, c) : null;
   const count = (type) => (ahead ? ahead.filter((t) => t.type === type).length : null);
-  const loss = ahead ? ahead.filter((t) => t.type === 'loss').reduce((sum, t) => sum + (t.amount ?? 50), 0) / 5.5 : 45;
+  const loss = ahead ? ahead.filter(isTrouble).reduce((sum, t) => sum + (t.amount ?? 50), 0) / 5.5 : 45;
   const contest = (count('contest') ?? 5) / 5.5 * 25 * 0.6; // ~ landings × the item's win-chance bonus × a prize
   switch (s.use) {
     case 'dodge':
@@ -606,8 +609,12 @@ export function seniorUseWorth(data, room, c, itemId) {
 /** Expected auction proceeds of an item (its base × the hammer's mean multiplier). */
 export const itemAuctionEv = (data, id) => round5(itemAuctionBase(data, id) * hammerEv(data));
 
-/** An unknown treasure's expected appraisal (mean of its range × (1 − fakeChance)). */
-export function treasureGuess(data, treasureId) {
+/**
+ * An unknown treasure's expected appraisal (mean of its range × (1 − fakeChance)); with the held treasure `t` (+ `room`)
+ * a signed souvenir is worth what the friend's job says.
+ */
+export function treasureGuess(data, treasureId, { room = null, t = null } = {}) {
+  if (room && t) return treasureEstimate(room, data, t);
   const d = treasureDef(data, treasureId);
   if (!d) return 0;
   return ((d.min + d.max) / 2) * (1 - (d.fakeChance ?? 0));

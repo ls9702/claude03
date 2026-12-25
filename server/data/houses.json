@@ -1,16 +1,73 @@
 {
-  "_comment": "Stage 8 부동산 (시뮬레이션 후 조정: value = price × 1.05, 제주 별장 2000, 시세 상한 1.3). 매물 6종(id 고정). price/value = 만원(구매가·자산가치, 뉴스 housePriceMult와 노년 시세가 반영됨). capacity 1 = 매물당 1명, null = 여러 명(아파트). 1인 1채: 다른 매물을 사면 기존 집을 value × tradeIn에 보상판매. lucky = 럭키 판정(금전 루트 부동산 칸 luckyChance.money, 그 외 other, + 운 × perLuck)으로만 등장. subscription = 아파트 청약 당첨 확률·할인율. market = 첫 캐릭터가 노년에 들어설 때 전체 집값 배수 범위(노년 뉴스 housePriceMult 곱, 범위로 제한).",
+  "_comment": "Stage 8 부동산 (시뮬레이션 후 조정: value = price × 1.05, 제주 별장 2000, 시세 상한 1.3). 매물 6종(id 고정). price/value = 만원(구매가·자산가치, 뉴스 housePriceMult와 노년 시세가 반영됨). capacity 1 = 매물당 1명, null = 여러 명(아파트). 1인 1채: 다른 매물을 사면 기존 집을 value × tradeIn에 보상판매. lucky = 럭키 판정(금전 루트 부동산 칸 luckyChance.money, 그 외 other, + 운 × perLuck)으로만 등장. subscription = 아파트 청약 당첨 확률·할인율. market = 첫 캐릭터가 노년에 들어설 때 전체 집값 배수 범위(노년 뉴스 housePriceMult 곱, 범위로 제한). petSlots = 그 집에 살 수 있는 반려동물 자리(집이 없으면 petSlotsNone) — 자리가 없으면 입양 대신 이사 지원권(voucher: 다음 집값 discount 할인, 최대 max만원), 자리가 2곳 이상이면 twins 확률로 두 마리. midMarket = 중년이 시작될 때 한 번 집주인들의 집값에 곱하는 배수(draw 범위 × 중년 뉴스 housePriceMult, min~max로 제한; 매물 가격과 노년 시세는 그대로). passEras = 찬스 광장 「집 보러 가기」가 열리는 시대. 매물 뽑기는 살 수 있는 집이 하나라도 있으면 꼭 하나는 살 수 있는 집이 나온다.",
+  "texts": {
+    "title": "🏠 부동산 매물", "subscription": "청약 당첨", "kids": "모델하우스 구경만 했다", "visit": "집 보러 가기", "market": "부동산 시세",
+    "ask": "{name}이 부동산에 들렀다! 내 집 마련할까요? (1인 1채)", "askSwap": "{name}은 지금 {house}에 살아요. 갈아탈까요? (1인 1채 · 지금 집은 {amount}에 보상판매)",
+    "lucky": "골드 매물", "empty": "나온 매물이 없다…", "rent": "아직은 월세살이로", "tradeIn": "보상판매", "tradeInNow": "보상판매"
+  },
   "houses": [
-    { "id": "oneroom",    "name": "원룸 전세",   "icon": "🏢", "price": 300,  "value": 315,  "capacity": 1,    "eras": ["young", "middle_age", "senior"], "desc": "첫 독립! 작지만 소중한 내 공간" },
-    { "id": "villa",      "name": "빌라",        "icon": "🏘️", "price": 700,  "value": 735,  "capacity": 1,    "eras": ["young", "middle_age", "senior"], "desc": "골목 안 아늑한 투룸 빌라" },
-    { "id": "apartment",  "name": "아파트",      "icon": "🏙️", "price": 1200, "value": 1260, "capacity": null, "eras": ["young", "middle_age", "senior"], "desc": "여러 명이 살 수 있는 국민 평형 · 청약 당첨이면 할인!" },
-    { "id": "hanok",      "name": "한옥",        "icon": "🏯", "price": 1800, "value": 1890, "capacity": 1,    "eras": ["young", "middle_age", "senior"], "desc": "마당 있는 전통 한옥, 운치 만점" },
-    { "id": "penthouse",  "name": "펜트하우스",  "icon": "🌆", "price": 3000, "value": 3150, "capacity": 1,    "eras": ["young", "middle_age", "senior"], "desc": "한강 뷰 꼭대기 층, 성공의 상징" },
-    { "id": "jeju_villa", "name": "제주 별장",   "icon": "🏝️", "price": 1500, "value": 2000, "capacity": 1,    "eras": ["young", "middle_age", "senior"], "lucky": true, "desc": "골드 매물! 바다가 보이는 제주 별장 (자산가치가 구매가보다 높아요)" }
+    { "id": "oneroom",    "name": "원룸 전세",   "icon": "🏢", "price": 300,  "value": 315,  "capacity": 1,    "petSlots": 3, "eras": ["young", "middle_age", "senior"], "desc": "첫 독립! 작지만 소중한 내 공간" },
+    { "id": "villa",      "name": "빌라",        "icon": "🏘️", "price": 700,  "value": 735,  "capacity": 1,    "petSlots": 4, "eras": ["young", "middle_age", "senior"], "desc": "골목 안 아늑한 투룸 빌라" },
+    { "id": "apartment",  "name": "아파트",      "icon": "🏙️", "price": 1200, "value": 1260, "capacity": null, "petSlots": 4, "eras": ["young", "middle_age", "senior"], "desc": "여러 명이 살 수 있는 국민 평형 · 청약 당첨이면 할인!" },
+    { "id": "hanok",      "name": "한옥",        "icon": "🏯", "price": 1800, "value": 1890, "capacity": 1,    "petSlots": 4, "eras": ["young", "middle_age", "senior"], "desc": "마당 있는 전통 한옥, 운치 만점" },
+    { "id": "penthouse",  "name": "펜트하우스",  "icon": "🌆", "price": 3000, "value": 3150, "capacity": 1,    "petSlots": 4, "eras": ["young", "middle_age", "senior"], "desc": "한강 뷰 꼭대기 층, 성공의 상징" },
+    { "id": "jeju_villa", "name": "제주 별장",   "icon": "🏝️", "price": 1500, "value": 2000, "capacity": 1,    "petSlots": 4, "eras": ["young", "middle_age", "senior"], "lucky": true, "desc": "골드 매물! 바다가 보이는 제주 별장 (자산가치가 구매가보다 높아요)" }
   ],
   "listings": 3,
+  "_defaultBuy": "집이 없는 캐릭터의 기본 선택(추천·시간 초과): 가진 돈 × cashShare 이하인 매물 중 가장 비싼 집. 0 = 항상 「다음에 살게요」",
+  "defaultBuy": { "cashShare": 0.4 },
   "tradeIn": 0.7,
   "subscription": { "houseId": "apartment", "chance": 0.35, "discount": 0.3 },
   "luckyChance": { "money": 0.1, "other": 0.03, "perLuck": 0.01 },
-  "market": { "era": "senior", "min": 0.8, "max": 1.3 }
+  "market": { "era": "senior", "min": 0.8, "max": 1.3 },
+  "midMarket": { "era": "middle_age", "draw": [0.9, 1.1], "min": 0.8, "max": 1.2 },
+  "passEras": ["young", "middle_age"],
+  "petSlotsNone": 2,
+  "twins": 0.12,
+  "voucher": { "discount": 0.2, "max": 200 },
+  "payday": {
+    "_comment": "월급날에 멈춘 집주인에게 chance 확률로 생기는 집 사건(선택 없음). events.<집 id> = [{id, w 가중치, text, money 만원(+ 은 은행이 줌, − 는 손실이라 보험·액땜 적용), stats?, others? 다른 모두에게 주는 돈, neighbours? 같은 집에 사는 모두가 money를 받음(혼자 살면 첫 사건으로), treasure? 보물 하나(treasureTier 등급)}]. 좋은 일 : 나쁜 일 = 2 : 1.",
+    "chance": 0.5,
+    "treasureTier": 1,
+    "treasures": ["old_coin", "idol_goods", "stamp", "lp_record", "retro_console", "first_edition", "vintage_camera", "treasure_map"],
+    "events": {
+      "oneroom": [
+        { "id": "dish", "w": 2, "text": "이웃이 반찬을 나눠 줬다", "stats": { "str": 1 } },
+        { "id": "noise", "w": 1, "text": "층간소음에 귀마개를 샀다", "money": -10 }
+      ],
+      "villa": [
+        { "id": "garden", "w": 2, "text": "옥상 텃밭을 수확했다", "money": 20 },
+        { "id": "boiler", "w": 1, "text": "보일러가 고장 나서 수리했다", "money": -25 }
+      ],
+      "apartment": [
+        { "id": "sofa", "w": 1, "text": "소파 밑에서 비상금을 찾았다", "money": 30 },
+        { "id": "market", "w": 1, "text": "이웃과 벼룩시장을 열었다", "money": 20, "neighbours": true },
+        { "id": "fee", "w": 1, "text": "관리비가 나왔다", "money": -30 }
+      ],
+      "hanok": [
+        { "id": "guests", "w": 2, "text": "민박 손님이 다녀갔다", "money": 40 },
+        { "id": "tiles", "w": 1, "text": "기와를 수리했다", "money": -40 }
+      ],
+      "penthouse": [
+        { "id": "party", "w": 2, "text": "옥상 파티를 열었다", "money": 60, "stats": { "charm": 1 }, "others": 10 },
+        { "id": "bill", "w": 1, "text": "관리비 폭탄을 맞았다", "money": -70 }
+      ],
+      "jeju_villa": [
+        { "id": "harvest", "w": 3, "text": "감귤을 수확했다", "money": 50 },
+        { "id": "treasure", "w": 1, "text": "마당에서 보물을 발견했다", "treasure": true },
+        { "id": "storm", "w": 2, "text": "태풍에 지붕이 날아갔다", "money": -80 }
+      ]
+    }
+  },
+  "remodel": {
+    "_comment": "리모델링: 집 한 채에 max번. 기준 금액 = min(집값, baseCap). works[].cost = 공사비 비율, outcomes = 집값에 더해지는 비율 {chance, value}. 이용권 카드(remodel_ticket)는 공사비 × ticketMult.",
+    "max": 2,
+    "baseCap": 1500,
+    "ticketMult": 0.5,
+    "works": [
+      { "id": "paper", "name": "도배와 가구", "icon": "🎨", "cost": 0.04, "outcomes": [{ "chance": 1, "value": 0.08 }] },
+      { "id": "bath", "name": "욕실과 주방", "icon": "🛁", "cost": 0.08, "outcomes": [{ "chance": 0.7, "value": 0.2 }, { "chance": 0.3, "value": 0 }] },
+      { "id": "pool", "name": "옥상 수영장", "icon": "🏊", "cost": 0.12, "outcomes": [{ "chance": 0.45, "value": 0.45 }, { "chance": 0.35, "value": 0 }, { "chance": 0.2, "value": -0.15 }] }
+    ]
+  }
 }

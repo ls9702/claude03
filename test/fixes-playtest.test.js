@@ -240,7 +240,7 @@ test('lines: a room never repeats a line within its recent picks; bland events s
     assert.equal(new Set(picks.slice(i, i + pool.length)).size, pool.length, `window ${i}`);
   }
   assert.ok(history.length <= LINE_HISTORY);
-  const big = Object.entries(data.lines.tags).find(([, v]) => v.length >= 8)[0];
+  const big = Object.entries(data.lines.tags).find(([, v]) => v.filter((t) => !/\{(?!name\})/.test(t)).length >= 8)[0]; // ≥ 8 lines {name} can fill
   const h2 = [];
   const first = Array.from({ length: 8 }, () => pickLine(data.lines, big, 7, { name: '가' }, h2));
   assert.equal(new Set(first).size, 8, 'the same seed still gives fresh lines');
@@ -307,33 +307,32 @@ test('pension: recipients and the gap use total assets (cash − debt + house + 
   assert.ok(!r.events.some((e) => e.type === 'moneyChanged' && e.reason === 'pension' && e.charId === rich));
 });
 
-test('board: per-era route pool overrides (e.g. young career money tiles) only touch that era', () => {
+test('board: per-era route pool overrides (e.g. young career stars) only touch that era', () => {
   // the mechanism, on a synthetic override (board.json may or may not carry one after a retune)
   const bd = structuredClone(data.board);
-  bd.routePools.career.eraOverrides = { young: { money: { weight: 9, scale: 1.8 } } };
+  bd.routePools.career.eraOverrides = { young: { star: { weight: 4, scale: 1.2 }, 'star:3': { weight: 9 } } };
   const young = routePool(bd, 'career', 'young');
   const mid = routePool(bd, 'career', 'middle_age');
-  const ov = bd.routePools.career.eraOverrides.young.money;
   assert.deepEqual(routePool(bd, 'career', 'no_such_era'), bd.routePools.career.pool);
-  const m = young.find((e) => e.type === 'money');
-  assert.deepEqual([m.weight, m.scale], [ov.weight, ov.scale]);
-  const base = bd.routePools.career.pool.find((e) => e.type === 'money');
-  assert.deepEqual(mid.find((e) => e.type === 'money'), base, 'middle_age keeps the base money tiles');
+  const star = (pool, grade) => pool.find((e) => e.type === 'star' && e.grade === grade);
+  assert.deepEqual([star(young, 1).weight, star(young, 1).scale], [4, 1.2], 'a plain type covers every grade');
+  assert.deepEqual([star(young, 3).weight, star(young, 3).scale], [9, 1.2], 'type:grade wins over the plain type');
+  assert.deepEqual(star(mid, 3), star(bd.routePools.career.pool, 3), 'middle_age keeps the base stars');
   // every override in the real data names a real era and a pool entry
   for (const [route, rp] of Object.entries(data.board.routePools)) {
     for (const [era, types] of Object.entries(rp.eraOverrides ?? {})) {
       if (era.startsWith('_')) continue;
       assert.ok(data.board.routeEras.includes(era), `${route}.${era}`);
-      for (const t of Object.keys(types)) assert.ok(rp.pool.some((e) => e.type === t), `${route}.${era}.${t}`);
+      for (const t of Object.keys(types)) assert.ok(rp.pool.some((e) => e.type === t || `${e.type}:${e.grade}` === t), `${route}.${era}.${t}`);
     }
   }
-  // built boards: over many seeds the young career route has more money tiles than middle_age
+  // built boards: over many seeds the young career route has more stars than middle_age
   const d2 = { ...data, board: bd };
   let y = 0;
   let a = 0;
   for (let s = 0; s < 40; s++) {
     const board = buildBoard({ mode: 'lifetime', eraTurns: { young: 15, middle_age: 15 } }, createRng(s), d2);
-    const count = (id) => board.eras.find((e) => e.id === id).routes.career.tiles.filter((t) => t.type === 'money').length;
+    const count = (id) => board.eras.find((e) => e.id === id).routes.career.tiles.filter((t) => t.type === 'star').length;
     y += count('young');
     a += count('middle_age');
   }

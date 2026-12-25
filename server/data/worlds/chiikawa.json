@@ -27,22 +27,22 @@
         "national_mc"
       ],
       "add": [
-        {"id": "weeder", "name": "풀뽑기 일꾼", "icon": "🌿", "hidden": false, "desc": "풀뽑기 자격으로 시작하는 꾸준한 일! 급수가 오를수록 보수 쑥쑥 · 월급날마다 검정에 한 번 더 도전", "requires": {"weed": 1}, "ranks": [{"name": "풀뽑기 견습", "salary": 25}, {"name": "풀뽑기 일꾼", "salary": 40}, {"name": "풀뽑기 반장", "salary": 65}, {"name": "풀뽑기 명인", "salary": 95}], "rankUp": {"stat": "str", "base": 0.4, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "straw_hat", "back": "weed_basket"}, "scene": "weed-field", "tone": "career", "salaryPerWeedLevel": 0.1, "paydayWeedExam": true},
-        {"id": "hunter", "name": "토벌대", "icon": "⚔️", "hidden": false, "desc": "키메라를 물리치는 용감한 직업! 보수는 크지만 다치기 쉬워요 · 월급날마다 순찰 토벌 · 직급만큼 승리 확률 +", "requires": {"stats": {"str": 4}, "cards": ["iron_body"]}, "ranks": [{"name": "토벌 견습", "salary": 35}, {"name": "토벌대원", "salary": 65}, {"name": "토벌 조장", "salary": 105}, {"name": "토벌 대장", "salary": 155}], "rankUp": {"stat": "str", "base": 0.3, "perStat": 0.05, "expNeeded": 1, "merit": 1, "meritFrom": 3}, "injuryRisk": 0.12, "props": {"head": "armor_helmet", "hand": "sasumata"}, "scene": "hunt-forest", "tone": "career", "paydayPatrol": "small_chimera"},
-        {"id": "ramen", "name": "라멘 가게 「郎」", "icon": "🍜", "hidden": false, "desc": "산더미 라멘으로 유명한 가게! 절대미각이 있어야 주방에 설 수 있어요", "requires": {"stats": {"str": 3}, "cards": ["tongue"]}, "ranks": [{"name": "설거지 담당", "salary": 30}, {"name": "면 삶기 담당", "salary": 55}, {"name": "수석 조리", "salary": 90}, {"name": "「郎」 점장", "salary": 135}], "rankUp": {"stat": "str", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.03, "props": {"head": "head_towel", "hand": "ladle"}, "scene": "ramen-shop", "tone": "career"},
-        {"id": "workshop", "name": "갑옷씨 공방", "icon": "🛠️", "hidden": false, "desc": "갑옷씨 곁에서 갑옷과 도구를 만드는 장인의 길", "requires": {"stats": {"int": 4}}, "ranks": [{"name": "견습 공방원", "salary": 40}, {"name": "공방원", "salary": 65}, {"name": "공방 장인", "salary": 95}, {"name": "공방장", "salary": 140}], "rankUp": {"stat": "int", "base": 0.35, "perStat": 0.04, "expNeeded": 1, "merit": 1, "meritFrom": 4}, "injuryRisk": 0.03, "props": {"neck": "apron", "hand": "hammer"}, "scene": "workshop", "tone": "career"},
-        {"id": "bookstore", "name": "고서점 직원", "icon": "📚", "hidden": false, "desc": "낡은 책 냄새가 좋은 고서점! 연구열심 카드가 있어야 감정 일을 배울 수 있어요", "requires": {"stats": {"int": 5}, "cards": ["research"]}, "ranks": [{"name": "책 정리 담당", "salary": 55}, {"name": "고서 감정사", "salary": 85}, {"name": "수석 감정사", "salary": 120}, {"name": "고서점 주인", "salary": 170}], "rankUp": {"stat": "int", "base": 0.3, "perStat": 0.05, "expNeeded": 2}, "injuryRisk": 0, "props": {"face": "round_glasses", "hand": "book"}, "scene": "bookstore", "tone": "career"},
-        {"id": "busker", "name": "길거리 가수", "icon": "🎸", "hidden": false, "desc": "노래로 동네를 웃게 하는 직업! 카리스마◎ 카드가 필요해요", "requires": {"stats": {"charm": 4}, "cards": ["charisma"]}, "ranks": [{"name": "거리 연습생", "salary": 25}, {"name": "길거리 가수", "salary": 55}, {"name": "인기 가수", "salary": 95}, {"name": "전설의 가수", "salary": 160}], "rankUp": {"stat": "charm", "base": 0.25, "perStat": 0.05, "expNeeded": 1, "merit": 1, "meritFrom": 4}, "injuryRisk": 0, "props": {"back": "guitar"}, "scene": "stage", "tone": "career"},
-        {"id": "pancake", "name": "팬케이크 가게", "icon": "🥞", "hidden": false, "desc": "폭신폭신 팬케이크를 굽는 달콤한 가게", "requires": {"stats": {"charm": 3}}, "ranks": [{"name": "반죽 담당", "salary": 30}, {"name": "굽기 담당", "salary": 50}, {"name": "수석 파티시에", "salary": 80}, {"name": "가게 주인", "salary": 115}], "rankUp": {"stat": "charm", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "chef_hat", "hand": "turner"}, "scene": "kitchen", "tone": "career"},
-        {"id": "photographer", "name": "사진사", "icon": "📷", "hidden": false, "desc": "찰칵! 친구들의 소중한 순간을 담는 직업", "requires": {"stats": {"luck": 3}}, "ranks": [{"name": "견습 사진사", "salary": 25}, {"name": "사진사", "salary": 50}, {"name": "인기 사진사", "salary": 85}, {"name": "사진 작가", "salary": 130}], "rankUp": {"stat": "luck", "base": 0.3, "perStat": 0.05, "expNeeded": 1}, "injuryRisk": 0, "props": {"hand": "camera"}, "scene": "park", "tone": "career"},
-        {"id": "sento", "name": "목욕탕지기", "icon": "♨️", "hidden": false, "desc": "따끈한 목욕탕을 지키는 든든한 일. 보수는 적당하지만 꾸준해요", "requires": {"stats": {"str": 3}}, "ranks": [{"name": "청소 담당", "salary": 35}, {"name": "카운터", "salary": 50}, {"name": "보일러 장인", "salary": 65}, {"name": "목욕탕 주인", "salary": 90}], "rankUp": {"stat": "str", "base": 0.4, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "head_towel"}, "scene": "sento", "tone": "career"},
-        {"id": "delivery", "name": "배달부", "icon": "📦", "hidden": false, "desc": "동네 구석구석 달리는 배달부! 운이 좋으면 팁도 두둑", "requires": {"stats": {"luck": 4}}, "ranks": [{"name": "배달 견습", "salary": 30}, {"name": "배달부", "salary": 55}, {"name": "베테랑 배달부", "salary": 85}, {"name": "배달 왕", "salary": 120}], "rankUp": {"stat": "luck", "base": 0.3, "perStat": 0.05, "expNeeded": 1}, "injuryRisk": 0.06, "props": {"head": "baseball_cap", "back": "delivery_box"}, "scene": "park", "tone": "career"},
-        {"id": "fisher", "name": "섬 낚시꾼", "icon": "🎣", "hidden": false, "desc": "섬에서 월척을 노리는 바다 사나이", "requires": {"stats": {"luck": 3, "str": 3}}, "ranks": [{"name": "초보 낚시꾼", "salary": 30}, {"name": "낚시꾼", "salary": 55}, {"name": "바다 사나이", "salary": 90}, {"name": "낚시 명인", "salary": 130}], "rankUp": {"stat": "luck", "base": 0.3, "perStat": 0.05, "expNeeded": 1}, "injuryRisk": 0.05, "props": {"head": "straw_hat", "hand": "fishing_rod"}, "scene": "jeju", "tone": "career"},
-        {"id": "cafe", "name": "카페 점원", "icon": "☕", "hidden": false, "desc": "향긋한 커피와 미소로 손님을 맞는 카페", "requires": {"stats": {"charm": 4}}, "ranks": [{"name": "컵 닦기", "salary": 30}, {"name": "바리스타", "salary": 50}, {"name": "수석 바리스타", "salary": 75}, {"name": "카페 사장", "salary": 110}], "rankUp": {"stat": "charm", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0, "props": {"neck": "apron"}, "scene": "cafe", "tone": "career"},
-        {"id": "legend_hunter", "name": "전설의 토벌자", "icon": "🗡️", "hidden": true, "desc": "수많은 키메라를 물리친 전설! 숲의 평화를 지켜요 (토벌 승리 확률 +직급)", "requires": {}, "ranks": [{"name": "전설의 토벌자", "salary": 115}, {"name": "숲의 수호자", "salary": 175}, {"name": "토벌 영웅", "salary": 250}], "rankUp": {"stat": "str", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.04, "props": {"hand": "sasumata", "back": "cape"}, "scene": "hunt-forest", "tone": "result", "unlock": {"hunts": 8, "stats": {"str": 8}, "desc": "토벌 8번 이상 성공(순찰 포함) + 체력 8 이상"}, "paydayPatrol": "small_chimera"},
-        {"id": "weed_sage", "name": "풀뽑기 1급 명인", "icon": "🌾", "hidden": true, "desc": "풀뽑기 검정 1급! 풀 한 포기에도 우주가 보인다", "requires": {}, "ranks": [{"name": "풀뽑기 명인", "salary": 100}, {"name": "풀뽑기 달인", "salary": 165}, {"name": "풀의 현자", "salary": 225}], "rankUp": {"stat": "luck", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0, "props": {"head": "straw_hat", "hand": "flower"}, "scene": "weed-field", "tone": "result", "unlock": {"weed": 5, "desc": "풀뽑기 검정 1급 합격"}},
-        {"id": "ramen_owner", "name": "「郎」 2호점 사장", "icon": "🍜", "hidden": true, "desc": "라멘 「郎」의 맛을 이어받아 2호점을 연 사장님", "requires": {}, "ranks": [{"name": "2호점 사장", "salary": 125}, {"name": "체인점 사장", "salary": 180}, {"name": "라멘 왕", "salary": 250}], "rankUp": {"stat": "str", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "head_towel", "neck": "bow_tie"}, "scene": "ramen-shop", "tone": "result", "unlock": {"maxRankOf": ["ramen"], "netWorth": 1500, "desc": "라멘 가게 「郎」 최고 직급(점장) + 순자산 1,500만원 이상"}},
-        {"id": "armor_san", "name": "갑옷씨", "icon": "🛡️", "hidden": true, "desc": "모두의 갑옷을 만들어 주는 전설의 장인, 갑옷씨가 되었다!", "requires": {}, "ranks": [{"name": "갑옷씨", "salary": 115}, {"name": "명장 갑옷씨", "salary": 175}, {"name": "전설의 갑옷씨", "salary": 250}], "rankUp": {"stat": "int", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0, "props": {"head": "armor_helmet", "back": "armor_plate"}, "scene": "workshop", "tone": "result", "unlock": {"maxRankOf": ["workshop"], "stats": {"int": 8}, "desc": "갑옷씨 공방 최고 직급(공방장) + 지력 8 이상"}}
+        {"id": "weeder", "name": "풀뽑기 일꾼", "icon": "🌿", "hidden": false, "desc": "풀뽑기 자격으로 시작하는 꾸준한 일! 급수가 오를수록 보수 쑥쑥 · 월급날마다 검정에 한 번 더 도전", "souvenir": {"name": "풀뽑기 장갑", "icon": "🧤"}, "requires": {"weed": 1}, "ranks": [{"name": "풀뽑기 견습", "salary": 25}, {"name": "풀뽑기 일꾼", "salary": 40}, {"name": "풀뽑기 반장", "salary": 65}, {"name": "풀뽑기 명인", "salary": 95}], "rankUp": {"stat": "str", "base": 0.4, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "straw_hat", "back": "weed_basket"}, "scene": "weed-field", "tone": "career", "salaryPerWeedLevel": 0.1, "paydayWeedExam": true},
+        {"id": "hunter", "name": "토벌대", "icon": "⚔️", "hidden": false, "desc": "키메라를 물리치는 용감한 직업! 보수는 크지만 다치기 쉬워요 · 월급날마다 순찰 토벌 · 직급만큼 승리 확률 +", "souvenir": {"name": "사인 사스마타", "icon": "🔱"}, "requires": {"stats": {"str": 4}, "cards": ["iron_body"]}, "ranks": [{"name": "토벌 견습", "salary": 35}, {"name": "토벌대원", "salary": 65}, {"name": "토벌 조장", "salary": 105}, {"name": "토벌 대장", "salary": 155}], "rankUp": {"stat": "str", "base": 0.3, "perStat": 0.05, "expNeeded": 1, "merit": 1, "meritFrom": 3}, "injuryRisk": 0.12, "props": {"head": "armor_helmet", "hand": "sasumata"}, "scene": "hunt-forest", "tone": "career", "paydayPatrol": "small_chimera"},
+        {"id": "ramen", "name": "라멘 가게 「郎」", "icon": "🍜", "hidden": false, "desc": "산더미 라멘으로 유명한 가게! 절대미각이 있어야 주방에 설 수 있어요", "souvenir": {"name": "사인 그릇", "icon": "🍜"}, "requires": {"stats": {"str": 3}, "cards": ["tongue"]}, "ranks": [{"name": "설거지 담당", "salary": 30}, {"name": "면 삶기 담당", "salary": 55}, {"name": "수석 조리", "salary": 90}, {"name": "「郎」 점장", "salary": 135}], "rankUp": {"stat": "str", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.03, "props": {"head": "head_towel", "hand": "ladle"}, "scene": "ramen-shop", "tone": "career"},
+        {"id": "workshop", "name": "갑옷씨 공방", "icon": "🛠️", "hidden": false, "desc": "갑옷씨 곁에서 갑옷과 도구를 만드는 장인의 길", "souvenir": {"name": "사인 망치", "icon": "🔧"}, "requires": {"stats": {"int": 4}}, "ranks": [{"name": "견습 공방원", "salary": 40}, {"name": "공방원", "salary": 65}, {"name": "공방 장인", "salary": 95}, {"name": "공방장", "salary": 140}], "rankUp": {"stat": "int", "base": 0.35, "perStat": 0.04, "expNeeded": 1, "merit": 1, "meritFrom": 4}, "injuryRisk": 0.03, "props": {"neck": "apron", "hand": "hammer"}, "scene": "workshop", "tone": "career"},
+        {"id": "bookstore", "name": "고서점 직원", "icon": "📚", "hidden": false, "desc": "낡은 책 냄새가 좋은 고서점! 연구열심 카드가 있어야 감정 일을 배울 수 있어요", "souvenir": {"name": "사인 책갈피", "icon": "🔖"}, "requires": {"stats": {"int": 5}, "cards": ["research"]}, "ranks": [{"name": "책 정리 담당", "salary": 55}, {"name": "고서 감정사", "salary": 85}, {"name": "수석 감정사", "salary": 120}, {"name": "고서점 주인", "salary": 170}], "rankUp": {"stat": "int", "base": 0.3, "perStat": 0.05, "expNeeded": 2}, "injuryRisk": 0, "props": {"face": "round_glasses", "hand": "book"}, "scene": "bookstore", "tone": "career"},
+        {"id": "busker", "name": "길거리 가수", "icon": "🎸", "hidden": false, "desc": "노래로 동네를 웃게 하는 직업! 카리스마◎ 카드가 필요해요", "souvenir": {"name": "기타 피크", "icon": "🎸"}, "requires": {"stats": {"charm": 4}, "cards": ["charisma"]}, "ranks": [{"name": "거리 연습생", "salary": 25}, {"name": "길거리 가수", "salary": 55}, {"name": "인기 가수", "salary": 95}, {"name": "전설의 가수", "salary": 160}], "rankUp": {"stat": "charm", "base": 0.25, "perStat": 0.05, "expNeeded": 1, "merit": 1, "meritFrom": 4}, "injuryRisk": 0, "props": {"back": "guitar"}, "scene": "stage", "tone": "career"},
+        {"id": "pancake", "name": "팬케이크 가게", "icon": "🥞", "hidden": false, "desc": "폭신폭신 팬케이크를 굽는 달콤한 가게", "souvenir": {"name": "사인 뒤집개", "icon": "🥞"}, "requires": {"stats": {"charm": 3}}, "ranks": [{"name": "반죽 담당", "salary": 30}, {"name": "굽기 담당", "salary": 50}, {"name": "수석 파티시에", "salary": 80}, {"name": "가게 주인", "salary": 115}], "rankUp": {"stat": "charm", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "chef_hat", "hand": "turner"}, "scene": "kitchen", "tone": "career"},
+        {"id": "photographer", "name": "사진사", "icon": "📷", "hidden": false, "desc": "찰칵! 친구들의 소중한 순간을 담는 직업", "souvenir": {"name": "사인 사진", "icon": "📷"}, "requires": {"stats": {"luck": 3}}, "ranks": [{"name": "견습 사진사", "salary": 25}, {"name": "사진사", "salary": 50}, {"name": "인기 사진사", "salary": 85}, {"name": "사진 작가", "salary": 130}], "rankUp": {"stat": "luck", "base": 0.3, "perStat": 0.05, "expNeeded": 1}, "injuryRisk": 0, "props": {"hand": "camera"}, "scene": "park", "tone": "career"},
+        {"id": "sento", "name": "목욕탕지기", "icon": "♨️", "hidden": false, "desc": "따끈한 목욕탕을 지키는 든든한 일. 보수는 적당하지만 꾸준해요", "souvenir": {"name": "사인 바가지", "icon": "🧺"}, "requires": {"stats": {"str": 3}}, "ranks": [{"name": "청소 담당", "salary": 35}, {"name": "카운터", "salary": 50}, {"name": "보일러 장인", "salary": 65}, {"name": "목욕탕 주인", "salary": 90}], "rankUp": {"stat": "str", "base": 0.4, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "head_towel"}, "scene": "sento", "tone": "career"},
+        {"id": "delivery", "name": "배달부", "icon": "📦", "hidden": false, "desc": "동네 구석구석 달리는 배달부! 운이 좋으면 팁도 두둑", "souvenir": {"name": "사인 상자", "icon": "📦"}, "requires": {"stats": {"luck": 4}}, "ranks": [{"name": "배달 견습", "salary": 30}, {"name": "배달부", "salary": 55}, {"name": "베테랑 배달부", "salary": 85}, {"name": "배달 왕", "salary": 120}], "rankUp": {"stat": "luck", "base": 0.3, "perStat": 0.05, "expNeeded": 1}, "injuryRisk": 0.06, "props": {"head": "baseball_cap", "back": "delivery_box"}, "scene": "park", "tone": "career"},
+        {"id": "fisher", "name": "섬 낚시꾼", "icon": "🎣", "hidden": false, "desc": "섬에서 월척을 노리는 바다 사나이", "souvenir": {"name": "사인 낚싯대", "icon": "🎣"}, "requires": {"stats": {"luck": 3, "str": 3}}, "ranks": [{"name": "초보 낚시꾼", "salary": 30}, {"name": "낚시꾼", "salary": 55}, {"name": "바다 사나이", "salary": 90}, {"name": "낚시 명인", "salary": 130}], "rankUp": {"stat": "luck", "base": 0.3, "perStat": 0.05, "expNeeded": 1}, "injuryRisk": 0.05, "props": {"head": "straw_hat", "hand": "fishing_rod"}, "scene": "jeju", "tone": "career"},
+        {"id": "cafe", "name": "카페 점원", "icon": "☕", "hidden": false, "desc": "향긋한 커피와 미소로 손님을 맞는 카페", "souvenir": {"name": "사인 컵", "icon": "☕"}, "requires": {"stats": {"charm": 4}}, "ranks": [{"name": "컵 닦기", "salary": 30}, {"name": "바리스타", "salary": 50}, {"name": "수석 바리스타", "salary": 75}, {"name": "카페 사장", "salary": 110}], "rankUp": {"stat": "charm", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0, "props": {"neck": "apron"}, "scene": "cafe", "tone": "career"},
+        {"id": "legend_hunter", "name": "전설의 토벌자", "icon": "🗡️", "hidden": true, "desc": "수많은 키메라를 물리친 전설! 숲의 평화를 지켜요 (토벌 승리 확률 +직급)", "souvenir": {"name": "전설의 배지", "icon": "🗡️"}, "requires": {}, "ranks": [{"name": "전설의 토벌자", "salary": 115}, {"name": "숲의 수호자", "salary": 175}, {"name": "토벌 영웅", "salary": 250}], "rankUp": {"stat": "str", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.04, "props": {"hand": "sasumata", "back": "cape"}, "scene": "hunt-forest", "tone": "result", "unlock": {"hunts": 8, "stats": {"str": 8}, "desc": "토벌 8번 이상 성공(순찰 포함) + 체력 8 이상"}, "paydayPatrol": "small_chimera"},
+        {"id": "weed_sage", "name": "풀뽑기 1급 명인", "icon": "🌾", "hidden": true, "desc": "풀뽑기 검정 1급! 풀 한 포기에도 우주가 보인다", "souvenir": {"name": "명인의 장갑", "icon": "🌾"}, "requires": {}, "ranks": [{"name": "풀뽑기 명인", "salary": 100}, {"name": "풀뽑기 달인", "salary": 165}, {"name": "풀의 현자", "salary": 225}], "rankUp": {"stat": "luck", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0, "props": {"head": "straw_hat", "hand": "flower"}, "scene": "weed-field", "tone": "result", "unlock": {"weed": 5, "desc": "풀뽑기 검정 1급 합격"}},
+        {"id": "ramen_owner", "name": "「郎」 2호점 사장", "icon": "🍜", "hidden": true, "desc": "라멘 「郎」의 맛을 이어받아 2호점을 연 사장님", "souvenir": {"name": "황금 국자", "icon": "🍥"}, "requires": {}, "ranks": [{"name": "2호점 사장", "salary": 125}, {"name": "체인점 사장", "salary": 180}, {"name": "라멘 왕", "salary": 250}], "rankUp": {"stat": "str", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0.02, "props": {"head": "head_towel", "neck": "bow_tie"}, "scene": "ramen-shop", "tone": "result", "unlock": {"maxRankOf": ["ramen"], "netWorth": 1500, "desc": "라멘 가게 「郎」 최고 직급(점장) + 순자산 1,500만원 이상"}},
+        {"id": "armor_san", "name": "갑옷씨", "icon": "🛡️", "hidden": true, "desc": "모두의 갑옷을 만들어 주는 전설의 장인, 갑옷씨가 되었다!", "souvenir": {"name": "갑옷 조각", "icon": "🛡️"}, "requires": {}, "ranks": [{"name": "갑옷씨", "salary": 115}, {"name": "명장 갑옷씨", "salary": 175}, {"name": "전설의 갑옷씨", "salary": 250}], "rankUp": {"stat": "int", "base": 0.35, "perStat": 0.04, "expNeeded": 1}, "injuryRisk": 0, "props": {"head": "armor_helmet", "back": "armor_plate"}, "scene": "workshop", "tone": "result", "unlock": {"maxRankOf": ["workshop"], "stats": {"int": 8}, "desc": "갑옷씨 공방 최고 직급(공방장) + 지력 8 이상"}}
       ]
     },
     "partTime": {
@@ -56,7 +56,7 @@
   "items": {
     "items": {
       "replace": {
-        "car": {"name": "씽씽 킥보드", "icon": "🛴", "desc": "룰렛 1이 나오면 2칸 이동", "seniorDesc": "지출 칸에 멈추면 한 칸 더 씽씽 달려서 피해요 · 🛴 킥보드 경주 유리"},
+        "car": {"name": "씽씽 킥보드", "icon": "🛴", "desc": "룰렛 1이 나오면 2칸 이동", "seniorDesc": "운없음 칸에 멈추면 한 칸 더 씽씽 달려서 피해요 · 🛴 킥보드 경주 유리"},
         "laptop": {
           "name": "고서점 책 꾸러미",
           "icon": "📚",
@@ -64,13 +64,13 @@
           "effect": {"salaryBonus": 0.1, "jobs": ["bookstore", "photographer", "busker"]},
           "seniorDesc": "골인하면 그림일기 출간 인세 (지력 × 15만원) · 📚 고서점 퀴즈 대회 유리"
         },
-        "gym_pass": {"name": "사스마타", "icon": "🔱", "desc": "체력 +1 · 토벌 승리 확률 +10%p", "effect": {"huntBonus": true}, "seniorDesc": "지출 칸 손해 절반 · 🔱 토벌대 체력 대회 유리"},
+        "gym_pass": {"name": "사스마타", "icon": "🔱", "desc": "체력 +1 · 토벌 승리 확률 +10%p", "effect": {"huntBonus": true}, "seniorDesc": "운없음 칸 손해 절반 · 🔱 토벌대 체력 대회 유리"},
         "designer_bag": {"name": "포셰트", "icon": "👜", "desc": "매력 +1 · 되팔 때 값이 거의 그대로", "seniorDesc": "벼룩시장 경매에 내놓으면 인기 프리미엄 ×1.5 · 🎤 노래자랑 유리"},
         "lucky_cat": {"name": "네잎클로버", "icon": "🍀", "desc": "운 +1", "seniorDesc": "한방역전섬에서 행운의 숫자 +1개 · 🍀 행운 쿠지 추첨 유리"},
         "massage_chair": {"name": "목욕탕 평생 회수권", "icon": "♨️", "desc": "노년 이벤트에서 체력이 줄지 않는다", "seniorDesc": "노년 월급날마다 목욕탕 건강 보너스 +40만원 · 부상 회복 · 🔱 토벌대 체력 대회 유리"}
       },
       "add": [
-        {"id": "armor", "name": "갑옷", "icon": "🛡️", "desc": "토벌에서 지면 손해 절반 · 다치지 않는다", "seniorDesc": "노년 경주 지출 칸 손해를 한 번 막아요 · 🔱 토벌대 체력 대회 유리", "price": 250, "resale": 0.5, "effect": {"huntArmor": true}, "senior": {"use": "guard", "theme": "gateball"}},
+        {"id": "armor", "name": "갑옷", "icon": "🛡️", "desc": "토벌에서 지면 손해 절반 · 다치지 않는다", "seniorDesc": "노년 경주 운없음 칸 손해를 한 번 막아요 · 🔱 토벌대 체력 대회 유리", "price": 250, "resale": 0.5, "effect": {"huntArmor": true}, "senior": {"use": "guard", "theme": "gateball"}},
         {"id": "guitar", "name": "하치와레표 기타", "icon": "🎸", "desc": "매력 +1 · 길거리 가수 급여 +10%", "seniorDesc": "노년 월급날마다 버스킹 수입 (매력 × 6만원) · 🎤 노래자랑 유리", "price": 200, "resale": 0.6, "stats": {"charm": 1}, "effect": {"salaryBonus": 0.1, "jobs": ["busker"]}, "senior": {"use": "busking", "perCharm": 6, "theme": "sing"}}
       ]
     }
@@ -84,7 +84,7 @@
         "taxi": {"name": "우사기 점프 (야하!)", "icon": "🐰", "desc": "이번 룰렛을 두 번 돌려 큰 값으로 이동"},
         "pledge": {"name": "후원 모금", "icon": "📣", "jobOnly": "busker", "desc": "길거리 가수 전용 · 다른 캐릭터 모두에게서 후원금을 받는다"},
         "bonus": {"name": "보수 봉투", "icon": "💌", "desc": "다음 급여 2배 (자동)"},
-        "insurance": {"name": "갑옷씨 보증서", "icon": "🛡️", "desc": "다음 손실(지출 칸·나쁜 이벤트·토벌 패배·습격·벌금) 절반 (자동)"},
+        "insurance": {"name": "갑옷씨 보증서", "icon": "🛡️", "desc": "다음 손실(운없음 칸·아슬아슬 실패·토벌 패배·습격·벌금) 절반 (자동)"},
         "amulet": {"name": "수호 부적", "icon": "🧿", "desc": "다음 부상이나 나쁜 이벤트 한 번을 막아 준다 (자동)"},
         "lotto": {"name": "쿠지 응모권", "icon": "🎟️", "desc": "다음 시대가 열릴 때 쿠지 뽑기에 한 장 응모 (자동)"},
         "coupon": {"name": "갑옷씨 상점 할인권", "icon": "🏷️", "desc": "다음 상점 구매 50% 할인 (자동)"},
@@ -117,7 +117,46 @@
       }
     }
   },
+  "houses": {
+    "_comment": "집 이름·그림 설명만 다르다(id·가격·집값·자리 수는 현실 모드와 같음). payday.events = 월급날 집 사건 글, remodel.works = 공사 이름, texts = 화면 글.",
+    "texts": {
+      "title": "🏠 집 구경", "subscription": "잡지 추첨 당첨", "kids": "예쁜 집 구경만 했다", "visit": "집 보러 가기", "market": "동네 집값 소식",
+      "ask": "{name}이 예쁜 집들을 구경하러 왔다! 내 집을 마련할까요? (한 명에 한 채)", "askSwap": "{name}은 지금 {house}에 살아요. 이사할까요? (한 명에 한 채 · 지금 집은 {amount}에 팔고 이사)",
+      "lucky": "골드 매물", "empty": "오늘은 빈집이 하나도 없다…", "rent": "아직은 친구 집에서 신세 지기", "tradeIn": "판 값", "tradeInNow": "팔고 이사"
+    },
+    "houses": {
+      "replace": {
+        "oneroom": {"name": "동굴 방", "icon": "🕳️", "desc": "포근한 동굴 속 첫 보금자리"},
+        "villa": {"name": "숲속 오두막", "icon": "🛖", "desc": "나뭇잎 소리가 들리는 작은 오두막"},
+        "apartment": {"name": "모두의 기숙사", "icon": "🏘️", "desc": "다 같이 사는 시끌벅적 기숙사 · 잡지 추첨 당첨이면 할인!"},
+        "hanok": {"name": "버섯 지붕 집", "icon": "🍄", "desc": "커다란 버섯 지붕이 자랑인 집"},
+        "penthouse": {"name": "별 전망 저택", "icon": "🌟", "desc": "별똥별이 가장 잘 보이는 언덕 위 저택"},
+        "jeju_villa": {"name": "바닷가 오두막", "icon": "🐚", "desc": "골드 매물! 파도 소리가 들리는 오두막 (자산가치가 구매가보다 높아요)"}
+      }
+    },
+    "payday": {
+      "events": {
+        "oneroom": {"replace": {"dish": {"text": "이웃이 버섯 수프를 나눠 줬다"}, "noise": {"text": "동굴 메아리에 귀마개를 샀다"}}},
+        "villa": {"replace": {"garden": {"text": "텃밭에서 감자를 수확했다"}, "boiler": {"text": "비가 새서 지붕을 수리했다"}}},
+        "apartment": {"replace": {"sofa": {"text": "침대 밑에서 동전을 찾았다"}, "market": {"text": "기숙사 파티에서 맛있는 걸 나눠 팔았다"}, "fee": {"text": "공동 청소비를 냈다"}}},
+        "hanok": {"replace": {"guests": {"text": "버섯 구경 손님이 다녀갔다"}, "tiles": {"text": "버섯 지붕을 수리했다"}}},
+        "penthouse": {"replace": {"party": {"text": "별 보기 파티를 열었다"}, "bill": {"text": "망원경이 고장 나서 수리했다"}}},
+        "jeju_villa": {"replace": {"harvest": {"text": "조개를 잔뜩 주웠다"}, "treasure": {"text": "모래밭에서 보물을 발견했다"}, "storm": {"text": "태풍에 오두막 지붕이 날아갔다"}}}
+      }
+    },
+    "remodel": {
+      "works": {
+        "replace": {
+          "paper": {"name": "벽지와 가구"},
+          "bath": {"name": "욕조와 부엌"},
+          "pool": {"name": "지붕 위 별 전망대", "icon": "🔭"}
+        }
+      }
+    }
+  },
   "treasures": {
+    "expedition": {"title": "🏝️ 보물섬 탐험", "steps": [{"name": "모래밭", "icon": "🐚"}, {"name": "동굴", "icon": "🕳️"}, {"name": "키메라 둥지", "icon": "🪺"}]},
+    "wish": {"name": "별똥별 소원"},
     "treasures": {
       "replace": {
         "celadon": {"name": "고대 항아리", "icon": "🏺", "desc": "숲속 동굴에서 나온 천 년 묵은 항아리"},
@@ -144,7 +183,7 @@
         "treasure_map": {"name": "보물 지도", "icon": "🗺️", "desc": "X 표시가 된 낡은 지도"}
       },
       "add": [
-        {"id": "kuji_plush", "name": "커다란 치이카와 인형", "icon": "🧸", "desc": "쿠지 1등 경품! 폭신폭신 커다란 인형", "min": 60, "max": 120, "fakeChance": 0, "weight": 0}
+        {"id": "kuji_plush", "name": "커다란 치이카와 인형", "icon": "🧸", "desc": "쿠지 1등 경품! 폭신폭신 커다란 인형", "min": 60, "max": 120, "fakeChance": 0, "weight": 0, "tier": 1}
       ]
     }
   },
@@ -153,33 +192,33 @@
       "replace": {
         "game_topup": {"text": "뽑기 장난감을 잔뜩 사다가 혼난 {name}"},
         "academy_loop": {"text": "공부방에서 밤늦게까지 공부하고 돌아온 {name}"},
-        "concert_ticket": {"text": "{name}, 하치와레 길거리 공연 맨 앞자리 확보!"},
-        "pc_bang": {"text": "친구들과 밤새 보드게임을 한 {name}"},
+        "concert_ticket": {"text": "{name}, 하치와레 공연 맨 앞자리에 도전!", "good": {"text": "성공! 하치와레가 모자에 모인 동전도 나눠 줬다", "money": {"min": 0.6, "max": 1}, "stats": {"charm": 1}}, "bad": {"text": "밀려나서 간식만 잔뜩 샀다", "money": {"min": -0.6, "max": -0.3}}},
+        "pc_bang": {"text": "친구들과 밤샘 보드게임, {name}의 마지막 차례!", "good": {"text": "역전승! 상으로 용돈을 받았다", "money": {"min": 1, "max": 1.8}}, "bad": {"text": "꼴찌… 모두의 간식을 샀다", "money": {"min": -0.6, "max": -0.3}}},
         "hs_parttime": {"text": "{name}, 방학 동안 갑옷씨네 노동 알바로 용돈 벌이"},
         "coin_moon": {"text": "{name}, 친구 따라 모은 반짝이 돌 값이 쑥 올랐다!"},
         "coin_crash": {"text": "{name}의 반짝이 돌이 그냥 돌멩이였다…"},
-        "gym_pass": {"text": "랏코 선배 도장 1년권을 끊은 {name}, 사흘은 열심히 다녔다"},
+        "gym_pass": {"text": "{name}, 랏코 선배 도장 1년권을 끊었다. 이번엔 다르다?", "good": {"text": "개근 성공! 환급금까지 받았다", "money": {"min": 0.6, "max": 1.2}, "stats": {"str": 1}}, "bad": {"text": "사흘 만에 발길을 끊었다", "money": {"min": -1.2, "max": -0.5}}},
         "delivery_vip": {"text": "라멘 배달 단골이 된 {name}… 지갑이 얇아졌다"},
         "first_pay_gift": {"text": "{name}, 첫 보수로 친구들에게 팬케이크를 쐈다"},
         "overtime_taxi": {"text": "늦게까지 일하고 깜깜한 밤길을 걸어온 {name}"},
-        "interview_fail": {"text": "노동 면접에서 또 떨어진 {name}… 다음엔 붙는다!"},
+        "interview_fail": {"text": "{name}, 노동 면접은 떨어졌지만 배운 게 많다. 다음엔 붙는다!"},
         "surprise_bonus": {"text": "{name}, 갑옷씨가 깜짝 보수를 얹어 줬다!"},
         "side_project": {"text": "{name}의 주말 공방 작품이 동네에서 대박!"},
-        "jeju_month": {"text": "{name}, 섬에서 한 달 살기로 힐링했다"},
+        "jeju_month": {"text": "{name}, 섬에서 한 달 살기 시작!", "good": {"text": "낚시 일손을 돕고 품삯까지 받았다", "money": {"min": 0.6, "max": 1.2}, "stats": {"luck": 1}}, "bad": {"text": "태풍에 발이 묶여 숙소값만 나갔다", "money": {"min": -1.2, "max": -0.5}}},
         "auction_win": {"text": "{name}, 고서점 경매에서 귀한 책을 싸게 낙찰!"},
         "hoesik_3rd": {"text": "{name}, 토벌대 뒤풀이 3차까지 끌려갔다…"},
-        "overtime_week": {"text": "{name}, 이번 주도 노동 5일 연속. 수당은 챙겼다"},
+        "overtime_week": {"text": "{name}, 이번 주 내내 노동! 결과는?", "scene": "workshop", "good": {"text": "갑옷씨가 특별 보수를 얹어 줬다", "money": {"min": 1.2, "max": 2}}, "bad": {"text": "몸살이 나서 약값만 나갔다", "money": {"min": -0.8, "max": -0.5}, "stats": {"str": -1}}},
         "dividend": {"text": "{name}, 모아 둔 반짝이 돌을 비싸게 팔았다"},
-        "promotion_treat": {"text": "{name}, 승진 기념으로 모두에게 라멘을 쐈다"},
-        "golf_start": {"text": "{name}, 낚시에 입문했다 (장비값 실화?)"},
+        "promotion_treat": {"text": "{name}, 승진 기념으로 모두에게 라멘을!", "scene": "ramen-shop", "food": "ramen", "good": {"text": "감동한 갑옷씨가 덤 용돈까지 줬다", "money": {"min": 1, "max": 1.8}}, "bad": {"text": "곱빼기 주문이 끝나질 않는다", "money": {"min": -1.2, "max": -0.5}}},
+        "golf_start": {"text": "{name}, 첫 바다낚시!", "scene": "jeju", "good": {"text": "대어를 낚아 비싸게 팔았다", "money": {"min": 1.2, "max": 2}}, "bad": {"text": "미끼만 뺏기고 장비값 폭탄", "money": {"min": -1.2, "max": -0.5}}},
         "fender_bender": {"text": "킥보드를 타다 쿵! {name}, 수리비가 나왔다"},
         "reunion_tip": {"text": "{name}, 옛 친구에게 쿠지 명당 정보를 들었다"},
         "study_group": {"text": "{name}, 일 끝나고 밤샘 공부 모임으로 자기계발"},
         "video_call": {"text": "{name}, 옛 친구와 편지를 주고받으며 추억에 잠겼다"},
         "homeshopping": {"text": "떠돌이 장사꾼의 수상한 약을 잔뜩 산 {name}"},
-        "chicken": {"text": "{name}, 야식으로 라멘을 한 그릇 더 먹었다"},
+        "chicken": {"text": "{name}, 야식으로 라멘을 한 그릇 더!", "scene": "ramen-shop", "food": "ramen", "good": {"text": "단골 이벤트 당첨! 식사권을 받았다", "money": {"min": 1, "max": 1.6}}, "bad": {"text": "국물을 쏟아 세탁비가 나갔다", "money": {"min": -0.9, "max": -0.5}}},
         "phone": {"text": "{name}, 아끼던 컵을 떨어뜨려 깨뜨렸다"},
-        "karaoke": {"text": "{name}, 친구들과 노래 연습을 하다 목이 쉬었다"},
+        "karaoke": {"text": "{name}, 친구들과 노래 대결!", "scene": "stage", "good": {"text": "앙코르 폭발! 상품을 받았다", "money": {"min": 1, "max": 1.6}}, "bad": {"text": "목이 쉬어 사탕을 잔뜩 샀다", "money": {"min": -0.6, "max": -0.3}}},
         "lab_intern": {"text": "{name}, 고서점 아르바이트에서 주인 할아버지 눈에 띄었다"},
         "sns_star": {"text": "{name}의 사진이 동네 소식지에 실렸다! 인기 폭발"},
         "project_win": {
@@ -189,33 +228,55 @@
         },
         "crisis_save": {"text": "위기의 노동 현장을 살려 낸 {name}, 모두가 박수!", "scene": "workshop"},
         "gym_trainer": {"text": "{name}, 동네 씨름 대회 우승! 강철 체력을 인정받았다"},
-        "food_blog": {"text": "{name}의 라멘 맛 평가가 입소문! 절대미각이라는 소문이 났다"},
+        "food_blog": {"text": "{name}의 라멘 맛 평가가 입소문! 절대미각이라는 소문이 났다", "food": "ramen"},
         "alumni_network": {"text": "명문 학교 친구들과 든든한 인맥을 만든 {name}"},
-        "parents_allowance": {"text": "{name}, 명절에 고향 어르신들께 두둑한 용돈을 드렸다"},
+        "parents_allowance": {"text": "{name}, 명절에 고향 어르신들께 용돈을 드렸는데…", "good": {"text": "두 배로 돌려주셨다", "money": {"min": 1, "max": 2}}, "bad": {"text": "동네 꼬마들 세뱃돈까지 나갔다", "money": {"min": -1.2, "max": -0.5}}},
         "busking": {"text": "{name}의 길거리 노래가 동네 소문이 났다!"},
         "festival_stage": {"text": "동네 축제 무대를 휘어잡은 {name}, 타고난 카리스마!"},
-        "cooking_class": {"text": "요리 시간에 {name}의 라멘이 1등! 다들 감탄"}
+        "cooking_class": {"text": "요리 시간에 {name}의 라멘이 1등! 다들 감탄", "food": "ramen"},
+        "thrill_errand": {"text": "{name}, 하치와레와 첫 심부름!", "good": {"text": "덤까지 받아 왔다", "money": {"min": 1, "max": 1.8}}, "bad": {"text": "길을 잃고 간식만 다 먹었다", "money": {"min": -0.6, "max": -0.3}}},
+        "thrill_bike": {"text": "{name}, 우사기를 따라 언덕길 전력 질주!", "good": {"text": "야하! 1등 도착", "money": {"min": 0.6, "max": 1.2}, "stats": {"str": 1}}, "bad": {"text": "데굴데굴, 반창고를 샀다", "money": {"min": -0.6, "max": -0.3}}},
+        "thrill_quiz": {"text": "고서점 퀴즈 대회 결승의 {name}", "scene": "bookstore", "good": {"text": "정답! 상금을 받았다", "money": {"min": 1.2, "max": 2}}, "bad": {"text": "땡! 참가상 과자를 나눠 줬다", "money": {"min": -0.6, "max": -0.3}}},
+        "thrill_audition": {"text": "{name}, 하치와레 밴드 오디션에!", "good": {"text": "앙코르가 터졌다", "money": {"min": 0.6, "max": 1.2}, "stats": {"charm": 1}}, "bad": {"text": "기타 줄이 툭 끊어졌다", "money": {"min": -0.6, "max": -0.3}}},
+        "thrill_snack": {"text": "{name}, 푸딩을 걸고 가위바위보!", "scene": "cafe", "good": {"text": "푸딩이 산더미", "money": {"min": 1, "max": 1.6}}, "bad": {"text": "모두에게 푸딩을 샀다", "money": {"min": -0.6, "max": -0.3}}},
+        "thrill_market": {"text": "{name}, 벼룩시장에서 수상한 상자 발견?", "good": {"text": "귀한 물건이 들어 있었다", "money": {"min": 1.2, "max": 2}}, "bad": {"text": "돌멩이가 가득했다", "money": {"min": -1.2, "max": -0.5}}},
+        "thrill_challenge": {"text": "{name}, 「郎」 산더미 라멘 도전!", "scene": "ramen-shop", "food": "ramen", "good": {"text": "완식! 상금 획득", "money": {"min": 1, "max": 1.8}}, "bad": {"text": "배가 빵빵, 음식값 지불", "money": {"min": -1, "max": -0.5}}},
+        "thrill_flight": {"text": "{name}, 섬으로 가는 마지막 배!", "scene": "jeju", "good": {"text": "자리가 남아 특실까지. 뱃삯도 돌려받았다", "money": {"min": 1, "max": 1.8}}, "bad": {"text": "배를 놓쳐 하룻밤 묵었다", "money": {"min": -1.2, "max": -0.5}}},
+        "thrill_video": {"text": "{name}, 광장에서 깜짝 공연!", "scene": "stage", "good": {"text": "모자에 동전이 가득", "money": {"min": 1.2, "max": 2}}, "bad": {"text": "비가 와서 관객이 떠났다", "money": {"min": -1.2, "max": -0.5}}},
+        "thrill_stage": {"text": "{name}, 축제 사회를 부탁받았다!", "good": {"text": "모두 배꼽을 잡았다. 사례금도 두둑하다", "money": {"min": 0.6, "max": 1.2}, "stats": {"charm": 1}}, "bad": {"text": "말이 꼬여 사과 간식을 돌렸다", "money": {"min": -1.2, "max": -0.5}}},
+        "thrill_fishing": {"text": "{name}의 낚싯대가 크게 휘었다!", "scene": "jeju", "good": {"text": "월척! 랏코도 깜짝", "money": {"min": 1.2, "max": 2}}, "bad": {"text": "물에 빠져 새 옷을 샀다", "money": {"min": -1.2, "max": -0.5}}},
+        "thrill_race": {"text": "{name}, 토벌대 이어달리기 결승선 앞!", "good": {"text": "입상! 상금을 받았다", "money": {"min": 0.6, "max": 1.2}, "stats": {"str": 1}}, "bad": {"text": "발이 꼬여 모두 넘어졌다", "money": {"min": -0.9, "max": -0.5}}},
+        "idea_prize": {"text": "{name}의 새 메뉴 아이디어가 동네 가게 대회 대상!"},
+        "lucky_draw": {"text": "{name}, 갑옷씨 상점 경품 추첨 1등 당첨!"},
+        "invention_award": {"text": "{name}의 발명품이 갑옷씨 공방 대회 금상!"},
+        "quiz_second": {"text": "{name}, 고서점 퀴즈 대회 2등! 상품권을 받았다"},
+        "friend_thanks": {"icon": "🥞", "title": "팬케이크 나눠 먹기", "text": "팬케이크를 나눠 먹고 싶은 {name}", "ask": "누구랑 나눠 먹을까?", "done": "{name}과 {target}, 팬케이크를 사이좋게 반씩 나눠 먹었다"},
+        "praise_relay": {"icon": "🎶", "title": "칭찬 노래", "text": "{name}의 신청곡! 하치와레가 칭찬 노래를 부른다!", "ask": "누구를 위한 노래로 할까?", "done": "하치와레가 {target}을 위한 칭찬 노래를 불렀다!"},
+        "hospital_visit": {"icon": "🍎", "title": "과일 병문안", "text": "{name}, 과일을 들고 병문안!", "done": "과일을 나눠 먹고 {target}의 상처가 싹 나았다!"},
+        "snack_ladder": {"icon": "🍮", "title": "푸딩 사다리 타기", "text": "{name}도 모여라, 푸딩 사다리 타기!", "done": "{target}이 당첨! 모두에게 푸딩을 쐈다", "broke": "{target}이 당첨됐지만 지갑이 텅… 다 같이 웃고 말았다"},
+        "trip_together": {"icon": "🐰", "title": "우사기와 소풍", "text": "{name}, 우사기와 다 같이 뛰어놀까?", "done": "우사기를 따라 다 같이 뛰어놀았다! 단체 사진도 찰칵", "alone": "다들 졸려서 오늘은 그냥 집에 가기로 했다"},
+        "secret_santa": {"icon": "🎁", "title": "몰래 선물하는 날", "text": "{name}이 두근두근, 몰래 선물하는 날!", "done": "누가 문 앞에 선물을 두고 갔다! 모두 하나씩 받았다"}
       },
       "add": [
-        {"id": "pancake_party", "eras": ["elem", "middle", "high", "young", "middle_age"], "text": "{name}, 친구들과 팬케이크 파티! 배가 빵빵", "money": {"min": -10, "max": -5}, "scale": true, "stats": {"charm": 1}, "tone": "good", "scene": "kitchen", "emotion": "joy"},
-        {"id": "sento_day", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "{name}, 목욕탕 가는 날! 뜨끈한 탕에서 피로가 싹", "money": {"min": -5, "max": -2}, "scale": true, "stats": {"str": 1}, "tone": "good", "scene": "sento", "emotion": "joy"},
-        {"id": "ramen_bowl", "eras": ["middle", "high", "young", "middle_age", "senior"], "text": "라멘 「郎」 산더미 한 그릇 완식! {name}의 배가 터질 것 같다", "money": {"min": -10, "max": -5}, "scale": true, "stats": {"str": 1}, "tone": "good", "scene": "ramen-shop", "emotion": "joy"},
-        {"id": "chimera_flee", "eras": ["young", "middle_age"], "text": "{name}, 길에서 키메라를 만나 전력으로 도망쳤다!", "stats": {"str": 1}, "tone": "neutral", "scene": "hunt-forest", "emotion": "sweat"},
-        {"id": "usagi_yaha", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "「야하!」 우사기가 {name}에게 행운의 춤을 보여 줬다", "stats": {"luck": 1}, "tone": "good", "emotion": "joy"},
-        {"id": "rain_umbrella", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "비 오는 날, {name}, 친구와 우산을 나눠 썼다", "stats": {"charm": 1}, "tone": "love", "scene": "park", "emotion": "love"},
-        {"id": "picnic_day", "eras": ["baby", "elem", "middle", "high", "young", "middle_age", "senior"], "text": "{name}, 친구들과 소풍! 도시락이 꿀맛", "money": {"min": -10, "max": -5}, "scale": true, "stats": {"luck": 1}, "tone": "good", "scene": "park", "emotion": "joy"},
-        {"id": "island_trip", "eras": ["high", "young", "middle_age", "senior"], "text": "{name}, 배를 타고 섬 나들이! 바닷바람 최고", "money": {"min": -20, "max": -10}, "scale": true, "stats": {"charm": 1}, "tone": "good", "scene": "jeju", "emotion": "joy"},
-        {"id": "hachiware_song", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "하치와레의 노래를 듣고 {name}, 힘이 났다!", "stats": {"charm": 1}, "tone": "good", "scene": "stage", "emotion": "joy"},
-        {"id": "momonga_tantrum", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "모몽가가 {name}에게 「사 줘!」 떼를 써서 간식을 사 줬다", "money": {"min": -15, "max": -5}, "scale": true, "tone": "bad", "emotion": "sweat"},
-        {"id": "kurimanju_cheers", "eras": ["young", "middle_age", "senior"], "text": "쿠리만쥬와 한 잔! 「하-!」 {name}, 기분 최고", "money": {"min": -10, "max": -5}, "scale": true, "stats": {"luck": 1}, "tone": "good", "emotion": "joy"},
-        {"id": "rakko_training", "eras": ["middle", "high", "young", "middle_age"], "text": "랏코 선배와 수련! {name}의 체력이 쑥 늘었다", "stats": {"str": 1}, "tone": "good", "scene": "mountain-trail", "emotion": "joy"},
-        {"id": "labor_reward", "eras": ["young", "middle_age"], "text": "{name}, 갑옷씨가 노동 보수 봉투를 두둑하게 챙겨 줬다", "money": {"min": 20, "max": 50}, "scale": true, "tone": "career", "scene": "workshop", "emotion": "joy", "conditions": {"job": "any"}},
-        {"id": "weed_job", "eras": ["middle", "high", "young"], "text": "{name}, 풀뽑기 알바로 용돈 벌이", "money": {"min": 10, "max": 20}, "scale": true, "stats": {"str": 1}, "tone": "good", "scene": "weed-field", "emotion": "joy"},
-        {"id": "kuji_miss", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "쿠지를 뽑았는데 꽝… {name}, 휴지만 잔뜩 받았다", "money": {"min": -5, "max": -2}, "scale": true, "tone": "bad", "scene": "kuji", "emotion": "sweat"},
-        {"id": "armor_shop_sale", "card": "coupon", "eras": ["middle", "high", "young", "middle_age"], "text": "갑옷씨 상점 세일! {name}, 할인권을 받았다", "tone": "good", "scene": "shop", "emotion": "joy"},
-        {"id": "shisa_bakery", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "시사가 일하는 빵집에서 {name}, 갓 구운 빵을 시식했다", "stats": {"luck": 1}, "tone": "good", "scene": "kitchen", "emotion": "joy"},
-        {"id": "pochette_fashion", "eras": ["middle", "high", "young", "middle_age"], "text": "포셰트가 {name}에게 멋 내는 법을 알려 줬다", "stats": {"charm": 1}, "tone": "good", "emotion": "joy"},
-        {"id": "chimera_reward", "eras": ["young", "middle_age"], "text": "{name}, 길 잃은 꼬마 키메라를 숲으로 돌려보내고 사례를 받았다", "money": {"min": 15, "max": 40}, "scale": true, "tone": "good", "scene": "hunt-forest", "emotion": "joy"}
+        {"id": "pancake_party", "cls": "star1", "eras": ["elem", "middle", "high", "young", "middle_age"], "text": "{name}, 친구들과 팬케이크 파티! 배가 빵빵", "stats": {"charm": 1}, "tone": "good", "scene": "kitchen", "emotion": "joy"},
+        {"id": "sento_day", "cls": "star1", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "{name}, 목욕탕 가는 날! 뜨끈한 탕에서 피로가 싹", "stats": {"str": 1}, "tone": "good", "scene": "sento", "emotion": "joy"},
+        {"id": "ramen_bowl", "cls": "star1", "eras": ["middle", "high", "young", "middle_age", "senior"], "text": "라멘 「郎」 산더미 한 그릇 완식! {name}의 배가 터질 것 같다", "stats": {"str": 1}, "tone": "good", "scene": "ramen-shop", "emotion": "joy", "food": "ramen"},
+        {"id": "chimera_flee", "cls": "thrill", "eras": ["young", "middle_age"], "text": "{name}, 길에서 키메라와 마주쳤다!", "unit": true, "stat": "str", "base": 0.4, "perStat": 0.04, "good": {"text": "전력 질주! 숨은 동전 주머니까지 발견", "money": {"min": 0.6, "max": 1.2}, "stats": {"str": 1}}, "bad": {"text": "넘어져서 붕대값이 나갔다", "money": {"min": -1, "max": -0.5}}, "scene": "hunt-forest", "tone": "neutral", "emotion": "shock"},
+        {"id": "usagi_yaha", "cls": "star1", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "「야하!」 우사기가 {name}에게 행운의 춤을 보여 줬다", "stats": {"luck": 1}, "tone": "good", "emotion": "joy"},
+        {"id": "rain_umbrella", "cls": "star1", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "비 오는 날, {name}, 친구와 우산을 나눠 썼다", "stats": {"charm": 1}, "tone": "love", "scene": "park", "emotion": "love"},
+        {"id": "picnic_day", "cls": "star1", "eras": ["baby", "elem", "middle", "high", "young", "middle_age", "senior"], "text": "{name}, 친구들과 소풍! 도시락이 꿀맛", "stats": {"luck": 1}, "tone": "good", "scene": "park", "emotion": "joy"},
+        {"id": "island_trip", "cls": "star1", "eras": ["high", "young", "middle_age", "senior"], "text": "{name}, 배를 타고 섬 나들이! 바닷바람 최고", "stats": {"charm": 1}, "tone": "good", "scene": "jeju", "emotion": "joy"},
+        {"id": "hachiware_song", "cls": "star1", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "하치와레의 노래를 듣고 {name}, 힘이 났다!", "stats": {"charm": 1}, "tone": "good", "scene": "stage", "emotion": "joy"},
+        {"id": "momonga_tantrum", "cls": "unlucky", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "모몽가가 {name}에게 「사 줘!」 떼를 써서 간식을 사 줬다", "unit": true, "money": {"min": -1, "max": -0.4}, "tone": "bad", "emotion": "sweat"},
+        {"id": "kurimanju_cheers", "cls": "star1", "eras": ["young", "middle_age", "senior"], "text": "쿠리만쥬와 한 잔! 「하-!」 {name}, 기분 최고", "stats": {"luck": 1}, "tone": "good", "emotion": "joy"},
+        {"id": "rakko_training", "cls": "star1", "eras": ["middle", "high", "young", "middle_age"], "text": "랏코 선배와 수련! {name}의 체력이 쑥 늘었다", "stats": {"str": 1}, "tone": "good", "scene": "mountain-trail", "emotion": "joy"},
+        {"id": "labor_reward", "cls": "star2", "eras": ["young", "middle_age"], "text": "{name}, 갑옷씨가 노동 보수 봉투를 두둑하게 챙겨 줬다", "unit": true, "money": {"min": 0.9, "max": 1.5}, "tone": "career", "scene": "workshop", "emotion": "joy", "conditions": {"job": "any"}},
+        {"id": "weed_job", "cls": "star2", "eras": ["middle", "high", "young"], "text": "{name}, 풀뽑기 알바로 용돈 벌이", "unit": true, "money": {"min": 0.4, "max": 0.8}, "stats": {"str": 1}, "tone": "good", "scene": "weed-field", "emotion": "joy"},
+        {"id": "kuji_miss", "cls": "unlucky", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "쿠지를 뽑았는데 꽝… {name}, 휴지만 잔뜩 받았다", "unit": true, "money": {"min": -0.7, "max": -0.3}, "tone": "bad", "scene": "kuji", "emotion": "sweat"},
+        {"id": "armor_shop_sale", "cls": "star1", "card": "coupon", "eras": ["middle", "high", "young", "middle_age"], "text": "갑옷씨 상점 세일! {name}, 할인권을 받았다", "tone": "good", "scene": "shop", "emotion": "joy"},
+        {"id": "shisa_bakery", "cls": "star1", "eras": ["elem", "middle", "high", "young", "middle_age", "senior"], "text": "시사가 일하는 빵집에서 {name}, 갓 구운 빵을 시식했다", "stats": {"luck": 1}, "tone": "good", "scene": "kitchen", "emotion": "joy"},
+        {"id": "pochette_fashion", "cls": "star1", "eras": ["middle", "high", "young", "middle_age"], "text": "포셰트가 {name}에게 멋 내는 법을 알려 줬다", "stats": {"charm": 1}, "tone": "good", "emotion": "joy"},
+        {"id": "chimera_reward", "cls": "star2", "eras": ["young", "middle_age"], "text": "{name}, 길 잃은 꼬마 키메라를 숲으로 돌려보내고 사례를 받았다", "unit": true, "money": {"min": 0.8, "max": 1.4}, "tone": "good", "scene": "hunt-forest", "emotion": "joy"}
       ]
     }
   },
@@ -227,12 +288,12 @@
         "gacha_craze": {"title": "뽑기 장난감 대유행", "text": "동네마다 뽑기 열풍! 이 시대에 들어서는 모두 운 +1"},
         "academy_fee_up": {"title": "공부방 수강료 인상", "text": "공부방 수강료가 1.5배로! 습관 비용이 올라요"},
         "kpop_wave": {"title": "하치와레 노래 대유행", "text": "동네가 온통 하치와레 노래! 이 시대에 들어서는 모두 매력 +1"},
-        "flu_season": {"title": "감기 대유행", "text": "콜록콜록… 약값이 올라요. 지출 칸 금액 ×1.3"},
+        "flu_season": {"title": "감기 대유행", "text": "콜록콜록… 약값이 올라요. 운없음 칸 지출 ×1.3"},
         "job_freeze": {"title": "노동 일감 한파", "text": "일거리가 줄었다! 모든 직업 요구 능력치 +1"},
         "job_fair": {"title": "갑옷씨네 일자리 박람회", "text": "일손을 구하는 가게가 가득! 모든 직업 요구 능력치 −1"},
         "half_tuition": {"title": "학비 반값", "text": "대학 학자금 대출이 절반으로 줄어요"},
         "min_wage": {"title": "노동 보수 인상", "text": "갑옷씨네 노동 보수 ×1.5!"},
-        "coin_boom": {"title": "반짝이 돌 열풍", "text": "너도나도 반짝이 돌 모으기! 이벤트 칸 금액 변동 ×1.5"},
+        "coin_boom": {"title": "반짝이 돌 열풍", "text": "너도나도 반짝이 돌 모으기! 칸에서 생기는 사건 금액 ×1.5"},
         "esports_boom": {
           "title": "동네 사진 콘테스트",
           "text": "사진사·배달부 요구 능력치가 낮아져요",
@@ -249,92 +310,105 @@
           "effects": {"jobDelta": {"hunter": -1, "sento": -1, "fisher": -1}, "injuryMult": 1.3}
         },
         "pay_raise": {"title": "보수 인상 바람", "text": "갑옷씨 공방부터 보수 인상 릴레이! 급여 ×1.2"},
-        "recession": {"title": "일거리 가뭄", "text": "허리띠를 졸라매야 할 때… 급여 ×0.85, 돈 칸 ×0.8"},
+        "recession": {"title": "일거리 가뭄", "text": "허리띠를 졸라매야 할 때… 급여 ×0.85, 별 칸 수입 ×0.8"},
+        "housing_boom": {"title": "예쁜 집 열풍", "text": "너도나도 예쁜 집 찾기! 집 구경 가격·자산가치 ×1.3, 지출 ×1.2"},
+        "housing_slump": {"title": "빈집이 늘었어요", "text": "이사 가는 친구가 줄었다… 집 구경 가격·자산가치 ×0.8 (중년·노년 집값 소식에도 반영)"},
+        "redevelopment": {"title": "동네 꽃길 공사", "text": "동네가 몰라보게 예뻐졌다! 노년 집값 소식 ×1.2"},
         "four_day_week": {"title": "주 4일 노동제", "text": "여유가 생겼다! 이 시대에 들어서는 모두 운 +1"},
         "free_checkup": {"title": "무료 건강 검진", "text": "부상 확률이 절반으로!"},
         "restructuring": {"title": "공방 구조조정", "text": "승진 확률 −10%p"},
         "bonus_party": {"title": "보수 봉투 잔치", "text": "승진 확률 +10%p, 급여 ×1.1"},
         "lotto_fever": {
           "title": "쿠지 1등 당첨자 속출",
-          "text": "커다란 인형이 줄줄이! 쿠지 1~3등 확률 ×1.25, 이벤트 칸 금액 변동 ×1.3",
+          "text": "커다란 인형이 줄줄이! 쿠지 1~3등 확률 ×1.25, 칸에서 생기는 사건 금액 ×1.3",
           "effects": {"eventMoneyMult": 1.3, "kujiLuck": 1.25}
         },
         "trot_fever": {"title": "노래 대회 열풍", "text": "동네마다 노래 대회! 이 시대에 들어서는 모두 매력 +1"},
-        "pension_up": {"title": "연금 인상 확정", "text": "노후가 든든! 돈 칸 ×1.2"}
+        "pension_up": {"title": "연금 인상 확정", "text": "노후가 든든! 별 칸 수입 ×1.2"}
       },
       "add": [
         {"id": "chimera_surge", "eras": ["young", "middle_age"], "title": "키메라 대량 출몰", "text": "숲이 시끌시끌! 토벌 보상 ×1.5, 대신 토벌에서 질 때 부상 확률 ×1.5", "tone": "treasure", "effects": {"huntRewardMult": 1.5, "huntInjuryMult": 1.5}},
         {"id": "weed_boom", "eras": ["middle", "high", "young", "middle_age"], "title": "풀뽑기 일감 폭증", "text": "풀이 쑥쑥! 풀뽑기 보수 ×1.5, 풀뽑기 일꾼 급여 ×1.2", "tone": "good", "effects": {"weedMult": 1.5, "jobSalaryMult": {"weeder": 1.2, "weed_sage": 1.2}}},
-        {"id": "ramen_price", "eras": ["young", "middle_age", "senior"], "title": "라멘 값 인상", "text": "라멘 「郎」 가게 급여 ×1.2, 라멘 사 먹는 비용 ×1.5", "tone": "career", "effects": {"jobSalaryMult": {"ramen": 1.2, "ramen_owner": 1.2}, "eventMult": {"ramen_bowl": 1.5}}}
+        {"id": "ramen_price", "eras": ["young", "middle_age", "senior"], "title": "라멘 값 인상", "text": "라멘 「郎」 가게 급여 ×1.2, 라멘이 걸린 아슬아슬 칸 금액 ×1.5", "tone": "career", "effects": {"jobSalaryMult": {"ramen": 1.2, "ramen_owner": 1.2}, "eventMult": {"chicken": 1.5, "thrill_challenge": 1.5, "promotion_treat": 1.5}}}
       ]
     }
   },
   "board": {
-    "_comment": "치이카와 모드 칸 풀: 중·고등학생 시대에 풀뽑기(weed ×3), 청년·중년에 토벌(hunt ×3)·풀뽑기(×2), 루트마다 단짝·반려 = 풀뽑기 ×2, 일·커리어 = 토벌 ×3, 보물·부동산·금전 = 토벌 ×1. 칸 이름(돈·지출 labels)도 치이카와 세상 말로.",
+    "_comment": "치이카와 모드 칸 풀(별 1~3 · 아슬아슬 · 운없음 · 하트는 현실 모드와 같은 규칙): 중·고등학생 시대에 풀뽑기(weed), 청년·중년에 토벌(hunt)·풀뽑기, 루트마다 단짝·반려 = 풀뽑기, 일·커리어 = 토벌, 보물·부동산·금전 = 토벌 조금. 칸 이름(돈·지출 labels — 금액이 적힌 별 / 운없음 칸)도 치이카와 세상 말로.",
     "eras": {
       "elem": {"loss": {"labels": ["공부방 간식비", "뽑기 장난감", "잃어버린 우산", "찢어진 그림책"]}},
       "middle": {
         "pool": [
-          {"type": "money", "weight": 3},
-          {"type": "loss", "weight": 2},
-          {"type": "event", "weight": 3},
-          {"type": "habit", "weight": 2},
-          {"type": "card", "weight": 2},
-          {"type": "hometown", "weight": 1},
-          {"type": "temple", "weight": 1},
-          {"type": "weed", "weight": 3}
+          {"type": "star", "grade": 1, "weight": 3.5},
+          {"type": "star", "grade": 2, "weight": 2.3},
+          {"type": "star", "grade": 3, "weight": 0.8},
+          {"type": "thrill", "weight": 1.5},
+          {"type": "unlucky", "weight": 2.7},
+          {"type": "habit", "weight": 1.7},
+          {"type": "card", "weight": 1.3},
+          {"type": "hometown", "weight": 0.4},
+          {"type": "temple", "weight": 0.4},
+          {"type": "weed", "weight": 2.5}
         ],
         "money": {"labels": ["세뱃돈", "줍줍한 동전", "용돈 인상", "풀뽑기 알바비"]},
         "loss": {"labels": ["공부방 수강료", "소풍비", "새 모자", "깨진 컵"]}
       },
       "high": {
         "pool": [
-          {"type": "money", "weight": 3},
-          {"type": "loss", "weight": 2},
-          {"type": "event", "weight": 3},
-          {"type": "habit", "weight": 2},
-          {"type": "card", "weight": 2},
-          {"type": "heart", "weight": 1},
-          {"type": "hometown", "weight": 1},
-          {"type": "temple", "weight": 1},
-          {"type": "weed", "weight": 3}
+          {"type": "star", "grade": 1, "weight": 3.6},
+          {"type": "star", "grade": 2, "weight": 2.3},
+          {"type": "star", "grade": 3, "weight": 0.8},
+          {"type": "thrill", "weight": 1.4},
+          {"type": "unlucky", "weight": 2.6},
+          {"type": "heart", "weight": 1.1},
+          {"type": "habit", "weight": 1.7},
+          {"type": "card", "weight": 1.5},
+          {"type": "hometown", "weight": 0.35},
+          {"type": "temple", "weight": 0.35},
+          {"type": "weed", "weight": 2.5}
         ],
         "money": {"labels": ["노동 알바비", "교내 대회 상금", "세뱃돈", "쿠지 4등 식사권"]},
         "loss": {"labels": ["참고서값", "도서관 연체료", "밤샘 공부 간식비", "망가진 우산"]}
       },
       "young": {
         "pool": [
-          {"type": "money", "weight": 8},
-          {"type": "loss", "weight": 5},
-          {"type": "event", "weight": 8},
-          {"type": "card", "weight": 2},
-          {"type": "shop", "weight": 2},
-          {"type": "job", "weight": 4},
-          {"type": "heart", "weight": 2},
-          {"type": "house", "weight": 1},
-          {"type": "hometown", "weight": 1},
-          {"type": "temple", "weight": 1},
-          {"type": "hunt", "weight": 3},
-          {"type": "weed", "weight": 2}
+          {"type": "star", "grade": 1, "weight": 7},
+          {"type": "star", "grade": 2, "weight": 4.6},
+          {"type": "star", "grade": 3, "weight": 1.9},
+          {"type": "thrill", "weight": 4.4},
+          {"type": "unlucky", "weight": 7.7},
+          {"type": "heart", "weight": 2.6},
+          {"type": "heart", "grade": 2, "weight": 0.3},
+          {"type": "job", "weight": 3},
+          {"type": "card", "weight": 1.8},
+          {"type": "shop", "weight": 1},
+          {"type": "house", "weight": 1.2},
+          {"type": "hometown", "weight": 0.35},
+          {"type": "temple", "weight": 0.35},
+          {"type": "hunt", "weight": 1.9},
+          {"type": "weed", "weight": 1.2}
         ],
         "money": {"labels": ["보수 봉투", "줍줍한 동전", "쿠지 2등 상품권", "갑옷씨의 보너스"]},
         "loss": {"labels": ["집세", "갑옷 수리비", "이사 비용", "라멘 외상값"]}
       },
       "middle_age": {
         "pool": [
-          {"type": "money", "weight": 8},
-          {"type": "loss", "weight": 5},
-          {"type": "event", "weight": 8},
-          {"type": "card", "weight": 2},
-          {"type": "shop", "weight": 2},
-          {"type": "job", "weight": 4},
-          {"type": "heart", "weight": 2},
+          {"type": "star", "grade": 1, "weight": 6.3},
+          {"type": "star", "grade": 2, "weight": 4.4},
+          {"type": "star", "grade": 3, "weight": 1.9},
+          {"type": "thrill", "weight": 3.9},
+          {"type": "unlucky", "weight": 7.2},
+          {"type": "heart", "weight": 2.6},
+          {"type": "heart", "grade": 2, "weight": 0.4},
+          {"type": "job", "weight": 3},
+          {"type": "card", "weight": 1.7},
+          {"type": "shop", "weight": 1},
           {"type": "house", "weight": 2},
-          {"type": "hometown", "weight": 1},
-          {"type": "temple", "weight": 1},
+          {"type": "hometown", "weight": 0.35},
+          {"type": "temple", "weight": 0.35},
           {"type": "treasure", "weight": 1},
-          {"type": "hunt", "weight": 3},
-          {"type": "weed", "weight": 2}
+          {"type": "hunt", "weight": 2},
+          {"type": "weed", "weight": 1.1}
         ],
         "money": {"labels": ["두둑한 보수 봉투", "연말 보너스", "저금통 개봉", "공방 부업 수익"]},
         "loss": {"labels": ["펫 미용비", "킥보드 수리비", "친구 선물값", "건강검진 재검"]}
@@ -344,41 +418,48 @@
     "routePools": {
       "love": {
         "pool": [
-          {"type": "heart", "weight": 6},
+          {"type": "star", "grade": 1, "weight": 1.6},
+          {"type": "star", "grade": 2, "weight": 1.6},
+          {"type": "star", "grade": 3, "weight": 1.1},
+          {"type": "thrill", "weight": 1},
+          {"type": "unlucky", "weight": 0.9},
+          {"type": "heart", "weight": 7.6},
           {"type": "house", "weight": 1},
-          {"type": "event", "weight": 2},
-          {"type": "card", "weight": 1},
-          {"type": "money", "weight": 4, "scale": 1.2},
-          {"type": "loss", "weight": 1, "scale": 0.8},
-          {"type": "hometown", "weight": 1},
-          {"type": "jeju", "weight": 1},
-          {"type": "weed", "weight": 2}
+          {"type": "card", "weight": 0.9},
+          {"type": "hometown", "weight": 0.4},
+          {"type": "jeju", "weight": 0.8},
+          {"type": "weed", "weight": 1.5}
         ]
       },
       "career": {
         "pool": [
+          {"type": "star", "grade": 1, "weight": 2, "moneyShare": 0.8},
+          {"type": "star", "grade": 2, "weight": 1.5, "moneyShare": 0.8},
+          {"type": "star", "grade": 3, "weight": 0.8, "moneyShare": 0.8},
+          {"type": "thrill", "weight": 1},
+          {"type": "unlucky", "weight": 1.7, "moneyShare": 0.8},
+          {"type": "heart", "weight": 1.3},
           {"type": "job", "weight": 3},
-          {"type": "money", "weight": 3, "scale": 1.15},
-          {"type": "event", "weight": 1},
-          {"type": "card", "weight": 2},
-          {"type": "loss", "weight": 2},
-          {"type": "heart", "weight": 1},
+          {"type": "card", "weight": 1.6},
           {"type": "house", "weight": 1},
-          {"type": "hunt", "weight": 3}
+          {"type": "hunt", "weight": 2.5}
         ],
         "labels": {"money": ["토벌 포상금", "승진 보너스", "늦게까지 일한 수당", "갑옷씨 특별 보수"], "loss": ["뒤풀이 2차", "공구 장만", "밤길 킥보드 수리"]}
       },
       "money": {
         "pool": [
+          {"type": "star", "grade": 1, "weight": 1, "moneyShare": 0.8},
+          {"type": "star", "grade": 2, "weight": 1, "moneyShare": 0.8},
+          {"type": "star", "grade": 3, "weight": 1.3, "moneyShare": 0.8},
+          {"type": "thrill", "weight": 1},
+          {"type": "unlucky", "weight": 1.8, "moneyShare": 0.8, "scale": 1.3},
+          {"type": "heart", "weight": 1.1},
           {"type": "treasure", "weight": 2},
           {"type": "house", "weight": 3},
-          {"type": "card", "weight": 1},
-          {"type": "money", "weight": 2, "scale": 1.8},
-          {"type": "loss", "weight": 2, "scale": 1.5},
-          {"type": "heart", "weight": 1},
-          {"type": "temple", "weight": 2},
-          {"type": "jeju", "weight": 1},
-          {"type": "hunt", "weight": 1}
+          {"type": "card", "weight": 0.7},
+          {"type": "temple", "weight": 0.5},
+          {"type": "jeju", "weight": 0.6},
+          {"type": "hunt", "weight": 0.9}
         ],
         "labels": {
           "money": ["반짝이 돌 대박", "고서 경매 차익", "쿠지 2등 상품권", "줍줍한 금화"],
@@ -390,6 +471,18 @@
   "balance": {
     "_comment": "쿠지 뽑기(lottoMode kuji): 시대가 열릴 때 쿠지 응모권(lotto 카드) 한 장마다 상자에서 한 장 — 1등 인형(보물 kuji_plush) + 돈, 2등 상품권(돈), 3등 랜덤 카드, 4등 라멘 식사권(돈 + 체력), 꽝(휴지). 한 장 기대값(돈 + 카드 가격 × 0.5 + 인형 평균 감정가) < 응모권 가격(테스트). luckRanks = 뉴스 kujiLuck가 확률을 올리는 등수(꽝이 그만큼 줄어든다).",
     "lottoMode": "kuji",
+    "passTile": {"texts": {"title": "🌠 별똥별에 무슨 소원을 빌까?", "wish": "🌠 별똥별에 빌기", "money": "🌠 나를 위한 소원", "all": "🌟 모두를 위한 소원"}},
+    "paydayOver": {"label": "🎁 {name}, 줍줍 보너스! 남은 {left}칸"},
+    "duel": {
+      "intro": "우사기가 외친다, 야하! 한판 승부!",
+      "games": {
+        "replace": {
+          "rps": {"name": "푸딩 가위바위보", "rule": "푸딩을 걸고 하나를 골라요!"},
+          "sum": {"name": "눈치 풀뽑기", "icon": "🌿", "unit": "포기", "rule": "풀을 1~5포기 뽑아요! 많이 뽑은 쪽이 이겨요. 단, 3포기 이상 차이 나면 욕심쟁이! 적게 뽑은 쪽이 이겨요."},
+          "tap": {"name": "먼저 야하!", "rule": "신호가 뜨면 바로 외쳐요. 먼저 누르면 놓친 걸로 쳐요!"}
+        }
+      }
+    },
     "senior": {
       "_comment": "노년 역전: 노년 대회 종목 이름·벼룩시장 경매 (규칙·수치는 현실 모드와 같음).",
       "contest": {
@@ -470,11 +563,18 @@
     }
   },
   "awards": {
+    "legacy": ["dabok", "genius_parent", "career", "treasure_king", "landlord", "love_medal", "career_medal", "money_medal", "max_level", "lucky", "hunt_king", "weed_master"],
     "awards": {
-      "replace": {"lucky": {"desc": "쿠지·인생역전으로 가장 많이 번 캐릭터"}},
+      "replace": {
+        "lucky": {"desc": "쿠지·인생역전으로 가장 많이 번 캐릭터", "hint": "쿠지와 인생역전으로 가장 많이 번 캐릭터에게!"},
+        "job_hopper": {"name": "새 일터왕", "desc": "일터를 가장 많이 옮긴 캐릭터", "hint": "일터를 가장 많이 옮긴 캐릭터에게!"},
+        "salary_king": {"name": "평생 보수왕", "desc": "평생 받은 보수가 가장 많은 캐릭터", "hint": "평생 보수를 가장 많이 받은 캐릭터에게!"}
+      },
       "add": [
-        {"id": "hunt_king", "name": "토벌왕", "icon": "⚔️", "desc": "토벌에 가장 많이 성공한 캐릭터 (3번 이상)", "metric": "hunts", "min": 3, "bonus": 40, "tie": "split"},
-        {"id": "weed_master", "name": "풀뽑기 명인상", "icon": "🌿", "desc": "풀뽑기 검정 급수가 가장 높은 캐릭터 (3급 이상)", "metric": "weedLevel", "min": 3, "bonus": 35, "tie": "all"}
+        {"id": "hunt_king", "name": "토벌왕", "icon": "⚔️", "desc": "토벌에 가장 많이 성공한 캐릭터 (2번 이상)", "hint": "토벌에 가장 많이 성공한 캐릭터에게!", "metric": "hunts", "min": 2, "bonus": 60, "tie": "split", "legacyBonus": 40, "legacyMin": 3, "modes": ["lifetime", "adult"]},
+        {"id": "weed_master", "name": "풀뽑기왕", "icon": "🌿", "desc": "풀뽑기 검정 급수가 가장 높은 캐릭터", "hint": "풀뽑기 급수가 가장 높은 캐릭터에게!", "metric": "weedLevel", "min": 1, "bonus": 60, "tie": "split", "legacyBonus": 35, "legacyTie": "all", "legacyMin": 3, "modes": ["lifetime", "adult", "kids"]},
+        {"id": "ramen_king", "name": "라멘왕", "icon": "🍜", "desc": "라멘을 가장 많이 먹은 캐릭터 (2번 이상)", "hint": "라멘을 가장 많이 먹은 캐릭터에게!", "metric": "record", "key": "ramen", "min": 2, "bonus": 60, "tie": "split", "modes": ["lifetime", "adult"]},
+        {"id": "runaway_king", "name": "도망왕", "icon": "🏃", "desc": "토벌에서 가장 많이 도망친 캐릭터 (2번 이상)", "hint": "토벌에서 가장 많이 도망친 캐릭터에게!", "metric": "record", "key": "huntRuns", "min": 2, "bonus": 60, "tie": "split", "modes": ["lifetime", "adult"]}
       ]
     }
   },
@@ -505,6 +605,10 @@
   "lines": {
     "_comment": "사람 세상 말(회사·코인·로또…)이 나오는 대사 풀만 통째로 바꾼다.",
     "tags": {
+      "wish_pick": ["별똥별이다! 빨리 빌어야 해!", "소원은 하나만… 고민된다!", "두 손 모으고 눈 감고~", "이번엔 꼭 이뤄져라!", "반짝! 저 별 내 소원 들었을까?", "마음속으로 세 번 외쳐야지"],
+      "treasure_wish_blocked": ["앗, {target}의 사스마타에 막혔어!", "사스마타 방어라니, 대단해…", "별똥별도 사스마타는 못 넘네", "{target}, 준비성이 대단한데?", "다 된 소원이 톡 튕겨 나갔어", "보물 지킴이가 있을 줄이야"],
+      "duel": ["야하! {target}, 한판 승부다!", "{target}, 푸딩을 걸고 한판!", "여기서 딱 만나다니, 운명이야!", "도, 도망 안 가! 한판 하자!", "{target}, 봐주기 없기야!", "우라라라! 집중, 집중!", "지는 쪽도 간식은 있대… 다행이다", "사스마타 말고 가위바위보로 하자"],
+      "duel_win": ["이겼다! 푸딩은 내 거!", "야하! {target}, 좋은 승부였어!", "{amount} 벌었다! 오늘은 라멘!", "이겼어… 진짜 이겼어! 엉엉", "{target}, 같이 간식 먹으러 가자!", "후후, 매일 연습한 보람이 있어!", "오늘의 승자는 {name}! 우라!", "상금 {amount}! 팬케이크 사 먹자!"],
       "route_career": ["일 잘하는 {name}, 승진 가즈아!", "토벌도 노동도 두렵지 않아 ⚔️", "일·커리어 루트다! 사스마타 챙겨", "공방장 되는 그날까지!", "보수 봉투만 기다린다"],
       "route_money": ["돈 되는 길로 간다 💰", "보물 냄새가 나…", "반짝이 돌? 쿠지? 다 해보자!", "한 방 인생, 가보자고!", "커다란 인형의 꿈은 여기서 시작돼"],
       "job": [
@@ -529,6 +633,16 @@
         "열심히 해서 보너스 받을 거야",
         "일터 가는 길도 이제 익숙해"
       ],
+      "house": [
+        "내 집이 생기면 좋겠다…", "우와, 저 집 지붕 좀 봐!", "언젠간 나도 집주인!", "잡지 추첨에 응모해 볼까?", "집 보는 것만으로도 설렌다",
+        "이 집 햇볕 잘 드는 거 봐!", "이사 오면 다 같이 푸딩 파티!", "텃밭 있는 집이면 좋겠다", "집 구경은 언제나 즐거워", "여기서 살면 매일이 행복할 듯",
+        "창밖으로 숲이 보여!", "방이 몇 개야? 다 내 거?", "내 이름 적힌 문패 상상 중", "돈 모아서 꼭 다시 올게!", "집은 오래 함께하니까 신중하게",
+        "이 동네 친구들 다 착하대~", "이사 보따리 벌써 싸는 중", "이불은 어디 둘지 벌써 정했어", "우리 집이 생긴다니… 눈물 나", "부엌이 넓어서 라멘도 끓이겠어!"
+      ],
+      "house_buy": ["{house}, 오늘부터 내 집이다!", "문패에 내 이름을 걸었어!", "다들 놀러 와! 집들이는 언제 할까? 🏠", "모아 둔 돈 다 썼지만 행복해!", "{amount}짜리 {house}, 떨린다", "여기가 우리 집이야!"],
+      "house_sell": ["정든 집이여 안녕~", "{amount}에 넘겼어, 나쁘지 않아", "이사 준비 시작이다!", "더 좋은 집으로 옮긴다!", "이사 보따리 싸는 게 제일 힘들어"],
+      "market_up": ["집값이 올랐다! 🎉", "내 집이 이렇게 비싸졌어?!", "집값 소식 듣고 춤췄어", "집 사길 정말 잘했어!", "야하! 우리 집 인기 최고!"],
+      "market_down": ["집값이 떨어졌다… 😱", "우리 집이 어때서!", "집값 소식 듣기 무섭다", "그래도 살 집은 있잖아…", "괜찮아, 나는 이 집이 좋아"],
       "hire": [
         "{job}! 오늘부터 일하는 몸이다!",
         "합격이야! {job} {name} 출발!",
@@ -597,6 +711,58 @@
       "pass_job": ["새 일터로 옮기기 성공!", "{job}, 나랑 딱 맞을 것 같아", "앞치마 바꿔 매고 새 출발!", "옮기는 것도 실력이야!", "보수 협상은 이제부터지~", "새 일터 열쇠 받았다!"]
     },
     "mc": {
+      "house": {
+        "hoya": [
+          {"t": "새 집이다멍! 집들이 가자멍!", "e": "joy", "p": "clap"},
+          {"t": "{house} 마당 있냐멍?", "e": "surprise"},
+          {"t": "{name} 집주인 됐다멍!", "e": "proud"},
+          {"t": "내 방석 자리도 있냐멍?", "e": "joy"},
+          {"t": "이사 떡 먹고 싶다멍!", "e": "joy", "p": "wave"},
+          {"t": "집 냄새 킁킁! 합격이다멍!", "e": "surprise", "p": "clap"}
+        ],
+        "bomi": [
+          {"t": "{name}님, {house} 입주 완료입니다.", "p": "mic"},
+          "내 집 마련, 축하드립니다.",
+          {"t": "문패는 똑바로 거세요.", "e": "proud"},
+          "집값은 중년과 노년에 요동칩니다.",
+          {"t": "흥, 저도 개집 있습니다.", "e": "angry"},
+          {"t": "집은 한 명에 한 채입니다.", "e": "neutral"}
+        ],
+        "duo": [
+          [{"s": "bomi", "t": "{name}님, {house} 구입입니다."}, {"s": "hoya", "t": "집들이 초대해줘멍!", "e": "joy"}],
+          [{"s": "hoya", "t": "{house} 넓냐멍?", "e": "surprise"}, {"s": "bomi", "t": "뛰어다니기엔 충분합니다."}],
+          [{"s": "bomi", "t": "집은 천천히 고르는 겁니다.", "e": "proud"}, {"s": "hoya", "t": "간식은 빨리 고르는 거다멍!", "e": "joy"}],
+          [{"s": "hoya", "t": "나도 여기 살래멍!", "e": "joy", "p": "wave"}, {"s": "bomi", "t": "오빠 집은 저기 개집입니다."}],
+          [{"s": "bomi", "t": "이삿짐은 직접 나르셔야 합니다."}, {"s": "hoya", "t": "양말은 내가 물고 가겠다멍!", "e": "proud"}],
+          [{"s": "hoya", "t": "집들이 음식은 뭐냐멍?", "e": "joy"}, {"s": "bomi", "t": "산더미 라멘이라고 합니다."}]
+        ]
+      },
+      "market": {
+        "hoya": [
+          {"t": "집값 소식 왔다멍! 두근두근멍!", "e": "surprise"},
+          {"t": "올랐냐멍? 떨어졌냐멍?", "e": "surprise"},
+          {"t": "집주인들 표정 봐라멍!", "e": "joy", "p": "clap"},
+          {"t": "동네 소식지 물어 왔다멍!", "e": "proud", "p": "wave"},
+          {"t": "내 개집 값도 올랐냐멍?", "e": "joy"},
+          {"t": "버섯 집은 얼마냐멍?", "e": "surprise"}
+        ],
+        "bomi": [
+          {"t": "동네 집값 소식을 전합니다.", "p": "mic"},
+          "모든 집의 자산가치가 바뀝니다.",
+          {"t": "집주인 여러분, 심호흡하세요.", "e": "neutral"},
+          "오르든 내리든 결과발표에 반영됩니다.",
+          {"t": "집값은 바람 같은 겁니다. 그렇습니다.", "e": "proud"},
+          {"t": "흥, 저는 개집이면 충분합니다.", "e": "angry"}
+        ],
+        "duo": [
+          [{"s": "bomi", "t": "동네 집값 소식 시간입니다."}, {"s": "hoya", "t": "떨린다멍!", "e": "surprise"}],
+          [{"s": "hoya", "t": "집값 올랐으면 좋겠다멍!", "e": "joy"}, {"s": "bomi", "t": "집 없는 분들은 반대겠지요."}],
+          [{"s": "bomi", "t": "결과발표에 그대로 반영됩니다.", "e": "proud"}, {"s": "hoya", "t": "숫자 커져라멍!", "e": "joy", "p": "clap"}],
+          [{"s": "hoya", "t": "집 산 친구들 주목멍!", "e": "surprise", "p": "wave"}, {"s": "bomi", "t": "안 산 친구들도 주목하세요."}],
+          [{"s": "bomi", "t": "오래 산 집이 정든 집입니다."}, {"s": "hoya", "t": "내 개집도 정들었다멍!", "e": "joy"}],
+          [{"s": "hoya", "t": "집값이 뭐냐멍?", "e": "surprise"}, {"s": "bomi", "t": "간식 창고의 크기라고 생각하세요.", "e": "proud"}]
+        ]
+      },
       "job": {
         "hoya": [
           {"t": "{name} 일자리 생겼다! 축하멍!", "e": "joy", "p": "clap"},

@@ -26,6 +26,13 @@
 // Post-simulation fixes: the route block also prints each route relative to the SAME game (mean total vs the game's
 // mean, 1st-place share vs fair) — raw averages mix games with different start money / length.
 //
+// Content additions A: a block for the houses — who owns one at the end of every adult era, prompts / purchases by source
+// (칸 / 찬스 광장), 월급날 집 사건 per house, 리모델링 per work, the 중년 발표, 이사 지원권 and two pets at once.
+// Content additions B: a block prints the wishes (나 / 모두 / 친구의 보물 with their odds), 보물섬 trips (how deep, what was lost), 사인
+// 기념품 and how often the winner changes without the treasures.
+// Content additions D: the last block prints 남은 칸 보너스 (steps / 만원 per character), first arrivals at 찬스 광장 and 한판
+// 승부 per game type / draws / games by character count. `--pace quick` plays 빠른 인생 rooms (every report / duel).
+//
 // Stage 9-C: `--policy cpu` plays every character with the CPU heuristics (server/game/cpu.js `cpuDecide`), `--policy
 // mixed` only the odd-numbered ones (the rest stay random) and prints the 1st-place share per policy. CPU-policy
 // characters never bet, offer trades or gift (they still answer offers). `scripts/cpu-game.js` has the CPU vs human
@@ -49,7 +56,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getRoster } from '../server/data/index.js';
 import { WORLDS, dataForWorld } from '../server/game/world.js';
-import { minEraTurns, validateRoomConfig } from '../server/game/config.js';
+import { PACES, minEraTurns, validateRoomConfig } from '../server/game/config.js';
 import { applyAction, startGame } from '../server/game/engine.js';
 import { addCharacter, joinRoom } from '../server/game/lobby.js';
 import { createRng } from '../server/game/rng.js';
@@ -57,6 +64,8 @@ import { kujiExpectedValue, lottoExpectedValue } from '../server/game/holidays.j
 import { cpuDecide, cpuPassScores, cpuSkillTarget, cpuTradeAccept } from '../server/game/cpu.js';
 import { ROULETTE_MODES } from '../server/game/roulette.js';
 import { betsVoided, cardBlockReason, transferable } from '../server/game/cards.js';
+import { optionsFor } from '../server/game/prompts.js';
+import { unit } from '../server/game/board.js';
 
 /** CH-1: player looks are roster characters (no gender); a random one per character. */
 const ROSTER_IDS = getRoster().characters.map((x) => x.id);
@@ -94,6 +103,10 @@ const MAX_ACTIONS = 20000;
 const WORLD = String(arg('world', 'real'));
 if (!WORLDS.includes(WORLD)) throw new Error(`--world ${WORLDS.join('|')} (got ${WORLD})`);
 
+/** 게임 속도: `--pace quick` = 빠른 인생 rooms (preset era turns / final length, `balance.pace.quick` multipliers). */
+const PACE = String(arg('pace', 'normal'));
+if (!PACES.includes(PACE)) throw new Error(`--pace ${PACES.join('|')} (got ${PACE})`);
+
 const data = dataForWorld(WORLD);
 const MODES = Object.keys(data.eras.modes);
 const ERA_IDS = data.eras.eras.map((e) => e.id);
@@ -104,9 +117,11 @@ const REQ_IDS = ['research', 'charisma', 'tongue', 'iron_body'];
 
 const FAMILY_POLICY = arg('family', 'random'); // Stage 8: 'default' = 만남 / 데이트 / 프러포즈 take the prompt's default
 const FAMILY_KINDS = new Set(['meet', 'date', 'propose']);
-/** A random answer among the enabled options. */
-const randomOption = (rng, p) =>
-  FAMILY_POLICY === 'default' && FAMILY_KINDS.has(p.kind) ? p.defaultOptionId : rng.pick(p.options.filter((o) => !o.disabled)).id;
+/** A random answer of `charId` among its allowed options → `{optionId, value?}` (먼저 탭하기: a reaction time, as a phone sends). */
+const randomAnswer = (rng, p, charId) => {
+  const optionId = FAMILY_POLICY === 'default' && FAMILY_KINDS.has(p.kind) ? p.defaultOptionId : rng.pick(optionsFor(p, charId)).id;
+  return { optionId, ...(p.kind === 'duel' && optionId === 'tap' ? { value: rng.int(250, 900) } : {}) };
+};
 
 /** Cards the current character may play now: [{card, def, targets|null}]. */
 export function playableCards(room, c) {
@@ -150,8 +165,7 @@ function makeLobbyRoom(meta, gameNo) {
   const fl = data.eras.limits.finalLength;
   const v = validateRoomConfig({
     mode,
-    eraTurns,
-    finalLength: meta.next() < 0.7 ? fl.default : meta.int(fl.min, fl.max),
+    ...(PACE === 'normal' ? { eraTurns, finalLength: meta.next() < 0.7 ? fl.default : meta.int(fl.min, fl.max) } : { pace: PACE }), // a pace brings its own lengths
     maxCharacters: 8,
     startingMoney: meta.pick([0, 500, 1000, 3000]),
     turnOrder: meta.pick(['family', 'index']),
@@ -224,6 +238,31 @@ const stats = {
   // 룰렛 실력 모드 (--roulette skill): |value − target| → n, landings by policy → tileType → n
   aim: { spins: 0, off: {}, landings: { cpu: {}, random: {} } },
   // Stage 9
+  // content additions C (awards.js plan / friends.js): byId = awardId → [games, Σ money, Σ winners]; money = Σ awards per mode
+  people: { byId: {}, byKind: { fixed: 0, announced: 0, secret: 0 }, money: {}, announced: 0, events: {}, group: 0, eventMoney: 0, votes: { n: 0, ties: 0 }, trips: { asked: 0, went: 0, people: 0 } },
+  // content additions A (houses.js / family.js), games with adult eras
+  hs: {
+    byEra: {}, // eraId left → [owners, characters]
+    prompts: {}, // context.from → n
+    buys: {}, // context.from → n
+    events: {}, // houseId → {n, sum, bad}
+    paydays: 0, // salary halts of house owners (adult eras)
+    remodels: {}, // workId → {n, ticket, up, same, down, sum (Σ value change), cost}
+    leave: 0,
+    mid: [], // 중년 발표 multipliers
+    midDelta: 0,
+    vouchers: { gained: 0, used: 0, off: 0 },
+    twins: 0,
+    births: 0,
+    pets: {}, // pets at the end of the characters with 단짝 → n
+    owners: 0,
+    remodeled: 0, // final houses with at least one work
+  },
+  // content additions B (treasures.js / wishes.js): plain = `${source}:${kind}` → [tries, granted]; games with adult eras
+  tr: { plain: {}, wishes: { n: 0, ok: 0, fail: 0, blocked: 0, comp: 0 }, trips: 0, home: { 1: 0, 2: 0, 3: 0 }, steps: { 2: [0, 0], 3: [0, 0] }, lost: 0, lostItems: 0, saved: 0, souvenirs: 0, souvenirSum: 0, valueSum: 0, chars: 0, games: 0, flips: 0 },
+  // content additions D (flow.js / duel.js): byChars = characters in the game → [games, duels] (modes with adult eras)
+  tiles: { land: {}, rows: {}, thrill: { n: 0, win: 0, chance: 0, sum: 0, saved: 0 }, king: 0, chars: 0 }, // 원작식 칸 (별 · 하트 · 아슬아슬 · 운없음)
+  flow: { over: { n: 0, steps: 0, money: 0 }, first: { n: 0, money: 0 }, duels: {}, draws: 0, duelMoney: 0, chars: 0, games: 0, byChars: {} },
   // 세계 설정 (치이카와 모드): 토벌 / 풀뽑기 검정 / 쿠지
   cw: {
     huntPrompts: { random: 0, cpu: 0 },
@@ -346,6 +385,37 @@ const stats = {
 };
 const STAT_ORDER = ['int', 'str', 'charm', 'luck'];
 
+/** [내용 추가 E] landings per era by `type:grade`, with the money (reasons tile / event) and worth each one paid. */
+function countTiles(events, room) {
+  const T = stats.tiles;
+  let row = null;
+  let who = null;
+  for (const ev of events) {
+    if (ev.type === 'landed') {
+      const era = ev.tileId?.split(':')[0];
+      const key = `${ev.tileType}${ev.grade ? `:${ev.grade}` : ''}`;
+      (T.land[era] ??= {})[key] = (T.land[era][key] ?? 0) + 1;
+      if (key === 'heart:2') T.king++;
+      who = ev.charId;
+      row = ['star', 'thrill', 'unlucky'].includes(ev.tileType) ? ((T.rows[era] ??= {})[key] ??= { n: 0, money: 0, stats: 0, cards: 0 }) : null;
+      if (row) row.n++;
+    } else if (['turnStarted', 'eraTransition', 'spun'].includes(ev.type)) row = null;
+    else if (row && ev.charId === who) {
+      if (ev.type === 'moneyChanged' && ['tile', 'event'].includes(ev.reason)) row.money += ev.delta;
+      if (ev.type === 'statChanged' && ev.reason === 'event') row.stats += ev.delta;
+      if (ev.type === 'cardGained' && ev.source === 'event') row.cards++;
+    }
+    if (ev.type === 'thrillResult') {
+      const t = T.thrill;
+      t.n++;
+      t.chance += ev.chance;
+      if (ev.success) t.win++;
+      if (ev.saved) t.saved++;
+      t.sum += (ev.amount ?? 0) / unit(data, room.characters.find((c) => c.id === ev.charId)?.era);
+    }
+  }
+}
+
 function playGame(g) {
   const meta = createRng(SEED * 100003 + g);
   const lobby = makeLobbyRoom(meta, g);
@@ -364,6 +434,7 @@ function playGame(g) {
     room = r.room;
     room.log = []; // the engine clones the room per action; the log is not needed here (much faster)
     actions++;
+    countTiles(r.events, room);
     for (const ev of r.events) {
       // loop maps: paydays, 찬스 광장 choices, buffs, laps, clubs, the final race's 인생역전섬
       const L = stats.loop;
@@ -378,6 +449,30 @@ function playGame(g) {
         const row = (L.passChoices[who] ??= {});
         row[ev.result] = (row[ev.result] ?? 0) + 1;
         if (ev.buff) L.buffs[ev.buff] = (L.buffs[ev.buff] ?? 0) + 1;
+      }
+      const tr = stats.tr;
+      if (ev.type === 'promptResolved' && ev.kind === 'wishPick' && ev.result !== 'treasure') {
+        const row = (tr.plain[`${ev.source}:${ev.result === 'back' ? '다음에' : ev.result === 'wishAll' ? '모두' : '나'}`] ??= [0, 0]);
+        row[0]++;
+        if (ev.result === 'wishOk' || ev.result === 'wishAll') row[1]++;
+      }
+      if (ev.type === 'treasureWish') {
+        tr.wishes.n++;
+        tr.wishes[ev.result]++;
+        tr.wishes.comp += ev.compensation;
+      }
+      if (ev.type === 'expeditionStep') {
+        if (ev.step === 1 && ev.result === 'found') tr.trips++;
+        if (ev.step > 1 && ev.result !== 'home') {
+          tr.steps[ev.step][0]++;
+          if (ev.result === 'found') tr.steps[ev.step][1]++;
+        }
+        if (ev.result === 'home' || (ev.result === 'found' && ev.step >= 3)) tr.home[ev.step]++;
+        if (ev.result === 'saved') tr.saved++;
+        if (ev.result === 'lost') {
+          tr.lost++;
+          tr.lostItems += ev.bag.length;
+        }
       }
       if (ev.type === 'promptResolved' && ev.kind === 'club') L.clubs[ev.clubId] = (L.clubs[ev.clubId] ?? 0) + 1;
       if (ev.type === 'submapResult' && ['allIn', 'retire'].includes(ev.optionId)) L.final[ev.result] = (L.final[ev.result] ?? 0) + 1;
@@ -562,13 +657,90 @@ function playGame(g) {
           if (ev.subscription) s8.subscription++;
           if (ev.lucky) s8.lucky++;
         }
-        if (ev.type === 'houseValueChanged') {
+        if (ev.type === 'houseValueChanged' && ev.reason === 'announce') {
+        stats.hs.mid.push(ev.mult);
+        for (const ch of ev.changes) stats.hs.midDelta += ch.after - ch.before;
+      } else if (ev.type === 'houseValueChanged') {
           s8.markets.push(ev.mult);
           for (const ch of ev.changes) s8.marketDelta += ch.after - ch.before;
         }
       }
       if (ev.type === 'tradeOffered') s7.offers++;
+      // content additions A: houses
+      const hs = stats.hs;
+      if (ev.type === 'eraTransition' && room.config.mode !== 'kids') {
+        const row = (hs.byEra[ev.fromEraId] ??= [0, 0]);
+        for (const c of before.characters) {
+          row[1]++;
+          if (c.house) row[0]++;
+        }
+      }
+      if (ev.type === 'prompt' && ev.kind === 'house') {
+        const from = room.turn.pending?.kind === 'house' ? room.turn.pending.context?.from ?? 'tile' : 'tile';
+        hs.prompts[from] = (hs.prompts[from] ?? 0) + 1;
+      }
+      if (ev.type === 'houseBought') {
+        const from = before.turn.pending?.context?.from ?? 'tile';
+        hs.buys[from] = (hs.buys[from] ?? 0) + 1;
+      }
+      if (ev.type === 'landed' && ev.tileType === 'salary' && room.characters.find((x) => x.id === ev.charId)?.house) hs.paydays++;
+      if (ev.type === 'houseEvent') {
+        const row = (hs.events[ev.houseId] ??= { n: 0, sum: 0, bad: 0 });
+        row.n++;
+        row.sum += ev.amount;
+        if (!ev.good) row.bad++;
+      }
+      if (ev.type === 'remodelResult') {
+        const row = (hs.remodels[ev.workId] ??= { n: 0, ticket: 0, up: 0, same: 0, down: 0, sum: 0, cost: 0 });
+        row.n++;
+        row[ev.outcome]++;
+        row.sum += ev.delta;
+        row.cost += ev.cost;
+        if (ev.ticket) row.ticket++;
+      }
+      if (ev.type === 'promptResolved' && ev.kind === 'remodel') hs.leave++;
+      if (ev.type === 'movingVoucher') {
+        hs.vouchers[ev.action] = (hs.vouchers[ev.action] ?? 0) + 1;
+        hs.vouchers.off += ev.amount ?? 0;
+      }
+      if (ev.type === 'childBorn') {
+        hs.births++;
+        if (ev.twin) hs.twins++;
+      }
+      // content additions D: 남은 칸 보너스, 찬스 광장 1등 도착, 한판 승부
+      const fl = stats.flow;
+      if (ev.type === 'paydayOver') {
+        fl.over.n++;
+        fl.over.steps += ev.left;
+        fl.over.money += ev.amount;
+      }
+      if (ev.type === 'passFirst') {
+        fl.first.n++;
+        fl.first.money += ev.amount;
+      }
+      if (ev.type === 'duelResult') {
+        fl.duels[ev.game] = (fl.duels[ev.game] ?? 0) + 1;
+        if (ev.draw) fl.draws++;
+        fl.duelMoney += ev.prize + ev.consolation;
+      }
       // Stage 9
+      const pe = stats.people;
+      if (ev.type === 'prompt' && ev.kind === 'groupGift') pe.events.groupGift = (pe.events.groupGift ?? 0) + 1;
+      if (ev.type === 'friendEvent') {
+        pe.events[ev.kind] = (pe.events[ev.kind] ?? 0) + 1;
+        for (const r of ev.results) if (r.amount > 0 && ev.kind !== 'ladder') pe.eventMoney += r.amount;
+        if (ev.votes) {
+          const v = Object.values(ev.votes);
+          pe.votes.n++;
+          if (v.filter((x) => x === Math.max(...v)).length > 1) pe.votes.ties++;
+        }
+        if (ev.kind === 'trip') {
+          const going = ev.results.filter((r) => r.role === 'traveller').length;
+          pe.trips.asked++;
+          pe.trips.went += going ? 1 : 0;
+          pe.trips.people += going;
+        }
+      }
       const s9 = stats.s9;
       if (ev.type === 'prompt' && ['hometown', 'temple', 'jeju', 'reversal'].includes(ev.kind)) s9.visits[ev.kind] = (s9.visits[ev.kind] ?? 0) + 1;
       if (ev.type === 'submapResult') {
@@ -598,7 +770,7 @@ function playGame(g) {
       }
       const id = p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x));
       if (cpuPolicy(room.characters.find((c) => c.id === id))) apply(cpuDecide(room, id, data, CPU_OPTS));
-      else apply({ type: 'choose', characterId: id, promptId: p.promptId, optionId: randomOption(meta, p) });
+      else apply({ type: 'choose', characterId: id, promptId: p.promptId, ...randomAnswer(meta, p, id) });
       continue;
     }
     const cur = room.characters.find((c) => c.id === room.turn.order[room.turn.currentIndex]);
@@ -617,6 +789,7 @@ function playGame(g) {
     }
     const cardAction = randomCardAction(room, room.characters.find((c) => c.id === cur.id), meta);
     if (cardAction) apply(cardAction);
+    if (room.turn.pending || room.turn.phase !== 'awaitSpin') continue; // the card opened a question (보물 지도, 집 보러 가기 …)
     for (const c of room.characters) {
       if (ROULETTE === 'skill') break; // no side bets in skill mode (the server refuses them)
       if (betsVoided(room.characters.find((x) => x.id === cur.id))) break; // a roulette card fixed / skewed this spin
@@ -630,6 +803,14 @@ function playGame(g) {
     apply({ type: 'spin', characterId: cur.id, ...(ROULETTE === 'skill' ? { target: meta.int(1, 10), input: 'gauge' } : {}) });
   }
   const mode = room.config.mode;
+  stats.flow.chars += room.characters.length;
+  stats.tiles.chars += room.characters.length;
+  stats.flow.games++;
+  if (mode !== 'kids') {
+    const row = (stats.flow.byChars[room.characters.length] ??= [0, 0]);
+    row[0]++;
+    row[1] += room.duels?.count ?? 0;
+  }
   if (mode !== 'kids') {
     const cw = stats.cw;
     for (const c of room.characters) {
@@ -645,9 +826,37 @@ function playGame(g) {
   {
     const s9 = stats.s9;
     const res = room.result;
+    if (room.config.mode !== 'kids') {
+      const tr = stats.tr;
+      tr.games++;
+      tr.chars += room.characters.length;
+      const first = (f) => [...res.ranking].sort((a, b) => f(b) - f(a) || a.rank - b.rank)[0]?.charId;
+      if (first((r) => r.total) !== first((r) => r.total - r.treasures)) tr.flips++;
+      for (const t of res.treasures) {
+        tr.valueSum += t.value;
+        if (t.treasureId !== 'souvenir') continue;
+        tr.souvenirs++;
+        tr.souvenirSum += t.value;
+      }
+    }
     for (const t of res.treasures) {
       s9.values.push(t.value);
       if (t.fake) s9.fakes++;
+    }
+    const pe = stats.people;
+    const pm = (pe.money[room.config.mode] ??= { games: 0, sum: 0, n: 0, chars: 0 });
+    pm.games++;
+    pm.chars += room.characters.length;
+    pe.group += room.groupEvents ?? 0;
+    if (room.awardPlan?.announcedAt != null) pe.announced++;
+    for (const a of res.awards) {
+      const b = (pe.byId[a.id] ??= [0, 0, 0]);
+      b[0]++;
+      b[1] += a.bonus * a.charIds.length;
+      b[2] += a.charIds.length;
+      pe.byKind[a.kind] = (pe.byKind[a.kind] ?? 0) + 1;
+      pm.sum += a.bonus * a.charIds.length;
+      pm.n++;
     }
     for (const ids of Object.values(res.titles)) for (const id of ids) s9.titles[id] = (s9.titles[id] ?? 0) + 1;
     s9.titleChars += room.characters.length;
@@ -743,7 +952,10 @@ function playGame(g) {
       if (c.spouse) s8.married++;
       s8.children += c.children.length;
       s8.genius += c.children.filter((k) => k.talent === 'genius').length;
+      if (c.spouse) stats.hs.pets[c.children.length] = (stats.hs.pets[c.children.length] ?? 0) + 1;
       if (c.house) {
+        stats.hs.owners++;
+        if (c.house.remodels) stats.hs.remodeled++;
         s8.finalHouses[c.house.id] = (s8.finalHouses[c.house.id] ?? 0) + 1;
         s8.houseValue += c.house.value;
       }
@@ -898,7 +1110,7 @@ export function simulateBias({ games = 500, seed = 1, characters = 8, data: simD
   const placeSum = Array(characters).fill(0);
   for (let g = 0; g < games; g++) {
     const meta = createRng(seed * 7919 + g * 104729 + 1);
-    const v = validateRoomConfig({ mode: 'lifetime', maxCharacters: characters, turnOrder: 'index', rouletteMode: roulette, world, ...(eraTurns ? { eraTurns } : {}), ...(finalLength ? { finalLength } : {}) });
+    const v = validateRoomConfig({ mode: 'lifetime', maxCharacters: characters, turnOrder: 'index', rouletteMode: roulette, world, pace: PACE, ...(eraTurns ? { eraTurns } : {}), ...(finalLength ? { finalLength } : {}) });
     let room = { id: `bias${g}`, code: 'BIASXX', status: 'lobby', config: v.config, players: [], characters: [], turn: null, log: [], seed: meta.int(0, 2 ** 32 - 1), version: 1, nextPlayerSeq: 0, nextCharSeq: 0, createdAt: 0 };
     for (let s = 0; s < 4; s++) room = joinRoom(room, `sess${s}`, `P${s}`, 0).room;
     for (let i = 0; i < characters; i++) room = addCharacter(room, `sess${i % 4}`, { name: `C${i + 1}` }, 0).room;
@@ -914,7 +1126,7 @@ export function simulateBias({ games = 500, seed = 1, characters = 8, data: simD
       let action;
       if (p) {
         const id = p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x));
-        action = { type: 'choose', characterId: id, promptId: p.promptId, optionId: randomOption(meta, p) };
+        action = { type: 'choose', characterId: id, promptId: p.promptId, ...randomAnswer(meta, p, id) };
       } else {
         const c = room.characters.find((x) => x.id === room.turn.order[room.turn.currentIndex]);
         action = (cards ? randomCardAction(room, c, meta) : null) ?? { type: 'spin', characterId: c.id };
@@ -961,7 +1173,7 @@ export function simulateAim({ games = 200, seed = 1, characters = 8, strategies 
   const rows = Object.fromEntries(strategies.map((k) => [k, { n: 0, wins: 0, rankSum: 0, totalSum: 0, relSum: 0, placeSum: 0, landings: {}, spins: 0, hits: 0, salary: 0, targets: {}, moved: 0 }]));
   for (let g = 0; g < games; g++) {
     const meta = createRng(seed * 15485863 + g * 7919 + 3);
-    const v = validateRoomConfig({ mode, maxCharacters: characters, turnOrder: 'index', rouletteMode: 'skill', world });
+    const v = validateRoomConfig({ mode, maxCharacters: characters, turnOrder: 'index', rouletteMode: 'skill', world, pace: PACE });
     let room = { id: `aim${g}`, code: 'AIMAIM', status: 'lobby', config: v.config, players: [], characters: [], turn: null, log: [], seed: meta.int(0, 2 ** 32 - 1), version: 1, nextPlayerSeq: 0, nextCharSeq: 0, createdAt: 0 };
     for (let s = 0; s < 4; s++) room = joinRoom(room, `sess${s}`, `P${s}`, 0).room;
     for (let i = 0; i < characters; i++) room = addCharacter(room, `sess${i % 4}`, { name: `C${i + 1}`, avatar: { character: ROSTER_IDS[Math.min(ROSTER_IDS.length - 1, Math.floor(meta.next() * ROSTER_IDS.length))] } }, 0).room;
@@ -1037,7 +1249,7 @@ export function simulatePass({ games = 200, seed = 1, characters = 8, strategies
   const rows = Object.fromEntries(strategies.map((k) => [k, { n: 0, wins: 0, rankSum: 0, totalSum: 0, relSum: 0, passes: 0 }]));
   for (let g = 0; g < games; g++) {
     const meta = createRng(seed * 32452843 + g * 7919 + 5);
-    const v = validateRoomConfig({ mode: 'lifetime', maxCharacters: characters, turnOrder: 'index', world, ...(eraTurns ? { eraTurns } : {}) });
+    const v = validateRoomConfig({ mode: 'lifetime', maxCharacters: characters, turnOrder: 'index', world, pace: PACE, ...(eraTurns ? { eraTurns } : {}) });
     let room = { id: `pass${g}`, code: 'PASSPS', status: 'lobby', config: v.config, players: [], characters: [], turn: null, log: [], seed: meta.int(0, 2 ** 32 - 1), version: 1, nextPlayerSeq: 0, nextCharSeq: 0, createdAt: 0 };
     for (let s = 0; s < 4; s++) room = joinRoom(room, `sess${s}`, `P${s}`, 0).room;
     for (let i = 0; i < characters; i++) room = addCharacter(room, `sess${i % 4}`, { name: `C${i + 1}`, avatar: { character: ROSTER_IDS[Math.min(ROSTER_IDS.length - 1, Math.floor(meta.next() * ROSTER_IDS.length))] } }, 0).room;
@@ -1090,7 +1302,7 @@ function mainAim() {
   const pct = (n, d) => `${d ? ((100 * n) / d).toFixed(1) : '0.0'}%`;
   console.log(`\n=== 룰렛 실력 모드 전략 대결 (${r.characters}캐릭터 인생 전체, CPU 결정 + 조준 전략만 다름) ${r.games}판 · seed ${SEED} · ${(performance.now() - t0).toFixed(0)}ms ===`);
   console.log(`공정 1위 비율 ${pct(1, r.characters)}`);
-  const TYPES = ['salary', 'pass', 'money', 'loss', 'job', 'event', 'card', 'heart', 'house', 'treasure', 'stop', 'goal'];
+  const TYPES = ['salary', 'pass', 'star', 'heart', 'thrill', 'unlucky', 'job', 'card', 'house', 'treasure', 'stop', 'goal'];
   for (const [k, x] of Object.entries(r.rows)) {
     const land = Object.values(x.landings).reduce((a, b) => a + b, 0);
     console.log(
@@ -1131,7 +1343,7 @@ function mainRandom() {
   const sortedMoney = [...stats.finalMoney].sort((a, b) => a - b);
   const routeTotal = stats.routes.love + stats.routes.career + stats.routes.money;
 
-  console.log(`\n=== 시뮬레이션 ${stats.games}/${GAMES}판 (seed ${SEED}, 세계 ${WORLD}) · ${ms.toFixed(0)}ms · 예외 ${errors}건 ===`);
+  console.log(`\n=== 시뮬레이션 ${stats.games}/${GAMES}판 (seed ${SEED}, 세계 ${WORLD}${PACE === 'normal' ? '' : `, 속도 ${PACE}`}) · ${ms.toFixed(0)}ms · 예외 ${errors}건 ===`);
   console.log(`행동 수 ${stats.actions} · 평균 턴 ${avg(stats.turns).toFixed(1)} · 평균 라운드 ${avg(stats.rounds).toFixed(1)}`);
   console.log(
     `최종 순자산(만원) 평균 ${avg(stats.finalMoney).toFixed(0)} · 중앙값 ${sortedMoney[sortedMoney.length >> 1] ?? 0} · 최소 ${sortedMoney[0] ?? 0} · 최대 ${sortedMoney.at(-1) ?? 0} · 빚 보유 ${pct(stats.debtors, stats.finalMoney.length)}`,
@@ -1154,7 +1366,7 @@ function mainRandom() {
 
   if (ROULETTE === 'skill') {
     const a = stats.aim;
-    const TYPES = ['salary', 'money', 'loss', 'job', 'event', 'heart', 'house', 'treasure', 'goal'];
+    const TYPES = ['salary', 'star', 'heart', 'thrill', 'unlucky', 'job', 'house', 'treasure', 'goal'];
     console.log(`룰렛 실력 모드: 조준 룰렛 ${a.spins}회 · 차이 ${Object.entries(a.off).sort().map(([k, n]) => `${k} ${pct(n, a.spins)}`).join(' · ')}`);
     for (const who of ['cpu', 'random']) {
       const l = a.landings[who];
@@ -1281,7 +1493,7 @@ function mainRandom() {
   console.log(`서브맵 선택: ${choiceRows.join(' · ')}`);
   const vals = [...s9.values].sort((a, b) => a - b);
   const vmean = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
-  console.log(`보물 ${vals.length}개 (보물 칸 ${s9.treasures.tile} · 제주 ${s9.treasures.jeju}) · 청년 이후 캐릭터당 ${(vals.length / Math.max(1, s8.chars)).toFixed(2)}개 · 감정가 평균 ${vmean.toFixed(0)} · 중앙값 ${vals[vals.length >> 1] ?? 0} · 최대 ${vals.at(-1) ?? 0} · 가짜 ${pct(s9.fakes, vals.length)}`);
+  console.log(`보물 ${vals.length}개 (보물 칸 ${s9.treasures.tile} · 제주 ${s9.treasures.jeju}${s9.treasures.house ? ` · 집 ${s9.treasures.house}` : ''}) · 청년 이후 캐릭터당 ${(vals.length / Math.max(1, s8.chars)).toFixed(2)}개 · 감정가 평균 ${vmean.toFixed(0)} · 중앙값 ${vals[vals.length >> 1] ?? 0} · 최대 ${vals.at(-1) ?? 0} · 가짜 ${pct(s9.fakes, vals.length)}`);
   for (const era of ['young', 'middle_age']) {
     console.log(`${era} 루트별 보유 보물(캐릭터당): ${['love', 'career', 'money'].map((r) => { const [t, n] = s9.treasureByRoute[`${era}:${r}`] ?? [0, 0]; return `${r} ${(t / Math.max(1, n)).toFixed(2)}`; }).join(' · ')}`);
   }
@@ -1308,6 +1520,63 @@ function mainRandom() {
     console.log(`풀뽑기 ${tot(cw.weedPrompts)}회 (캐릭터당 ${(tot(cw.weedPrompts) / Math.max(1, cw.adultChars)).toFixed(2)}) · 검정 응시 비율 ${wpol('random')} · ${wpol('cpu')} · 방문당 손익 ${(cw.weedMoney / Math.max(1, tot(cw.weedPrompts))).toFixed(1)}만원`);
     console.log(`검정소 합격률(목표 단계 1 = 5급 … 5 = 1급): ${Object.entries(cw.weedByTarget).sort((a, b) => a[0] - b[0]).map(([k, [n, ok]]) => `${6 - k}급 ${pct(ok, n)} (${n})`).join(' · ')} · 풀뽑기 일꾼 월급날 검정 합격 ${cw.weedPaydayPasses}회 · 최종 단계 분포 ${JSON.stringify(cw.finalWeed)}`);
     console.log(`숨은 직업 보유(청년 이후 캐릭터 ${cw.adultChars}명): ${Object.entries(cw.hidden).map(([k, n]) => `${k} ${pct(n, cw.adultChars)}`).join(' · ') || '없음'}`);
+  }
+  // ---------- content additions ----------
+  if (s8.chars) {
+    const hs = stats.hs;
+    const sum = (o, k) => Object.values(o).reduce((a, x) => a + (k ? x[k] : x), 0);
+    const per = (n) => (n / s8.chars).toFixed(2);
+    const FROM = { tile: '집 칸', pass: '찬스 광장' };
+    console.log(`\n--- [내용 추가 A] 집: 소유·월급날 사건·리모델링·중년 발표·반려동물 자리 (청년 이후 모드 ${s8.chars}명) ---`);
+    console.log(`집 소유: 마지막 ${pct(hs.owners, s8.chars)} · 시대가 끝날 때 ${Object.entries(hs.byEra).filter(([, [n]]) => n).map(([k, [n, m]]) => `${k} ${pct(n, m)}`).join(' · ')}`);
+    console.log(`매물 보기 캐릭터당 ${per(sum(hs.prompts))}회 · 출처별 [보기, 구매]: ${Object.keys(FROM).map((k) => `${FROM[k]} ${hs.prompts[k] ?? 0}·${hs.buys[k] ?? 0} (${pct(hs.buys[k] ?? 0, hs.prompts[k] ?? 0)})`).join(' · ')}`);
+    const n = sum(hs.events, 'n');
+    console.log(`월급날 집 사건 ${n}번 (집주인 월급날 ${hs.paydays}번의 ${pct(n, hs.paydays)}, 캐릭터당 ${per(n)}) · 나쁜 일 ${pct(sum(hs.events, 'bad'), n)} · 은행 돈 합계 ${sum(hs.events, 'sum')}만원 (캐릭터당 ${per(sum(hs.events, 'sum'))}) · ${Object.entries(hs.events).map(([k, x]) => `${k} ${x.n}번 평균 ${(x.sum / x.n).toFixed(1)}`).join(' · ')}`);
+    const rm = sum(hs.remodels, 'n');
+    console.log(`리모델링 ${rm}번 (캐릭터당 ${per(rm)}, 이용권 ${sum(hs.remodels, 'ticket')}번, 그냥 두기 ${hs.leave}번) · ${Object.entries(hs.remodels).map(([k, x]) => `${k} ${x.n}번 [상승 ${x.up} · 그대로 ${x.same} · 하락 ${x.down}] 집값 ${x.sum >= 0 ? '+' : ''}${x.sum} · 공사비 ${x.cost}`).join(' · ') || '없음'} · 순이익 ${sum(hs.remodels, 'sum') - sum(hs.remodels, 'cost')}만원 · 고친 집 ${pct(hs.remodeled, hs.owners)}`);
+    console.log(`중년 발표 ${hs.mid.length}번 · 평균 ×${(hs.mid.reduce((a, b) => a + b, 0) / Math.max(1, hs.mid.length)).toFixed(2)} · 집값 합계 변화 ${hs.midDelta}만원 · 이사 지원권 받음 ${hs.vouchers.gained} · 씀 ${hs.vouchers.used} (평균 −${(hs.vouchers.off / Math.max(1, hs.vouchers.used)).toFixed(0)}만원) · 한 번에 두 마리 ${pct(hs.twins, hs.births)} · 단짝이 있는 캐릭터의 반려동물 수 ${JSON.stringify(hs.pets)}`);
+  }
+  {
+    const T = stats.tiles;
+    const FAM = ['star', 'heart', 'thrill', 'unlucky', 'money', 'loss', 'event'];
+    const ORDINARY_OUT = ['start', 'stop', 'merge', 'salary', 'pass', 'goal'];
+    console.log(`\n--- [내용 추가 E] 원작식 칸: 별 1~3 · 하트/왕하트 · 아슬아슬 · 운없음 (${T.chars}명) ---`);
+    for (const era of ERA_IDS.filter((e) => T.land[e])) {
+      const ord = Object.entries(T.land[era]).filter(([k]) => !ORDINARY_OUT.includes(k.split(':')[0]));
+      const all = ord.reduce((a, [, n]) => a + n, 0);
+      const fam = ord.filter(([k]) => FAM.includes(k.split(':')[0]));
+      const u = unit(data, era);
+      const cell = ([k, x]) => `${k} ${(x.n / Math.max(1, T.chars)).toFixed(2)}회 ${(x.money / x.n).toFixed(0)}만 (가치 ${((x.money / u + 0.5 * x.stats + 0.7 * x.cards) / x.n).toFixed(2)})`;
+      console.log(`  ${era.padEnd(10)} 네 종류 ${pct(fam.reduce((a, [, n]) => a + n, 0), all)} · ${Object.entries(T.rows[era] ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(cell).join(' · ')}`);
+    }
+    const t = T.thrill;
+    console.log(`아슬아슬 ${t.n}번 · 성공 ${pct(t.win, t.n)} (예고 확률 평균 ${pct(t.chance, t.n)}) · 부적 ${t.saved}번 · 평균 ${(t.sum / Math.max(1, t.n)).toFixed(2)}U · 왕하트 착지 ${T.king}번 (캐릭터당 ${(T.king / Math.max(1, T.chars)).toFixed(2)})`);
+  }
+  {
+    const pe = stats.people;
+    const per = (n) => (n / Math.max(1, stats.games)).toFixed(2);
+    console.log(`\n--- [내용 추가 C] 올해의 특별상 · 친구 사건 ---`);
+    console.log(`특별상 예고 ${pe.announced}/${stats.games}판 · 종류별 수상(판당): 고정 ${per(pe.byKind.fixed)} · 예고 ${per(pe.byKind.announced)} · 비밀 ${per(pe.byKind.secret)} · 판당 상금 합계 ${Object.entries(pe.money).map(([m, x]) => `${m} ${(x.sum / x.games).toFixed(0)}만원 (${(x.n / x.games).toFixed(1)}개, ${(x.chars / x.games).toFixed(1)}명)`).join(' · ')}`);
+    console.log(`  상별 (받은 판 · 수상자 · 평균 상금): ${data.awards.awards.filter((a) => pe.byId[a.id]).map((a) => { const [g, sum, w] = pe.byId[a.id]; return `${a.name} ${g} · ${(w / g).toFixed(1)}명 · ${(sum / w).toFixed(0)}`; }).join(' | ')}`);
+    const drawn = data.awards.awards.filter((a) => a.modes?.length && !pe.byId[a.id]).map((a) => a.name);
+    console.log(`  한 번도 안 나온 상: ${drawn.length ? drawn.join(', ') : '없음'}`);
+    console.log(`친구 사건(판당): ${Object.entries(pe.events).map(([k, n]) => `${k} ${per(n)}`).join(' · ')} · 다 함께 사건 ${per(pe.group)} (최대 2) · 은행에서 받은 돈 ${per(pe.eventMoney)}만원`);
+    console.log(`  칭찬 동점 ${pct(pe.votes.ties, pe.votes.n)} · 여행 출발 ${pct(pe.trips.went, pe.trips.asked)} (평균 ${(pe.trips.people / Math.max(1, pe.trips.went)).toFixed(1)}명)`);
+  }
+  {
+    const tr = stats.tr;
+    const w = tr.wishes;
+    console.log(`\n--- [내용 추가 B] 소원 · 보물섬 · 사인 기념품 (청년 이후 모드 ${tr.chars}명) ---`);
+    console.log(`소원 메뉴: ${Object.entries(tr.plain).sort().map(([k, [n, ok]]) => `${k} ${n}${k.endsWith(':나') ? ` (성공 ${pct(ok, n)})` : ''}`).join(' · ')} · 친구 보물 ${w.n} (옮겨 온 보물 ${w.ok} = ${pct(w.ok, w.n)}, 카드로 막음 ${w.blocked}, 위로금 ${w.comp}만원)`);
+    console.log(`보물섬 ${tr.trips}번 (캐릭터당 ${(tr.trips / Math.max(1, tr.chars)).toFixed(2)}): 돌아온 깊이 1/2/3 = ${tr.home[1]}/${tr.home[2]}/${tr.home[3]} · 2단계 성공 ${pct(tr.steps[2][1], tr.steps[2][0])} · 3단계 성공 ${pct(tr.steps[3][1], tr.steps[3][0])} · 놓친 탐험 ${tr.lost}번 (보물 ${tr.lostItems}개) · 지도가 지킴 ${tr.saved}`);
+    console.log(`사인 기념품 ${tr.souvenirs}개 · 평균 ${(tr.souvenirSum / Math.max(1, tr.souvenirs)).toFixed(0)}만원 · 캐릭터당 보물 가치 ${(tr.valueSum / Math.max(1, tr.chars)).toFixed(0)}만원 · 보물이 없으면 1위가 바뀌는 판 ${pct(tr.flips, tr.games)}`);
+  }
+  {
+    const fl = stats.flow;
+    const n = Object.values(fl.duels).reduce((a, b) => a + b, 0);
+    console.log(`\n--- [내용 추가 D] 남은 칸 보너스 · 찬스 광장 1등 · 한판 승부 (속도 ${PACE}) ---`);
+    console.log(`남은 칸 보너스 캐릭터당 ${(fl.over.n / Math.max(1, fl.chars)).toFixed(2)}회 · ${(fl.over.steps / Math.max(1, fl.chars)).toFixed(1)}칸 · +${(fl.over.money / Math.max(1, fl.chars)).toFixed(0)}만원 · 찬스 광장 1등 도착 판당 ${(fl.first.n / Math.max(1, fl.games)).toFixed(2)}회 (평균 ${(fl.first.money / Math.max(1, fl.first.n)).toFixed(0)}만원)`);
+    console.log(`한판 승부 ${n}번: ${Object.entries(fl.duels).sort().map(([k, x]) => `${k} ${x}`).join(' · ') || '없음'} · 무승부 ${pct(fl.draws, n)} · 한 번에 은행 돈 ${(fl.duelMoney / Math.max(1, n)).toFixed(0)}만원 · 인원별 판당 ${Object.entries(fl.byChars).map(([k, [g, d]]) => `${k}명 ${(d / g).toFixed(1)}`).join(' · ')}`);
   }
   if (errors) process.exit(1);
 }

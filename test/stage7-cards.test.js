@@ -68,7 +68,7 @@ test('data: cards.json / items.json / holidays.json schemas, fixed ids, manifest
   assert.equal(data.cards.handLimit, 6);
   assert.deepEqual(cards.map((k) => k.id), CARD_IDS);
   const kinds = {
-    instant: ['study', 'insider', 'energy', 'taxi', 'pledge', 'big_roll', 'small_roll', 'exact_roll', 'payday_rush'],
+    instant: ['study', 'insider', 'energy', 'taxi', 'pledge', 'big_roll', 'small_roll', 'exact_roll', 'payday_rush', 'remodel_ticket'],
     passive: ['bonus', 'insurance', 'amulet', 'lotto', 'coupon', 'lawyer'],
     sabotage: ['cut_line', 'noise', 'tax_audit', 'complaint', 'gossip'],
     held: ['marriage_luck', 'popular', 'research', 'charisma', 'tongue', 'iron_body', 'health_charm', 'salary_charm'],
@@ -332,7 +332,7 @@ test('shop: 1 card + 2 items, buy / leave / coupon / not enough cash / one item 
   assert.equal(p.defaultOptionId, 'leave');
   // weighted() → first entries: study, items car + laptop
   assert.deepEqual(p.options.slice(0, 3).map((o) => o.cardId ?? o.itemId), ['study', 'car', 'laptop']);
-  assert.match(p.options[1].desc, /👴 노년: 지출 칸/); // 노년 역전: the item's old-age use is on the shop card
+  assert.match(p.options[1].desc, /👴 노년: 운없음 칸/); // 노년 역전: the item's old-age use is on the shop card
   // buy the item
   let r = act(room, { type: 'choose', characterId: c.id, promptId: p.promptId, optionId: 'buy:1' });
   const bought = r.events.find((e) => e.type === 'itemBought');

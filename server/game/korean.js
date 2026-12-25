@@ -1,9 +1,17 @@
 // Korean particle (조사) helpers shared by every server text (engine logs, lobby logs, presentation lines).
 // Pure, no imports (lobby.js uses it too, and effects.js imports lobby.js).
 
-/** true = the last syllable has a final consonant (받침), false = none, null = unknown (Latin, emoji…). */
+/** The last letter or digit of a word: symbols after it are not read aloud (「단짝운◎」 → 운, 「토끼🐰」 → 끼); '' = none. */
+const lastLetter = (word) => String(word ?? '').replace(/[^\p{L}\p{N}]+$/u, '').slice(-1);
+/** Does the word end in a ㄹ final (로 instead of 으로)? */
+const endsInRieul = (word) => {
+  const code = lastLetter(word).charCodeAt(0);
+  return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 === 8;
+};
+
+/** true = the last syllable has a final consonant (받침), false = none, null = unknown (Latin, only symbols…). */
 export function hasBatchim(word) {
-  const ch = String(word ?? '').trim().slice(-1);
+  const ch = lastLetter(word);
   const code = ch.charCodeAt(0);
   if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0;
   if (/[0-9]/.test(ch)) return '013678'.includes(ch);
@@ -13,10 +21,7 @@ export function hasBatchim(word) {
 /** Only the particle: particle('철수', '이/가') → '가'. Unknown final → '이(가)'. '으로/로' after ㄹ → '로'. */
 export function particle(word, pair) {
   const [a, b] = pair.split('/');
-  if (a === '으로') {
-    const code = String(word ?? '').trim().slice(-1).charCodeAt(0);
-    if (code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 === 8) return b;
-  }
+  if (a === '으로' && endsInRieul(word)) return b;
   const f = hasBatchim(word);
   if (f === null) return `${a}(${b})`;
   return f ? a : b;
@@ -45,10 +50,7 @@ export function fixParticle(value, rest) {
   if (f === null || !rest) return rest;
   // copula 이 (이다 / 이야 / 이라니 / 이나…): kept after a final consonant, dropped after a vowel
   if (COPULA.test(rest)) return f ? rest : rest.slice(1);
-  const lastRieul = (() => {
-    const code = String(value).trim().slice(-1).charCodeAt(0);
-    return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 === 8;
-  })();
+  const lastRieul = endsInRieul(value);
   for (const [withB, noB] of PAIRS) {
     for (const form of [withB, noB]) {
       if (!rest.startsWith(form)) continue;

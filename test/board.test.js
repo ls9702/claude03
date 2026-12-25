@@ -22,7 +22,7 @@ test('loop maps: era set follows mode; every loop era is its own ring of lap = c
           assert.match(t.id, ID_RE);
           assert.ok(!ids.has(t.id), `duplicate ${t.id}`);
           ids.add(t.id);
-          if (t.type === 'money' || t.type === 'loss') assert.ok(t.amount > 0);
+          if (['money', 'loss'].includes(t.type) || (['star', 'unlucky'].includes(t.type) && t.amount !== undefined)) assert.ok(t.amount > 0);
           // shop tiles are folded into 찬스 광장 — except the adult loop eras (노년 역전: items to collect for old age)
           if (!['young', 'middle_age'].includes(era.id)) assert.notEqual(t.type, 'shop', 'shop tiles are folded into 찬스 광장');
           else assert.ok(t.type !== 'shop' || !t.route, 'no shop tiles on the routes');
@@ -140,7 +140,7 @@ test('final era (lifetime / adult): a linear goal race of finalLength tiles — 
         const gap = p - (i ? pays[i - 1] : 0);
         if (L >= 26) assert.ok(gap >= 18 && gap <= 25, `gap ${gap}`);
       });
-      const losses = types.map((t, i) => (t === 'loss' ? i : -1)).filter((i) => i >= 0);
+      const losses = types.map((t, i) => (t === 'unlucky' ? i : -1)).filter((i) => i >= 0);
       assert.ok(losses.length <= 3, 'trouble only at the fixed spots');
       assert.ok(losses.includes(L - 2), 'trouble just before the goal');
       const rev = types.filter((t) => t === 'reversal').length;
@@ -149,7 +149,7 @@ test('final era (lifetime / adult): a linear goal race of finalLength tiles — 
       const isl = types.map((t, i) => (t === 'island' ? i : -1)).filter((i) => i >= 0);
       assert.equal(isl.length, 1, `한방역전섬 ${isl}`);
       assert.ok(Math.abs(isl[0] - (L - 1) * 0.6) <= L * 0.2, `island at ${isl[0]} of ${L}`);
-      for (const d of [-1, 1]) assert.ok(!['salary', 'loss', 'reversal', 'goal', 'start'].includes(types[isl[0] + d]), `next to the island: ${types[isl[0] + d]}`);
+      for (const d of [-1, 1]) assert.ok(!['salary', 'loss', 'unlucky', 'reversal', 'goal', 'start'].includes(types[isl[0] + d]), `next to the island: ${types[isl[0] + d]}`);
       assert.ok(types.some((t) => t === 'contest' || t === 'auction'), 'decision tiles in the pool');
       assert.ok(!types.includes('jeju'), 'no 제주도 (🏝️) tile next to the 한방역전섬');
       // nextPosition stops at the goal

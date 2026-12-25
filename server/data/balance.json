@@ -31,6 +31,37 @@
   "prompts": {"multiTimeoutMs": 40000, "decisionTimeoutMs": null},
   "pension": {"era": "senior", "minCharacters": 3, "bottomN": 2, "base": 200, "gapRatio": 0.1, "max": 1000},
   "groupGift": {"_comment": "생일 파티(groupGift) 답례: 선물한 캐릭터마다 chance 확률로 stat +gain (선물이 순수한 손해라 고수는 늘 모른 척했다).", "thanks": {"stat": "charm", "gain": 1, "chance": 0.5}},
+  "paydayOver": {
+    "_comment": "월급날 남은 칸 보너스: 월급날에 강제로 멈추느라 못 쓴 룰렛 칸마다 per[시대]만원(소득 배율 적용, 최소 1). 월급날 직행 카드로 딱 멈추면 없음. label = 로그 문구({name}, {left}).",
+    "per": {"baby": 1, "elem": 1, "middle": 1, "high": 1, "young": 3, "middle_age": 4, "senior": 4},
+    "label": "🎁 {name}: 남은 {left}칸 보너스"
+  },
+  "duel": {
+    "_comment": "같은 칸에서 만나면 한판: eras의 시대에서 움직임이 끝난 칸에 다른 플레이어의 캐릭터가 있으면(skipTiles 제외) 가위바위보(rps)·눈치 룰렛(sum)·먼저 탭하기(tap)가 번갈아 열린다. 한 캐릭터는 everyRounds라운드에 한 번, 게임당 maxPerGame번(빠른 인생 pace.quick.duelMax), 한 라운드에 한 번. 이기면 prize, 지면 consolation + loserStats, 비기면 상금 절반씩 — 모두 은행 돈(소득 배율), 아무도 돈을 잃지 않는다. cheer = 구경하는 캐릭터가 응원한 쪽이 이겼을 때. timeoutMs = 서버 마감, playMs = 화면 제한 시간, tap = 반응 시간(ms) 범위·신호 시각 범위·서버 시계 여유, cpuTapMs = CPU 난이도별 반응 시간.",
+    "eras": ["young", "middle_age"],
+    "skipTiles": ["start", "stop", "merge", "salary"],
+    "everyRounds": 2,
+    "maxPerGame": 5,
+    "prize": {"young": 40, "middle_age": 60},
+    "consolation": 10,
+    "loserStats": {"luck": 1},
+    "cheer": 5,
+    "timeoutMs": 20000,
+    "playMs": 10000,
+    "tap": {"min": 80, "max": 5000, "signal": [1500, 4000], "graceMs": 50},
+    "cpuTapMs": {"easy": [520, 900], "normal": [380, 650], "hard": [280, 460]},
+    "title": "⚔️ 한판 승부!",
+    "intro": "우연히 만난 동창과 한판!",
+    "games": [
+      {"id": "rps", "name": "가위바위보", "icon": "✊", "rule": "하나를 골라요!"},
+      {"id": "sum", "name": "눈치 룰렛", "icon": "🎡", "unit": "칸", "rule": "1~5 중 하나! 큰 수가 이겨요. 단, 3칸 이상 차이 나면 욕심쟁이! 작은 수가 이겨요."},
+      {"id": "tap", "name": "먼저 탭하기", "icon": "⚡", "rule": "신호가 뜨면 바로 눌러요. 먼저 누르면 놓친 걸로 쳐요!"}
+    ]
+  },
+  "pace": {
+    "_comment": "방 설정 pace(게임 속도): quick = 빠른 인생(시대 턴·노년 길이는 eras.json paces.quick). gain = 월급·돈 칸·좋은 사건·토벌/풀뽑기 보수·집 사건·한판·찬스 광장 1등 배율, loss = 지출 배율(물건값·학자금·시작 자금·노년 대회/경매/섬·로또·보물·특별상·서로 주고받는 돈은 그대로). habitBonus/clubBonus = 습관·동아리 능력치 덤, growTurns = 반려동물 성장 주기, militaryTurns/collegeTurns = 복무·대학 턴, expNeededMult = 승진 경험치 배율, birthPerSpinMult = 룰렛마다 입양 확률 배율, duelMax = 게임당 한판 승부.",
+    "quick": {"gain": 1.5, "loss": 1.3, "habitBonus": 1, "clubBonus": 1, "growTurns": 3, "militaryTurns": 2, "collegeTurns": 2, "expNeededMult": 2, "birthPerSpinMult": 2, "duelMax": 3}
+  },
   "charArt": {"perSession": 2, "perCharacter": 1, "perRoom": 8},
   "exam": {
     "_comment": "수능: r = rng.next(); r < elite → 명문대, r < college → 일반대, else 불합격. 확률 = base + int×지력 + luck×운 (+ 뉴스 examBonus, 재수 retakeBonus), [min,max]로 제한",
@@ -215,14 +246,17 @@
     "pocketMoney": {"baby": 10, "elem": 20, "middle": 30, "high": 40}
   },
   "passTile": {
-    "_comment": "찬스 광장(지나가기만 해도 발동): wish 나를 위한 소원 = 시주 offering × scale[시대], 확률 base + luck×운 ∈ [min,max] → 성공 시 운 +luckGain + (moneyByEra[시대] ?? money) × scale, 소원 횟수 +1(산신령). moneyByEra = 아이 시대(아기~고등) 상금 35: 아이 모드에서 「그냥 지나가기」(공짜 버프)만 고르는 게 늘 이기던 문제(E2E-4). wishAll 모두를 위한 소원 = 시주 offering × scale, 다른 캐릭터 모두에게 gift × scale, 내 운 +luckGain(반드시) — 소원 횟수에는 안 들어간다(이뤄진 소원만). scale 없으면 submaps.scale.",
+    "_comment": "찬스 광장(지나가기만 해도 발동). 소원 빌기는 소원 메뉴(wishPick)로 이어진다: wish 나를 위한 소원 = 시주 offering × scale[시대], 확률 base + luck×운 ∈ [min,max] → 성공 시 운 +luckGain + (moneyByEra[시대] ?? money) × scale, 소원 횟수 +1(산신령). moneyByEra = 아이 시대(아기~고등) 상금 35: 아이 모드에서 「그냥 지나가기」(공짜 버프)만 고르는 게 늘 이기던 문제(E2E-4). wishAll 모두를 위한 소원 = 시주 offering × scale, 다른 캐릭터 모두에게 gift × scale, 내 운 +luckGain(반드시) — 소원 횟수에는 안 들어간다(이뤄진 소원만). 친구의 보물 소원은 treasures.json wish. scale 없으면 submaps.scale.",
     "scale": {"baby": 0.5, "elem": 1, "middle": 1.5, "high": 2, "young": 4, "middle_age": 5, "senior": 4},
     "wish": {"offering": 10, "money": 25, "moneyByEra": {"baby": 35, "elem": 35, "middle": 35, "high": 35}, "base": 0.3, "luck": 0.04, "min": 0.1, "max": 0.7, "luckGain": 1},
-    "wishAll": {"offering": 8, "gift": 2, "luckGain": 1}
+    "wishAll": {"offering": 8, "gift": 2, "luckGain": 1},
+    "_first": "1등 도착: 시대마다(순환 맵) 찬스 광장에 가장 먼저 닿은 캐릭터 상금(만원, 소득 배율 적용). texts = 소원 메뉴 문구(세계별). 보물 소원 숫자는 treasures.json wish.",
+    "first": {"baby": 5, "elem": 5, "middle": 5, "high": 5, "young": 20, "middle_age": 20},
+    "texts": {"title": "🌠 무슨 소원을 빌까?", "wish": "🙏 소원 빌기", "money": "🙏 나를 위한 소원", "all": "🙏 모두를 위한 소원"}
   },
   "chanceBuffs": [
     {"id": "salaryX2", "name": "월급 두 배", "icon": "💵", "desc": "월급날(용돈·단짝 생활비·펫 광고 수입 포함)이 두 배", "weight": 4},
-    {"id": "moneyX15", "name": "행운 주머니", "icon": "💰", "desc": "돈 칸·좋은 일로 버는 돈 1.5배", "weight": 3},
+    {"id": "moneyX15", "name": "행운 주머니", "icon": "💰", "desc": "별 칸·좋은 일로 버는 돈 1.5배", "weight": 3},
     {"id": "lossShield", "name": "액땜", "icon": "🛡️", "desc": "지출·나쁜 일로 잃는 돈 절반", "weight": 3},
     {"id": "statUp", "name": "성장 버프", "icon": "📈", "desc": "능력치가 오를 때마다 +1 더", "weight": 2}
   ],
@@ -306,11 +340,17 @@
       "jobOffer": {"dream": 6, "*": 1},
       "hiddenJobOffer": {"accept": 1},
       "groupGift": {"gift": 2, "skip": 1},
+      "friendPick": {"friend:": 1},
+      "friendAll": {"random": 1, "join": 6, "stay": 4},
       "allIn": {"*": 1},
       "island": {"pass": 5, "bet:little": 2, "retire": 1},
       "islandPick": {"*": 1},
+      "wishPick": {"money": 3, "all": 1, "treasure:": 1, "back": 1},
+      "expedition": {"home": 1, "deeper": 1},
+      "remodel": {"remodel:paper": 2, "remodel:bath": 2, "remodel:pool": 1, "leave": 1},
       "contest": {"default": 3, "*": 1},
-      "auction": {"default": 3, "*": 1}
+      "auction": {"default": 3, "*": 1},
+      "duel": {"best": 1}
     },
     "personalities": {
       "cautious": {
@@ -328,15 +368,19 @@
           "shop": {"leave": 5, "buy:": 0.5, "dream": 3},
           "holiday": {"pass": 4, "small": 1},
           "groupGift": {"gift": 1, "skip": 2},
+          "friendAll": {"random": 1, "join": 3, "stay": 7},
           "meet": {"meet:": 1, "pass": 1},
           "date": {"date:walk": 3, "date:library": 2, "*": 1},
           "propose": {"steady": 3, "propose": 1},
-          "house": {"pass": 1},
+          "house": {"pass": 1, "remodel": 1},
+          "remodel": {"remodel:paper": 2, "remodel:bath": 2, "remodel:pool": 1, "leave": 4},
           "hometown": {"rest": 3, "visit": 1},
           "temple": {"train:": 3, "leave": 2, "wish": 0.5},
           "jeju": {"skip": 3, "trip": 1},
           "reversal": {"skip": 3, "retire": 2, "lotto": 1},
           "passTile": {"pass": 6, "wish": 1, "dream": 3},
+          "wishPick": {"money": 3, "all": 1, "treasure:": 1, "back": 4},
+          "expedition": {"home": 4, "deeper": 1},
           "island": {"pass": 6, "retire": 3, "bet:little": 1},
           "contest": {"watch": 3, "default": 2},
           "auction": {"default": 3, "leave": 2}
@@ -358,12 +402,12 @@
           "meet": {"meet:": 2, "best": 1, "pass": 0.5},
           "date": {"best": 1, "*": 1},
           "propose": {"best": 2, "*": 1},
-          "house": {"pass": 2, "best": 1, "buy:": 1},
+          "house": {"pass": 2, "best": 1, "buy:": 1, "remodel": 1},
           "hometown": {"rest": 1, "visit": 1},
           "temple": {"train:": 1, "wish": 1, "leave": 1},
           "jeju": {"trip": 1, "skip": 1},
           "reversal": {"lotto": 2, "horse:2": 1, "skip": 3, "retire": 1},
-          "passTile": {"pass": 2, "wish": 2, "wishAll": 1.5, "buy": 1, "dream": 3},
+          "passTile": {"pass": 2, "wish": 2.5, "buy": 1, "houseView": 1, "dream": 3},
           "island": {"pass": 5, "bet:little": 2, "retire": 1},
           "contest": {"default": 2, "*": 1},
           "auction": {"default": 2, "*": 1}
@@ -387,12 +431,14 @@
           "meet": {"meet:": 2, "best": 1},
           "date": {"date:concert": 2, "date:amusement": 2, "*": 1},
           "propose": {"propose": 4, "steady": 1},
-          "house": {"buy:": 3, "pass": 1},
+          "house": {"buy:": 3, "pass": 1, "remodel": 1},
           "hometown": {"visit": 1},
           "temple": {"wish": 4, "leave": 1},
           "jeju": {"trip": 2, "skip": 1},
           "reversal": {"horse:2": 3, "lotto": 2, "skip": 1},
-          "passTile": {"wishAll": 3, "wish": 3, "buy": 2, "pass": 1, "dream": 3},
+          "passTile": {"wish": 4, "buy": 2, "houseView": 2, "pass": 1, "dream": 3},
+          "wishPick": {"money": 3, "all": 1, "treasure:": 2, "back": 1},
+          "expedition": {"deeper": 3, "home": 1},
           "island": {"bet:little": 3, "bet:half": 1, "pass": 1},
           "contest": {"join:big": 3, "*": 1},
           "auction": {"sell:": 2, "*": 1}

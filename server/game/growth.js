@@ -10,6 +10,7 @@ import { tileAt } from './board.js';
 import { STAT_KEYS, addDebt, addLog, addStats, changeMoney, charById, emit, josa, round5, statName, statText, won } from './effects.js';
 import { checkHiddenUnlocks, clubDef, inJobEra, offerJob } from './jobs.js';
 import { effectsFor } from './news.js';
+import { paceValue } from './flow.js'; // 빠른 인생: shorter school / service, stronger habits and clubs
 import { openPrompt, registerPrompts } from './prompts.js';
 import { openSchoolMeet, proposeStep, schoolMeetDue } from './family.js';
 import { REQUIREMENT_CARDS, cardDef, clubCardRoll, gainCard, hasCard, syncInjuryCard } from './cards.js';
@@ -104,7 +105,7 @@ const EXAM_LABEL = { elite: '명문대 합격', college: '대학 합격', fail: 
 // ---------- military / school lifecycle ----------
 
 export function startMilitary(tx, c) {
-  const turns = tx.data.balance.military.turns ?? 2;
+  const turns = paceValue(tx.room, tx.data, 'militaryTurns', tx.data.balance.military.turns ?? 2);
   c.military = { status: 'serving', turnsLeft: turns };
   emit(tx, 'militaryStart', { charId: c.id, turns, tone: 'neutral', emotion: 'sweat' });
   addLog(tx, `🪖 ${c.name} 입대! 룰렛 ${turns}번은 절반만 이동하고 군 월급을 받는다`, { tone: 'info', charId: c.id, emotion: 'sweat' });
@@ -332,7 +333,7 @@ function applyCareer(tx, c, choice) {
   if (choice === 'college' && (c.examResult === 'elite' || c.examResult === 'college')) {
     const tier = c.examResult;
     c.careerChoice = 'college';
-    c.school = { tier, turnsLeft: cfg.collegeTurns ?? 1 };
+    c.school = { tier, turnsLeft: paceValue(tx.room, tx.data, 'collegeTurns', cfg.collegeTurns ?? 1) };
     const fee = tuitionOf(tx, c, tier);
     addDebt(tx, c, fee, 'tuition', { tone: 'bad', emotion: 'sweat' });
     addLog(tx, `🎓 ${c.name} ${tier === 'elite' ? '명문대' : '대학'} 입학! (학자금 대출 ${won(fee)})`, { tone: 'good', charId: c.id, emotion: 'joy' });
@@ -341,6 +342,9 @@ function applyCareer(tx, c, choice) {
   c.careerChoice = 'job';
   addLog(tx, `💼 ${josa(c.name, '은/는')} 바로 사회에 뛰어들기로 했다!`, { tone: 'career', charId: c.id, emotion: 'joy' });
 }
+
+/** Stats a club gives on joining (빠른 인생: +clubBonus on each). */
+const clubStats = (def, bonus) => Object.fromEntries(Object.entries(def?.stats ?? {}).map(([k, v]) => [k, v + bonus]));
 
 // ---------- prompts ----------
 
@@ -351,18 +355,20 @@ registerPrompts({
     build(tx, c) {
       const cfg = tx.data.balance.clubs ?? {};
       const jobs = tx.data.jobs?.jobs ?? [];
+      const bonus = paceValue(tx.room, tx.data, 'clubBonus', 0);
       const options = (cfg.options ?? []).map((o) => {
-        const gain = Object.entries(o.stats ?? {}).map(([stat, delta]) => ({ stat, delta }));
+        const stats = clubStats(o, bonus);
+        const gain = Object.entries(stats).map(([stat, delta]) => ({ stat, delta }));
         const train = [...new Set(o.train ?? [])].map((k) => statName(tx.data, k)).join('·');
         const related = (o.jobs ?? []).slice(0, 3).map((id) => jobs.find((j) => j.id === id)?.name).filter(Boolean).join('·');
         return {
           id: o.id,
           label: `${o.icon} ${o.name}`,
           icon: o.icon,
-          stats: { ...(o.stats ?? {}) },
+          stats,
           train: [...(o.train ?? [])],
           jobs: [...(o.jobs ?? [])],
-          desc: `${statText(tx.data, gain)} · 용돈날마다 ${train} +${cfg.trainGain ?? 1}${related ? ` · ${related} 취업에 유리` : ''}`,
+          desc: `${statText(tx.data, gain)} · 용돈날마다 ${train} +${(cfg.trainGain ?? 1) + bonus}${related ? ` · ${related} 취업에 유리` : ''}`,
         };
       });
       return {
@@ -379,7 +385,7 @@ registerPrompts({
       const def = clubDef(tx.data, p.answers[c.id]) ?? clubDef(tx.data, p.defaultOptionId);
       if (!def) return { result: 'none' };
       c.club = def.id;
-      const changes = addStats(tx, c, def.stats ?? {}, 'club', { clubId: def.id });
+      const changes = addStats(tx, c, clubStats(def, paceValue(tx.room, tx.data, 'clubBonus', 0)), 'club', { clubId: def.id });
       addLog(tx, `${def.icon} ${josa(c.name, '이/가')} ${def.name}에 들어갔다!${changes.length ? ` (${statText(tx.data, changes)})` : ''}`, { tone: 'good', charId: c.id, emotion: 'joy' });
       clubCardRoll(tx, c, def, tx.data.balance.clubs?.cardChance?.join ?? 0);
       return { result: 'joined', clubId: def.id };
@@ -397,8 +403,9 @@ registerPrompts({
       // A habit never pushes a kid into debt: a fee is capped at the cash on hand (the rest = 부모님 찬스, so a
       // broke kid's lessons are free) and the 뽑기 loss is capped too.
       const cash = Math.max(0, c.money ?? 0);
+      const bonus = paceValue(tx.room, tx.data, 'habitBonus', 0); // 빠른 인생
       const options = cfg.options.map((o) => {
-        const gain = `${statName(tx.data, o.stat)} +${o.gain}`;
+        const gain = `${statName(tx.data, o.stat)} +${o.gain + bonus}`;
         const fee = o.cost ? round5(o.cost * scale) : 0;
         const pay = Math.min(fee, cash);
         const money = o.money
@@ -426,7 +433,7 @@ registerPrompts({
       const cfg = tx.data.balance.habits;
       const opt = cfg.options.find((o) => o.id === p.answers[c.id]) ?? cfg.options[0];
       const scale = p.context?.scale ?? 1;
-      const gain = opt.gain + (tx.rng.next() < (cfg.bonusChance ?? 0) ? 1 : 0);
+      const gain = opt.gain + paceValue(tx.room, tx.data, 'habitBonus', 0) + (tx.rng.next() < (cfg.bonusChance ?? 0) ? 1 : 0);
       const label = (cfg.labels?.[p.context?.era] ?? {})[opt.id] ?? opt.id;
       const changes = addStats(tx, c, { [opt.stat]: gain }, 'habit', { habit: opt.id });
       let money = 0;
@@ -506,7 +513,7 @@ registerPrompts({
   military: {
     build(tx, c, { mode }) {
       const m = tx.data.balance.military;
-      const desc = `룰렛 ${m.turns}번 절반 이동 · 체력 +${m.strGain}${m.pay ? ` · 군 월급 ${won(m.pay)}` : ''}`;
+      const desc = `룰렛 ${paceValue(tx.room, tx.data, 'militaryTurns', m.turns)}번 절반 이동 · 체력 +${m.strGain}${m.pay ? ` · 군 월급 ${won(m.pay)}` : ''}`;
       const options =
         mode === 'volunteer'
           ? [

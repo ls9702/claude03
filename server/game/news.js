@@ -32,6 +32,9 @@ export const NEWS_DEFAULTS = Object.freeze({
   jobSalaryMult: {},
   eventMult: {},
   kujiLuck: 1,
+  // 빠른 인생 (balance.pace.quick, 1 in normal rooms): bank money given × paceGain, losses × paceLoss (see effectsFor)
+  paceGain: 1,
+  paceLoss: 1,
 });
 
 export const newsById = (data, id) => data.news?.news?.find((n) => n.id === id) ?? null;
@@ -46,12 +49,29 @@ export function newsEffects(room, eraId, data) {
  * Effects for a character (the news of its current era). A CPU playing against people also carries its income
  * handicap here (cpuHandicap.js `incomeMult`): salary / 용돈 / 단짝 생활비 (`salaryMult`), money tiles (`moneyTileMult`)
  * and good events (`incomeMult`, applied to gains only) — so amounts are reduced where they are computed and logged.
+ * 빠른 인생 rooms (config `pace: 'quick'`, `balance.pace.quick`) multiply the same incomes by `gain` and losses by `loss`:
+ * salaryMult / moneyTileMult / lossMult already carry it, everything else that pays or charges bank money reads
+ * `paceGain` / `paceLoss` (next to `incomeMult`).
  */
 export const effectsFor = (tx, c) => {
   const e = newsEffects(tx.room, c?.era, tx.data);
   const h = cpuHandicap(tx.room, c, tx.data);
-  if (!h || h.incomeMult === 1) return e;
-  return { ...e, salaryMult: e.salaryMult * h.incomeMult, moneyTileMult: e.moneyTileMult * h.incomeMult, incomeMult: h.incomeMult };
+  const pace = tx.room?.config?.pace === 'quick' ? tx.data.balance?.pace?.quick : null;
+  const income = h?.incomeMult ?? 1;
+  const gain = pace?.gain ?? 1;
+  const loss = pace?.loss ?? 1;
+  const own = { newsGain: e.moneyTileMult, newsLoss: e.lossMult }; // the news alone (spaces.js: events of star / 운없음 tiles)
+  if (income === 1 && gain === 1 && loss === 1) return { ...e, ...own };
+  return {
+    ...e,
+    ...own,
+    salaryMult: e.salaryMult * income * gain,
+    moneyTileMult: e.moneyTileMult * income * gain,
+    lossMult: e.lossMult * loss,
+    ...(income === 1 ? {} : { incomeMult: income }),
+    paceGain: gain,
+    paceLoss: loss,
+  };
 };
 
 /** News that can be drawn for an era (`eras` omitted = every era but baby). */

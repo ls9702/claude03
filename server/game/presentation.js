@@ -49,6 +49,10 @@ export const EVENT_TYPES = [
   'huntResult', 'weedResult',
   // 노년 역전 — 한방역전섬 / 노년 대회 / 골동품 경매 results + item 노년 활용 chips
   'islandResult', 'contestResult', 'auctionResult', 'seniorItem',
+  // content additions — anchors: 아슬아슬 / 리모델링 / 보물 소원 / 보물섬 / 특별상 예고 / 친구 사건 / 한판 승부 …
+  'thrillResult', 'remodelResult', 'treasureWish', 'expeditionStep', 'awardsAnnounced', 'friendEvent', 'duelResult',
+  // … and chips / follow-ups (never a cut-in): 집 사건 / 이사 지원권 / 남은 칸 보너스 / 찬스 광장 1등 / 한판 시작
+  'houseEvent', 'movingVoucher', 'paydayOver', 'passFirst', 'duelStarted',
 ];
 
 /** Types that always get a full cut-in (landed only for `tones.cutinTiles`). statChanged / salary / militaryEnd are chips. */
@@ -65,6 +69,8 @@ export const CUTIN_TYPES = new Set([
   'huntResult', 'weedResult',
   // 노년 역전 (seniorItem = a chip / banner)
   'islandResult', 'contestResult', 'auctionResult',
+  // content additions
+  'thrillResult', 'remodelResult', 'treasureWish', 'expeditionStep', 'awardsAnnounced', 'friendEvent', 'duelResult',
 ]);
 
 /** Stage 8: child growth steps with a full cut-in (입학 = a cost chip). */
@@ -83,14 +89,17 @@ const BOUNDARY = new Set([
   'submapResult', 'treasureFound', 'mvpVoted', 'mvpDecided',
   'huntResult', 'weedResult',
   'islandResult', 'contestResult', 'auctionResult',
+  'thrillResult', 'remodelResult', 'treasureWish', 'expeditionStep', 'awardsAnnounced', 'friendEvent', 'duelResult',
+  'duelStarted', // the duel prompt after it belongs to the meeting, not to the tile the character landed on
 ]);
 /**
  * Boundary test (Stage 7: an anchored card use is a boundary, a passive trigger / self card is a follow-up;
- * Stage 8: a cut-in child growth step is one, 입학 / dated / allowance / houseSold are follow-ups).
+ * Stage 8: a cut-in child growth step is one, 입학 / dated / allowance / houseSold are follow-ups; a `quiet` treasureFound
+ * belongs to the 보물섬 trip that brought it home).
  */
-export const isBoundary = (ev) => BOUNDARY.has(ev.type) || isCutinCardUse(ev) || isCutinChildGrew(ev);
+export const isBoundary = (ev) => (BOUNDARY.has(ev.type) && !(ev.type === 'treasureFound' && ev.quiet)) || isCutinCardUse(ev) || isCutinChildGrew(ev);
 /** Stage 8 anchors that take over a heart / house landing (the landing itself then stays on the board). */
-const STAGE8_TAKEOVER = new Set(['met', 'proposed', 'married', 'childBorn', 'houseBought', 'treasureFound']);
+const STAGE8_TAKEOVER = new Set(['met', 'proposed', 'married', 'childBorn', 'houseBought', 'treasureFound', 'thrillResult', 'treasureWish', 'expeditionStep', 'friendEvent', 'remodelResult']);
 
 const PROMPT_TONES = {
   routeChoice: 'good', exam: 'career', groupGift: 'holiday', habit: 'good', career: 'career', military: 'neutral',
@@ -99,6 +108,7 @@ const PROMPT_TONES = {
   hometown: 'good', temple: 'good', jeju: 'love', reversal: 'treasure', passTile: 'good', club: 'good', allIn: 'treasure',
   hunt: 'career', weed: 'good',
   island: 'treasure', islandPick: 'treasure', contest: 'result', auction: 'treasure',
+  wishPick: 'good', expedition: 'treasure', remodel: 'treasure', friendPick: 'love', friendAll: 'holiday', duel: 'result',
 };
 const PROMPT_TAGS = {
   routeChoice: 'route_choice', exam: 'exam', groupGift: 'gift', habit: 'habit', career: 'career', military: 'military',
@@ -107,6 +117,7 @@ const PROMPT_TAGS = {
   hometown: 'hometown', temple: 'temple', jeju: 'jeju', reversal: 'reversal', passTile: 'pass_tile', club: 'club', allIn: 'reversal',
   hunt: 'hunt', weed: 'weed',
   island: 'island', islandPick: 'island_pick', contest: 'contest', auction: 'auction',
+  wishPick: 'wish_pick', expedition: 'expedition', remodel: 'remodel', friendPick: 'friend', friendAll: 'friend', duel: 'duel',
 };
 const PROMPT_EMOTIONS = {
   exam: 'sweat', groupGift: 'love', routeChoice: 'joy', habit: 'joy', career: 'sweat', military: 'sweat', jobOffer: 'joy',
@@ -114,6 +125,7 @@ const PROMPT_EMOTIONS = {
   house: 'joy', hometown: 'love', temple: 'neutral', jeju: 'joy', reversal: 'shock', passTile: 'joy', club: 'joy', allIn: 'shock',
   hunt: 'shock', weed: 'joy',
   island: 'shock', islandPick: 'sweat', contest: 'joy', auction: 'joy',
+  wishPick: 'joy', expedition: 'shock', remodel: 'joy', friendPick: 'love', friendAll: 'joy', duel: 'shock',
 };
 /** loop maps: 찬스 광장 results → line tag (buy → the chained shop speaks, passed → quiet). */
 const PASS_TAGS = { wishOk: 'pass_wish_ok', wishFail: 'pass_wish_fail', wishAll: 'pass_wish_all', changed: 'pass_job', buy: 'shop', passed: 'pass_tile' };
@@ -122,7 +134,13 @@ const PROMPT_SCENES = {
   hometown: 'hometown', temple: 'temple', jeju: 'jeju', reversal: 'casino', club: 'school', allIn: 'casino',
   hunt: 'hunt-forest', weed: 'weed-field',
   island: 'island', islandPick: 'island', contest: 'stage', auction: 'auction',
+  expedition: 'island', remodel: 'house', friendPick: 'park', friendAll: 'park', duel: 'stage', // wishPick: 'temple' only at the temple (see the prompt case)
 };
+/** 리모델링 outcome → line tag. */
+const REMODEL_TAGS = { up: 'remodel_up', same: 'remodel_same', down: 'remodel_down' };
+/** 보물섬 (expeditionStep) / 보물 소원 (treasureWish) result → line tag. */
+const EXPEDITION_TAGS = { found: 'expedition_found', lost: 'expedition_lost', saved: 'expedition_saved', home: 'expedition_home' };
+const WISH_TAGS = { ok: 'treasure_wish_ok', fail: 'treasure_wish_fail', blocked: 'treasure_wish_blocked' };
 /** 노년 역전: islandResult result → line tag; contest place → tag. */
 const ISLAND_TAGS = { jackpot: 'island_jackpot', win: 'island_win', lose: 'island_lose', bust: 'island_bust', retire: 'retire_early' };
 const CONTEST_TAGS = { 1: 'contest_win', 2: 'contest_second' };
@@ -140,12 +158,15 @@ const SUBMAP_TAGS = {
   'reversal:allInWin': 'reversal_allin_win', 'reversal:allInLose': 'reversal_allin_lose', 'reversal:retire': 'retire_early',
 };
 const treasureOf = (data, id) => (id ? (data?.treasures ?? getTreasures()).treasures?.find((t) => t.id === id) ?? null : null);
+/** Name of an event's / row's treasure: its own name (a friend's signed souvenir), else the data's. */
+const treasureLabel = (data, ev) => (ev?.treasureId ? ev.name ?? treasureOf(data, ev.treasureId)?.name ?? '' : '');
 const awardName = (data, id) => (id ? (data?.awards ?? getAwards()).awards?.find((a) => a.id === id)?.name ?? '' : '');
 const GROW_TAGS = { dol: 'dol', school: 'child_school', exam: 'child_exam', job: 'child_job' };
 // CH-1: pets — 🎂 입양 파티 (park), 🎒 펫 훈련 학교 (school), 🏆 펫 경연대회 / ⭐ 펫 스타 데뷔 (stage)
 const GROW_SCENES = { dol: 'park', school: 'school', exam: 'stage', job: 'stage' };
 const JOB_TAGS = { hire: 'hire', change: 'job_change', hidden: 'hidden_job', parttime: 'parttime' };
 const JOB_TILE_TAGS = { failed: 'job_fail', blocked: 'injury', overtime: 'overtime', bonus: 'salary', noBonus: 'job_fail', promoted: 'promotion', changed: 'job_change' };
+const FRIEND_TAGS = { thanks: 'friend_thanks', praise: 'friend_praise', visit: 'friend_visit', ladder: 'friend_ladder', trip: 'friend_trip', santa: 'friend_santa' }; // 친구 사건
 const EXAM_TAGS = { elite: 'exam_elite', college: 'exam_college', fail: 'exam_fail' };
 const STAT_LABELS = { int: '지력', str: '체력', charm: '매력', luck: '운' };
 
@@ -212,6 +233,15 @@ export function fillLine(text, vars = {}) {
   return out;
 }
 
+/** Can every placeholder of a pool line be filled (a 쿠지 card prize has no {amount})? */
+const fillable = (text, vars) => (String(text ?? '').match(/\{\w+\}/g) ?? []).every((k) => vars[k.slice(1, -1)] != null && vars[k.slice(1, -1)] !== '');
+/** The entries of an MC pool whose placeholders can all be filled (all of them when none can). */
+const fillableOf = (list, vars, textsOf) => {
+  const ok = list.filter((e) => textsOf(e).every((t) => fillable(t, vars)));
+  return ok.length ? ok : list;
+};
+const entryText = (e) => (typeof e === 'string' ? e : e?.t ?? '');
+
 /** How many recent line picks a room remembers (`room.lineHistory`, engine-only) to avoid repeating a line. */
 export const LINE_HISTORY = 20;
 /** Share of bland board events (plain money tiles, uneventful landings) that still get a speech bubble. */
@@ -220,20 +250,23 @@ export const BLAND_LINE_CHANCE = 0.25;
 /**
  * Deterministic line for a tag (null when the tag has no pool). With `history` (an array of recent `tag#index`
  * keys, mutated) a line used within the last LINE_HISTORY picks is skipped for the next unused one of the pool
- * (the least recently used when all were used); the pick is recorded.
+ * (the least recently used when all were used); the pick is recorded. A line with a placeholder that `vars` cannot
+ * fill is never picked while the pool has another one.
  */
 export function pickLine(lines, tag, seed, vars = {}, history = null) {
   const pool = lines?.tags?.[tag];
   if (!tag || !Array.isArray(pool) || !pool.length) return null;
   const rng = createRng(hashSeed(seed, tag));
   const start = rng.int(0, pool.length - 1);
-  let idx = start;
+  const order = pool.map((_, k) => (start + k) % pool.length);
+  const usable = order.filter((j) => fillable(pool[j], vars));
+  const candidates = usable.length ? usable : order;
+  let idx = candidates[0];
   if (Array.isArray(history)) {
     const key = (j) => `${tag}#${j}`;
     let best = -1;
     let bestAt = Infinity;
-    for (let k = 0; k < pool.length; k++) {
-      const j = (start + k) % pool.length;
+    for (const j of candidates) {
       const at = history.lastIndexOf(key(j));
       if (at < 0) {
         best = j;
@@ -321,7 +354,7 @@ export function presentationFor(ev, ctx) {
   const c = charId ? chars.find((x) => x.id === charId) : null;
   const era = ev.type === 'eraChanged' ? ev.era : ev.type === 'eraTransition' ? ev.toEraId : charId ? ctx.eraOf?.(charId) ?? c?.era ?? null : null;
   const eraName = (id) => room?.board?.eras?.find((e) => e.id === id)?.name ?? ctx.data?.eras?.eras?.find((e) => e.id === id)?.name ?? id ?? '';
-  const vars = { name: c?.name ?? '', era: eraName(ev.era ?? era), amount: '', place: ev.place ?? c?.place ?? '', job: '', rank: '', news: '', stat: '', target: '', card: '', item: '', holiday: '', ...familyVars(ev, c), house: houseName(ctx.data, ev.houseId ?? c?.house?.id), treasure: treasureOf(ctx.data, ev.treasureId)?.name ?? '', award: '', monster: monsterName(ctx.data, ev.monsterId), grade: ev.grade ?? '', contest: contestName(ctx.data, ev.themeId) };
+  const vars = { name: c?.name ?? '', era: eraName(ev.era ?? era), amount: '', place: ev.place ?? c?.place ?? '', job: '', rank: '', news: '', stat: '', target: '', card: '', item: '', holiday: '', ...familyVars(ev, c), house: houseName(ctx.data, ev.houseId ?? c?.house?.id), treasure: treasureLabel(ctx.data, ev), award: '', monster: monsterName(ctx.data, ev.monsterId), grade: ev.grade ?? '', contest: contestName(ctx.data, ev.themeId) };
   const nameOf = (id) => chars.find((x) => x.id === id)?.name ?? '';
   if (ev.targetId || ev.toId) vars.target = nameOf(ev.targetId ?? ev.toId);
   if (ev.cardId) vars.card = cardName(ctx.data, ev.cardId);
@@ -375,11 +408,25 @@ export function presentationFor(ev, ctx) {
       const promptNext = next?.type === 'prompt' && next.charId === charId ? next : null;
       route = ev.route ?? route;
       const tt = ev.tileType;
+      let drawn = false; // a star / 운없음 tile that drew an event
       if (promptNext) {
         tag = PROMPT_TAGS[promptNext.kind] ?? 'stop';
         const pj = promptNext.options?.find((o) => o.jobId)?.jobId; // a job tile opening a (hidden) job offer names {job}
         if (!vars.job && pj) vars.job = jobOf(ctx.data, pj)?.name ?? '';
         tone ??= explicitTone(promptNext, tones) ?? PROMPT_TONES[promptNext.kind] ?? 'neutral';
+      } else if (tt === 'star' || tt === 'unlucky') {
+        // 원작식 칸: ⭐ 별 1~3 / 💀 운없음 — an amount on the tile, or an event of its class
+        const eventDef = o.eventId ? eventOf(ctx.data, o.eventId) : null;
+        drawn = !!eventDef;
+        const own = tt === 'star' ? (ev.grade === 3 ? 'star_king' : drawn ? 'generic_good' : moneyTag(o.delta, o.debt)) : o.debt || !drawn ? moneyTag(o.delta, o.debt) : 'unlucky';
+        tag = eventDef?.lineTag ?? own;
+        tone ??= (eventDef?.tone && eventDef.tone !== 'neutral' ? normalizeTone(eventDef.tone, tones) : null) ?? (tt === 'unlucky' ? 'bad' : normalizeTone(o.tone, tones) ?? 'good');
+        if (eventDef?.emotion && EMOTIONS.includes(eventDef.emotion)) emotion ??= eventDef.emotion;
+        if (eventDef?.scene) scene = eventDef.scene;
+      } else if (tt === 'thrill') {
+        tag = 'neutral'; // the thrillResult right after it speaks
+        tone ??= 'neutral';
+        bland = 'always';
       } else if (tt === 'money' || tt === 'loss' || tt === 'event') {
         const eventDef = tt === 'event' ? eventOf(ctx.data, o.eventId) : null;
         const good = o.delta > 0 || (!o.delta && o.stats > 0);
@@ -405,7 +452,10 @@ export function presentationFor(ev, ctx) {
       if (!promptNext && (GENERIC_TAGS.has(tag) || (MONEY_TAGS.has(tag) && Math.abs(o.delta) < BIG_GAIN))) bland = 'rare';
       // Stage 8: a birth / wedding / purchase right after the landing takes the stage (one cut-in, not two)
       const takeover = next && next.charId === charId && STAGE8_TAKEOVER.has(next.type);
-      cutin = (tones.cutinTiles ?? []).includes(tt) && !promptNext && !takeover;
+      // a star / 운없음 with an amount stays on the board, except a 빨강 왕별
+      const shows = tt === 'star' || tt === 'unlucky' ? drawn || (tt === 'star' && ev.grade === 3) : (tones.cutinTiles ?? []).includes(tt);
+      cutin = shows && !promptNext && !takeover;
+      if (tt === 'heart' && ev.grade === 2) tag = 'king_heart';
       break;
     }
     case 'moneyChanged': {
@@ -475,9 +525,11 @@ export function presentationFor(ev, ctx) {
         const pk = room?.turn?.pending?.promptId === ev.promptId ? room.turn.pending.context?.kind : null;
         vars.holiday = (pk ? holidayName(ctx.data, pk) : '') || String(ev.title ?? '').replace(/^\S+\s+/, '').replace(/\s*대잔치$/, '');
       }
+      if (ev.kind === 'duel') vars.target = nameOf(ev.forCharacterIds?.find((id) => id !== charId));
       tone ??= PROMPT_TONES[ev.kind] ?? 'neutral';
       emotion ??= PROMPT_EMOTIONS[ev.kind] ?? null;
       scene = PROMPT_SCENES[ev.kind] ?? null;
+      if (ev.kind === 'wishPick' && room?.turn?.pending?.promptId === ev.promptId && room.turn.pending.context?.source === 'temple') scene = 'temple';
       break;
     }
     case 'promptResolved': {
@@ -524,6 +576,14 @@ export function presentationFor(ev, ctx) {
         tone ??= 'treasure';
         emotion ??= ev.result === 'noMoney' ? 'sweat' : 'neutral';
         scene = 'house';
+      } else if (ev.kind === 'remodel') {
+        // 🔨 「그냥 두기」 (every finished work anchors on remodelResult)
+        tag = 'remodel';
+        tone ??= 'neutral';
+        emotion ??= 'neutral';
+        scene = 'house';
+        cutin = false;
+        bland = 'always';
       } else if (ev.kind === 'passTile') {
         // loop maps: 찬스 광장 — a wish result gets its own cut-in; 이직 anchors on jobChanged, 구입 on the shop prompt
         const o = outcome(list, charId);
@@ -531,6 +591,16 @@ export function presentationFor(ev, ctx) {
         tone ??= ev.result === 'wishFail' ? 'neutral' : ev.result === 'changed' ? 'career' : 'good';
         emotion ??= ev.result === 'wishOk' ? 'joy' : ev.result === 'wishFail' ? 'sweat' : 'neutral';
         cutin = ['wishOk', 'wishFail', 'wishAll'].includes(ev.result);
+        if (!cutin) bland = 'always';
+        if (o.delta) vars.amount = wonText(o.delta);
+      } else if (ev.kind === 'wishPick') {
+        // 소원 메뉴: a plain wish of the 찬스 광장 has its cut-in here; at the temple `submapResult`, for a treasure `treasureWish` speaks
+        const o = outcome(list, charId);
+        tag = PASS_TAGS[ev.result] ?? 'wish_pick';
+        tone ??= ev.result === 'wishFail' ? 'neutral' : 'good';
+        emotion ??= ev.result === 'wishOk' ? 'joy' : ev.result === 'wishFail' ? 'sweat' : 'neutral';
+        cutin = ev.source !== 'temple' && ['wishOk', 'wishFail', 'wishAll'].includes(ev.result);
+        if (ev.source === 'temple') scene = 'temple';
         if (!cutin) bland = 'always';
         if (o.delta) vars.amount = wonText(o.delta);
       } else if (ev.kind === 'hunt') {
@@ -624,6 +694,21 @@ export function presentationFor(ev, ctx) {
       vars.news = ev.title ?? n?.title ?? '';
       break;
     }
+    case 'awardsAnnounced': // 올해의 특별상 예고: an MC studio moment for the whole table
+      tag = 'award_news';
+      tone ??= 'result';
+      emotion ??= 'joy';
+      scene = 'stage';
+      vars.award = (ev.awards ?? []).map((a) => a.name).join('·');
+      break;
+    case 'friendEvent': // 친구 사건 (friends.js): what everybody gave / got rides on its rows
+      tag = FRIEND_TAGS[ev.kind] ?? 'friend';
+      if (ev.kind === 'trip' && !(ev.results ?? []).some((r) => r.role === 'traveller')) tag = 'friend'; // nobody went
+      tone ??= ['thanks', 'visit'].includes(ev.kind) ? 'love' : ev.kind === 'ladder' ? 'good' : 'holiday';
+      emotion ??= ['thanks', 'visit'].includes(ev.kind) ? 'love' : 'joy';
+      scene = eventOf(ctx.data, ev.eventId)?.scene ?? 'park';
+      route = null;
+      break;
     case 'militaryStart':
       tag = 'military';
       tone ??= 'neutral';
@@ -727,6 +812,16 @@ export function presentationFor(ev, ctx) {
       scene = ev.kuji ? 'kuji' : 'shop';
       break;
     }
+    // ---------- 원작식 칸: 아슬아슬 ----------
+    case 'thrillResult': {
+      const eventDef = eventOf(ctx.data, ev.eventId);
+      tag = ev.saved ? 'generic_good' : ev.success ? 'thrill_win' : 'thrill_lose';
+      tone ??= ev.success ? 'good' : 'bad';
+      emotion ??= ev.success ? 'joy' : 'shock';
+      if (eventDef?.scene) scene = eventDef.scene;
+      vars.amount = wonText(ev.amount ?? 0);
+      break;
+    }
     // ---------- 세계 설정 (치이카와 모드) ----------
     case 'huntResult':
       tag = ev.success ? 'hunt_win' : 'hunt_lose';
@@ -769,7 +864,7 @@ export function presentationFor(ev, ctx) {
       tone = ev.fake || ev.mult < 1 ? 'neutral' : ev.mult >= 2 ? 'treasure' : 'good';
       emotion ??= ev.fake ? 'shock' : ev.mult >= 2 ? 'joy' : ev.mult < 1 ? 'sweat' : 'joy';
       scene = 'auction';
-      vars.item = ev.itemId ? itemName(ctx.data, ev.itemId) : ev.treasureId ? treasureOf(ctx.data, ev.treasureId)?.name ?? '' : '잡동사니';
+      vars.item = ev.itemId ? itemName(ctx.data, ev.itemId) : ev.treasureId ? treasureLabel(ctx.data, ev) : '잡동사니';
       if (ev.amount) vars.amount = wonText(ev.amount);
       route = null;
       break;
@@ -781,6 +876,29 @@ export function presentationFor(ev, ctx) {
       cutin = false;
       bland = 'always';
       if (ev.amount) vars.amount = wonText(ev.amount);
+      break;
+    // ---------- content additions: flow (남은 칸 보너스, 한판 승부) ----------
+    case 'paydayOver': // a chip on the payday (the log line is the text)
+      tag = 'salary';
+      tone ??= 'good';
+      emotion ??= 'joy';
+      bland = 'always';
+      if (ev.amount) vars.amount = wonText(ev.amount);
+      break;
+    case 'duelStarted': // the duel prompt right after it speaks
+      tag = 'duel';
+      tone ??= 'result';
+      emotion ??= 'shock';
+      scene = 'stage';
+      bland = 'always';
+      break;
+    case 'duelResult': // charId = the winner (on a draw the one who moved), targetId = the other
+      tag = ev.draw ? 'duel_draw' : 'duel_win';
+      tone = ev.draw ? 'good' : 'result';
+      emotion ??= 'joy';
+      scene = 'stage';
+      if (ev.prize) vars.amount = wonText(ev.prize);
+      route = null;
       break;
     // ---------- Stage 8 ----------
     case 'met':
@@ -817,7 +935,7 @@ export function presentationFor(ev, ctx) {
       break;
     }
     case 'childBorn': // CH-1: 🐣 반려동물 입양 — the new pet comes home
-      tag = 'birth';
+      tag = ev.twin ? 'birth_twins' : 'birth';
       tone ??= 'love';
       emotion ??= 'joy';
       scene = 'house';
@@ -851,6 +969,31 @@ export function presentationFor(ev, ctx) {
       scene = 'house';
       if (ev.amount) vars.amount = wonText(ev.amount);
       break;
+    case 'houseEvent': // 월급날 집 사건 (a chip: the log line is the text)
+      tag = 'house';
+      tone ??= ev.good ? 'good' : 'bad';
+      emotion ??= ev.good ? 'joy' : 'sweat';
+      scene = 'house';
+      cutin = false;
+      bland = 'always';
+      if (ev.amount) vars.amount = wonText(ev.amount);
+      break;
+    case 'movingVoucher': // 이사 지원권 gained (no free pet place) / used at a house purchase — a chip
+      tag = 'house';
+      tone ??= 'good';
+      emotion ??= 'joy';
+      scene = 'house';
+      cutin = false;
+      bland = 'always';
+      if (ev.amount) vars.amount = wonText(ev.amount);
+      break;
+    case 'remodelResult': // 리모델링 「짜잔!」: up / same / down
+      tag = REMODEL_TAGS[ev.outcome] ?? 'remodel_same';
+      tone ??= ev.outcome === 'up' ? 'treasure' : ev.outcome === 'down' ? 'bad' : 'neutral';
+      emotion ??= ev.outcome === 'up' ? 'joy' : ev.outcome === 'down' ? 'cry' : 'sweat';
+      scene = 'house';
+      if (ev.delta) vars.amount = wonText(ev.delta);
+      break;
     case 'houseValueChanged':
       tag = (ev.mult ?? 1) >= 1 ? 'market_up' : 'market_down';
       tone = (ev.mult ?? 1) >= 1 ? 'treasure' : 'bad';
@@ -883,6 +1026,35 @@ export function presentationFor(ev, ctx) {
       tone ??= 'treasure';
       emotion ??= 'shock';
       scene = ev.source === 'jeju' ? 'jeju' : 'mountain-trail';
+      if (ev.quiet) {
+        cutin = false; // unpacked at home: the 보물섬 trip (expeditionStep) is the cut-in
+        bland = 'always';
+      }
+      break;
+    // ---------- content additions: 보물섬, 보물 소원, 찬스 광장 1등 ----------
+    case 'expeditionStep':
+      tag = EXPEDITION_TAGS[ev.result] ?? 'expedition';
+      tone ??= ev.result === 'lost' ? 'bad' : 'treasure';
+      emotion ??= ev.result === 'lost' ? 'cry' : 'joy';
+      scene = 'island';
+      vars.treasure = (ev.found ?? ev.bag?.at(-1))?.name ?? '';
+      cutin = ev.result === 'found' ? ev.step > 1 : ev.result === 'home' ? (ev.bag?.length ?? 0) > 1 : true; // the first find rides before the prompt; one treasure brought home speaks as `treasureFound`
+      if (!cutin) bland = 'always';
+      route = null;
+      break;
+    case 'treasureWish': // charId wished, targetId holds the treasure
+      tag = WISH_TAGS[ev.result] ?? 'treasure_wish_fail';
+      tone ??= ev.result === 'ok' ? 'treasure' : ev.result === 'blocked' ? 'good' : 'neutral';
+      emotion ??= ev.result === 'ok' ? 'joy' : ev.result === 'blocked' ? 'shock' : 'sweat';
+      scene = ev.source === 'temple' ? 'temple' : null;
+      if (ev.compensation) vars.amount = wonText(ev.compensation);
+      break;
+    case 'passFirst': // a chip right before the 찬스 광장 prompt (the log line is the text)
+      tag = 'pass_tile';
+      tone ??= 'good';
+      emotion ??= 'joy';
+      bland = 'always';
+      if (ev.amount) vars.amount = wonText(ev.amount);
       break;
     case 'mvpVoted':
       tag = 'mvp_vote';
@@ -1005,11 +1177,10 @@ function decorateRows(ev, { lines, room, data, seed, vars, history = null }) {
   // Stage 9: the result show — one line per appraised treasure (real / fake) and per award; copied onto
   // room.result so a reloaded result screen shows the same lines
   if (ev.type === 'gameOver') {
-    const tname = (id) => (data?.treasures ?? getTreasures()).treasures?.find((t) => t.id === id)?.name ?? '';
     (ev.treasures ?? []).forEach((t, i) => {
       const tag = t.fake ? 'appraisal_fake' : 'appraisal_real';
       t.lineTag = tag;
-      t.line = pickLine(lines, tag, hashSeed(seed, t.uid), { ...vars, name: nameOf(t.charId), treasure: tname(t.treasureId), amount: wonText(t.value) }, history);
+      t.line = pickLine(lines, tag, hashSeed(seed, t.uid), { ...vars, name: nameOf(t.charId), treasure: treasureLabel(data, t), amount: wonText(t.value) }, history);
       const row = room?.result?.treasures?.[i];
       if (row?.uid === t.uid) Object.assign(row, { line: t.line, lineTag: tag });
     });
@@ -1071,9 +1242,12 @@ export function pickMcLines({ lines, mc }, key, rng, { duo = false, speaker = nu
   const pool = lines?.mc?.[key];
   const sit = mc?.situations?.[key];
   if (!pool || !sit) return [];
-  if (duo && pool.duo?.length) return pool.duo[rng.int(0, pool.duo.length - 1)].map((d) => mcEntry(d, d.s, sit, vars));
+  if (duo && pool.duo?.length) {
+    const duos = fillableOf(pool.duo, vars, (d) => d.map(entryText));
+    return duos[rng.int(0, duos.length - 1)].map((d) => mcEntry(d, d.s, sit, vars));
+  }
   const who = MC_IDS.includes(speaker) ? speaker : sit.lead === 'any' || !MC_IDS.includes(sit.lead) ? MC_IDS[rng.int(0, 1)] : sit.lead;
-  const list = pool[who] ?? [];
+  const list = fillableOf(pool[who] ?? [], vars, (e) => [entryText(e)]);
   if (!list.length) return [];
   return [mcEntry(list[rng.int(0, list.length - 1)], who, sit, vars)];
 }
@@ -1168,6 +1342,14 @@ export function mcSituationFor(ev, { events, index, room, mc, state, eraName, pl
       vars.news = ev.title ?? '';
       studio = true;
       break;
+    case 'awardsAnnounced':
+      key = 'awardNews';
+      vars.award = (ev.awards ?? []).map((a) => a.name).join('·');
+      studio = true;
+      break;
+    case 'friendEvent':
+      key = 'friendEvent';
+      break;
     case 'finished': {
       // final era goal race (조기 은퇴 / 올인 파산 speak through their reversal result instead)
       if (ev.retired) break;
@@ -1217,6 +1399,11 @@ export function mcSituationFor(ev, { events, index, room, mc, state, eraName, pl
       break;
     }
     // 세계 설정 (치이카와 모드): 토벌 outcomes (데카츠요 = big) and a passed 풀뽑기 검정 (1급 = big)
+    case 'thrillResult':
+      if (ev.saved) break; // 건강 부적 caught it: nothing to cheer or cry about
+      key = ev.success ? 'thrillWin' : 'thrillLose';
+      vars.amount = wonText(ev.amount ?? 0);
+      break;
     case 'huntResult':
       key = ev.success ? 'huntWin' : 'huntLose';
       vars.monster = (monsters ?? []).find((m) => m.id === ev.monsterId)?.name ?? '';
@@ -1257,6 +1444,10 @@ export function mcSituationFor(ev, { events, index, room, mc, state, eraName, pl
       key = 'house';
       vars.house = houseName({ houses }, ev.houseId);
       break;
+    case 'remodelResult':
+      key = 'remodel';
+      vars.house = houseName({ houses }, ev.houseId);
+      break;
     case 'houseValueChanged':
       key = 'market';
       studio = true;
@@ -1272,7 +1463,18 @@ export function mcSituationFor(ev, { events, index, room, mc, state, eraName, pl
     }
     case 'treasureFound':
       key = 'treasure';
-      vars.treasure = (treasures?.treasures ?? []).find((t) => t.id === ev.treasureId)?.name ?? '';
+      if (ev.quiet) key = null; // the 보물섬 trip speaks
+      vars.treasure = treasureLabel({ treasures }, ev);
+      break;
+    case 'expeditionStep': // 보물섬: only the deepest find and a lost bag
+      if (ev.result === 'lost' || (ev.result === 'found' && ev.step >= 3)) key = 'expedition';
+      break;
+    case 'treasureWish':
+      if (ev.result === 'ok') {
+        key = 'treasureWish';
+        vars.target = nameOf(ev.targetId);
+        vars.treasure = treasureLabel({ treasures }, ev);
+      }
       break;
     // 노년 역전: 한방역전섬 대박 / 쪽박 (big), a smaller win, a 노년 대회 win, a big hammer at the 경매
     case 'islandResult':
@@ -1289,8 +1491,15 @@ export function mcSituationFor(ev, { events, index, room, mc, state, eraName, pl
     case 'auctionResult':
       if (!ev.fake && ev.mult >= 2.2 && ev.amount > 0) {
         key = 'auctionBig';
-        vars.item = ev.itemId ? (items?.items ?? []).find((i) => i.id === ev.itemId)?.name ?? '' : ev.treasureId ? (treasures?.treasures ?? []).find((t) => t.id === ev.treasureId)?.name ?? '' : '잡동사니';
+        vars.item = ev.itemId ? (items?.items ?? []).find((i) => i.id === ev.itemId)?.name ?? '' : ev.treasureId ? treasureLabel({ treasures }, ev) : '잡동사니';
         vars.amount = wonText(ev.amount);
+      }
+      break;
+    // 같은 칸에서 만나면 한판: only a decided duel (a draw stays quiet)
+    case 'duelResult':
+      if (!ev.draw) {
+        key = 'duel';
+        vars.target = nameOf(ev.targetId);
       }
       break;
     case 'mvpDecided':
@@ -1318,7 +1527,7 @@ function resultMc(ev, data, rng, { room } = {}) {
   const treasures = [...(ev.treasures ?? [])].sort((a, b) => b.value - a.value);
   const star = treasures.find((t) => !t.fake) ?? treasures[0];
   if (star) {
-    const name = ((data.treasures ?? getTreasures()).treasures ?? []).find((t) => t.id === star.treasureId)?.name ?? '';
+    const name = treasureLabel(data, star);
     add('appraisal', pickMcLines(data, 'appraisal', rng, { duo: rng.next() < 0.5, vars: { name: nameOf(star.charId), treasure: name, amount: wonText(star.value) } }));
   }
   const award = [...(ev.awards ?? [])].sort((a, b) => b.bonus - a.bonus)[0];

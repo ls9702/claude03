@@ -179,7 +179,10 @@ test('payday (월급날) is a forced stop: the rest of the move is discarded; ki
   const pay = r.events.find((e) => e.type === 'salary');
   const pocket = gameData().balance.salary.pocketMoney.baby;
   assert.deepEqual([pay.pocket, pay.amount, pay.jobId], [true, pocket, null]);
-  assert.equal(ch(r.room, a).money, 1000 + pocket);
+  // the 5 steps the stop swallowed pay the 남은 칸 보너스 (flow.js)
+  const over = r.events.find((e) => e.type === 'paydayOver');
+  assert.deepEqual([over.left, over.amount], [5, 5 * gameData().balance.paydayOver.per.baby]);
+  assert.equal(ch(r.room, a).money, 1000 + pocket + over.amount);
 });
 
 test('the fork (갈림길) halts the move and opens route choice every lap; the route rejoins at the merge', () => {

@@ -420,13 +420,13 @@ test('personalities play in style: 🐢 passes 찬스 광장 / skips gambles, �
   const room = started({ cpus: 3 });
   const c1 = ch(room, 'c1');
   c1.money = 3000;
-  const pass = { kind: 'passTile', defaultOptionId: 'pass', options: [{ id: 'wish', price: 40, cost: 40, chance: 0.4, money: 100 }, { id: 'wishAll', price: 32, cost: 32, gift: 8, others: 2 }, { id: 'buy', price: 150, offers: [] }, { id: 'jobChange', disabled: true }, { id: 'pass', buff: { id: 'statUp' } }] };
+  const pass = { kind: 'passTile', defaultOptionId: 'pass', options: [{ id: 'wish', price: 32, kinds: ['money', 'all'] }, { id: 'buy', price: 150, offers: [] }, { id: 'houseView', listed: true }, { id: 'jobChange', disabled: true }, { id: 'pass', buff: { id: 'statUp' } }] };
   c1.cpuPersonality = 'cautious';
   const cautious = picks(room, 'c1', pass);
   assert.ok((cautious.pass ?? 0) >= 50, JSON.stringify(cautious));
   c1.cpuPersonality = 'bold';
   const bold = picks(room, 'c1', pass);
-  assert.ok((bold.wish ?? 0) + (bold.wishAll ?? 0) >= 40, JSON.stringify(bold));
+  assert.ok((bold.wish ?? 0) > (cautious.wish ?? 0) && (bold.wish ?? 0) >= 25, JSON.stringify(bold));
   assert.ok((bold.pass ?? 0) < (cautious.pass ?? 0));
   // the final race's 인생역전섬: no CPU goes 전 재산 올인 or bets on a 5배 / 10배 long shot
   const rev = { kind: 'reversal', defaultOptionId: 'skip', options: ['lotto', 'horse:2', 'horse:5', 'horse:10', 'allIn', 'retire', 'skip'].map((id) => ({ id })) };

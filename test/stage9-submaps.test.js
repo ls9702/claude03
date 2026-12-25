@@ -6,7 +6,7 @@ import { gameData } from '../server/data/index.js';
 import { applyAction, endGame, startGame } from '../server/game/engine.js';
 import { createTx } from '../server/game/effects.js';
 import { addCharacter, joinRoom } from '../server/game/lobby.js';
-import { openPrompt, resolvePrompt } from '../server/game/prompts.js';
+import { openPrompt, optionsFor, resolvePrompt } from '../server/game/prompts.js';
 import { resolveTile } from '../server/game/spaces.js';
 import { HORSE_ODDS, SUBMAPS, horseStake, jejuTreasureChance, reversalLottoEv, trainStats, wishChance } from '../server/game/submaps.js';
 import { appraise, findTreasure, treasureDefs } from '../server/game/treasures.js';
@@ -66,8 +66,8 @@ test('data: treasures.json (≥ 20, named classics), board pools per era / route
     assert.match(t.id, /^[a-z0-9_]+$/);
     assert.ok(t.name && t.icon && t.desc, t.id);
     assert.ok(Number.isInteger(t.min) && Number.isInteger(t.max) && t.min >= 0 && t.min <= t.max, t.id);
-    assert.ok(t.fakeChance >= 0 && t.fakeChance <= 1 && t.weight > 0, t.id);
-    assert.ok(t.min > data.treasures.fake.max || t.fakeChance > 0, `${t.id}: a real piece is worth more than a fake`);
+    assert.ok(t.fakeChance >= 0 && t.fakeChance <= 1 && (t.weight > 0 || t.id === 'souvenir'), t.id); // 사인 기념품: only through a friend's job
+    assert.ok(t.id === 'souvenir' || t.min > data.treasures.fake.max || t.fakeChance > 0, `${t.id}: a real piece is worth more than a fake`);
   }
   for (const name of ['고려청자', '조선백자', '옛날 동전', '아이돌 굿즈', '공룡 화석', '금두꺼비', '희귀 우표', 'LP판', '한정판 운동화', '가짜 명화']) {
     assert.ok(T.some((t) => t.name === name), name);
@@ -244,7 +244,7 @@ test('산신령: the n-th granted wish (jobs.json unlock.wishes) at a 사찰 unl
 
 // ---------- 제주도 ----------
 
-test('jeju: trip = cost + 매력/운 + maybe a treasure (source jeju); skip; no cash → disabled, default skip', () => {
+test('jeju: trip = cost + 매력/운 + maybe a 보물섬 trip (source jeju); skip; no cash → disabled, default skip', () => {
   const sb = sandbox({ era: 'young' });
   const p = openPrompt(sb.tx, 'jeju', sb.c);
   assert.deepEqual(p.options.map((o) => o.id), ['trip', 'skip']);
@@ -258,16 +258,23 @@ test('jeju: trip = cost + 매력/운 + maybe a treasure (source jeju); skip; no 
   const res = ev.find((e) => e.type === 'submapResult');
   assert.deepEqual([res.result, res.amount, res.treasure], ['trip', -cost, true]);
   assert.deepEqual([a.c.stats.charm, a.c.stats.luck, a.c.money], [6, 5, m0 - cost]);
-  const tf = ev.find((e) => e.type === 'treasureFound');
+  // the treasure opens a 보물섬 trip; 「돌아가기」 brings the first find home
+  const step = ev.find((e) => e.type === 'expeditionStep');
+  assert.deepEqual([step.source, step.step, step.result], ['jeju', 1, 'found']);
+  assert.ok(ev.indexOf(res) < ev.indexOf(step));
+  const trip = a.room.turn.pending;
+  assert.equal(trip.kind, 'expedition');
+  trip.answers[a.c.id] = 'home';
+  resolvePrompt(a.tx);
+  const tf = a.tx.events.find((e) => e.type === 'treasureFound');
   assert.equal(tf.source, 'jeju');
   assert.equal(a.c.treasures.length, 1);
   assert.ok(Object.hasOwn(a.room.treasureValues, tf.uid));
-  assert.ok(ev.indexOf(res) < ev.indexOf(tf));
 
   const b = sandbox({ era: 'middle_age' });
   const noT = answer(b, 'jeju', 'trip', { nexts: [0.99] }).events;
   assert.equal(noT.find((e) => e.type === 'submapResult').treasure, false);
-  assert.ok(!noT.some((e) => e.type === 'treasureFound'));
+  assert.ok(!noT.some((e) => e.type === 'treasureFound' || e.type === 'expeditionStep'));
 
   const s = sandbox({ era: 'young' });
   assert.equal(answer(s, 'jeju', 'skip').events.find((e) => e.type === 'submapResult').result, 'skip');
@@ -325,14 +332,18 @@ test('treasure tile: a treasure {uid, id} (public) with a hidden value; viewFor 
   Object.assign(c, { era: 'young', position: { eraIndex: 4, route: 'money', index: 0 }, route: 'money', careerDone: true, military: { status: 'done', turnsLeft: 0 } });
   c.job = { id: 'police', rank: 1, exp: 0, injured: 0 };
   room.board.eras[4].routes.money.tiles[1] = { id: 'young:money:1', type: 'treasure', label: '보물', icon: '🏺', route: 'money' };
-  const r = applyAction(room, { type: 'spin', characterId: id }, { rng: fixedRng({ ints: [1] }), now: 1 });
+  const spun = applyAction(room, { type: 'spin', characterId: id }, { rng: fixedRng({ ints: [1] }), now: 1 });
+  // presentation: the 보물섬 prompt takes over the landing's cut-in
+  assert.equal(spun.events.find((e) => e.type === 'landed').cutin, false);
+  const trip = spun.room.turn.pending;
+  assert.equal(trip.kind, 'expedition');
+  const r = applyAction(spun.room, { type: 'choose', characterId: id, promptId: trip.promptId, optionId: 'home' }, { rng: fixedRng(), now: 1 });
   const found = r.events.find((e) => e.type === 'treasureFound');
   assert.ok(found, 'treasureFound');
   assert.deepEqual(ch(r.room, id).treasures, [{ uid: found.uid, id: found.treasureId }]);
   const value = r.room.treasureValues[found.uid];
   assert.ok(Number.isInteger(value));
-  // presentation: the find takes over the landing's cut-in; MC treasure (big)
-  assert.equal(r.events.find((e) => e.type === 'landed').cutin, false);
+  // presentation: MC treasure (big)
   assert.deepEqual([found.cutin, found.tone, found.lineTag, found.mcKey], [true, 'treasure', 'treasure', 'treasure']);
   assert.ok(found.mc.some((l) => !/\{\w+\}/.test(l.line)));
   // no value anywhere a client can see during play
@@ -342,7 +353,7 @@ test('treasure tile: a treasure {uid, id} (public) with a hidden value; viewFor 
     assert.ok(!('treasureFakes' in v));
     assert.deepEqual(v.characters.find((x) => x.id === id).treasures, [{ uid: found.uid, id: found.treasureId }]);
   }
-  assert.ok(!Object.keys(found).some((k) => /value|fake/i.test(k)));
+  assert.ok(!Object.keys(found).some((k) => /value|fake$/i.test(k)), 'only the public estimate (min / max / fakeChance)');
   // forced end: values revealed in the result + treasureValues
   const done = endGame(r.room, { now: 9 });
   const v = viewFor(done.room, 'B');
@@ -476,8 +487,9 @@ test('random lifetime games: submaps / treasures happen; every event known, line
     for (let i = 0; i < 3000 && room.status === 'playing'; i++) {
       const p = room.turn.pending;
       const action = p
-        ? { type: 'choose', characterId: p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)), promptId: p.promptId, optionId: rng.pick(p.options.filter((o) => !o.disabled)).id }
+        ? { type: 'choose', characterId: p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)), promptId: p.promptId, optionId: null }
         : { type: 'spin', characterId: cur(room) };
+      if (p) action.optionId = rng.pick(optionsFor(p, action.characterId)).id;
       const r = applyAction(room, action, { now: i * 1000 });
       room = r.room;
       room.log = [];

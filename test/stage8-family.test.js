@@ -22,7 +22,7 @@ import {
   spouseSalary,
 } from '../server/game/family.js';
 import { paySalary } from '../server/game/jobs.js';
-import { resolvePrompt } from '../server/game/prompts.js';
+import { optionsFor, resolvePrompt } from '../server/game/prompts.js';
 import { resolveTile } from '../server/game/spaces.js';
 import { CUTIN_TYPES, EVENT_TYPES, attachMc, decorateEvents, isBoundary } from '../server/game/presentation.js';
 import { createRng } from '../server/game/rng.js';
@@ -590,10 +590,10 @@ test('full random lifetime games: family + house events, known types, filled lin
       const p = room.turn.pending;
       let action;
       if (p) {
-        const opts = p.options.filter((o) => !o.disabled);
-        const who = p.forCharacterIds[0];
+        const who = p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x));
+        const opts = optionsFor(p, who);
         const pick = p.kind === 'routeChoice' ? (['c1', 'c3'].includes(who) ? 'love' : 'career') : ['meet', 'date', 'propose'].includes(p.kind) ? p.defaultOptionId : p.kind === 'house' ? (opts.find((o) => o.id !== 'pass') ?? opts[0]).id : rng.pick(opts).id;
-        action = { type: 'choose', characterId: p.forCharacterIds.find((x) => !Object.hasOwn(p.answers, x)), promptId: p.promptId, optionId: pick };
+        action = { type: 'choose', characterId: who, promptId: p.promptId, optionId: pick };
       } else action = { type: 'spin', characterId: cur(room) };
       const r = applyAction(room, action, { now: i * 1000 });
       room = r.room;

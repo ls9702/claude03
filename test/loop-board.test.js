@@ -63,7 +63,7 @@ test('찬스 광장: passing it with steps left pauses the move behind its promp
   assert.deepEqual(r.room.turn.move, { charId: id, remaining: 3, tileId: 'baby:main:3' });
   const p = r.room.turn.pending;
   assert.equal(p.kind, 'passTile');
-  assert.deepEqual(p.options.map((o) => o.id), ['wish', 'wishAll', 'buy', 'jobChange', 'pass']);
+  assert.deepEqual(p.options.map((o) => o.id), ['wish', 'buy', 'jobChange', 'pass']); // (집 보러 가기: 청년 / 중년)
   assert.equal(p.defaultOptionId, 'pass');
   const job = p.options.find((o) => o.id === 'jobChange');
   assert.equal(job.disabled, true);
@@ -71,7 +71,8 @@ test('찬스 광장: passing it with steps left pauses the move behind its promp
   const pass = p.options.find((o) => o.id === 'pass');
   assert.ok(pass.buff?.id && pass.desc.includes(pass.buff.name), 'the buff is shown before choosing');
   const wish = p.options.find((o) => o.id === 'wish');
-  assert.ok(wish.cost > 0 && wish.chance > 0 && wish.money > 0);
+  assert.ok(wish.price > 0);
+  assert.deepEqual(wish.kinds, ['money', 'all'], 'opens the wish menu');
   // choose 그냥 지나가기 → the buff, then the move resumes from the 찬스 광장 (not re-triggered)
   const res = choose(r.room, 'pass');
   const ts = types(res.events);
@@ -123,25 +124,30 @@ test('찬스 광장 wishes: 나를 위한 소원 (chance → 운 +1 + money, wis
   setTile(room, 0, 1, { type: 'pass' });
   const id = cur(room);
   const r = act(room, { type: 'spin', characterId: id }, { ints: [1] });
-  const p = r.room.turn.pending;
+  const menu = choose(r.room, 'wish');
+  const p = menu.room.turn.pending;
+  assert.deepEqual([p.kind, p.context.source, p.defaultOptionId], ['wishPick', 'pass', 'back']);
+  assert.deepEqual(p.options.map((o) => o.id), ['money', 'all', 'back']); // no 보물 소원 in the kids eras
+  r.room = menu.room;
   const c0 = ch(r.room, id);
   // success (next() = 0)
-  const ok = choose(r.room, 'wish', { nexts: [0] });
-  const w = p.options.find((o) => o.id === 'wish');
+  const ok = choose(r.room, 'money', { nexts: [0] });
+  const w = p.options.find((o) => o.id === 'money');
   const okEv = ok.events.find((e) => e.type === 'promptResolved');
+  assert.equal(okEv.kind, 'wishPick');
   assert.deepEqual([okEv.result, okEv.wishes, okEv.cutin], ['wishOk', 1, true]);
   assert.equal(okEv.lineTag, 'pass_wish_ok');
   assert.equal(ch(ok.room, id).money, c0.money - w.cost + w.money);
   assert.equal(ch(ok.room, id).stats.luck, Math.min(10, c0.stats.luck + 1));
   assert.equal(ch(ok.room, id).wishes, 1, 'the same counter as the temple wish (산신령)');
   // failure (next() = 0.99): the offering is gone
-  const bad = choose(r.room, 'wish', { nexts: [0.99] });
+  const bad = choose(r.room, 'money', { nexts: [0.99] });
   assert.equal(bad.events.find((e) => e.type === 'promptResolved').result, 'wishFail');
   assert.equal(ch(bad.room, id).money, c0.money - w.cost);
   assert.equal(ch(bad.room, id).wishes, 0);
   // 모두를 위한 소원
-  const all = choose(r.room, 'wishAll');
-  const wa = p.options.find((o) => o.id === 'wishAll');
+  const all = choose(r.room, 'all');
+  const wa = p.options.find((o) => o.id === 'all');
   const ev = all.events.find((e) => e.type === 'promptResolved');
   assert.deepEqual([ev.result, ev.others, ev.cutin], ['wishAll', 2, true]);
   assert.equal(ch(all.room, id).stats.luck, Math.min(10, c0.stats.luck + 1));
@@ -150,9 +156,10 @@ test('찬스 광장 wishes: 나를 위한 소원 (chance → 운 +1 + money, wis
   assert.equal(ch(all.room, id).money, c0.money - wa.cost);
   for (const o of all.room.characters.filter((x) => x.id !== id)) assert.equal(o.money, ch(r.room, o.id).money + wa.gift);
   assert.ok(all.events.filter((e) => e.type === 'moneyChanged' && e.reason === 'wishGift').length === 2);
-  // no cash → both wishes disabled
+  // no cash → no wish
   const broke = structuredClone(room);
   ch(broke, id).money = 0;
+  broke.passFirst = { baby: id }; // no 1등 도착 prize either
   const rb = act(broke, { type: 'spin', characterId: id }, { ints: [1] });
   assert.ok(rb.room.turn.pending.options.filter((o) => o.id.startsWith('wish')).every((o) => o.disabled));
 });

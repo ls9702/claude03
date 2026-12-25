@@ -105,7 +105,7 @@ test('worldData: real = the data itself; Chiikawa memoized + deep-frozen; merged
   assert.equal(worldData(real, 'chiikawa', null), real, 'no overlays → the data as is');
   // unchanged sections are shared with the real data (structural sharing)
   assert.equal(cw.roster, real.roster);
-  assert.equal(cw.houses, real.houses);
+  assert.equal(cw.partners, real.partners);
   // a room without config.world plays the real world; custom test data is respected (and merged for 치이카와)
   assert.equal(worldOf({ config: {} }), 'real');
   assert.equal(worldOf(null), 'real');
@@ -142,7 +142,7 @@ test('현실 모드: the data files are the real world (jobs, items, cards, lott
   assert.equal(real.cards.cards.find((k) => k.id === 'pledge').jobOnly, 'politician');
   assert.equal(real.cards.cards.find((k) => k.id === 'lotto').name, '로또 복권');
   assert.equal(real.balance.lottoMode, 'numbers');
-  assert.equal(real.treasures.treasures.length, 22);
+  assert.equal(real.treasures.treasures.length, 23); // 22 + 사인 기념품
   assert.ok(!real.treasures.treasures.some((t) => t.id === 'kuji_plush'));
   assert.ok(!real.news.news.some((n) => ['chimera_surge', 'weed_boom', 'ramen_price'].includes(n.id)));
   const pools = [...Object.values(real.board.eras), ...Object.values(real.board.routePools)].flatMap((e) => e.pool);
@@ -198,7 +198,7 @@ test('치이카와 모드 jobs: 12 regular + 6 hidden, 갑옷씨네 노동, requ
   assert.equal(cw.items.items.find((i) => i.id === 'armor').effect.huntArmor, true);
   const plush = cw.treasures.treasures.find((t) => t.id === 'kuji_plush');
   assert.equal(plush.weight, 0);
-  assert.equal(cw.treasures.treasures.length, 23);
+  assert.equal(cw.treasures.treasures.length, 24);
   for (const id of ['chimera_surge', 'weed_boom', 'ramen_price']) assert.ok(cw.news.news.some((n) => n.id === id), id);
   for (const n of cw.news.news) for (const k of Object.keys(n.effects ?? {})) assert.ok(Object.hasOwn(NEWS_DEFAULTS, k), `${n.id}: effect ${k}`);
   for (const n of cw.news.news) for (const id of Object.keys({ ...(n.effects?.jobDelta ?? {}), ...(n.effects?.jobSalaryMult ?? {}) })) assert.ok(jobDef(cw, id) && cw.jobs.jobs.some((j) => j.id === id), `${n.id}: job ${id}`);
@@ -222,8 +222,9 @@ test('치이카와 모드 board: 토벌 (young / middle_age main, career ×2, mo
   assert.ok(w(route('career'), 'hunt') > w(route('money'), 'hunt'));
   assert.deepEqual(['love', 'career', 'money'].map((r) => has(route(r), 'weed')), [1, 0, 0]);
   assert.ok(!cw.board.finalTrack.pool.some((t) => t.type === 'hunt' || t.type === 'weed'));
-  // the rest of every pool is the real one (only the two tiles were added)
-  for (const id of ['middle', 'high', 'young', 'middle_age']) assert.deepEqual(era(id).filter((t) => !['hunt', 'weed'].includes(t.type)), real.board.eras[id].pool, id);
+  // the rest of every pool has the real one's tiles (only the two were added; the weights keep the 별·하트·아슬아슬·운없음 share up)
+  const kinds = (pool) => pool.filter((t) => !['hunt', 'weed'].includes(t.type)).map((t) => `${t.type}:${t.grade ?? ''}`).sort();
+  for (const id of ['middle', 'high', 'young', 'middle_age']) assert.deepEqual(kinds(era(id)), kinds(real.board.eras[id].pool), id);
   assert.notDeepEqual(cw.board.routePools.career.labels, real.board.routePools.career.labels);
   // a started Chiikawa room's board has them
   const room = started();

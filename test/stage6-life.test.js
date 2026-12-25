@@ -317,7 +317,7 @@ test('진로: 바로 취업 → job offer → the spin; 재수 once (skip a turn
   const other = r.room.turn.order.find((x) => x !== id);
   const r1 = act(r.room, { type: 'spin', characterId: id }, { ints: [1] });
   assert.equal(cur(r1.room), other);
-  const r2 = act(r1.room, { type: 'spin', characterId: other }, { ints: [1] });
+  const r2 = act(r1.room, { type: 'spin', characterId: other }, { ints: [2] }); // (not the same tile: that would open a 한판 승부)
   assert.ok(r2.events.some((e) => e.type === 'log' && /재수 중/.test(e.text)));
   assert.equal(cur(r2.room), other);
   assert.equal(ch(r2.room, id).skipTurns, 0);

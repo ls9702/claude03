@@ -44,16 +44,35 @@ function ownedIds(room, sessionId) {
   return new Set(sessionId == null ? [] : room.characters.filter((c) => c.ownerSessionId === sessionId).map((c) => c.id));
 }
 
-/** Pending prompt: everyone sees who answered; only my characters' answers are visible. */
+/**
+ * Pending prompt: everyone sees who answered; only my characters' answers are visible. The same goes for a 한판 승부's
+ * reaction times (`values`) and cheers (`cheers`; `cheered` lists who already cheered).
+ */
 function publicTurn(room, mine) {
   if (!room.turn) return null;
   const turn = cloneState(room.turn);
   const p = turn.pending;
   if (p) {
     p.answered = Object.keys(p.answers);
-    p.answers = Object.fromEntries(Object.entries(p.answers).filter(([id]) => mine.has(id)));
+    const own = (map) => Object.fromEntries(Object.entries(map).filter(([id]) => mine.has(id)));
+    p.answers = own(p.answers);
+    if (p.values) p.values = own(p.values);
+    if (p.cheers) {
+      p.cheered = Object.keys(p.cheers);
+      p.cheers = own(p.cheers);
+    }
   }
   return turn;
+}
+
+/**
+ * 특별상 plan (awards.js): the fixed awards, the announced ones once they were announced, and only the NUMBER of secret
+ * ones (`order` = the undrawn list stays on the server). null in rooms without a plan (lobby, old saves).
+ */
+function publicAwardPlan(plan) {
+  if (!plan) return null;
+  const announced = plan.announcedAt == null ? [] : cloneState(plan.announced ?? []);
+  return { fixed: cloneState(plan.fixed ?? []), announced, secretCount: plan.secretCount ?? Math.min(2, (plan.order ?? []).length) };
 }
 
 /** Side bets: other characters' unresolved bets show only that a bet exists. */
@@ -128,6 +147,11 @@ export function viewFor(room, sessionId = null, opts = {}) {
     housingMarket: cloneState(room.housingMarket ?? null),
     // Stage 9: highlights (public; texts never name a hidden value). Treasure appraisal values stay on the
     // server until the game is finished (room.treasureFakes only ever goes out through result.treasures).
+    // Content additions: first arrival per era, the 중년 house announcement, the 특별상 plan. The raw appraisal of a treasure
+    // (room.treasureRaw) and the undrawn awards never leave the server.
+    passFirst: cloneState(room.passFirst ?? {}),
+    midMarket: cloneState(room.midMarket ?? null),
+    awardPlan: publicAwardPlan(room.awardPlan),
     highlights: cloneState(room.highlights ?? {}),
     treasureValues: room.status === 'finished' ? cloneState(room.treasureValues ?? {}) : null,
     result: room.result ? cloneState(room.result) : null,
@@ -149,6 +173,7 @@ export function adminSummary(room) {
     code: room.code,
     status: room.status,
     mode: room.config.mode,
+    pace: room.config.pace === 'quick' ? 'quick' : 'normal', // 게임 속도 (빠른 인생)
     world: worldOf(room), // 세계 설정 (a room without one = an old save = 현실 모드)
     players: room.players.filter((p) => p.role !== 'spectator').length,
     spectators: room.players.filter((p) => p.role === 'spectator').length,

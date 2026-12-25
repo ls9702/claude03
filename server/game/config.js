@@ -27,6 +27,9 @@ export const MC_FREQUENCIES = ['many', 'normal', 'few', 'off'];
 export const MAX_CHARACTERS_LIMIT = 8;
 export const MIN_CHARACTERS_LIMIT = 2;
 export const MAX_STARTING_MONEY = 100000;
+/** 게임 속도: 'quick' = 빠른 인생 (eras.json `paces.quick` turns / length as defaults, balance.json `pace.quick` multipliers). */
+export const PACES = ['normal', 'quick'];
+export const PACE_ERROR = '속도는 보통(normal) 또는 빠른 인생(quick) 중 하나여야 합니다.';
 /** Host tool: seconds per spin / single-character decision before the server acts (0 = off). */
 export const TURN_TIMEOUTS = [0, 30, 60, 90, 120];
 /** Route eras (갈림길 루트) need a few turns to reach the fork and walk a route. */
@@ -52,6 +55,12 @@ export function minEraTurns(eraId, mode) {
   if (board.routeEras.includes(eraId)) min = Math.max(min, ROUTE_ERA_MIN_TURNS);
   return min;
 }
+
+/** The preset of a pace (eras.json `paces.<pace>`: {name, icon, desc, eraTurns, finalLength}), or null for 'normal'. */
+export const pacePreset = (pace) => (pace === 'normal' ? null : getEras().paces?.[pace] ?? null);
+
+/** `/api/meta.paces` and `/admin/api/meta.paces`: {quick: {id, name, icon, desc, eraTurns, finalLength}}. */
+export const pacesMeta = () => Object.fromEntries(PACES.filter((id) => pacePreset(id)).map((id) => [id, { id, ...structuredClone(pacePreset(id)) }]));
 
 /** minTurns[mode][era] (the final era → null: no turn limit) — `/api/meta` and `/admin/api/meta`. */
 export function minTurnsTable() {
@@ -80,6 +89,7 @@ export function defaultRoomConfig() {
     holidays: true, // Stage 7: 명절 대잔치 when the holiday eras (holidays.json) begin
     rouletteMode: 'random', // 룰렛 실력 모드: 'skill' = the player aims (shake / gauge), the server lands near the target
     finalLength: finalLengthLimits().default, // loop maps: tiles of the final era's goal race (노년 길이)
+    pace: 'normal', // 게임 속도: 'quick' = 빠른 인생 (a room without `pace` = normal)
     world: DEFAULT_WORLD, // 세계 설정: new rooms play 🐹 치이카와 모드 (a room without `world` = 현실 모드, world.js worldOf)
   };
 }
@@ -96,6 +106,17 @@ export function validateRoomConfig(input = {}) {
     return { ok: false, errors: ['설정 형식이 올바르지 않습니다.'] };
   }
   const { modes, limits, eras } = getEras();
+
+  if (input.pace !== undefined) {
+    if (!PACES.includes(input.pace)) errors.push(PACE_ERROR);
+    else {
+      cfg.pace = input.pace;
+      // the preset replaces the defaults; explicit turns / length below still win
+      const preset = pacePreset(cfg.pace);
+      Object.assign(cfg.eraTurns, preset?.eraTurns ?? {});
+      if (preset?.finalLength != null) cfg.finalLength = preset.finalLength;
+    }
+  }
 
   if (input.mode !== undefined) {
     if (typeof input.mode !== 'string' || !Object.hasOwn(modes, input.mode)) {

@@ -17,7 +17,7 @@
 // cautious / normal / bold rotated over the CPU slots), `--cpu-level easy|normal|hard` = the room's CPU 난이도 (config
 // `cpuLevel`; default easy = the real CPUs + the money handicap, normal / hard = no handicap),
 // `--roulette skill`, `--mode lifetime|adult|kids`, `--workers N` (worker threads; same results as 1),
-// `--world real|chiikawa` (세계 설정; default real so the older numbers stay comparable).
+// `--world real|chiikawa` (세계 설정; default real so the older numbers stay comparable), `--pace quick` (빠른 인생).
 // Prints ≤ 5 games in detail (or with --verbose) and a summary: human 1st-place share, CPU 1st-place share by
 // personality, average rank / total per side, CPU jobs / routes / education.
 // Importable: `playCpuGame(opts)`, `cpuVsHumans(opts)`, `cpuVsRandom(opts)` (legacy), `targetMatrix(opts)`,
@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getRoster } from '../server/data/index.js';
 import { WORLDS, dataForWorld, roomData } from '../server/game/world.js';
+import { optionsFor } from '../server/game/prompts.js';
 import { validateRoomConfig } from '../server/game/config.js';
 import { applyAction, startGame } from '../server/game/engine.js';
 import { addCharacter, addCpuCharacter, joinRoom } from '../server/game/lobby.js';
@@ -76,7 +77,12 @@ export function humanAction(policy, room, charId, rng, data = null) {
   const p = room.turn.pending;
   const c = room.characters.find((x) => x.id === charId);
   if (p) {
-    const opts = p.options.filter((o) => !o.disabled);
+    const opts = optionsFor(p, charId);
+    // 한판 승부: everybody really plays (a person only presses 「아무거나」 or misses the signal by leaving the phone alone)
+    if (p.kind === 'duel') {
+      const id = rng.pick(opts.filter((o) => o.id !== p.defaultOptionId)).id;
+      return { type: 'choose', characterId: charId, promptId: p.promptId, optionId: id, ...(id === 'tap' ? { value: rng.int(250, 900) } : {}) };
+    }
     const pool = opts.length ? opts : p.options;
     let id = rng.pick(pool).id;
     if (policy === 'casual' && p.kind !== 'routeChoice' && rng.next() < 0.7 && opts.some((o) => o.id === p.defaultOptionId)) id = p.defaultOptionId;
@@ -109,7 +115,7 @@ export function seatPlan(n, humans, shift = 0) {
  * slots and `seat`) or undefined / 'random' (the lobby's seeded pick).
  * @returns {{room, ranking, actions}}
  */
-export function playCpuGame({ cpus = 4, humans = 0, humanPolicy = 'random', randoms = 0, mode = 'lifetime', seed = 1, eraTurns, holidays = true, roulette = 'random', world = 'real', data = null, fastLog = true, seat = null, cpuPersonality: persona, cpuLevel } = {}) {
+export function playCpuGame({ cpus = 4, humans = 0, humanPolicy = 'random', randoms = 0, mode = 'lifetime', seed = 1, eraTurns, holidays = true, roulette = 'random', world = 'real', data = null, fastLog = true, seat = null, cpuPersonality: persona, cpuLevel, pace } = {}) {
   data = dataForWorld(world, data);
   if (randoms && !humans) {
     humans = randoms;
@@ -118,7 +124,7 @@ export function playCpuGame({ cpus = 4, humans = 0, humanPolicy = 'random', rand
   if (!HUMAN_POLICIES.includes(humanPolicy)) throw new Error(`--human-policy ${HUMAN_POLICIES.join('|')} (got ${humanPolicy})`);
   const meta = createRng(seed * 2654435761);
   const n = cpus + humans;
-  const v = validateRoomConfig({ mode, maxCharacters: Math.min(8, Math.max(2, n)), turnOrder: 'index', holidays, rouletteMode: roulette, world, ...(cpuLevel ? { cpuLevel } : {}), ...(eraTurns ? { eraTurns } : {}) });
+  const v = validateRoomConfig({ mode, maxCharacters: Math.min(8, Math.max(2, n)), turnOrder: 'index', holidays, rouletteMode: roulette, world, ...(cpuLevel ? { cpuLevel } : {}), ...(pace ? { pace } : {}), ...(eraTurns ? { eraTurns } : {}) });
   if (!v.ok) throw new Error(v.errors.join(' '));
   let room = { id: `cpu${seed}`, code: 'CPUCPU', status: 'lobby', config: { ...v.config, allowCpu: true }, players: [], characters: [], turn: null, log: [], seed: meta.int(0, 2 ** 32 - 1), version: 1, nextPlayerSeq: 0, nextCharSeq: 0, createdAt: 0 };
   // legacy layout (seat null, random humans): CPU and human alternate, CPU first — as before
@@ -330,10 +336,10 @@ export function levelTargets(level = 'easy') {
  * personality alone (`only` = target keys → just those lifetime rows, no extras). @returns [{label, mode, roulette,
  * personality, min?, max?, summary}]
  */
-export async function targetMatrix({ games = 300, seed = 1, workers = 1, cpuLevel, extra = true, world = 'real', only = null } = {}) {
+export async function targetMatrix({ games = 300, seed = 1, workers = 1, cpuLevel, extra = true, world = 'real', only = null, pace } = {}) {
   const rows = [];
   const targets = levelTargets(cpuLevel ?? 'easy');
-  const run = async (row) => rows.push({ ...row, summary: await cpuVsHumans({ games, seed, workers, cpuLevel, world, ...row }) });
+  const run = async (row) => rows.push({ ...row, summary: await cpuVsHumans({ games, seed, workers, cpuLevel, world, pace, ...row }) });
   for (const t of targets) if (!only || only.includes(t.key)) await run({ ...t, mode: 'lifetime', roulette: 'random' });
   if (extra && !only) {
     const casual = targets[0];
@@ -384,11 +390,12 @@ async function main() {
   const seed = Number(arg('seed', 1));
   const workers = Number(arg('workers', 1)) || 1;
   const cpuLevel = arg('cpu-level', undefined);
+  const pace = arg('pace', undefined); // quick = 빠른 인생
   if (arg('matrix', false)) {
     const t0 = performance.now();
     const only = typeof arg('only', null) === 'string' ? String(arg('only')).split(',') : null; // e.g. --only casual1,random1,expert1
-    const rows = await targetMatrix({ games: Number(arg('games', 300)), seed, workers, cpuLevel, world, only });
-    console.log(`\n=== CPU 세기 목표 (${Number(arg('games', 300))}판 × seed ${seed} · 세계 ${world}${cpuLevel ? ` · CPU ${cpuLevel}` : ''} · ${((performance.now() - t0) / 1000).toFixed(0)}초) ===`);
+    const rows = await targetMatrix({ games: Number(arg('games', 300)), seed, workers, cpuLevel, world, only, pace });
+    console.log(`\n=== CPU 세기 목표 (${Number(arg('games', 300))}판 × seed ${seed} · 세계 ${world}${pace ? ` · 속도 ${pace}` : ''}${cpuLevel ? ` · CPU ${cpuLevel}` : ''} · ${((performance.now() - t0) / 1000).toFixed(0)}초) ===`);
     for (const r of rows) {
       const s = r.summary;
       const ok = r.min == null ? '  ' : s.humanWinShare >= r.min && (r.max == null || s.humanWinShare <= r.max) ? '✅' : '❌';
@@ -405,7 +412,7 @@ async function main() {
   const roulette = String(arg('roulette', 'random'));
   const persona = arg('cpu-personality', undefined);
   const verbose = !!arg('verbose', false) || games <= 5;
-  const opts = { cpus, humans, humanPolicy, mode, roulette, seed, cpuPersonality: persona, cpuLevel, workers, world };
+  const opts = { cpus, humans, humanPolicy, mode, roulette, seed, cpuPersonality: persona, cpuLevel, workers, world, pace };
   const t0 = performance.now();
   if (verbose) {
     const edu = { none: '고졸', college: '대졸', elite: '명문대졸' };

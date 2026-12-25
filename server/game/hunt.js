@@ -58,7 +58,7 @@ const huntScale = (data, era) => huntCfg(data).eraScale?.[era] ?? 1;
 /** Reward range [lo, hi] (만원) of monster `m` for `c`: × era scale × news huntRewardMult × the CPU income handicap. */
 export function huntRewardRange(tx, c, m) {
   const eff = effectsFor(tx, c);
-  const s = huntScale(tx.data, c.era) * (eff.huntRewardMult ?? 1) * (eff.incomeMult ?? 1);
+  const s = huntScale(tx.data, c.era) * (eff.huntRewardMult ?? 1) * (eff.incomeMult ?? 1) * (eff.paceGain ?? 1);
   const lo = round5((m?.reward?.min ?? 0) * s);
   const hi = Math.max(lo, round5((m?.reward?.max ?? 0) * s));
   return [lo, hi];
@@ -87,7 +87,7 @@ export function weedWorkAmount(tx, c) {
   const w = weedCfg(tx.data).work ?? {};
   const eff = effectsFor(tx, c);
   const weeder = (w.weederJobs ?? ['weeder', 'weed_sage']).includes(c.job?.id) ? w.weederMult ?? 1 : 1;
-  const v = (w.base ?? 10) * (1 + (w.perLevel ?? 0) * weedLevel(c)) * weedScale(tx.data, c.era) * weeder * (eff.weedMult ?? 1) * (eff.incomeMult ?? 1);
+  const v = (w.base ?? 10) * (1 + (w.perLevel ?? 0) * weedLevel(c)) * weedScale(tx.data, c.era) * weeder * (eff.weedMult ?? 1) * (eff.incomeMult ?? 1) * (eff.paceGain ?? 1);
   return Math.max(5, round5(v));
 }
 
@@ -233,7 +233,7 @@ registerPrompts({
       // defeat: a money loss (갑옷 halves it; 실손 보험 / 액땜 apply) and maybe an injury (갑옷: never)
       const eff = effectsFor(tx, c);
       const fl = cfg.failLoss ?? { min: 20, max: 50 };
-      let loss = round5(tx.rng.int(fl.min, fl.max) * huntScale(tx.data, c.era));
+      let loss = round5(tx.rng.int(fl.min, fl.max) * huntScale(tx.data, c.era) * (eff.paceLoss ?? 1));
       if (armor) loss = round5(loss * 0.5);
       const hurtChance = armor ? 0 : (cfg.injuryOnFail ?? 0) * (eff.huntInjuryMult ?? 1);
       const hurtRoll = !!c.job && hurtChance > 0 ? tx.rng.next() < hurtChance : false; // the injury lives on the job

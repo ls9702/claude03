@@ -26,6 +26,18 @@
     "eraGain": 5,
     "loveRoute": 30
   },
+  "heartKing": {
+    "_comment": "💖 왕하트(하트 칸 grade 2): 친구가 없는 시대(고등학생 전)에는 우정 선물(gift: 능력치 + 돈 unit × 시대 단위 U). 새 친구는 후보 candidates명 · ★ minStars 이상 · 한 명은 꼭 찰떡궁합 · 시작 친밀도 +affection. 단짝 후보가 있으면 같이 놀기가 모두 무료에 친밀도 × dateGain, 「같이 살자!」 확률 +propose (최대 proposeMax). 단짝과 살면 반려동물 입양 확률 × birth(자리가 있을 때), 아니면 가족 나들이의 돈·능력치 × outing(비용 없음).",
+    "gift": {"stats": {"charm": 1}, "unit": 0.5},
+    "candidates": 3,
+    "minStars": 2,
+    "affection": 10,
+    "dateGain": 2,
+    "propose": 0.15,
+    "proposeMax": 0.95,
+    "birth": 1.5,
+    "outing": 2
+  },
   "propose": {
     "_comment": "「같이 살자!」 성공 확률 = base + (친밀도 − proposeAt) × perAffection + 매력 × charm + 운 × luck (+찰떡궁합 match), [min, max].",
     "base": 0.45,

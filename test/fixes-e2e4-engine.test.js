@@ -271,16 +271,16 @@ test('생일 파티: each giver may get the 답례 stat (balance.groupGift.thank
 // ---------- B9. 찬스 광장 wish prize per era ----------
 
 test('찬스 광장: wish.moneyByEra raises the prize in the kids eras only', async () => {
-  const { passTileSpec } = await import('../server/game/passTile.js');
+  await import('../server/game/passTile.js');
+  const { wishOptions } = await import('../server/game/wishes.js');
   const cfg = data.balance.passTile;
   assert.deepEqual(cfg.wish.moneyByEra, { baby: 35, elem: 35, middle: 35, high: 35 });
   const room = young();
   const c = room.characters[0];
-  const tx = createTx(room, { rng: { next: () => 0.5, int: (a) => a, pick: (x) => x[0], weighted: (x) => x[0], state: 1 }, now: 0, data });
   const round5 = (x) => Math.round(x / 5) * 5;
   for (const [era, base] of [['elem', 35], ['high', 35], ['young', 25], ['middle_age', 25]]) {
     c.era = era;
-    const wish = passTileSpec(tx, c).options.find((o) => o.id === 'wish');
+    const wish = wishOptions(room, data, c, 'pass').find((o) => o.id === 'money');
     assert.equal(wish.money, round5(base * cfg.scale[era]), era);
   }
 });

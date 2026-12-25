@@ -14,19 +14,23 @@
 // CPUs never bet, never offer trades and never give gifts. Each CPU has a personality (cautious / normal / bold),
 // chosen when it is added (lobby `addCpuCharacter {personality}`) or seeded; `opts.personality` overrides it.
 import { roomData } from './world.js';
-import { HALT_TYPES, nextPosition, tileAt } from './board.js';
+import { gradeInfo, HALT_TYPES, nextPosition, tileAt, unit } from './board.js';
 import { STAT_KEYS, statCap } from './effects.js';
 import { examChances } from './growth.js';
 import { PART_TIME_ID, clubDef, huntCount, inJobEra, jobDef, jobRequirements, meritNeeded, missingJobCards, rankUpChance, regularJobs, salaryAmount, weedLevel } from './jobs.js';
 import { spouseSalary } from './family.js';
 import { nextPlace } from './finish.js';
 import { effectsFor } from './news.js';
+import { optionsFor } from './prompts.js';
 import { cardBlockReason, cardColor, cardDef, discardIndex, handLimit, itemDef, rushDistance } from './cards.js';
 import { computeRanking } from './result.js';
+import { houseAvailable, houseDefs, priceMult, remodelBlockReason, remodelWorks, tradeInValue } from './houses.js';
 import { createRng } from './rng.js';
 import { isSkillRoom, skillDistribution } from './roulette.js';
 import { CPU_LEVELS, cpuLevelOf } from './config.js';
 import { hammerEv, itemAuctionBase, seniorShopWorth, seniorUseWorth, tilesAhead, treasureGuess } from './senior.js'; // 노년 역전
+import { tierPool, treasureEstimate } from './treasures.js';
+import { wishOptions } from './wishes.js';
 
 export const CPU_OWNER = 'cpu';
 export const PERSONALITIES = ['cautious', 'normal', 'bold'];
@@ -204,9 +208,9 @@ function blueWorth(ctx, c, def) {
 
 const enabled = (p) => p.options.filter((o) => !o.disabled);
 
-/** `id` when it is an enabled option of the prompt, else the default (if enabled), else the first enabled one. */
-function safeOption(p, id) {
-  const ok = enabled(p);
+/** `id` when `charId` may choose it (`optionsFor`), else the default (if allowed), else the first allowed one. */
+function safeOption(p, id, charId) {
+  const ok = optionsFor(p, charId);
   if (id && ok.some((o) => o.id === id)) return id;
   if (ok.some((o) => o.id === p.defaultOptionId)) return p.defaultOptionId;
   return ok[0]?.id ?? p.defaultOptionId;
@@ -359,6 +363,8 @@ function shopWorth(ctx, c, o, leaderGap) {
     case 'big_roll':
     case 'small_roll':
       return 30;
+    case 'remodel_ticket': // the best work at half the cost (needs a house)
+      return remodelBlockReason(ctx.data, c, { ticket: true }) ? 10 : Math.max(0, ...remodelWorks(ctx.data, c, { ticket: true }).map((w) => num(w.ev)));
     case 'tax_audit':
     case 'cut_line':
     case 'noise':
@@ -442,7 +448,7 @@ function answerPropose(ctx, c, p) {
 /**
  * 부동산: buy / swap to the listing that adds the most to the final total — value − cash cost − the current house
  * (trade-in) + the expected 노년 시세 gain (+15 % of the value difference until the market is drawn) — keeping a
- * cash reserve; else pass.
+ * cash reserve; 리모델링 of the current house when its best work is worth more; else pass.
  */
 function answerHouse(ctx, c, p) {
   const k = knobs(c, ctx);
@@ -450,15 +456,34 @@ function answerHouse(ctx, c, p) {
   const drift = ctx.room.housingMarket ? 0 : 0.15;
   const cur = c.house?.value ?? 0;
   const houses = opts
-    .filter((o) => hasField(o, 'houseId') && hasField(o, 'price'))
+    .filter((o) => o.id !== 'remodel' && hasField(o, 'houseId') && hasField(o, 'price'))
     .map((o) => {
       const value = num(o.value, num(o.price));
-      const cost = hasField(o, 'cost') ? num(o.cost) : num(o.price) - num(o.tradeIn);
+      const cost = hasField(o, 'cost') ? num(o.cost) - num(o.refund) : num(o.price) - num(o.tradeIn); // < 0: money comes back
       return { o, cost, gain: value - cost - cur + drift * (value - cur) };
     })
     .filter((x) => x.gain > 0 && (c.money ?? 0) - x.cost >= k.reserve * 0.5);
-  if (houses.length) return byMax(houses, (x) => x.gain).o.id;
+  const buy = byMax(houses, (x) => x.gain);
+  const work = opts.some((o) => o.id === 'remodel') ? bestRemodel(ctx, c, remodelWorks(ctx.data, c)) : null;
+  if (work && work.ev > (buy?.gain ?? 0)) return 'remodel';
+  if (buy) return buy.o.id;
   return opts.find((o) => !hasField(o, 'houseId'))?.id ?? null;
+}
+
+/**
+ * The 리모델링 work worth doing: the best expected gain (`ev`, cost already off) that keeps the cash reserve; a bold CPU
+ * goes for the big one (옥상 수영장: the widest spread) when it can pay. null = leave the house alone.
+ */
+function bestRemodel(ctx, c, works) {
+  const spare = (c.money ?? 0) - knobs(c, ctx).reserve;
+  const ok = works.filter((w) => w.price <= spare && num(w.ev) > 0);
+  const spread = (w) => Math.max(...w.outcomes.map((o) => o.amount)) - Math.min(...w.outcomes.map((o) => o.amount));
+  return byMax(ok, personaOf(c, ctx) === 'bold' ? spread : (w) => num(w.ev));
+}
+
+function answerRemodel(ctx, c, p) {
+  const best = bestRemodel(ctx, c, enabled(p).filter((o) => o.workId));
+  return best ? best.id : 'leave';
 }
 
 // Stage 9 submaps: skipping a spin costs roughly one landing (never near the goal); bold CPUs gamble more.
@@ -495,6 +520,7 @@ function answerTemple(ctx, c, p) {
   const wish = opts.find((o) => o.id === 'wish');
   const wishOk = wish && (c.money ?? 0) - priceOf(wish) >= k.reserve * 0.3;
   const bold = personaOf(c, ctx) === 'bold';
+  if (wishOk && num(wish.treasures) > 0 && bestTreasureWish(ctx, c, wishOptions(ctx.room, ctx.data, c, 'temple')) >= 20) return 'wish'; // a 보물 소원 worth the trip
   if (wishOk && ((c.wishes ?? 0) >= 1 || (bold && num(wish.chance) >= 0.4))) return 'wish';
   if (!bold && !nearEnd(ctx.room, c)) {
     const trains = opts.filter((o) => o.id.startsWith('train:') && o.stat && statUseful(ctx, c, o.stat));
@@ -568,10 +594,76 @@ function buffWorth(ctx, c, buff) {
   }
 }
 
+/** Worth of a 보물 소원 option: chance × what everybody may guess the treasure is worth − 시주. */
+function treasureWishWorth(ctx, o) {
+  const holder = ctx.room.characters.find((x) => x.id === o.holderId);
+  const t = holder?.treasures?.find((x) => x.uid === o.uid);
+  return t ? num(o.chance) * treasureEstimate(ctx.room, ctx.data, t) - priceOf(o) : 0;
+}
+
+const bestTreasureWish = (ctx, c, opts) => Math.max(0, ...opts.filter((o) => o.uid && !o.disabled).map((o) => treasureWishWorth(ctx, o)));
+
 /**
- * 찬스 광장: the option with the best expected worth — 소원 (chance × (money + 운)) − 시주 (+ a push toward 산신령 once
- * a couple of wishes came true), 모두를 위한 소원 (운 for sure; the gifts help rivals), 구입 (the best listing's shop
- * worth), 이직 (a clearly better job), 지나가기 (the buff). Personality: cautious leans on the buff, bold on wishes.
+ * Worth of every wish of a place [{id, v}] (enabled ones within the reserve): 나를 위한 소원 (chance × (money + 운)) − 시주 (+ a push
+ * toward 산신령 once a couple of wishes came true), 모두를 위한 소원 (운 for sure; the gifts help rivals), 보물 소원.
+ */
+function wishScores(ctx, c, opts) {
+  const k = knobs(c, ctx);
+  const cash = c.money ?? 0;
+  const luckWorth = statUseful(ctx, c, 'luck') ? 60 : 20;
+  const spirit = ctx.data.jobs?.jobs?.find((j) => j.id === 'mountain_spirit')?.unlock?.wishes ?? 99;
+  const pursuit = (c.wishes ?? 0) >= spirit - 2 && inJobEra(ctx.data, c) ? 60 : 0;
+  return opts
+    .filter((o) => !o.disabled && o.id !== 'back' && cash - priceOf(o) >= k.reserve * 0.2)
+    .map((o) => {
+      if (o.uid) return { id: o.id, v: treasureWishWorth(ctx, o) };
+      if (o.id === 'all') return { id: o.id, v: luckWorth - priceOf(o) - num(o.gift) * num(o.others) * 0.5 }; // never a wish toward 산신령
+      return { id: o.id, v: num(o.chance) * (num(o.money) + luckWorth + pursuit) - priceOf(o) + (personaOf(c, ctx) === 'bold' ? 10 : 0) };
+    });
+}
+
+/** 소원 메뉴: the best wish when it beats 「다음에 빌기」 (찬스 광장: its buff, unless 딱 멈춤 gives that anyway). */
+function answerWishPick(ctx, c, p) {
+  const best = byMax(wishScores(ctx, c, enabled(p)), (x) => x.v);
+  const back = p.context?.exact ? 0 : buffWorth(ctx, c, p.context?.buff);
+  return best && best.v > back ? best.id : 'back';
+}
+
+/** 집 보러 가기: what the listing should bring (a rough 60 % chance to see the best affordable house; 리모델링 counts too). */
+function houseViewWorth(ctx, c) {
+  const k = knobs(c, ctx);
+  const mult = priceMult(ctx, c);
+  const cur = c.house?.value ?? 0;
+  const credit = tradeInValue(ctx.data, c);
+  const gains = houseDefs(ctx.data)
+    .filter((d) => !d.lucky && (!d.eras || d.eras.includes(c.era)) && d.id !== c.house?.id && houseAvailable(ctx.room, d, c))
+    .map((d) => ({ cost: d.price * mult - credit, value: d.value * mult }))
+    .filter((x) => (c.money ?? 0) - x.cost >= k.reserve * 0.5)
+    .map((x) => x.value - x.cost - cur + 0.15 * (x.value - cur));
+  const work = c.house ? bestRemodel(ctx, c, remodelWorks(ctx.data, c)) : null;
+  return Math.max(0, 0.6 * Math.max(0, ...gains), num(work?.ev));
+}
+
+/**
+ * 보물섬: go deeper while the expected bag grows — chance × (bag + the mean estimate of that depth) > bag; an unused 보물
+ * 지도 (`saved`) takes the risk away.
+ */
+function answerExpedition(ctx, c, p) {
+  const deeper = enabled(p).find((o) => o.id === 'deeper');
+  if (!deeper) return 'home';
+  if (deeper.saved) return 'deeper';
+  const guess = (b) => treasureEstimate(ctx.room, ctx.data, { id: b.treasureId, about: b.about });
+  const bag = (p.context?.bag ?? []).reduce((s, b) => s + guess(b), 0);
+  const pool = tierPool(ctx.data, c.era, deeper.tier);
+  const weight = pool.reduce((s, t) => s + (t.weight ?? 1), 0) || 1;
+  const mean = pool.reduce((s, t) => s + (t.weight ?? 1) * guess({ treasureId: t.id }), 0) / weight;
+  return num(deeper.chance) * (bag + mean) > bag ? 'deeper' : 'home';
+}
+
+/**
+ * 찬스 광장: the option with the best expected worth — 소원 (the best one of the wish menu), 구입 (the best listing's shop
+ * worth), 집 보러 가기, 이직 (a clearly better job), 지나가기 (the buff; worth nothing extra after 딱 멈춤, where every choice
+ * brings it). Personality: cautious leans on the buff, bold on wishes.
  */
 function answerPassTile(ctx, c, p) {
   return byMax(passScores(ctx, c, p), (x) => x.v)?.id ?? null;
@@ -591,14 +683,11 @@ function passScores(ctx, c, p) {
   const persona = personaOf(c, ctx);
   const opts = enabled(p);
   const cash = c.money ?? 0;
-  const luckWorth = statUseful(ctx, c, 'luck') ? 60 : 20;
-  const spirit = ctx.data.jobs?.jobs?.find((j) => j.id === 'mountain_spirit')?.unlock?.wishes ?? 99;
-  const pursuit = (c.wishes ?? 0) >= spirit - 2 && inJobEra(ctx.data, c) ? 60 : 0;
   const scores = [];
   for (const o of opts) {
     let v = null;
-    if (o.id === 'wish' && cash - priceOf(o) >= k.reserve * 0.2) v = num(o.chance) * (num(o.money) + luckWorth + pursuit) - priceOf(o) + (persona === 'bold' ? 10 : 0);
-    else if (o.id === 'wishAll' && cash - priceOf(o) >= k.reserve * 0.2) v = luckWorth - priceOf(o) - num(o.gift) * num(o.others) * 0.5; // never a wish toward 산신령
+    if (o.id === 'wish') v = byMax(wishScores(ctx, c, wishOptions(ctx.room, ctx.data, c, 'pass')), (x) => x.v)?.v ?? null;
+    else if (o.id === 'houseView') v = houseViewWorth(ctx, c) || null;
     else if (o.id === 'buy') {
       const tot = totals(ctx.room, ctx.data);
       const mine = tot.get(c.id) ?? 0;
@@ -614,7 +703,7 @@ function passScores(ctx, c, p) {
       const curScore = c.job.id === PART_TIME_ID ? 0 : jobScore(ctx, c, cur, { rank: c.job.rank });
       const gain = jobScore(ctx, c, nd) - curScore * 1.15;
       if (gain > 0) v = gain * 2;
-    } else if (o.id === 'pass') v = buffWorth(ctx, c, o.buff) * (persona === 'cautious' ? 1.2 : 1);
+    } else if (o.id === 'pass') v = p.context?.exact ? 0 : buffWorth(ctx, c, o.buff) * (persona === 'cautious' ? 1.2 : 1);
     if (v != null) scores.push({ id: o.id, v });
   }
   return scores;
@@ -704,6 +793,23 @@ function answerGroupGift(ctx, c, p) {
   return num(t.chance) * 60 > priceOf(o) * 1.5 ? 'gift' : null;
 }
 
+/** 고마운 친구 / 병문안: any friend (CPUs like everybody the same). */
+function answerFriendPick(ctx, c, p) {
+  const opts = enabled(p);
+  return opts.length ? opts[subRng(ctx.room, c, 'friendPick').int(0, opts.length - 1)].id : null;
+}
+
+/** Below this cash (만원) no CPU pays for a 다 같이 여행. */
+const TRIP_CASH = 100;
+const tripTooDear = (c, p, o) => p.kind === 'friendAll' && o.id === 'join' && (c.money ?? 0) < TRIP_CASH;
+
+/** 칭찬 릴레이: 아무나. 다 같이 여행: go when 매력 or 운 is useful and there is cash to spare. */
+function answerFriendAll(ctx, c, p) {
+  const join = enabled(p).find((o) => o.id === 'join');
+  if (!join) return 'random';
+  return !tripTooDear(c, p, join) && (statUseful(ctx, c, 'charm') || statUseful(ctx, c, 'luck')) ? 'join' : 'stay';
+}
+
 // ---------- 노년 역전 (senior.js): 🏝️ 한방역전섬 / 🏆 노년 대회 / 🔨 골동품 경매 ----------
 
 /** Expected share of `rivals` (totals) a total beats, smoothed over ± `spread` (the race still ahead), 0..1. */
@@ -766,7 +872,7 @@ function answerAuction(ctx, c, p) {
   const careful = personaOf(c, ctx) === 'cautious' ? 15 : 0;
   const gain = (o) => {
     if (o.kind === 'item') return num(o.ev) - itemAuctionBase(ctx.data, o.itemId) - seniorUseWorth(ctx.data, ctx.room, c, o.itemId) - careful;
-    if (o.kind === 'treasure') return treasureGuess(ctx.data, o.treasureId) * (ev - 1) - careful;
+    if (o.kind === 'treasure') return treasureGuess(ctx.data, o.treasureId, { room: ctx.room, t: c.treasures?.find((t) => t.uid === o.uid) }) * (ev - 1) - careful;
     if (o.kind === 'junk') return num(o.ev);
     return 0;
   };
@@ -774,10 +880,25 @@ function answerAuction(ctx, c, p) {
   return best && gain(best) > 0 ? best.id : enabled(p).some((o) => o.id === 'leave') ? 'leave' : null;
 }
 
+/** 한판 승부: 가위바위보 / 눈치 룰렛 = any pick (sub-RNG), 먼저 탭하기 = always taps (`duelTapMs` = how fast). */
+function answerDuel(ctx, c, p) {
+  if (p.context?.game === 'tap') return 'tap';
+  const opts = enabled(p).filter((o) => o.id !== 'random');
+  return opts.length ? opts[subRng(ctx.room, c, 'duel').int(0, opts.length - 1)].id : null;
+}
+
+/** A CPU's reaction time in 먼저 탭하기 (ms): `balance.duel.cpuTapMs[level]`, slower CPUs at easier levels. */
+function duelTapMs(ctx, c) {
+  const [lo, hi] = ctx.data.balance.duel?.cpuTapMs?.[ctx.level] ?? [400, 700];
+  return subRng(ctx.room, c, 'duel:tap').int(lo, hi);
+}
+
 /** kind → (ctx, c, pending) → optionId | null (null = the prompt's default). Unknown kinds use the default. */
 export const CPU_ANSWERS = {
   routeChoice: answerRoute,
   groupGift: answerGroupGift,
+  friendPick: answerFriendPick,
+  friendAll: answerFriendAll,
   habit: answerHabit,
   exam: answerExam,
   career: answerCareer,
@@ -791,6 +912,7 @@ export const CPU_ANSWERS = {
   date: answerDate,
   propose: answerPropose,
   house: answerHouse,
+  remodel: answerRemodel,
   // Stage 9 submaps
   hometown: answerHometown,
   temple: answerTemple,
@@ -798,6 +920,8 @@ export const CPU_ANSWERS = {
   reversal: answerReversal,
   // loop maps
   passTile: answerPassTile,
+  wishPick: answerWishPick,
+  expedition: answerExpedition, // 보물섬
   club: answerClub,
   allIn: answerAllIn,
   // 세계 설정 (치이카와 모드)
@@ -808,6 +932,8 @@ export const CPU_ANSWERS = {
   islandPick: answerIslandPick,
   contest: answerContest,
   auction: answerAuction,
+  // 같은 칸에서 만나면 한판
+  duel: answerDuel,
 };
 
 /**
@@ -833,13 +959,13 @@ export function cpuAnswer(room, charId, data = null, opts = {}) {
   if (ctx.level === 'hard' || (ctx.level === 'normal' && levelRoll(ctx, c, 'hardShare', `answer:${p.kind}`))) id = hard();
   else {
     try {
-      id = easyAnswer(ctx, c, p, () => safeOption(p, hard()));
+      id = easyAnswer(ctx, c, p, () => safeOption(p, hard(), c.id));
     } catch {
       id = null;
     }
     id ??= hard();
   }
-  return safeOption(p, id);
+  return safeOption(p, id, c.id);
 }
 
 // ---------- the real CPUs (level 'easy'): personality preference tables ----------
@@ -911,7 +1037,7 @@ export function prefWeight(prefs, o, { best = null, def = null, dream = null } =
 /** The weighted pick of the personality's preference table (null when every weight is 0). */
 function easyAnswer(ctx, c, p, bestFn) {
   const prefs = prefsFor(ctx, c, p.kind);
-  const opts = enabled(p);
+  const opts = optionsFor(p, c.id).filter((o) => !tripTooDear(c, p, o));
   if (!opts.length) return null;
   const best = (prefs.best ?? 0) > 0 ? bestFn() : null;
   const match = DREAM_MATCH[p.kind];
@@ -1055,6 +1181,12 @@ function tileWorth(ctx, c, tile) {
       return tile.amount ?? 50;
     case 'loss':
       return -(tile.amount ?? 50);
+    case 'star': // 원작식 칸: the amount on the tile, else the grade's share of the era's money unit
+      return tile.amount ?? (gradeInfo(ctx.data.board, 'star', tile.grade)?.mult ?? 1) * unit(ctx.data, c.era);
+    case 'unlucky':
+      return -(tile.amount ?? unit(ctx.data, c.era));
+    case 'thrill':
+      return 0.25 * unit(ctx.data, c.era);
     case 'job':
       return c.job ? 60 : 10;
     case 'card':
@@ -1136,7 +1268,7 @@ function aimTileWorth(ctx, c, tile) {
   if (!tile) return 0;
   switch (tile.type) {
     case 'heart':
-      return c.spouse ? 15 : 40;
+      return (c.spouse ? 15 : 40) * (tile.grade === 2 ? 1.6 : 1); // 왕하트
     case 'house':
       return c.house ? 10 : (c.money ?? 0) >= 300 ? 45 : 5;
     case 'shop':
@@ -1284,6 +1416,8 @@ export function cpuCardAction(room, charId, data = null, opts = {}) {
 
   const pledge = find('pledge');
   if (pledge) return use(pledge);
+  const ticket = find('remodel_ticket');
+  if (ticket && bestRemodel(ctx, c, remodelWorks(data, c, { ticket: true }))) return use(ticket);
 
   const sabotage = hand.filter((x) => x.def.kind === 'sabotage');
   if (sabotage.length) {
@@ -1388,7 +1522,10 @@ export function cpuDecide(room, charId, data = null, opts = {}) {
   const p = room.turn.pending;
   if (p) {
     if (!unanswered(p, c.id)) return null;
-    return { type: 'choose', characterId: c.id, promptId: p.promptId, optionId: cpuAnswer(room, c.id, data, o) };
+    const optionId = cpuAnswer(room, c.id, data, o);
+    // 먼저 탭하기 also sends the reaction time, as a phone does
+    const tap = p.kind === 'duel' && optionId === 'tap' ? { value: duelTapMs(view(room, data, o), c) } : {};
+    return { type: 'choose', characterId: c.id, promptId: p.promptId, optionId, ...tap };
   }
   if (room.turn.phase !== 'awaitSpin' || room.turn.order?.[room.turn.currentIndex] !== c.id || c.finished) return null;
   return cpuCardAction(room, c.id, data, o) ?? cpuSpinAction(room, c.id, data, o);
