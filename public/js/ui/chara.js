@@ -1160,9 +1160,10 @@ const FIT_COLORS = { body: '#ffffff', line: '#000000', blush: '#ffffff', accent:
 const PROP_FIT = { head: { by: 'width', y: 1 }, face: { by: 'width', y: 0.5 }, neck: { by: 'width', y: 0 }, hand: { by: 'area', y: 1 }, back: { by: 'area', y: 0.5 } };
 
 /**
- * Where a raster prop sits on the canvas: `meta.wear` {w (head widths) | eyes [x, x] (the picture's lens centres land on the eyes),
+ * Where a raster prop sits on the canvas: `meta.wear` {w (head widths; h too when the picture has to be shorter) | eyes [x, x] (the picture's lens centres land on the eyes),
  * at [x, y] (point of the picture), to 'head' (crown) | 'eyes' | 'neck' | 'hand' | 'back', dx, dy (head widths), rot (degrees
- * about that point), ground (down to the floor; 'stretch' keeps the width), above (never below the floor), front (before the body)} when that picture was fitted by hand, else in the place of the drawn version of that prop (so every picture has the size and
+ * about that point), ground (down to the floor; 'stretch' keeps the width), above (never below the floor), front (before the body), body (sized by the body, not the
+ * head)} when that picture was fitted by hand, else in the place of the drawn version of that prop (so every picture has the size and
  * position the game already uses); an unknown prop falls back to its meta.anchor on the slot anchor × H/450 × meta.scale.
  */
 export function propBox(slot, r, k, id = null) {
@@ -1174,11 +1175,11 @@ export function propBox(slot, r, k, id = null) {
     const at = { head: k.head, eyes: k.face, neck: k.neck, hand: k.handR, back: k.back }[to] ?? k.head;
     const [ax, ay] = wear.at ?? [0.5, 0.5];
     // held and carried things follow the body too: a tall figure with a small head doesn't hold a doll's umbrella
-    const unit = slot === 'hand' || slot === 'back' ? Math.max(2 * k.rx, (F - k.head[1]) * 0.42) : 2 * k.rx;
+    const unit = slot === 'hand' || slot === 'back' || wear.body ? Math.max(2 * k.rx, (F - k.head[1]) * 0.42) : 2 * k.rx;
     const x = at[0] + (wear.dx ?? 0) * unit;
     const y = at[1] + (wear.dy ?? 0) * unit;
     let W = wear.eyes ? (2 * k.ex) / Math.abs(wear.eyes[1] - wear.eyes[0]) : unit * wear.w;
-    let H = (W * h) / w;
+    let H = wear.h ? unit * wear.h : (W * h) / w;
     if (wear.ground) H = (F + 14 - y) / (1 - ay);
     if (wear.ground === true) W = (H * w) / h; // a cane reaches the floor ('stretch' = a cape keeps its width and hangs down to it)
     const top = wear.above ? Math.min(y - ay * H, F + 8 - H) : y - ay * H;

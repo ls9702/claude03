@@ -21216,10 +21216,35 @@
       "refs": [],
       "output": "chara/props/pacifier.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "pacifier",
-        "slot": "face"
+        "slot": "face",
+        "anchor": [
+          192,
+          150.5
+        ],
+        "scale": 0.7734,
+        "wear": {
+          "w": 0.23,
+          "at": [
+            0.5,
+            0.42
+          ],
+          "to": "eyes",
+          "dy": 0.115
+        }
+      },
+      "accepted": {
+        "file": "chara/props/pacifier.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:52.237Z",
+        "acceptedAt": "2026-12-25T02:56:52.237Z",
+        "source": "import",
+        "width": 384,
+        "height": 301,
+        "from": "props-6.png (3번 칸)"
       }
     },
     {
@@ -21407,10 +21432,36 @@
       "refs": [],
       "output": "chara/props/necktie.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "necktie",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          62,
+          96
+        ],
+        "scale": 1.8145,
+        "wear": {
+          "w": 0.115,
+          "at": [
+            0.5,
+            0.02
+          ],
+          "to": "neck",
+          "dy": 0,
+          "body": true
+        }
+      },
+      "accepted": {
+        "file": "chara/props/necktie.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:52.521Z",
+        "acceptedAt": "2026-12-25T02:56:52.521Z",
+        "source": "import",
+        "width": 124,
+        "height": 384,
+        "from": "props-6.png (5번 칸)"
       }
     },
     {
@@ -21422,10 +21473,36 @@
       "refs": [],
       "output": "chara/props/id-card.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "id_card",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          104,
+          96
+        ],
+        "scale": 1.0817,
+        "wear": {
+          "w": 0.2,
+          "at": [
+            0.5,
+            0
+          ],
+          "to": "neck",
+          "dy": -0.02,
+          "body": true
+        }
+      },
+      "accepted": {
+        "file": "chara/props/id-card.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:52.653Z",
+        "acceptedAt": "2026-12-25T02:56:52.653Z",
+        "source": "import",
+        "width": 208,
+        "height": 384,
+        "from": "props-6.png (6번 칸)"
       }
     },
     {
@@ -21452,10 +21529,36 @@
       "refs": [],
       "output": "chara/props/sash.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "sash",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          179.5,
+          96
+        ],
+        "scale": 0.6267,
+        "wear": {
+          "w": 0.48,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "neck",
+          "dy": 0.15,
+          "body": true
+        }
+      },
+      "accepted": {
+        "file": "chara/props/sash.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:52.861Z",
+        "acceptedAt": "2026-12-25T02:56:52.861Z",
+        "source": "import",
+        "width": 359,
+        "height": 384,
+        "from": "props-6.png (7번 칸)"
       }
     },
     {
@@ -21577,10 +21680,35 @@
       "refs": [],
       "output": "chara/props/fighter-headband.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "fighter_headband",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          163
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 1.1,
+          "at": [
+            0.37,
+            0.25
+          ],
+          "to": "eyes",
+          "dy": -0.225
+        }
+      },
+      "accepted": {
+        "file": "chara/props/fighter-headband.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:52.097Z",
+        "acceptedAt": "2026-12-25T02:56:52.097Z",
+        "source": "import",
+        "width": 384,
+        "height": 194,
+        "from": "props-6.png (2번 칸)"
       }
     },
     {
@@ -21717,10 +21845,36 @@
       "refs": [],
       "output": "chara/props/stethoscope.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "stethoscope",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          167.5,
+          74
+        ],
+        "scale": 0.6716,
+        "wear": {
+          "w": 0.42,
+          "at": [
+            0.36,
+            0
+          ],
+          "to": "neck",
+          "dy": -0.02,
+          "body": true
+        }
+      },
+      "accepted": {
+        "file": "chara/props/stethoscope.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:53.028Z",
+        "acceptedAt": "2026-12-25T02:56:53.028Z",
+        "source": "import",
+        "width": 335,
+        "height": 296,
+        "from": "props-6.png (8번 칸)"
       }
     },
     {
@@ -21817,10 +21971,35 @@
       "refs": [],
       "output": "chara/props/space-helmet.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "space_helmet",
-        "slot": "head"
+        "slot": "head",
+        "anchor": [
+          192,
+          305.8
+        ],
+        "scale": 0.9141,
+        "wear": {
+          "w": 1.42,
+          "at": [
+            0.5,
+            0.52
+          ],
+          "to": "eyes",
+          "dy": -0.01
+        }
+      },
+      "accepted": {
+        "file": "chara/props/space-helmet.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:51.902Z",
+        "acceptedAt": "2026-12-25T02:56:51.902Z",
+        "source": "import",
+        "width": 384,
+        "height": 364,
+        "from": "props-6.png (1번 칸)"
       }
     },
     {
@@ -21832,10 +22011,35 @@
       "refs": [],
       "output": "chara/props/beard.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "beard",
-        "slot": "face"
+        "slot": "face",
+        "anchor": [
+          179.5,
+          192
+        ],
+        "scale": 0.8273,
+        "wear": {
+          "w": 0.52,
+          "at": [
+            0.5,
+            0.2
+          ],
+          "to": "eyes",
+          "dy": 0.115
+        }
+      },
+      "accepted": {
+        "file": "chara/props/beard.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:52.409Z",
+        "acceptedAt": "2026-12-25T02:56:52.409Z",
+        "source": "import",
+        "width": 359,
+        "height": 384,
+        "from": "props-6.png (4번 칸)"
       }
     },
     {
@@ -21862,10 +22066,37 @@
       "refs": [],
       "output": "chara/props/apron.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "apron",
-        "slot": "neck"
+        "slot": "neck",
+        "anchor": [
+          192,
+          80.5
+        ],
+        "scale": 0.5859,
+        "wear": {
+          "w": 0.74,
+          "h": 0.42,
+          "at": [
+            0.5,
+            0
+          ],
+          "to": "neck",
+          "dy": 0.01,
+          "body": true
+        }
+      },
+      "accepted": {
+        "file": "chara/props/apron.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T02:56:53.254Z",
+        "acceptedAt": "2026-12-25T02:56:53.254Z",
+        "source": "import",
+        "width": 384,
+        "height": 322,
+        "from": "props-6.png (9번 칸)"
       }
     },
     {
