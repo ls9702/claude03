@@ -21239,8 +21239,8 @@
         "file": "chara/props/pacifier.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:52.237Z",
-        "acceptedAt": "2026-12-25T02:56:52.237Z",
+        "generatedAt": "2026-12-25T03:00:04.405Z",
+        "acceptedAt": "2026-12-25T03:00:04.405Z",
         "source": "import",
         "width": 384,
         "height": 301,
@@ -21296,10 +21296,37 @@
       "refs": [],
       "output": "chara/props/school-backpack.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "school_backpack",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          158.5,
+          172.8
+        ],
+        "scale": 1.0221,
+        "wear": {
+          "w": 0.5,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "back",
+          "dx": 0.3,
+          "dy": -0.2,
+          "rot": 8
+        }
+      },
+      "accepted": {
+        "file": "chara/props/school-backpack.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:40.065Z",
+        "acceptedAt": "2026-12-25T03:00:40.065Z",
+        "source": "import",
+        "width": 317,
+        "height": 384,
+        "from": "props-8.png (5번 칸)"
       }
     },
     {
@@ -21456,8 +21483,8 @@
         "file": "chara/props/necktie.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:52.521Z",
-        "acceptedAt": "2026-12-25T02:56:52.521Z",
+        "generatedAt": "2026-12-25T03:00:05.116Z",
+        "acceptedAt": "2026-12-25T03:00:05.116Z",
         "source": "import",
         "width": 124,
         "height": 384,
@@ -21497,8 +21524,8 @@
         "file": "chara/props/id-card.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:52.653Z",
-        "acceptedAt": "2026-12-25T02:56:52.653Z",
+        "generatedAt": "2026-12-25T03:00:05.388Z",
+        "acceptedAt": "2026-12-25T03:00:05.388Z",
         "source": "import",
         "width": 208,
         "height": 384,
@@ -21514,10 +21541,34 @@
       "refs": [],
       "output": "chara/props/pen.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "pen",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          143,
+          238.1
+        ],
+        "scale": 0.5664,
+        "wear": {
+          "w": 0.26,
+          "at": [
+            0.35,
+            0.68
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/pen.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:12.211Z",
+        "acceptedAt": "2026-12-25T03:00:12.211Z",
+        "source": "import",
+        "width": 286,
+        "height": 384,
+        "from": "props-7.png (9번 칸)"
       }
     },
     {
@@ -21553,8 +21604,8 @@
         "file": "chara/props/sash.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:52.861Z",
-        "acceptedAt": "2026-12-25T02:56:52.861Z",
+        "generatedAt": "2026-12-25T03:00:05.945Z",
+        "acceptedAt": "2026-12-25T03:00:05.945Z",
         "source": "import",
         "width": 359,
         "height": 384,
@@ -21610,10 +21661,36 @@
       "refs": [],
       "output": "chara/props/bat.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "bat",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          40.5,
+          238.1
+        ],
+        "scale": 2,
+        "wear": {
+          "w": 0.13,
+          "at": [
+            0.5,
+            0.9
+          ],
+          "to": "hand",
+          "rot": 27,
+          "dx": 0.02
+        }
+      },
+      "accepted": {
+        "file": "chara/props/bat.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:39.080Z",
+        "acceptedAt": "2026-12-25T03:00:39.080Z",
+        "source": "import",
+        "width": 81,
+        "height": 384,
+        "from": "props-8.png (1번 칸)"
       }
     },
     {
@@ -21625,10 +21702,36 @@
       "refs": [],
       "output": "chara/props/soccer-ball.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "soccer_ball",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          192,
+          236.8
+        ],
+        "scale": 0.4219,
+        "wear": {
+          "w": 0.3,
+          "at": [
+            0.5,
+            0.2
+          ],
+          "to": "hand",
+          "above": true,
+          "dx": 0.05
+        }
+      },
+      "accepted": {
+        "file": "chara/props/soccer-ball.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:09.724Z",
+        "acceptedAt": "2026-12-25T03:00:09.724Z",
+        "source": "import",
+        "width": 384,
+        "height": 382,
+        "from": "props-7.png (1번 칸)"
       }
     },
     {
@@ -21674,7 +21777,7 @@
     {
       "id": "prop-fighter-headband",
       "kind": "prop",
-      "label": "소품 · 머리 · 필승 머리띠",
+      "label": "소품 · 머리 · 흰 머리띠",
       "aspect": "1:1",
       "prompt": "Chiikawa (manga by Nagano) art style: soft thin warm-grey outlines, simple round chubby shapes, flat pastel colours with almost no shading, tiny black dot eyes with a small white highlight, small pink blush ovals on the cheeks, cute and gentle. Clean digital illustration, no text, no watermark, no border. a white fighting headband with a red circle, main colour #ffffff. Drawn ALONE (no character, no head): front view, exactly as it would sit on top of a small round head, bottom edge gently curved to fit the head. A small game costume prop with a thin warm-grey outline. Square 1:1. ONE object centred, filling about 75% of the square, plain pure white background #FFFFFF, no shadow, no text, no letters, no numbers.",
       "refs": [],
@@ -21703,8 +21806,8 @@
         "file": "chara/props/fighter-headband.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:52.097Z",
-        "acceptedAt": "2026-12-25T02:56:52.097Z",
+        "generatedAt": "2026-12-25T03:00:04.031Z",
+        "acceptedAt": "2026-12-25T03:00:04.031Z",
         "source": "import",
         "width": 384,
         "height": 194,
@@ -21720,10 +21823,34 @@
       "refs": [],
       "output": "chara/props/script.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "script",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          184,
+          238.1
+        ],
+        "scale": 0.4402,
+        "wear": {
+          "w": 0.32,
+          "at": [
+            0.45,
+            0.55
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/script.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:10.067Z",
+        "acceptedAt": "2026-12-25T03:00:10.067Z",
+        "source": "import",
+        "width": 368,
+        "height": 384,
+        "from": "props-7.png (2번 칸)"
       }
     },
     {
@@ -21735,10 +21862,35 @@
       "refs": [],
       "output": "chara/props/mic.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "mic",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          93,
+          238.1
+        ],
+        "scale": 0.871,
+        "wear": {
+          "w": 0.15,
+          "at": [
+            0.5,
+            0.72
+          ],
+          "to": "hand",
+          "rot": -12
+        }
+      },
+      "accepted": {
+        "file": "chara/props/mic.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:10.263Z",
+        "acceptedAt": "2026-12-25T03:00:10.263Z",
+        "source": "import",
+        "width": 186,
+        "height": 384,
+        "from": "props-7.png (3번 칸)"
       }
     },
     {
@@ -21750,10 +21902,34 @@
       "refs": [],
       "output": "chara/props/camera.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "camera",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          192,
+          194.7
+        ],
+        "scale": 0.4219,
+        "wear": {
+          "w": 0.32,
+          "at": [
+            0.45,
+            0.6
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/camera.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:10.695Z",
+        "acceptedAt": "2026-12-25T03:00:10.695Z",
+        "source": "import",
+        "width": 384,
+        "height": 314,
+        "from": "props-7.png (4번 칸)"
       }
     },
     {
@@ -21869,8 +22045,8 @@
         "file": "chara/props/stethoscope.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:53.028Z",
-        "acceptedAt": "2026-12-25T02:56:53.028Z",
+        "generatedAt": "2026-12-25T03:00:06.393Z",
+        "acceptedAt": "2026-12-25T03:00:06.393Z",
         "source": "import",
         "width": 335,
         "height": 296,
@@ -21886,10 +22062,34 @@
       "refs": [],
       "output": "chara/props/flask.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "flask",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          148,
+          238.1
+        ],
+        "scale": 0.5473,
+        "wear": {
+          "w": 0.25,
+          "at": [
+            0.5,
+            0.22
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/flask.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:10.976Z",
+        "acceptedAt": "2026-12-25T03:00:10.976Z",
+        "source": "import",
+        "width": 296,
+        "height": 384,
+        "from": "props-7.png (5번 칸)"
       }
     },
     {
@@ -21941,10 +22141,34 @@
       "refs": [],
       "output": "chara/props/key-ring.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "key_ring",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          154,
+          238.1
+        ],
+        "scale": 0.526,
+        "wear": {
+          "w": 0.25,
+          "at": [
+            0.5,
+            0.07
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/key-ring.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:11.288Z",
+        "acceptedAt": "2026-12-25T03:00:11.288Z",
+        "source": "import",
+        "width": 308,
+        "height": 384,
+        "from": "props-7.png (6번 칸)"
       }
     },
     {
@@ -21956,10 +22180,35 @@
       "refs": [],
       "output": "chara/props/sparkle-mic.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "sparkle_mic",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          143.5,
+          238.1
+        ],
+        "scale": 0.5645,
+        "wear": {
+          "w": 0.25,
+          "at": [
+            0.5,
+            0.72
+          ],
+          "to": "hand",
+          "rot": -12
+        }
+      },
+      "accepted": {
+        "file": "chara/props/sparkle-mic.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:11.588Z",
+        "acceptedAt": "2026-12-25T03:00:11.588Z",
+        "source": "import",
+        "width": 287,
+        "height": 384,
+        "from": "props-7.png (7번 칸)"
       }
     },
     {
@@ -21994,8 +22243,8 @@
         "file": "chara/props/space-helmet.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:51.902Z",
-        "acceptedAt": "2026-12-25T02:56:51.902Z",
+        "generatedAt": "2026-12-25T03:00:03.522Z",
+        "acceptedAt": "2026-12-25T03:00:03.522Z",
         "source": "import",
         "width": 384,
         "height": 364,
@@ -22034,8 +22283,8 @@
         "file": "chara/props/beard.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:52.409Z",
-        "acceptedAt": "2026-12-25T02:56:52.409Z",
+        "generatedAt": "2026-12-25T03:00:04.852Z",
+        "acceptedAt": "2026-12-25T03:00:04.852Z",
         "source": "import",
         "width": 359,
         "height": 384,
@@ -22051,10 +22300,34 @@
       "refs": [],
       "output": "chara/props/golden-mic.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "golden_mic",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          109,
+          238.1
+        ],
+        "scale": 0.7431,
+        "wear": {
+          "w": 0.2,
+          "at": [
+            0.5,
+            0.74
+          ],
+          "to": "hand"
+        }
+      },
+      "accepted": {
+        "file": "chara/props/golden-mic.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:11.905Z",
+        "acceptedAt": "2026-12-25T03:00:11.905Z",
+        "source": "import",
+        "width": 218,
+        "height": 384,
+        "from": "props-7.png (8번 칸)"
       }
     },
     {
@@ -22091,8 +22364,8 @@
         "file": "chara/props/apron.webp",
         "model": "import",
         "promptUsed": null,
-        "generatedAt": "2026-12-25T02:56:53.254Z",
-        "acceptedAt": "2026-12-25T02:56:53.254Z",
+        "generatedAt": "2026-12-25T03:00:07.012Z",
+        "acceptedAt": "2026-12-25T03:00:07.012Z",
         "source": "import",
         "width": 384,
         "height": 322,
@@ -22778,10 +23051,36 @@
       "refs": [],
       "output": "chara/props/weed-basket.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "weed_basket",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          192,
+          172.4
+        ],
+        "scale": 0.8438,
+        "wear": {
+          "w": 0.46,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "back",
+          "dx": -0.44,
+          "dy": -0.06
+        }
+      },
+      "accepted": {
+        "file": "chara/props/weed-basket.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:40.366Z",
+        "acceptedAt": "2026-12-25T03:00:40.366Z",
+        "source": "import",
+        "width": 384,
+        "height": 383,
+        "from": "props-8.png (6번 칸)"
       }
     },
     {
@@ -22793,10 +23092,36 @@
       "refs": [],
       "output": "chara/props/ladle.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "ladle",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          76,
+          238.1
+        ],
+        "scale": 1.0658,
+        "wear": {
+          "w": 0.21,
+          "at": [
+            0.5,
+            0.82
+          ],
+          "to": "hand",
+          "rot": 23,
+          "dx": 0.02
+        }
+      },
+      "accepted": {
+        "file": "chara/props/ladle.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:39.361Z",
+        "acceptedAt": "2026-12-25T03:00:39.361Z",
+        "source": "import",
+        "width": 152,
+        "height": 384,
+        "from": "props-8.png (2번 칸)"
       }
     },
     {
@@ -22808,10 +23133,36 @@
       "refs": [],
       "output": "chara/props/hammer.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "hammer",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          99,
+          238.1
+        ],
+        "scale": 0.8182,
+        "wear": {
+          "w": 0.26,
+          "at": [
+            0.5,
+            0.82
+          ],
+          "to": "hand",
+          "rot": 21,
+          "dx": 0.02
+        }
+      },
+      "accepted": {
+        "file": "chara/props/hammer.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:39.585Z",
+        "acceptedAt": "2026-12-25T03:00:39.585Z",
+        "source": "import",
+        "width": 198,
+        "height": 384,
+        "from": "props-8.png (3번 칸)"
       }
     },
     {
@@ -22823,10 +23174,36 @@
       "refs": [],
       "output": "chara/props/turner.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "turner",
-        "slot": "hand"
+        "slot": "hand",
+        "anchor": [
+          68,
+          238.1
+        ],
+        "scale": 1.1912,
+        "wear": {
+          "w": 0.18,
+          "at": [
+            0.5,
+            0.84
+          ],
+          "to": "hand",
+          "rot": 23,
+          "dx": 0.02
+        }
+      },
+      "accepted": {
+        "file": "chara/props/turner.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:39.788Z",
+        "acceptedAt": "2026-12-25T03:00:39.788Z",
+        "source": "import",
+        "width": 136,
+        "height": 384,
+        "from": "props-8.png (4번 칸)"
       }
     },
     {
@@ -22838,10 +23215,36 @@
       "refs": [],
       "output": "chara/props/delivery-box.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "delivery_box",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          192,
+          159.3
+        ],
+        "scale": 0.8438,
+        "wear": {
+          "w": 0.46,
+          "at": [
+            0.5,
+            0.5
+          ],
+          "to": "back",
+          "dx": -0.42,
+          "dy": -0.1
+        }
+      },
+      "accepted": {
+        "file": "chara/props/delivery-box.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:40.638Z",
+        "acceptedAt": "2026-12-25T03:00:40.638Z",
+        "source": "import",
+        "width": 384,
+        "height": 354,
+        "from": "props-8.png (7번 칸)"
       }
     },
     {
@@ -22853,10 +23256,38 @@
       "refs": [],
       "output": "chara/props/armor-plate.webp",
       "postprocess": [],
-      "status": "todo",
+      "status": "accepted",
       "meta": {
         "prop": "armor_plate",
-        "slot": "back"
+        "slot": "back",
+        "anchor": [
+          172,
+          172.8
+        ],
+        "scale": 0.9419,
+        "wear": {
+          "w": 0.54,
+          "at": [
+            0.5,
+            0.03
+          ],
+          "to": "neck",
+          "body": true,
+          "front": true,
+          "h": 0.39,
+          "dy": 0
+        }
+      },
+      "accepted": {
+        "file": "chara/props/armor-plate.webp",
+        "model": "import",
+        "promptUsed": null,
+        "generatedAt": "2026-12-25T03:00:40.899Z",
+        "acceptedAt": "2026-12-25T03:00:40.899Z",
+        "source": "import",
+        "width": 344,
+        "height": 384,
+        "from": "props-8.png (8번 칸)"
       }
     },
     {

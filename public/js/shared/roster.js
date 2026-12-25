@@ -91,7 +91,7 @@ export const DEFAULT_PROPS = Object.freeze([
   p('bat', 'hand', '야구방망이', '🏏', { choice: false, color: '#c8945a' }),
   p('soccer_ball', 'hand', '축구공', '⚽', { choice: false, color: '#ffffff' }),
   p('headset', 'head', '게이밍 헤드셋', '🎧', { choice: false, color: '#333a44' }),
-  p('fighter_headband', 'head', '필승 머리띠', '🥋', { choice: false, color: '#ffffff' }),
+  p('fighter_headband', 'head', '흰 머리띠', '🥋', { choice: false, color: '#ffffff' }),
   p('script', 'hand', '대본', '📜', { choice: false, color: '#f3e7c9' }),
   p('mic', 'hand', '마이크', '🎤', { choice: false, color: '#ff7eb6' }),
   p('camera', 'hand', '카메라', '📹', { choice: false, color: '#3a3a3a' }),

@@ -671,7 +671,7 @@ const HEAD_PROPS = {
   fighter_headband: (C, k) => {
     const [x, y0] = k.head;
     const y = y0 + k.H * 0.2;
-    return path(`M${P(x - k.rx * 0.97, y + k.H * 0.08)} Q${P(x, y - k.H * 0.08, x + k.rx * 0.97, y + k.H * 0.08)}`, `fill="none" stroke="#ffffff" stroke-width="${n1(k.H * 0.07)}"`) + path(`M${P(x - k.rx * 0.97, y + k.H * 0.08)} Q${P(x, y - k.H * 0.08, x + k.rx * 0.97, y + k.H * 0.08)}`, `fill="none" stroke="${C.line}" stroke-width="${n1(C.lw * 0.6)}"`) + circ(x, y - k.H * 0.005, k.H * 0.025, `fill="${PC.red}"`) + path(`M${P(x + k.rx * 0.95, y + k.H * 0.08)} l${P(k.H * 0.12, k.H * 0.06)} M${P(x + k.rx * 0.95, y + k.H * 0.08)} l${P(k.H * 0.1, k.H * 0.12)}`, `stroke="#fff" stroke-width="${n1(k.H * 0.035)}" stroke-linecap="round"`);
+    return path(`M${P(x - k.rx * 0.97, y + k.H * 0.08)} Q${P(x, y - k.H * 0.08, x + k.rx * 0.97, y + k.H * 0.08)}`, `fill="none" stroke="#ffffff" stroke-width="${n1(k.H * 0.07)}"`) + path(`M${P(x - k.rx * 0.97, y + k.H * 0.08)} Q${P(x, y - k.H * 0.08, x + k.rx * 0.97, y + k.H * 0.08)}`, `fill="none" stroke="${C.line}" stroke-width="${n1(C.lw * 0.6)}"`) + path(`M${P(x + k.rx * 0.95, y + k.H * 0.08)} l${P(k.H * 0.12, k.H * 0.06)} M${P(x + k.rx * 0.95, y + k.H * 0.08)} l${P(k.H * 0.1, k.H * 0.12)}`, `stroke="#fff" stroke-width="${n1(k.H * 0.035)}" stroke-linecap="round"`);
   },
   headset: (C, k) => {
     const [x, y0] = k.head;

@@ -155,7 +155,7 @@ Background: one flat solid pure magenta (#FF00FF) everywhere, also inside every 
 
 |   |   |   |
 |---|---|---|
-| 1. 🪐 우주 헬멧 | 2. 🥋 필승 머리띠 | 3. 🍼 쪽쪽이 |
+| 1. 🪐 우주 헬멧 | 2. 🥋 흰 머리띠 | 3. 🍼 쪽쪽이 |
 | 4. ☁️ 산신령 수염 | 5. 👔 넥타이 | 6. 🪪 사원증 |
 | 7. 🎗️ 어깨띠 | 8. 🩺 청진기 | 9. 🧾 앞치마 |
 
@@ -165,7 +165,7 @@ Create ONE image: nine separate objects in 3 columns and 3 rows, nine equal cell
 Style: exactly like the attached picture. One bold, slightly wobbly hand-drawn outline in the same very dark brown, flat soft colours, no gradients, no shading, at most one small white shine spot. Very simple, round and cute shapes with few details, like the little belongings in a gentle Japanese comic. The outline has the same thickness on every object and is clearly bold, because the objects are shown small.
 The objects, from left to right, top to bottom:
 1. a big round white astronaut helmet, a thick white ring with small grey details; the whole window in the middle is an empty hole that shows the plain magenta background, exactly as it looks from the front when worn, but without any head or body
-2. a white cloth headband with one red circle in the middle and two short ends fluttering on the right, exactly as it looks from the front when worn, but without any head or body
+2. a plain white cloth headband without any mark, with two short ends fluttering on the right, exactly as it looks from the front when worn, but without any head or body
 3. a sky-blue baby pacifier with a yellow ring, front view
 4. a long fluffy white beard with a moustache, wavy and pointed at the bottom, front view
 5. a neat blue necktie with a knot, hanging straight down, front view

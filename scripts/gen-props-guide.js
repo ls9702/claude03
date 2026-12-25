@@ -94,7 +94,7 @@ export const SHEETS = [
     grid: [3, 3],
     cells: [
       { id: 'space_helmet', d: `a big round white astronaut helmet, a thick white ring with small grey details; the whole window in the middle is an empty hole that shows the plain magenta background, ${WORN}` },
-      { id: 'fighter_headband', d: `a white cloth headband with one red circle in the middle and two short ends fluttering on the right, ${WORN}` },
+      { id: 'fighter_headband', d: `a plain white cloth headband without any mark, with two short ends fluttering on the right, ${WORN}` },
       { id: 'pacifier', d: 'a sky-blue baby pacifier with a yellow ring, front view' },
       { id: 'beard', d: 'a long fluffy white beard with a moustache, wavy and pointed at the bottom, front view' },
       { id: 'necktie', d: 'a neat blue necktie with a knot, hanging straight down, front view' },

@@ -1268,13 +1268,14 @@ export async function normalizeProp(buffer, opts = {}) {
 /**
  * Cut parts of a prop away that would be hidden when it is worn (the inside of a helmet, the back of a towel band):
  * `cuts` = [{poly: [[x, y]…] in fractions of the picture, luma?: [lo, hi] (only that brightness), close?: true}]. `close` = the
- * new edge gets the outline of the picture (colour and width of its own line) so the shape stays closed.
+ * new edge gets the outline of the picture (colour and width of its own line) so the shape stays closed. `paint: [r, g, b]`
+ * colours the area instead (a mark the owner of the picture does not want).
  */
 export function cutProp(raw, cuts, { line = sampleLine(raw), width = null } = {}) {
   const { w, h } = raw;
   const data = Buffer.from(raw.data);
   const lw = width ?? outlineWidth(raw, line) ?? 8;
-  for (const { poly, luma = null, close = false } of cuts) {
+  for (const { poly, luma = null, close = false, paint = null } of cuts) {
     const pts = poly.map(([x, y]) => [x * w, y * h]);
     const gone = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) {
@@ -1292,6 +1293,10 @@ export function cutProp(raw, cuts, { line = sampleLine(raw), width = null } = {}
           if (!luma || (l >= luma[0] && l <= luma[1])) gone[y * w + x] = 1;
         }
       }
+    }
+    if (paint) {
+      for (let p = 0; p < gone.length; p++) if (gone[p] && data[p * 4 + 3] > 0) [data[p * 4], data[p * 4 + 1], data[p * 4 + 2]] = paint;
+      continue;
     }
     // the soft edge towards the line goes too (what is left there is the line itself)
     const out = luma ? morph(morph(gone, w, h, 2, true), w, h, 1, false) : gone;

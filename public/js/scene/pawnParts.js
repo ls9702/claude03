@@ -678,10 +678,8 @@ const PROP_BUILDERS = {
   },
   fighter_headband: (f, c) => {
     const band = headBand(f, c, 0.45);
-    const front = onHead(f, 0, band.y, 0.035);
     return [
       band.spec,
-      cyl(0.055, 0.055, 0.012, 8, front.pos, '#e2504c', { rot: rotCompose(front.rot, [Math.PI / 2, 0, 0]) }),
       box(0.05, 0.2, 0.012, [0.06, band.y - 0.08, -f.head.rz - 0.02], c, { rot: [0.3, 0, 0.35] }),
       box(0.05, 0.18, 0.012, [-0.05, band.y - 0.07, -f.head.rz - 0.02], c, { rot: [0.3, 0, -0.25] }),
     ];

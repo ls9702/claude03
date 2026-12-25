@@ -57,7 +57,7 @@
     {"id":"bat","slot":"hand","name":"야구방망이","icon":"🏏","choice":false,"color":"#c8945a","promptDesc":"a wooden baseball bat"},
     {"id":"soccer_ball","slot":"hand","name":"축구공","icon":"⚽","choice":false,"color":"#ffffff","promptDesc":"a soccer ball held in one arm"},
     {"id":"headset","slot":"head","name":"게이밍 헤드셋","icon":"🎧","choice":false,"color":"#333a44","promptDesc":"a gaming headset with a mic"},
-    {"id":"fighter_headband","slot":"head","name":"필승 머리띠","icon":"🥋","choice":false,"color":"#ffffff","promptDesc":"a white fighting headband with a red circle"},
+    {"id":"fighter_headband","slot":"head","name":"흰 머리띠","icon":"🥋","choice":false,"color":"#ffffff","promptDesc":"a plain white cloth headband without any mark"},
     {"id":"script","slot":"hand","name":"대본","icon":"📜","choice":false,"color":"#f3e7c9","promptDesc":"a rolled film script"},
     {"id":"mic","slot":"hand","name":"마이크","icon":"🎤","choice":false,"color":"#ff7eb6","promptDesc":"a pink idol microphone"},
     {"id":"camera","slot":"hand","name":"카메라","icon":"📹","choice":false,"color":"#3a3a3a","promptDesc":"a small video camera"},
